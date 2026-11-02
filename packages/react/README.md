@@ -18,7 +18,7 @@ Import the fonts, your brand's tokens, and the component styles once, in your ap
 
 ```ts
 import '@earendil-works/elanor-fonts/mallos-serif.css';
-import '@earendil-works/elanor-fonts/commit-mono.css';
+import '@earendil-works/elanor-fonts/mallos-mono.css';
 import '@earendil-works/design-tokens/radius.css'; // or pi, earendil, lefos, elanor
 import '@earendil-works/elanor-react/elanor.min.css';
 ```
