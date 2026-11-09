@@ -21,9 +21,9 @@ interface FontsOverviewProps {
   readonly usageLines: HighlightedLines;
 }
 
-export const fontsUsage = `@import '@earendil-works/elanor-fonts/simbelle-serif.css';
-@import '@earendil-works/elanor-fonts/simbelle-sans.css';
-@import '@earendil-works/elanor-fonts/simbelle-mono.css';`;
+export const fontsUsage = `@import '@earendil-works/elanor-fonts/mallos-serif.css';
+@import '@earendil-works/elanor-fonts/mallos-sans.css';
+@import '@earendil-works/elanor-fonts/mallos-mono.css';`;
 
 const glyphs = [
   'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
@@ -163,7 +163,7 @@ export function FontsOverview({page, usageLines}: FontsOverviewProps): React.JSX
         </CodeSnippet>
         <Text>
           Lefos: import <InlineCode>departure-mono.css</InlineCode> instead of{' '}
-          <InlineCode>simbelle-mono.css</InlineCode>.
+          <InlineCode>mallos-mono.css</InlineCode>.
         </Text>
         {page.missing.map((font) => (
           <Text key={font.cssVariable}>
