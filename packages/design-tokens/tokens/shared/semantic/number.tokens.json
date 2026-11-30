@@ -29,6 +29,12 @@
         "dragging": {
           "$value": "{primitive.number.opacity.400}",
           "$description": "Use for an element being dragged, where it was until it is dropped, such as a chip moved inside a text. Do not use for disabled elements; use `disabled`."
+        },
+        "message": {
+          "pending": {
+            "$value": "{primitive.number.opacity.600}",
+            "$description": "Use for a message that is waiting for its turn, such as one queued while an agent works, until it is taken. Do not use for disabled elements; use `disabled`."
+          }
         }
       },
       "scale": {
