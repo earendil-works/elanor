@@ -58,6 +58,12 @@ ButtonLink passes its props and ref through to the `a`, so a router can wrap it,
 
 A link can't be disabled or pending. When a destination isn't available, render a Button or text instead.
 
+## Touch press
+
+On a device whose main input is touch (phones, tablets), a Button or ButtonLink grows by `semantic.dimension.travel.press` at each side while a finger is on it, for at least `semantic.duration.press`, and renders `data-touch-press`. It grows with `scale`, so your own `transform` stays. It doesn't grow while disabled or pending, when a person prefers reduced motion, or when rendered statically without React.
+
+To turn the grow off, set `--semantic-dimension-travel-press: 0px` in a `className` on the button, or on a container for every control inside it. To tune it, or turn it back on inside a zeroed container, set a px, rem or em length inside `@media (prefers-reduced-motion: no-preference)`.
+
 ## Disabled
 
 <Demo example="./examples/disabled.tsx" />

@@ -11,6 +11,8 @@
     --chip-edge: var(--semantic-color-border-secondary);
     --chip-edge-width: var(--semantic-dimension-border-width-default);
     --chip-remove-size: var(--semantic-dimension-size-small);
+    /* Remove sits flush at the chip's edge, so nothing in a chip grows when pressed. */
+    --semantic-dimension-travel-press: var(--primitive-dimension-0);
 
     position: relative;
     box-sizing: border-box;

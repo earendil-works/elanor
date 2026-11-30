@@ -48,7 +48,7 @@ const toText = (value: ComposerValue) => Composer.valueToText(value, (chip) => c
 
 - **Root** holds the value and renders no element. Its required `toText` gives the value as text; see [Chips](#chips). The other parts and the hooks work anywhere inside it, also in portals.
 - **Panel** stacks **Header**, **InputGroup** and **Footer**. Leave out the rows you don't need.
-- **InputGroup** is the frame around the prompt and the buttons. It also works without a Panel.
+- **InputGroup** is the frame around the prompt and the buttons. It also works without a Panel. On a device whose main input is touch, it grows a little under a finger, as an [Icon button](/components/icon-button/#touch-press) does, except while a person writes in it or prefers reduced motion.
 - **Prompt** is the text. Name it with `aria-label` or a `Field.Label`, and keep `placeholder` to one short line: it doesn't wrap.
 - **Controls** holds the buttons: **Attach**, **Submit**, **Stop**, and your own [Icon buttons](/components/icon-button/) with `density="default"`.
 - **Suggestions** and its parts show a list at a trigger such as `@`; see [Suggestions](#suggestions). Leave them out if you have no triggers.

@@ -7,6 +7,7 @@ const CONTEXTUAL_TYPOGRAPHY_TOKEN_PATTERNS = [
   'semantic.typography.primary',
   'semantic.typography.secondary',
 ];
+export const PRESSED_TRAVEL_TOKEN_PATTERNS = ['semantic.dimension.travel.press'];
 const TRANSITION_PARTS = {
   duration: 'duration',
   delay: 'delay',
@@ -108,7 +109,8 @@ function prepareUiTextContextCss(contents: string): string {
  * Wraps reduced-motion declarations in the reduced-motion media query.
  *
  * Transitions that move content resolve to their default timing at the root
- * and become instant when the reader prefers reduced motion.
+ * and become instant when the reader prefers reduced motion; a pressed
+ * control's travel becomes none.
  *
  * @param contents The declarations emitted by the CSS plugin.
  * @returns A root CSS rule scoped to the reduced-motion preference.
@@ -142,7 +144,7 @@ export const contextActivation: Record<string, Record<string, string>> = {
  * Context-dependent typography defaults to the UI context at the root and is
  * redefined under `data-text-context="prose"`, and again under
  * `data-text-context="ui"` for UI inside prose. Transitions that move content
- * are redefined as instant under
+ * are redefined as instant, and a pressed control's travel as none, under
  * `prefers-reduced-motion: reduce`.
  */
 export const cssPermutations: Permutation[] = [
@@ -171,7 +173,7 @@ export const cssPermutations: Permutation[] = [
   },
   {
     input: {motion: 'reduced'},
-    include: [MOVEMENT_TRANSITION_TOKEN_PATTERN],
+    include: [MOVEMENT_TRANSITION_TOKEN_PATTERN, ...PRESSED_TRAVEL_TOKEN_PATTERNS],
     prepare: prepareReducedMotionCss,
     transform: transformTransitionParts,
   },

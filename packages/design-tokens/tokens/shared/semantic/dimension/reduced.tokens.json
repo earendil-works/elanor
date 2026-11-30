@@ -1,0 +1,14 @@
+{
+  "$schema": "https://designtokens.org/schemas/2025.10/format.json",
+  "semantic": {
+    "dimension": {
+      "$type": "dimension",
+      "travel": {
+        "press": {
+          "$value": "{primitive.dimension.0}",
+          "$description": "None when the reader prefers reduced motion: with instant movement, a control would jump to its size and back."
+        }
+      }
+    }
+  }
+}

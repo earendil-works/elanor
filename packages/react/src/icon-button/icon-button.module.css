@@ -15,7 +15,12 @@
     background: transparent;
     color: var(--semantic-color-icon-primary);
     user-select: none;
-    touch-action: manipulation;
+    /* Like `manipulation`, no double-tap zoom, but Safari still fires `pointercancel` when a
+       touch turns into a scroll (WebKit bug 240917). */
+    touch-action: pan-x pan-y pinch-zoom;
+    /* Draws its own press feedback; the highlight would cover the hit area, which is larger than
+       the fill. */
+    -webkit-tap-highlight-color: transparent;
     cursor: pointer;
   }
 
@@ -92,6 +97,22 @@
 
   .root[data-hierarchy='secondary']:active:not([data-disabled])::before {
     background: var(--semantic-color-background-fill-secondary-active);
+  }
+
+  /* The touch press; see `useTouchPress`. */
+  @media (pointer: coarse) {
+    .root {
+      scale: var(--semantic-number-scale-rest);
+      transition: scale var(--semantic-transition-movement-release);
+    }
+
+    .root:where([data-touch-press]) {
+      transition: scale var(--semantic-transition-movement-press);
+    }
+
+    .root:where([data-touch-press]:not([data-disabled])) {
+      scale: var(--touch-press-scale);
+    }
   }
 
   .root:focus-visible {

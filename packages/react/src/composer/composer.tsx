@@ -8,7 +8,6 @@ import {
   useState,
   type ChangeEvent,
   type MouseEvent,
-  type PointerEvent,
   type ReactNode,
 } from 'react';
 
@@ -16,6 +15,7 @@ import {IconButton, type IconButtonProps} from '../icon-button/icon-button.tsx';
 import {useFieldRootContext} from '../utils/base-ui-internals.ts';
 import {fieldValidityMapping} from '../utils/field-validity.ts';
 import {useMergedRef} from '../utils/refs.ts';
+import {useTouchPress} from '../utils/use-touch-press.ts';
 import {
   useComposerMeta,
   useComposerSettings,
@@ -106,65 +106,16 @@ function keepFocus(event: MouseEvent<HTMLDivElement>): void {
   event.preventDefault();
 }
 
-/** The press timer of each input group, so a second finger's press replaces the first one's. */
-const pressTimers = new WeakMap<Element, ReturnType<typeof setTimeout>>();
-
-/** `semantic.duration.press`: a tap shows at least this long, so it is seen. */
-function pressDuration(element: Element): number {
-  const token = getComputedStyle(element).getPropertyValue('--semantic-duration-press');
-  return Number.parseFloat(token) * (token.trim().endsWith('ms') ? 1 : 1000) || 150;
-}
-
-/**
- * Sets `data-pressed` while a finger is on the input group, and for a moment at least. Not for a
- * press on a button, which is the button's alone, in a popup opened from the input group, or on
- * text long enough to scroll: iOS doesn't scroll when a touch starts on an element whose style
- * changes.
- */
-function showPress(event: PointerEvent<HTMLDivElement>): void {
-  // SAFETY: pointer events target elements, never text nodes.
-  const target = event.target as Element;
-  const group = event.currentTarget;
-  if (
-    event.pointerType !== 'touch' ||
-    !group.contains(target) ||
-    target.closest('button, [role="button"]')
-  ) {
-    return;
-  }
-  for (let at: Element | null = target; at && at !== group; at = at.parentElement) {
-    // One pixel of rounding between the two heights isn't scrolling.
-    if (at.scrollHeight > at.clientHeight + 1 && getComputedStyle(at).overflowY !== 'visible') {
-      return;
-    }
-  }
-  const pointer = event.pointerId;
-  const down = performance.now();
-  const duration = pressDuration(group);
-  clearTimeout(pressTimers.get(group));
-  group.setAttribute('data-pressed', '');
-  const release = (up: globalThis.PointerEvent) => {
-    // Another finger lifting doesn't end this press.
-    if (up.pointerId !== pointer) return;
-    window.removeEventListener('pointerup', release);
-    window.removeEventListener('pointercancel', release);
-    pressTimers.set(
-      group,
-      setTimeout(
-        () => group.removeAttribute('data-pressed'),
-        Math.max(0, duration - (performance.now() - down)),
-      ),
-    );
-  };
-  window.addEventListener('pointerup', release);
-  window.addEventListener('pointercancel', release);
-}
-
 export interface ComposerInputGroupState extends ComposerState {
   /** The validity of the `Field.Root` around the composer, `null` before it is validated. */
   readonly valid: boolean | null;
   /** Files that `onAttach` takes are dragged over the input group. */
   readonly dragOver: boolean;
+  /**
+   * A finger is on the input group, or just tapped it: not on one of its buttons, nor while its
+   * text has the focus.
+   */
+  readonly touchPressed: boolean;
 }
 
 /**
@@ -229,6 +180,7 @@ function useFileDrag(editor: EditorBinding) {
 const inputGroupStateMapping = {
   ...fieldValidityMapping,
   dragOver: (dragOver: boolean) => (dragOver ? {'data-drag-over': ''} : null),
+  touchPressed: (touchPressed: boolean) => (touchPressed ? {'data-pressed': ''} : null),
 };
 
 export interface ComposerInputGroupProps extends useRender.ComponentProps<
@@ -241,25 +193,27 @@ export interface ComposerInputGroupProps extends useRender.ComponentProps<
  * anything in it but the text keeps the focus where it is, so a phone's keyboard stays up; presses
  * in popups opened from it are left alone. Files dropped anywhere on it go to `onAttach`, at the
  * caret. Renders `data-empty`, `data-disabled`, `data-readonly`, `data-pressed` while a finger is
- * on it, not on one of its buttons, and `data-drag-over` while files `onAttach` takes are dragged
- * over it, unstyled. Inside a `Field.Root` it also renders the field's `data-valid` or
- * `data-invalid`, unstyled, for your own styles.
+ * on it, not on one of its buttons nor while its text has the focus, and `data-drag-over` while
+ * files `onAttach` takes are dragged over it, unstyled. Inside a `Field.Root` it also renders the
+ * field's `data-valid` or `data-invalid`, unstyled, for your own styles. Where the main input is
+ * touch, it grows by `semantic.dimension.travel.press` at each side while pressed.
  */
 export function ComposerInputGroup({ref, render, ...props}: ComposerInputGroupProps) {
   const state = useComposerState('Composer.InputGroup');
   const {valid} = useFieldRootContext().state;
   const {editor} = useComposerMeta('Composer.InputGroup');
   const fileDrag = useFileDrag(editor);
+  const touchPress = useTouchPress({fill: 'root'});
   return useRender({
     defaultTagName: 'div',
     render,
     ref: ref ? [ref, fileDrag.ref] : fileDrag.ref,
-    state: {...state, valid, dragOver: fileDrag.dragOver},
+    state: {...state, valid, dragOver: fileDrag.dragOver, touchPressed: touchPress.touchPressed},
     stateAttributesMapping: inputGroupStateMapping,
     props: mergeProps<'div'>(
       {
         className: styles.inputGroup,
-        onPointerDown: showPress,
+        onPointerDown: touchPress.onPointerDown,
         onMouseDown: keepFocus,
       },
       props,

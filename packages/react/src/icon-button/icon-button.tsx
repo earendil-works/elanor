@@ -1,6 +1,8 @@
 import {Button as BaseButton} from '@base-ui/react/button';
+import {mergeProps} from '@base-ui/react/merge-props';
 
 import {mergeClassName} from '../utils/class-names.ts';
+import {useTouchPress} from '../utils/use-touch-press.ts';
 
 import styles from './icon-button.module.css';
 
@@ -15,8 +17,9 @@ export interface IconButtonProps extends BaseButton.Props {
 }
 
 /**
- * A button that shows only an icon. Needs an `aria-label`. Renders `data-density` and
- * `data-hierarchy`, and `data-icon-button`, through which containers style it.
+ * A button that shows only an icon. Needs an `aria-label`. Renders `data-density`,
+ * `data-hierarchy`, `data-touch-press` while a finger is on it, and `data-icon-button`, through
+ * which containers style it.
  */
 export function IconButton({
   ref,
@@ -27,15 +30,18 @@ export function IconButton({
   className,
   ...props
 }: IconButtonProps) {
+  // `::before`: in compact density the fill is smaller than the button.
+  const touchPress = useTouchPress({fill: '::before'});
   return (
     <BaseButton
-      {...props}
+      {...mergeProps<typeof BaseButton>({onPointerDown: touchPress.onPointerDown}, props)}
       ref={ref}
       type={type}
       disabled={disabled}
       data-icon-button=""
       data-density={density}
       data-hierarchy={hierarchy}
+      data-touch-press={touchPress.touchPressed ? '' : undefined}
       className={mergeClassName<BaseButton.State>(styles.root, className)}
     />
   );
