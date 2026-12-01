@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Runs a pinned Vale binary, checking its hash on every run.
 //
-//   node scripts/vale.mjs [vale arguments]   lint; without arguments, every tracked .md and .mdx file
+//   node scripts/vale.mjs [vale arguments]   lint; without file arguments, every tracked .md and .mdx file
 //   node scripts/vale.mjs --update <version> rewrite the pin below from a release at least 7 days old
 //
 // Windows isn't supported yet: it would need `vale.exe` and the .zip asset, which Windows' bundled
@@ -115,16 +115,20 @@ async function update(release) {
   console.log(`Pinned Vale ${release}. Review the diff of scripts/vale.mjs before committing it.`);
 }
 
-const [first, ...rest] = process.argv.slice(2);
-if (first === '--update') {
-  await update(rest[0]);
+if (process.argv[2] === '--update') {
+  await update(process.argv[3]);
 } else {
   const binary = await install();
-  const args = first
-    ? [first, ...rest]
-    : execFileSync('git', ['ls-files', '*.md', '*.mdx'], {cwd: root, encoding: 'utf8'})
+  const args = process.argv.slice(2);
+  // Vale given only options prints its usage and exits 0, which would pass silently.
+  const tracked = !args.some((arg) => !arg.startsWith('-'));
+  if (tracked) {
+    args.push(
+      ...execFileSync('git', ['ls-files', '*.md', '*.mdx'], {cwd: root, encoding: 'utf8'})
         .split('\n')
-        .filter(Boolean);
-  const {status} = spawnSync(binary, args, {cwd: first ? process.cwd() : root, stdio: 'inherit'});
+        .filter(Boolean),
+    );
+  }
+  const {status} = spawnSync(binary, args, {cwd: tracked ? root : process.cwd(), stdio: 'inherit'});
   process.exit(status ?? 1);
 }
