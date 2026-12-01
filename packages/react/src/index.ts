@@ -492,6 +492,9 @@ export type {LinkedHeadingProps} from './linked-heading/linked-heading.tsx';
 
 export type {ListItemProps, ListRootProps} from './list/list.tsx';
 
+export {Mention} from './mention/mention.tsx';
+export type {MentionProps} from './mention/mention.tsx';
+
 export type {
   ModalActionsProps,
   ModalBackdropProps,

@@ -1,0 +1,39 @@
+@layer elanor.components {
+  /*
+   * No fixed height: the text's line height, `size.inlineElement`, sets it. Centred like a compact
+   * chip: on the line's top, half the spare room above and below. The root sets no line height, so `1lh` is
+   * the surrounding line's.
+   */
+  .root {
+    box-sizing: border-box;
+    display: inline-flex;
+    min-inline-size: 0;
+    max-inline-size: 75%;
+    margin-block: calc((1lh - var(--semantic-dimension-size-inline-element)) / 2);
+    padding-inline: var(--semantic-dimension-space-padding-small);
+    border-radius: var(--semantic-dimension-radius-small);
+    background: var(--semantic-color-background-fill-secondary-information);
+    color: var(--semantic-color-text-on-secondary-fill-information);
+    font-weight: var(--semantic-font-weight-ui-emphasis);
+    vertical-align: top;
+    white-space: nowrap;
+  }
+
+  /* Room for a last glyph that overhangs its advance (a serif "f"), without moving the layout. */
+  .text {
+    min-inline-size: 0;
+    margin-inline-end: calc(-1 * var(--semantic-dimension-space-padding-xx-small));
+    padding-inline-end: var(--semantic-dimension-space-padding-xx-small);
+    overflow: hidden;
+    line-height: var(--semantic-dimension-size-inline-element);
+    text-overflow: ellipsis;
+  }
+
+  /* Forced colors drop the fill: an outline draws the edge without changing the size. */
+  @media (forced-colors: active) {
+    .root {
+      outline: var(--semantic-dimension-border-width-default) solid CanvasText;
+      outline-offset: calc(-1 * var(--semantic-dimension-border-width-default));
+    }
+  }
+}
