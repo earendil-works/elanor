@@ -29,6 +29,9 @@
     "packages/icons/sources/**",
     "packages/icons/provenance.json",
     "packages/icons/plain/provenance.json",
-    "packages/icons/boiled/provenance.json"
+    "packages/icons/boiled/provenance.json",
+    ".vale/styles/Google/**",
+    ".vale/styles/Prompts/**",
+    ".vale/styles/ai-tells/**"
   ]
 }

@@ -4,7 +4,7 @@
 # say which one matters. Counted over the file's prose, so code samples and
 # quoted output do not count against it.
 extends: occurrence
-message: '%d absolutes in one file. Past ten, none of them lands.'
+message: "%d absolutes in one file. Past ten, none of them lands."
 link: https://code.claude.com/docs/en/best-practices
 level: warning
 scope: summary

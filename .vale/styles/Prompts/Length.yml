@@ -4,8 +4,8 @@
 # instruction hold. The Claude Code guide says the same without a number:
 # "If your CLAUDE.md is too long, Claude ignores half of it."
 extends: metric
-message: 'A file of %s words, read on every turn. Move what is only sometimes needed into a skill or a linked file.'
+message: "A file of %s words, read on every turn. Move what is only sometimes needed into a skill or a linked file."
 link: https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices#token-budgets
 level: warning
 formula: words
-condition: '> 2500'
+condition: "> 2500"
