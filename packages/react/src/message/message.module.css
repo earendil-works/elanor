@@ -1,0 +1,514 @@
+@layer elanor.components {
+  /*
+   * With a bubble, a grid: the bubble up to 85% of the row, Actions beside it, the Footer below. A
+   * narrow row narrows the bubble rather than wrapping Actions. `align` mirrors it; the DOM order
+   * stays.
+   */
+  .root {
+    box-sizing: border-box;
+    /* Also in a start-aligned column, such as a Stack. */
+    align-self: stretch;
+    min-inline-size: 0;
+    color: var(--semantic-color-text-primary);
+  }
+
+  .root:has(> .bubble) {
+    display: grid;
+    grid-template-areas:
+      'bubble actions .'
+      'footer footer footer';
+    grid-template-columns: fit-content(85%) auto minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .root[data-align='end']:has(> .bubble) {
+    grid-template-areas:
+      '. actions bubble'
+      'footer footer footer';
+    grid-template-columns: minmax(0, 1fr) auto fit-content(85%);
+  }
+
+  .root > .bubble {
+    grid-area: bubble;
+    max-inline-size: var(--semantic-dimension-size-max-width-content-small);
+  }
+
+  .root[data-pending] > .bubble {
+    opacity: var(--semantic-number-opacity-message-pending);
+  }
+
+  .root > .actions {
+    grid-area: actions;
+    gap: var(--semantic-dimension-space-gap-x-small);
+    margin-inline-start: var(--semantic-dimension-space-gap-small);
+  }
+
+  .root[data-align='end'] > .actions {
+    margin-inline: 0 var(--semantic-dimension-space-gap-small);
+  }
+
+  .root:has(> .bubble) > .footer {
+    grid-area: footer;
+    margin-block-start: var(--semantic-dimension-space-gap-x-small);
+    padding-inline: var(--semantic-dimension-space-padding-large);
+  }
+
+  .root[data-align='end']:has(> .bubble) > .footer {
+    justify-content: flex-end;
+  }
+
+  /* 16px to the icons: 12px plus the 4px the buttons reach above them. */
+  .root:not(:has(> .bubble)) > .footer {
+    justify-content: space-between;
+    margin-block-start: var(--semantic-dimension-space-padding-large);
+  }
+
+  /*
+   * Prose takes the UI typeface, as in the composer. Skeletons need another color: the bubble's
+   * fill is theirs.
+   */
+  .bubble {
+    --semantic-typography-prose-primary-font-family: var(--semantic-font-family-ui);
+    --semantic-typography-prose-secondary-font-family: var(--semantic-font-family-ui);
+    --semantic-color-background-skeleton: var(--semantic-color-background-fill-secondary-active);
+
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: var(--semantic-dimension-space-gap-x-small);
+    min-inline-size: 0;
+    padding-block: var(--semantic-dimension-space-padding-medium);
+    padding-inline: var(--semantic-dimension-space-padding-large);
+    border-radius: var(--semantic-dimension-radius-large);
+    background: var(--semantic-color-background-fill-secondary);
+    color: var(--semantic-color-text-primary);
+    font: var(--semantic-typography-ui-primary);
+    overflow-wrap: anywhere;
+    position: relative;
+    /* Draws its own press feedback, so no tap highlight. */
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /*
+   * Lines break where they are full. Elanor's `pretty` evens out a whole paragraph in Safari,
+   * which leaves gaps in a bubble as wide as its longest line.
+   */
+  .bubble :is(p, li, h1, h2, h3, h4, h5, h6) {
+    text-wrap: wrap;
+  }
+
+  /* See `useTouchPress`: it gives while held, and grows while its menu is open. */
+  @media (pointer: coarse) {
+    .bubble {
+      scale: var(--semantic-number-scale-rest);
+      transition: scale var(--semantic-transition-movement-release);
+    }
+
+    .bubble:where([data-touch-press]) {
+      scale: var(--touch-press-scale-in);
+      transition: scale var(--semantic-transition-movement-press);
+    }
+
+    .bubble:where([data-popup-open]) {
+      scale: var(--touch-press-scale);
+      transition: scale var(--semantic-transition-movement-release);
+    }
+  }
+
+  .sender {
+    overflow: hidden;
+    color: var(--semantic-color-text-secondary);
+    font: var(--semantic-typography-ui-secondary);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sender[data-color='1'] {
+    color: var(--semantic-color-text-message-sender-1);
+  }
+
+  .sender[data-color='2'] {
+    color: var(--semantic-color-text-message-sender-2);
+  }
+
+  .sender[data-color='3'] {
+    color: var(--semantic-color-text-message-sender-3);
+  }
+
+  .sender[data-color='4'] {
+    color: var(--semantic-color-text-message-sender-4);
+  }
+
+  .sender[data-color='5'] {
+    color: var(--semantic-color-text-message-sender-5);
+  }
+
+  .sender[data-color='6'] {
+    color: var(--semantic-color-text-message-sender-6);
+  }
+
+  /* An icon before the name: a 16px box, its glyph about as tall as the capitals. */
+  .sender > svg:first-child {
+    inline-size: var(--semantic-dimension-size-x-small);
+    block-size: var(--semantic-dimension-size-x-small);
+    margin-inline-end: var(--semantic-dimension-space-gap-xx-small);
+    vertical-align: middle;
+  }
+
+  /* Centered on the capitals, where the browser knows their height. */
+  @supports (vertical-align: 1cap) {
+    .sender > svg:first-child {
+      vertical-align: calc((1cap - var(--semantic-dimension-size-x-small)) / 2);
+    }
+  }
+
+  .sender:where(button) {
+    align-self: flex-start;
+    max-inline-size: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  /* The bubble is focusable only with a `tabIndex` of yours, such as from your arrow keys. */
+  .sender:where(button, a):focus-visible,
+  .more:focus-visible,
+  .hint:focus-visible,
+  .bubble:focus-visible {
+    outline: var(--semantic-dimension-border-width-focus-halo) solid
+      var(--semantic-color-focus-halo);
+    outline-offset: 0;
+  }
+
+  .sender:where(button, a):focus-visible,
+  .more:focus-visible,
+  .hint:focus-visible {
+    border-radius: var(--semantic-dimension-radius-small);
+  }
+
+  .text {
+    position: relative;
+    min-inline-size: 0;
+  }
+
+  /* 12 lines tall, for text.tsx to measure the cut against. */
+  .clip {
+    position: absolute;
+    inset-block-start: 0;
+    /* Out of the scrollable overflow. */
+    inline-size: 0;
+    block-size: 12lh;
+    visibility: hidden;
+  }
+
+  /* 12 lines, as `LINES` in text.tsx. */
+  .text[data-truncated] {
+    overflow-y: clip;
+  }
+
+  .text[data-truncated]:not([data-expanded]) {
+    max-block-size: 12lh;
+    /* Only the alpha counts. */
+    mask-image: linear-gradient(
+      to bottom,
+      var(--semantic-color-background-canvas) calc(100% - 1lh),
+      transparent
+    );
+  }
+
+  /* Blocks in the text are spaced like the bubble's parts. */
+  :where(.body > *) {
+    margin-block: 0;
+  }
+
+  :where(.body > blockquote) {
+    margin-inline: 0;
+  }
+
+  .body > :not(:first-child) {
+    margin-block-start: var(--semantic-dimension-space-gap-x-small);
+  }
+
+  /*
+   * Info's room: Root's time, invisible, in the time's type, after a break opportunity, so it wraps
+   * when the line is full. At the end of the last paragraph, heading or list item (also one wrapper
+   * deep, such as Prose) or plain text; after anything else, on its own line. Also on the Show
+   * more line. None while expanded, or when Info isn't in the corner.
+   */
+  .bubble:has(> :is(.text, .toggle) + .info):not(
+      :has(> .info > :not(.status, .time), > .info > .time[data-children])
+    )
+    :is(
+      .toggle,
+      .text:not([data-expanded])
+        > .body:not(
+          :has(
+            > :is(p, h1, h2, h3, h4, h5, h6, ul, ol):last-child,
+            > div:last-child > :is(p, h1, h2, h3, h4, h5, h6, ul, ol):last-child
+          )
+        ),
+      .text:not([data-expanded])
+        > .body
+        :is(
+          :is(.body, .body > div:last-child) > :is(p, h1, h2, h3, h4, h5, h6):last-child,
+          :is(.body, .body > div:last-child) > :is(ul, ol):last-child > li:last-child
+        )
+    )::after {
+    display: inline-block;
+    margin-inline-start: var(--semantic-dimension-space-gap-small);
+    padding-inline-start: var(--message-status-room, 0);
+    font: var(--semantic-typography-ui-tertiary);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    visibility: hidden;
+    content: var(--message-time);
+  }
+
+  /* A status's fixed room before the time. */
+  .bubble:has(> .info > .status) {
+    --message-status-room: calc(
+      var(--semantic-dimension-size-icon-small) + var(--semantic-dimension-space-gap-small)
+    );
+  }
+
+  /*
+   * Never over the content: no room fits Info without Root's time, with a Time showing children,
+   * with other content, or after anything but the text.
+   */
+  .root:not([data-time]) > .bubble > .info,
+  .bubble > .info:not(:is(.text, .toggle) + *),
+  .info:has(> :not(.status, .time), > .time[data-children]) {
+    position: static;
+    align-self: flex-end;
+  }
+
+  /* A line of the text's type, so Show more stands on Info's baseline. */
+  .toggle {
+    min-inline-size: 0;
+  }
+
+  .more {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--semantic-color-text-secondary);
+    font: var(--semantic-typography-ui-tertiary);
+    cursor: pointer;
+  }
+
+  @media (hover: hover) {
+    .more:hover {
+      color: var(--semantic-color-text-primary);
+    }
+  }
+
+  .quote {
+    padding-block: var(--semantic-dimension-space-padding-small);
+    padding-inline: var(--semantic-dimension-space-padding-medium);
+    border-radius: var(--semantic-dimension-radius-small);
+    background: var(--semantic-color-background-surface);
+    color: var(--semantic-color-text-secondary);
+    font: var(--semantic-typography-ui-primary);
+  }
+
+  /* Cut inside the padding, which would otherwise show the start of a third line. */
+  .quoteText {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+
+  /* The zero-width strut in the text's type puts Info on the last line's baseline. */
+  .info {
+    position: absolute;
+    inset-block-end: var(--semantic-dimension-space-padding-medium);
+    inset-inline-end: var(--semantic-dimension-space-padding-large);
+    display: flex;
+    align-items: baseline;
+    color: var(--semantic-color-text-secondary);
+    font: var(--semantic-typography-ui-tertiary);
+    white-space: nowrap;
+  }
+
+  .info::before {
+    font: var(--semantic-typography-ui-primary);
+    content: '\200b';
+  }
+
+  /* Margins, not `gap`: the strut before them is a flex item too. */
+  .info > * + * {
+    margin-inline-start: var(--semantic-dimension-space-gap-small);
+  }
+
+  .status {
+    position: relative;
+    flex: none;
+    align-self: baseline;
+    inline-size: var(--semantic-dimension-size-icon-small);
+    block-size: var(--semantic-dimension-size-icon-small);
+  }
+
+  /* Centered on the time's capitals: down by half the icon's excess over them. */
+  @supports (inset-block-start: 1cap) {
+    .status {
+      /* stylelint-disable-next-line design-tokens/no-hardcoded-token-values -- The capitals' height, as tall as the time's digits. */
+      inset-block-start: calc((var(--semantic-dimension-size-icon-small) - 1cap) / 2);
+    }
+  }
+
+  .hint {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+  }
+
+  .hint > * {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  /* A target of the small size around the 12px icon, without moving it. */
+  .hint::after {
+    position: absolute;
+    inset: calc(
+      (var(--semantic-dimension-size-icon-small) - var(--semantic-dimension-size-small)) / 2
+    );
+    content: '';
+  }
+
+  .pendingIcon {
+    position: relative;
+    display: block;
+    inline-size: var(--semantic-dimension-size-icon-small);
+    block-size: var(--semantic-dimension-size-icon-small);
+  }
+
+  .pendingIcon > svg {
+    position: absolute;
+    inset: 0;
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  /*
+   * An SVG of its own, turned with `transform`: Chrome runs that on the compositor. `rotate`, or
+   * turning a shape inside an SVG, costs a style recalc and a layout every frame.
+   */
+  .hand {
+    animation: spin var(--semantic-transition-spin-duration)
+      var(--semantic-transition-spin-timing-function) infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hand {
+      animation: none;
+    }
+  }
+
+  @keyframes spin {
+    to {
+      transform: rotate(1turn);
+    }
+  }
+
+  .time {
+    color: var(--semantic-color-text-secondary);
+    font: var(--semantic-typography-ui-tertiary);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .actions {
+    display: flex;
+    align-items: center;
+  }
+
+  .footer {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: var(--semantic-dimension-space-gap-small);
+    min-inline-size: 0;
+    color: var(--semantic-color-text-secondary);
+    font: var(--semantic-typography-ui-tertiary);
+  }
+
+  /* Each 24px button reaches halfway to the next 16px icon, so a tap goes to the nearer one. */
+  .footer > .actions {
+    margin-inline-start: calc(var(--semantic-dimension-space-gap-small) / -2);
+  }
+
+  .footer > .actions > [data-icon-button] {
+    color: var(--semantic-color-icon-secondary);
+  }
+
+  .footer > .actions > [data-icon-button] > svg {
+    inline-size: var(--semantic-dimension-size-x-small);
+    block-size: var(--semantic-dimension-size-x-small);
+  }
+
+  /* Touch: 20px icons with 48px-tall targets hanging over the line, which keeps its height. */
+  @media (pointer: coarse) {
+    .footer > .actions {
+      margin-block: calc(
+        (var(--semantic-dimension-size-icon) - var(--semantic-dimension-size-x-large)) / 2
+      );
+    }
+
+    .footer > .actions > [data-icon-button] {
+      inline-size: calc(
+        var(--semantic-dimension-size-icon) + var(--semantic-dimension-space-gap-small)
+      );
+      block-size: var(--semantic-dimension-size-x-large);
+    }
+
+    .footer > .actions > [data-icon-button] > svg {
+      inline-size: var(--semantic-dimension-size-icon);
+      block-size: var(--semantic-dimension-size-icon);
+    }
+  }
+
+  /* The whole 85% column by default: its lines have no width to fit a track to. */
+  .root:has(> .skeleton) {
+    grid-template-columns: minmax(0, 85%) auto minmax(0, 1fr);
+  }
+
+  .root[data-align='end']:has(> .skeleton) {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 85%);
+  }
+
+  .root > .skeleton {
+    justify-self: start;
+    inline-size: 100%;
+    max-inline-size: min(100%, var(--semantic-dimension-size-max-width-content-small));
+  }
+
+  .root[data-align='end'] > .skeleton {
+    justify-self: end;
+  }
+
+  /* A placeholder: no press, no selection. */
+  .skeleton {
+    pointer-events: none;
+  }
+
+  @media (forced-colors: active) {
+    .bubble {
+      border: var(--semantic-dimension-border-width-small) solid CanvasText;
+    }
+
+    .bubble:focus-visible {
+      outline-color: Highlight;
+    }
+  }
+}
