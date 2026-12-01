@@ -6,7 +6,7 @@ import MiniSearch from 'minisearch';
 import {applicationSetup} from '../lib/application-setup.ts';
 import {orderedApi} from '../lib/component-api.ts';
 import {componentCategoryLabels} from '../lib/component-categories.ts';
-import {componentDescription} from '../lib/component-docs.ts';
+import {componentDescription, withoutLintComments} from '../lib/component-docs.ts';
 import {componentName} from '../lib/component-name.ts';
 import {demoBlock} from '../lib/demo-blocks.ts';
 import {firstParagraph} from '../lib/docs-wording.ts';
@@ -74,7 +74,9 @@ function markdownRecords(
   introExcerpt: string,
 ): DocsSearchRecord[] {
   const anchors = sectionAnchors(body);
-  const [intro = '', ...sections] = body.replace(/^---[\s\S]*?^---$/m, '').split(/^## /m);
+  const [intro = '', ...sections] = withoutLintComments(body)
+    .replace(/^---[\s\S]*?^---$/m, '')
+    .split(/^## /m);
   return [
     {
       id: url,

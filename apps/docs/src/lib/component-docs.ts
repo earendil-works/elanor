@@ -33,6 +33,12 @@ export function componentDescription(entry: Entry): string {
 }
 
 /** Points the docs' HTML links at their Markdown versions. */
+// Vale's one-time exceptions (see `.vale/README.md`) are for the linter, not for readers.
+const lintComment = /^\{\/\* vale [^\n]*\*\/\}\n+/gm;
+
+/** The MDX body without Vale's comments. */
+export const withoutLintComments = (body: string) => body.replace(lintComment, '');
+
 export function markdownLinks(markdown: string): string {
   return markdown
     .replace(/\]\(\/components\/([\w-]+)\/(#[\w-]+)?\)/g, '](/components/$1.md$2)')
@@ -43,7 +49,7 @@ const preamble =
   '> From `@earendil-works/elanor-react`. Set up first: [Application setup](/application-setup.md). Index and rules: [llms.txt](/llms.txt).';
 
 export function componentMarkdown(entry: Entry): string {
-  const body = entry.body ?? '';
+  const body = withoutLintComments(entry.body ?? '');
   const mdxPath = resolve(process.cwd(), entry.filePath ?? '');
   assertDemoSyntax(body, entry.id);
 
