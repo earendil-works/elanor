@@ -183,6 +183,8 @@ export type {ComposerRecallOptions} from './composer/recall.ts';
 export type {ComposerRootProps} from './composer/root.tsx';
 export type {
   ComposerSuggestionEmptyProps,
+  ComposerSuggestionGroupLabelProps,
+  ComposerSuggestionGroupProps,
   ComposerSuggestionHighlightDetails,
   ComposerSuggestionItemProps,
   ComposerSuggestionItemState,

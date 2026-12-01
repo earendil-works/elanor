@@ -25,6 +25,21 @@
     flex-direction: column;
   }
 
+  .group {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Dropdown's group label styles. */
+  .groupLabel {
+    box-sizing: border-box;
+    padding-block: var(--semantic-dimension-space-padding-medium)
+      var(--semantic-dimension-space-padding-xx-small);
+    padding-inline: var(--semantic-dimension-space-padding-medium);
+    color: var(--semantic-color-text-secondary);
+    font: var(--semantic-typography-ui-label);
+  }
+
   /* Dropdown's item styles: `Dropdown.Item` works only inside a Select. */
   .item {
     box-sizing: border-box;
