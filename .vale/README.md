@@ -24,7 +24,7 @@ The docs use each Google rule at the level below, set in `.vale.ini`. A rule is 
 | -------------------- | ---- | ----- | ------------------------------------------------------------------------------------------------------- |
 | `Acronyms`           | 18   | off   | Flags acronyms developers know, such as CSS, SHA and DTCG.                                              |
 | `AMPM`               | 0    | error |                                                                                                         |
-| `Anthropomorphism`   | 2    | off   | Flags `tells a chip from a string`, where `tells` means `distinguishes`.                                |
+| `Anthropomorphism`   | 2    | error | Fixed.                                                                                                  |
 | `Colons`             | 13   | off   | The word after a colon is mostly a part, key or product name, such as `Root` or `Enter`.                |
 | `Contractions`       | 35   | off   | About a third of the hits can't contract, such as `say what it is` and `how far it is`.                 |
 | `DateFormat`         | 0    | error |                                                                                                         |
@@ -65,7 +65,7 @@ The `Prompts` and `ai-tells` rules are errors too. They had no hits after the ot
 
 ## Exceptions
 
-Fix every error. Where the rule's fix would be wrong or worse, a one-time exception turns off one rule for one paragraph. `packages/react/AGENTS.md` lists when that's allowed. Vale reads nothing after `= NO` in its comment, so the reason goes in a second comment on the same line. `apps/docs/scripts/check-wording.ts` fails `vale off` anywhere, an exception that turns off a whole style, one without a reason, and one without a matching `= YES` right after its paragraph. It reads the comments as Vale does, with or without spaces.
+Fix every error. Where the rule's fix would be wrong or worse, a one-time exception turns off one rule for one paragraph. `packages/react/AGENTS.md` lists when that's allowed. Vale reads nothing after `= NO` in its comment, so the reason goes in a second comment on the same line. `apps/docs/scripts/check-wording.ts` fails `vale off` anywhere, an exception that turns off a whole style, one without a reason, one without a matching `= YES` right after its paragraph, and one around a list or table. It reads the comments as Vale does, with or without spaces.
 
 In MDX:
 

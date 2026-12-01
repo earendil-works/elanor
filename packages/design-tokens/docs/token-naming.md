@@ -111,7 +111,7 @@ semantic.color.text.onSecondaryFill.information
 semantic.color.icon.onSecondaryFill.information
 ```
 
-- **Primary:** base brand treatment plus `neutral`, `information`, `negative`, and `positive`. Base and information share Cerulian Blue but retain distinct intent. All primary variants use the shared `text.onPrimaryFill` and `icon.onPrimaryFill`. Add a variant-specific content token only when its color must differ.
+- **Primary:** base brand treatment plus `neutral`, `information`, `negative`, and `positive`. Base and information share Cerulian Blue for now, but retain distinct intent. All primary variants use the shared `text.onPrimaryFill` and `icon.onPrimaryFill`. Add a variant-specific content token only when its color must differ.
 - **Secondary:** base plus `information`, `warning`, `negative`, and `positive`. Keep background, text, and icon status paths parallel, as in the preceding example.
 - **Ghost:** base plus the primary variants. Resting values are transparent, so the parent shows through. Hover/active are translucent layers of Cerulian Blue (base/information), black or white (neutral), Coral Red (negative), or Turquoise Green (positive), so they are a step off any background they lie on: the canvas, a surface or a fill. Do not draw a ring in the same color around them. It doubles at the edge.
 - **Selected:** `background.fill.selected` is an accent for selected controls and progress indicators. Use `icon.onSelectedFill` for indicators. No text role exists because current components put no text inside this fill.

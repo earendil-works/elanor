@@ -46,7 +46,7 @@ The runner merges existing groups, adds generated leaves, and replaces matching 
 }
 ```
 
-`source` is relative to `generation/`. The runner, not the generator, adds it. After applying patches, the runner sweeps all token files: it deletes marked leaves whose source/path it didn't emit, including output from moved or deleted recipes. Unmarked manual leaves survive.
+`source` is relative to `generation/`. The runner, not the generator, adds it. After applying patches, the runner sweeps all token files: it deletes marked leaves whose source/path no generator emitted, including output from moved or deleted recipes. Unmarked manual leaves survive.
 
 Ownership applies to leaves, not groups. Manual tokens may share a group but not a generated path. Remove `com.earendil-works.generation` when copying a generated token into a manual one, or the runner may replace or remove it.
 

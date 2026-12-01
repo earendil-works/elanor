@@ -79,6 +79,8 @@ export function exceptionProblems(file: string, text: string): string[] {
     const passage = after.slice(reason?.[0].length ?? 0, end?.index).trim();
     if (!end || /\n[ \t]*\n/.test(passage)) {
       problems.push(`${where}: end the exception with "vale ${rule} = YES" after one paragraph.`);
+    } else if (/^(?:[-|]|\d+\.)/.test(passage)) {
+      problems.push(`${where}: put the exception around one paragraph, not a list or table.`);
     }
   }
   return problems;
