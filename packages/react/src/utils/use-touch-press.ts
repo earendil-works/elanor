@@ -35,13 +35,20 @@ function holdsFocusedText(element: Element): boolean {
   return focused !== null && element.contains(focused) && focused.matches(':read-write');
 }
 
-/** iOS doesn't scroll content whose style changes as the touch starts. */
+const scrollable = (overflow: string) => overflow === 'auto' || overflow === 'scroll';
+
+/**
+ * iOS doesn't scroll content whose style changes as the touch starts. Only `auto` and `scroll`
+ * overflow count, down or sideways: `hidden` and `clip` cut content without scrolling it.
+ */
 function scrollsWithin(target: Element, element: Element): boolean {
   for (let at: Element | null = target; at && at !== element; at = at.parentElement) {
-    // One pixel of rounding between the two heights isn't scrolling.
-    if (at.scrollHeight > at.clientHeight + 1 && getComputedStyle(at).overflowY !== 'visible') {
-      return true;
-    }
+    // One pixel of rounding between the two sizes isn't scrolling.
+    const tall = at.scrollHeight > at.clientHeight + 1;
+    const wide = at.scrollWidth > at.clientWidth + 1;
+    if (!tall && !wide) continue;
+    const {overflowX, overflowY} = getComputedStyle(at);
+    if ((tall && scrollable(overflowY)) || (wide && scrollable(overflowX))) return true;
   }
   return false;
 }
