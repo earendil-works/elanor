@@ -43,6 +43,7 @@ Agents read each page as `/components/<id>.md`. Its first paragraph is the `llms
 - Start demo-only comments with `Demo only:` and say what to do instead.
 - Name headings after the variant, state or task (`## Disabled`), not a claim.
 - `pnpm check` runs Vale (`.vale.ini`) on MDX and READMEs, and `apps/docs/scripts/check-wording.ts` on JSDoc and examples: no stand-ins for the developer, no curly quotes, and first paragraphs of at most two sentences and 35 words.
+- Run `pnpm lint:vale` and fix every error. Use a one-time exception ([`.vale/README.md`](../../.vale/README.md#exceptions)) only where the rule's fix would be wrong or worse: an API or prop name such as `disabled`, quoted UI or external text, a term of art, or passive voice where the actor is unknown or irrelevant. Give each one a short reason, and never use one only to get a check to pass.
 - Before finishing, run `pnpm dev` and read `/components/<id>.md` and its line in `/llms.txt` on their own.
 
 ## Imports and exports
