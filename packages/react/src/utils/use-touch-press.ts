@@ -16,12 +16,12 @@ export interface TouchPressOptions {
  * `offsetWidth` not rounded, and unlike `getBoundingClientRect` not scaled, so a press during the
  * release doesn't compound.
  */
-function pressScale(element: Element, style: CSSStyleDeclaration, fill: TouchPressFill): number {
-  const width = Number.parseFloat(
-    (fill === 'root' ? style : getComputedStyle(element, fill)).width,
-  );
-  // Read from the element, so a subtree can set it to 0.
-  const travel = lengthPx(style.getPropertyValue('--semantic-dimension-travel-press'), style);
+function fillWidth(element: Element, style: CSSStyleDeclaration, fill: TouchPressFill): number {
+  return Number.parseFloat((fill === 'root' ? style : getComputedStyle(element, fill)).width);
+}
+
+/** The scale that moves the fill's edges by `travel` at each side: out, or in where negative. */
+function pressScale(width: number, travel: number): number {
   const scale = (width + 2 * travel) / width;
   return Number.isFinite(scale) && width > 0 ? scale : 1;
 }
@@ -52,10 +52,11 @@ function scrollsWithin(target: Element, element: Element): boolean {
  * presses on a nested button or on content that scrolls, and presses while text in the element
  * has the focus. Only the pressing finger ends a press; a new press replaces it.
  *
- * Each press sets `--touch-press-scale` on the element: the scale that widens `fill` by
- * `semantic.dimension.travel.press` at each side. Under `@media (pointer: coarse)`, give the root
- * `scale: var(--semantic-number-scale-rest)` with `movement.release`, and, inside `:where()`, the
- * pressed, enabled root `scale: var(--touch-press-scale)` with `movement.press`. Use `scale`, not
+ * Each press sets `--touch-press-scale`, which widens `fill` by `semantic.dimension.travel.press`
+ * at each side, and `--touch-press-scale-in`, which narrows it by as much. Under
+ * `@media (pointer: coarse)`, give the root `scale: var(--semantic-number-scale-rest)` with
+ * `movement.release`, and, inside `:where()`, the pressed, enabled root
+ * `scale: var(--touch-press-scale)` (or `-in`) with `movement.press`. Use `scale`, not
  * `transform`, so a transform of yours stays.
  */
 export function useTouchPress({fill}: TouchPressOptions) {
@@ -113,7 +114,11 @@ export function useTouchPress({fill}: TouchPressOptions) {
     // Captured, so a `stopPropagation()` elsewhere doesn't hide the release.
     window.addEventListener('pointerup', release, {capture: true});
     window.addEventListener('pointercancel', release, {capture: true});
-    element.style.setProperty('--touch-press-scale', String(pressScale(element, style, fill)));
+    const width = fillWidth(element, style, fill);
+    // Read from the element, so a subtree can set it to 0.
+    const travel = lengthPx(style.getPropertyValue('--semantic-dimension-travel-press'), style);
+    element.style.setProperty('--touch-press-scale', String(pressScale(width, travel)));
+    element.style.setProperty('--touch-press-scale-in', String(pressScale(width, -travel)));
     setTouchPressed(true);
   }
 
