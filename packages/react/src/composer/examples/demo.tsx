@@ -10,6 +10,7 @@ import {useRef, useState, type ReactNode} from 'react';
 
 import {
   chipDeletion,
+  chipSelectable,
   chipText,
   describeChip,
   getPastedValue,
@@ -20,7 +21,7 @@ import {
 } from './hero/chips.tsx';
 import {DropZone} from './hero/drop-zone.tsx';
 import {Figures, ModelPicker} from './hero/footer.tsx';
-import {FileAndCommandSuggestions} from './hero/suggestions.tsx';
+import {MessageSuggestions} from './hero/suggestions.tsx';
 import {
   pending,
   SendButton,
@@ -42,6 +43,10 @@ const earlier: Message[] = [
     ' with the version on main.',
   ],
   ['Write the release notes for 0.4, grouped by component.'],
+  [
+    {kind: 'mention', id: 'mention-ann', label: 'ann', name: 'Ann', agent: false},
+    ' can you check the release notes before they go out?',
+  ],
 ];
 
 /** The message as your server takes it: each upload by its address, read when it's sent. */
@@ -78,6 +83,7 @@ function MessageComposer({onSend, onNotice, children}: MessageComposerProps) {
       toText={toText}
       renderChip={renderChip}
       chipDeletion={chipDeletion}
+      chipSelectable={chipSelectable}
       getChipDescription={describeChip}
       getPastedValue={getPastedValue}
       onAttach={(files, details) => {
@@ -216,7 +222,7 @@ export default function ComposerDemo() {
           </Composer.Footer>
         </Composer.Panel>
       </DropZone>
-      <FileAndCommandSuggestions />
+      <MessageSuggestions />
     </MessageComposer>
   );
 }

@@ -232,8 +232,13 @@
     opacity: var(--semantic-number-opacity-dragging);
   }
 
-  .prompt [data-chip-id]::selection,
-  .prompt [data-chip-id] ::selection {
+  /*
+   * Mention hosts keep the browser's selection colour. Chromium and WebKit paint an atomic host's
+   * selection from the host, so mention hosts are left out here; `revert` on the mention has no
+   * effect.
+   */
+  .prompt [data-chip-id]:not(:has([data-mention]))::selection,
+  .prompt [data-chip-id]:not(:has([data-mention])) ::selection {
     background: transparent;
   }
 
@@ -245,6 +250,11 @@
   .prompt [data-chip-content] {
     display: inline-block;
     max-inline-size: 75%;
+  }
+
+  /* The host already caps at 75%; the mention's own cap would apply twice. */
+  .prompt [data-chip-content] > [data-mention] {
+    max-inline-size: 100%;
   }
 
   /* For screen readers only: what a chip is, and the value a form submits. */

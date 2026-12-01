@@ -4,8 +4,8 @@ import {
   TerminalIcon,
   UploadIcon,
 } from '@earendil-works/elanor-icons-react';
-import {Chip, Composer, Tooltip, type ComposerValue} from '@earendil-works/elanor-react';
-import type {ReactNode} from 'react';
+import {Chip, Composer, Mention, Tooltip, type ComposerValue} from '@earendil-works/elanor-react';
+import type {ReactElement, ReactNode} from 'react';
 
 import {useUpload} from './uploads.tsx';
 
@@ -13,6 +13,14 @@ import styles from '../composer.module.css';
 
 /** What a chip in the message stands for. */
 export type MessageChip =
+  | {
+      readonly kind: 'mention';
+      readonly id: string;
+      /** Without the @, such as `ann`. */
+      readonly label: string;
+      readonly name: string;
+      readonly agent: boolean;
+    }
   | {readonly kind: 'file'; readonly id: string; readonly label: string; readonly path: string}
   | {
       readonly kind: 'command';
@@ -32,6 +40,8 @@ export type Message = ComposerValue<MessageChip>;
 
 export const chipText = (chip: MessageChip) => {
   switch (chip.kind) {
+    case 'mention':
+      return `@${chip.label}`;
     case 'file':
       return `@${chip.path}`;
     case 'command':
@@ -55,14 +65,23 @@ export const getPastedValue = (text: string): Message => {
   return [{kind: 'paste', id: crypto.randomUUID(), label: `${lines} lines`, text}];
 };
 
-// A pasted text is costly to lose: the first Backspace selects it. A file turns back into its
-// `@path`, where the suggestions list opens on it again.
+// A pasted text is costly to lose: the first Backspace selects it. A mention or a file turns back
+// into its text, where the suggestions list opens on it again.
 export const chipDeletion = (chip: MessageChip) =>
-  chip.kind === 'paste' ? 'select' : chip.kind === 'file' ? 'revert' : 'whole';
+  chip.kind === 'paste'
+    ? 'select'
+    : chip.kind === 'mention' || chip.kind === 'file'
+      ? 'revert'
+      : 'whole';
 
-// What the tooltips show, for screen readers too: the tooltips open for a pointer only.
+// A mention is quick to type again, so it's never selected: the caret moves past it in one press.
+export const chipSelectable = (chip: MessageChip) => chip.kind !== 'mention';
+
+// What a chip is, for screen readers: tooltips open for a pointer only.
 export const describeChip = (chip: MessageChip) => {
   switch (chip.kind) {
+    case 'mention':
+      return chip.agent ? 'agent' : 'person';
     case 'file':
       return `file, ${chip.path}`;
     case 'command':
@@ -76,17 +95,20 @@ export const describeChip = (chip: MessageChip) => {
 
 interface TooltipChipProps {
   readonly tooltip: ReactNode;
-  readonly semantic?: 'neutral' | 'negative';
+  /** The chip, a soft, compact `Chip.Root` unless you pass another, such as a `Mention`. */
+  readonly render?: ReactElement;
   readonly children: ReactNode;
 }
 
 /** A chip with a tooltip, for a pointer: the prompt shows no chip's text on hover. */
-function TooltipChip({tooltip, semantic = 'neutral', children}: TooltipChipProps) {
+function TooltipChip({
+  tooltip,
+  render = <Chip.Root variant="soft" density="compact" />,
+  children,
+}: TooltipChipProps) {
   return (
     <Tooltip.Root>
-      <Tooltip.Trigger render={<Chip.Root variant="soft" density="compact" semantic={semantic} />}>
-        {children}
-      </Tooltip.Trigger>
+      <Tooltip.Trigger render={render}>{children}</Tooltip.Trigger>
       <Tooltip.Portal>
         <Tooltip.Positioner>
           <Tooltip.Popup className={styles.lines}>{tooltip}</Tooltip.Popup>
@@ -118,7 +140,10 @@ function UploadChip({chip}: {chip: Extract<MessageChip, {kind: 'upload'}>}) {
     </>
   );
   return upload?.state === 'failed' ? (
-    <TooltipChip tooltip={upload.error} semantic="negative">
+    <TooltipChip
+      tooltip={upload.error}
+      render={<Chip.Root variant="soft" density="compact" semantic="negative" />}
+    >
       {content}
     </TooltipChip>
   ) : (
@@ -128,9 +153,18 @@ function UploadChip({chip}: {chip: Extract<MessageChip, {kind: 'upload'}>}) {
   );
 }
 
+const mentionTooltip = (chip: Extract<MessageChip, {kind: 'mention'}>) =>
+  `${chip.name} · ${chip.agent ? 'agent' : 'in the session now'}`;
+
 // Outside a component, so it stays one function and the chips don't render again.
 export const renderChip = (chip: MessageChip) => {
   switch (chip.kind) {
+    case 'mention':
+      return (
+        <TooltipChip tooltip={mentionTooltip(chip)} render={<Mention />}>
+          {`@${chip.label}`}
+        </TooltipChip>
+      );
     case 'file':
       return (
         <TooltipChip tooltip={chip.path}>

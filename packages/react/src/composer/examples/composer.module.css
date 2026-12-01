@@ -50,6 +50,11 @@
   }
 }
 
+.icon {
+  flex: none;
+  color: var(--semantic-color-icon-secondary);
+}
+
 /* A suggestion's description, at the item's end. */
 .description {
   margin-inline-start: auto;
