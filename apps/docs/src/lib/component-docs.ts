@@ -11,7 +11,7 @@ import {
 } from './component-api.ts';
 import {componentName} from './component-name.ts';
 import {assertDemoSyntax, demoBlock, demoFiles} from './demo-blocks.ts';
-import {firstParagraph} from './docs-wording.ts';
+import {firstParagraph, valeComment} from './docs-wording.ts';
 
 /*
  * Component pages as Markdown for agents: the same text as the HTML page, with each
@@ -32,13 +32,17 @@ export function componentDescription(entry: Entry): string {
   return paragraph;
 }
 
-/** Points the docs' HTML links at their Markdown versions. */
-// Vale's one-time exceptions (see `.vale/README.md`) are for the linter, not for readers.
-const lintComment = /^\{\/\* vale [^\n]*\*\/\}\n+/gm;
+// Vale's one-time exceptions (see `.vale/README.md`) are for the linter, not for readers. Each goes
+// with the reason comment after it and the rest of its line, so no blank line is left behind.
+const lintComment = new RegExp(
+  String.raw`(?:${valeComment.source})(?:[ \t]*\{\/\*[\s\S]*?\*\/\})?[ \t]*\n?`,
+  'g',
+);
 
 /** The MDX body without Vale's comments. */
 export const withoutLintComments = (body: string) => body.replace(lintComment, '');
 
+/** Points the docs' HTML links at their Markdown versions. */
 export function markdownLinks(markdown: string): string {
   return markdown
     .replace(/\]\(\/components\/([\w-]+)\/(#[\w-]+)?\)/g, '](/components/$1.md$2)')
