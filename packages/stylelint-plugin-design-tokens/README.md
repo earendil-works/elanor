@@ -78,7 +78,7 @@ Movement becomes instant when the reader prefers reduced motion, so anything tha
 
 Default ignores cover `**/dist/**`, `**/vendor/**`, reset files, and `**/*.generated.css`. `ignoreFiles` adds globs to these defaults; ignored files are skipped before parsing.
 
-For an exceptional declaration, use a scoped disable with a reason. Needless disables, invalid scopes, and missing descriptions are reported.
+For a declaration that needs an exception, use a scoped disable with a reason. Needless disables, invalid scopes, and missing descriptions are reported.
 
 ```css
 /* stylelint-disable-next-line design-tokens/prefer-semantic-token -- third-party API requires its primitive value */

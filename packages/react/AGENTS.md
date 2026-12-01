@@ -79,7 +79,7 @@ Behaviors make components work on static pages: rendered on the server, without 
 - Components and static parts take a `data-elanor` prop and add the `data-elanor` names they're given after their own, so other behaviors can attach to the same element.
 - The behavior gets everything from the markup, and the component does not import its behavior. Labels and options travel as attributes; timing comes from tokens, read from the element's computed style.
 - The component renders the behavior's markup contract: `data-elanor="<behavior>"`, options as `data-elanor-*` attributes, and states in the attributes the component already renders, such as `data-copy-state`. Document the contract in the factory's JSDoc. Class names are hashed, so behaviors never select by class.
-- Render the behavior's name and options only on the server (`useSyncExternalStore` with a server snapshot of `true`), so hydrated and client-rendered components drop them and their behavior stands down instead of handling events React already handles.
+- Render the behavior's name and options only on the server (`useSyncExternalStore` with a server snapshot of `true`), so hydrated and client-rendered components drop them and their behavior stops instead of handling events React already handles.
 - Render every state the stylesheet needs without React, such as both icons of a toggle, so CSS can switch them by attribute.
 
 ## CSS
@@ -90,7 +90,7 @@ Behaviors make components work on static pages: rendered on the server, without 
 - Size controls that contain text by their block padding and line height, without a fixed or minimum block size, so they grow with larger type and stay aligned with buttons.
 - Give fixed sizes only to icon-only parts, such as icon buttons and checkbox boxes.
 - Keep every control's mouse size on touch screens. Only menu items, table of contents links and file tree rows get a minimum height of `semantic.dimension.size.medium` under `@media (pointer: coarse)`.
-- Prefer logical properties and flexible layouts. Handle narrow containers, RTL, and long content without hiding meaningful content.
+- Prefer logical properties and flexible layouts. Handle narrow containers, RTL, and long content without hiding content people need.
 - Keep selectors scoped; avoid global overrides and specificity escalation.
 - When a container styles another component's part, the part renders a marker, `data-<component>[-<part>]` (`data-icon-button`), documented in its JSDoc. Containers select the marker, never another component's classes.
 - For motion, use `semantic.transition` tokens: `movement.*` for anything that moves, scales, rotates, or resizes, `fade` for opacity, and `feedback` for color changes. Movement becomes instant when a person prefers reduced motion, so add no reduced-motion queries. List transitioned properties explicitly - no `transition: all`.
