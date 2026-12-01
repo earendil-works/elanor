@@ -59,6 +59,12 @@ export interface ComposerRootProps<T extends ComposerChip = ComposerChip> {
   readonly renderChip?: ((chip: T) => ReactNode) | undefined;
   /** What Backspace and Delete do to a chip beside the caret, for all chips or per chip. */
   readonly chipDeletion?: ComposerChipDeletion | ((chip: T) => ComposerChipDeletion) | undefined;
+  /**
+   * Whether a person can select a chip, for all chips or per chip. `true` (the default): an arrow
+   * or a press selects it. `false`, as for a mention: arrows move past it in one press, a press
+   * puts the caret on the nearer side, and a `select` chip is removed whole.
+   */
+  readonly chipSelectable?: boolean | ((chip: T) => boolean) | undefined;
   /** For screen readers, such as "file"; read when the prompt places or selects the chip. */
   readonly getChipDescription?: ((chip: T) => string) | undefined;
   /** Announced when chips are removed. Defaults to "Removed {label}". */
@@ -109,6 +115,7 @@ export function ComposerRoot<T extends ComposerChip = ComposerChip>({
   toText,
   renderChip,
   chipDeletion = 'whole',
+  chipSelectable = true,
   getChipDescription = noDescription,
   getChipRemovedMessage,
   getChipSelectedMessage,
@@ -142,6 +149,7 @@ export function ComposerRoot<T extends ComposerChip = ComposerChip>({
     },
     toText,
     chipDeletion,
+    chipSelectable,
     getChipDescription,
     onSubmit,
     submitShortcut,

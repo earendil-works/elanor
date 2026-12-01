@@ -13,7 +13,9 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  type Dispatch,
   type ReactNode,
+  type SetStateAction,
 } from 'react';
 
 import * as Popover from '../popover/index.ts';
@@ -711,6 +713,65 @@ export function ComposerSuggestionList({ref, render, id, ...props}: ComposerSugg
   });
   // Hidden, it would still be found by `[role="listbox"]` queries; empty, it has no options.
   return visible && count > 0 ? element : null;
+}
+
+/** Sets the group's `aria-labelledby` to its label's `id`, `undefined` once the label is gone. */
+const SuggestionGroupContext = /* @__PURE__ */ createContext<Dispatch<
+  SetStateAction<string | undefined>
+> | null>(null);
+
+export interface ComposerSuggestionGroupProps extends Omit<
+  useRender.ComponentProps<'div'>,
+  'role'
+> {}
+
+/**
+ * A `group` of `Composer.SuggestionItem`s, named by its `Composer.SuggestionGroupLabel`, for any
+ * trigger, such as "People and agents" and "Files" after `@`. Presentation only: items keep their
+ * `index` into `results.items`, so order `results.items` as the groups show them.
+ */
+export function ComposerSuggestionGroup({ref, render, ...props}: ComposerSuggestionGroupProps) {
+  const [labelId, setLabelId] = useState<string>();
+  const element = useRender({
+    defaultTagName: 'div',
+    render,
+    ref,
+    props: mergeProps<'div'>({'aria-labelledby': labelId, className: styles.group}, props, {
+      role: 'group',
+    }),
+  });
+  return <SuggestionGroupContext value={setLabelId}>{element}</SuggestionGroupContext>;
+}
+
+export interface ComposerSuggestionGroupLabelProps extends useRender.ComponentProps<'div'> {}
+
+/**
+ * The heading of a `Composer.SuggestionGroup`, which it names. Its `id` is generated unless you
+ * pass one. Hidden from assistive technology, which reads it as the group's name.
+ */
+export function ComposerSuggestionGroupLabel({
+  ref,
+  render,
+  id,
+  ...props
+}: ComposerSuggestionGroupLabelProps) {
+  const setLabelId = use(SuggestionGroupContext);
+  if (!setLabelId)
+    throw new Error('Composer.SuggestionGroupLabel must be inside Composer.SuggestionGroup.');
+  const generatedId = useId();
+  const labelId = id ?? generatedId;
+  useLayoutEffect(() => {
+    setLabelId(labelId);
+    return () => setLabelId((current) => (current === labelId ? undefined : current));
+  }, [labelId, setLabelId]);
+  return useRender({
+    defaultTagName: 'div',
+    render,
+    ref,
+    props: mergeProps<'div'>({'aria-hidden': true, className: styles.groupLabel}, props, {
+      id: labelId,
+    }),
+  });
 }
 
 /**

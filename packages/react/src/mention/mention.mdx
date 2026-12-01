@@ -1,0 +1,57 @@
+---
+category: content
+---
+
+# Mention
+
+A person or an agent named in text, such as `@ann`, in a message or a composer's prompt. For a file or a quotation, use a [Chip](/components/chip/).
+
+<Demo example="./examples/demo.tsx" />
+
+## Usage
+
+```tsx
+import {Mention} from '@earendil-works/elanor-react';
+
+<Mention>@ann</Mention>;
+```
+
+Mention renders a `<span>` with the text you pass, as it's written, `@` included. It's as tall as its text and centred in the line, as a compact [Chip](/components/chip/) is, so mentions and chips stand on a line alike. People and agents look the same; say which one it is in a tooltip.
+
+Mention doesn't look up people, check that they're in the conversation, or open a profile: find the person yourself, and render the name as plain text when no one has that name.
+
+## Long names
+
+A mention stays on one line, at most three quarters of its container wide, and a longer name is cut with an ellipsis. Show the whole name and who it is in a [Tooltip](/components/tooltip/), with `Tooltip.Trigger render={<Mention />}`.
+
+<Demo example="./examples/long-name.tsx" />
+
+In a long list, such as a transcript, share one tooltip between the mentions instead of giving each a `Tooltip.Root`: create a handle with `Tooltip.createHandle()`, pass it and the tooltip's text to each trigger, and render one `Tooltip.Root` with that handle.
+
+```tsx
+const mentionTooltip = Tooltip.createHandle<string>();
+
+<Tooltip.Trigger handle={mentionTooltip} payload="Ann · in the session now" render={<Mention />}>
+  @ann
+</Tooltip.Trigger>;
+
+<Tooltip.Root handle={mentionTooltip}>
+  {({payload}) => (
+    <Tooltip.Portal>
+      <Tooltip.Positioner>
+        <Tooltip.Popup>{payload}</Tooltip.Popup>
+      </Tooltip.Positioner>
+    </Tooltip.Portal>
+  )}
+</Tooltip.Root>;
+```
+
+## Screen readers
+
+A tooltip opens for a pointer only, so it doesn't reach a person using a keyboard or a screen reader. In a composer's prompt, say who or what the mention is in Root's `getChipDescription`, such as "person" or "agent"; in a sent message, add it to the mention as visually hidden text, such as ", person", as the long name example does.
+
+Presence, such as "in the session now", changes without an edit, so don't put it in `getChipDescription`: the prompt reads that only when it places the mention. Mention doesn't track presence; to let screen readers hear it, keep visually hidden text in the mention up to date yourself, and announce joins and leaves with [`announce`](/components/announce/) from your presence code.
+
+## In the composer
+
+Render a mention in `Composer.Root`'s `renderChip`, so it's one character of the text: Backspace turns it back into its text with `chipDeletion` `revert`, and the caret moves past it in one press with `chipSelectable` `false`. See [Composer › Mentions](/components/composer/#mentions).

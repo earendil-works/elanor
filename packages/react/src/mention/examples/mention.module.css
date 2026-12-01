@@ -1,0 +1,13 @@
+.narrow {
+  max-inline-size: calc(var(--semantic-dimension-size-max-width-content-small) / 2);
+}
+
+/* Read by screen readers, not shown. */
+.visuallyHidden {
+  position: absolute;
+  inline-size: var(--semantic-dimension-border-width-small);
+  block-size: var(--semantic-dimension-border-width-small);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

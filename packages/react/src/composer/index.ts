@@ -20,6 +20,8 @@ export {
   ComposerSuggestionPositioner as SuggestionPositioner,
   ComposerSuggestionPopup as SuggestionPopup,
   ComposerSuggestionList as SuggestionList,
+  ComposerSuggestionGroup as SuggestionGroup,
+  ComposerSuggestionGroupLabel as SuggestionGroupLabel,
   ComposerSuggestionItem as SuggestionItem,
   ComposerSuggestionEmpty as SuggestionEmpty,
   useSuggestionMatch,

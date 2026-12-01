@@ -1,5 +1,7 @@
+import {PersonIcon, SmartToyIcon} from '@earendil-works/elanor-icons-react';
 import {
   Composer,
+  type ComposerSuggestionMatch,
   type ComposerSuggestionResults,
   type ComposerSuggestionTrigger,
 } from '@earendil-works/elanor-react';
@@ -11,12 +13,29 @@ import styles from '../composer.module.css';
 
 type Command = {
   readonly kind: 'command';
+  readonly group: 'Commands' | 'Plugins' | 'Skills' | 'Templates';
   readonly label: string;
   readonly description: string;
   readonly available: boolean;
 };
 
-type Suggestion = {readonly kind: 'file'; readonly path: string} | Command;
+type Member = {
+  readonly kind: 'member';
+  readonly handle: string;
+  readonly name: string;
+  readonly agent: boolean;
+};
+
+type FileItem = {readonly kind: 'file'; readonly path: string};
+
+type Suggestion = Member | FileItem | Command;
+
+// Demo only: fixed people and agents; list those in your conversation.
+const members: readonly Member[] = [
+  {kind: 'member', handle: 'ann', name: 'Ann', agent: false},
+  {kind: 'member', handle: 'max', name: 'Max', agent: false},
+  {kind: 'member', handle: 'pi', name: 'Pi', agent: true},
+];
 
 const paths = [
   'README.md',
@@ -27,11 +46,43 @@ const paths = [
   'src/composer/root.tsx',
 ];
 
+// Sorted by group, in the order the groups show.
 const commands: readonly Command[] = [
-  {kind: 'command', label: 'review', description: 'Review the current branch', available: true},
-  {kind: 'command', label: 'test', description: 'Run the tests', available: true},
-  {kind: 'command', label: 'release-notes', description: 'Draft release notes', available: true},
-  {kind: 'command', label: 'deploy', description: 'Needs a clean branch', available: false},
+  {
+    kind: 'command',
+    group: 'Commands',
+    label: 'compact',
+    description: 'Compact the session context',
+    available: true,
+  },
+  {
+    kind: 'command',
+    group: 'Commands',
+    label: 'new',
+    description: 'Start a new session',
+    available: true,
+  },
+  {
+    kind: 'command',
+    group: 'Plugins',
+    label: 'deploy',
+    description: 'Needs a clean branch',
+    available: false,
+  },
+  {
+    kind: 'command',
+    group: 'Skills',
+    label: 'review',
+    description: 'Review the current branch',
+    available: true,
+  },
+  {
+    kind: 'command',
+    group: 'Templates',
+    label: 'release-notes',
+    description: 'Draft release notes',
+    available: true,
+  },
 ];
 
 const triggers: readonly ComposerSuggestionTrigger[] = [
@@ -39,10 +90,13 @@ const triggers: readonly ComposerSuggestionTrigger[] = [
   {character: '/', position: 'start'},
 ];
 
-function searchFiles(query: string, signal: AbortSignal): Promise<Suggestion[]> {
+const fileMatches = (path: string, query: string) =>
+  path.toLowerCase().includes(query.toLowerCase());
+
+function searchFiles(query: string, signal: AbortSignal): Promise<FileItem[]> {
   const found = paths
-    .filter((path) => path.toLowerCase().includes(query.toLowerCase()))
-    .map((path): Suggestion => ({kind: 'file', path}));
+    .filter((path) => fileMatches(path, query))
+    .map((path): FileItem => ({kind: 'file', path}));
   // Demo only: replace the timer with a request to your server that takes `signal`.
   return new Promise((resolve, reject) => {
     const abort = () => {
@@ -59,18 +113,88 @@ function searchFiles(query: string, signal: AbortSignal): Promise<Suggestion[]> 
 
 const chipOf = (item: Suggestion): MessageChip => {
   const id = crypto.randomUUID();
-  return item.kind === 'file'
-    ? {kind: 'file', id, label: item.path.split('/').at(-1) ?? item.path, path: item.path}
-    : {kind: 'command', id, label: item.label, description: item.description};
+  switch (item.kind) {
+    case 'member':
+      return {kind: 'mention', id, label: item.handle, name: item.name, agent: item.agent};
+    case 'file':
+      return {kind: 'file', id, label: item.path.split('/').at(-1) ?? item.path, path: item.path};
+    case 'command':
+      return {kind: 'command', id, label: item.label, description: item.description};
+  }
 };
 
-const keyOf = (item: Suggestion) => (item.kind === 'file' ? item.path : item.label);
+const keyOf = (item: Suggestion) => {
+  switch (item.kind) {
+    case 'member':
+      return `@${item.handle}`;
+    case 'file':
+      return item.path;
+    case 'command':
+      return `/${item.label}`;
+  }
+};
 
-/** `@` for a file anywhere a word starts, `/` for a command at the start. */
-export function FileAndCommandSuggestions() {
+/** In display order; `results.items` follows it. */
+const groups = [
+  'People and agents',
+  'Files',
+  'Commands',
+  'Plugins',
+  'Skills',
+  'Templates',
+] as const;
+
+const groupOf = (item: Suggestion) =>
+  item.kind === 'member' ? 'People and agents' : item.kind === 'file' ? 'Files' : item.group;
+
+/** People and agents at once, then the files found for the query. */
+function resultsFor(
+  match: ComposerSuggestionMatch | null,
+  files: ComposerSuggestionResults<FileItem> | undefined,
+): ComposerSuggestionResults<Suggestion> | undefined {
+  if (!match) return undefined;
+  if (match.character === '/')
+    return {match, items: commands.filter((command) => command.label.startsWith(match.query))};
+  const people = members.filter((member) => member.handle.startsWith(match.query.toLowerCase()));
+  // Keep earlier files that still match until this query's files arrive.
+  const found =
+    files?.match === match
+      ? files.items
+      : (files?.items.filter((file) => fileMatches(file.path, match.query)) ?? []);
+  return {match, items: [...people, ...found]};
+}
+
+const renderItem = (item: Suggestion, index: number) => (
+  <Composer.SuggestionItem
+    key={keyOf(item)}
+    index={index}
+    disabled={item.kind === 'command' && !item.available}
+  >
+    {item.kind === 'member' ? (
+      <>
+        {item.agent ? (
+          <SmartToyIcon className={styles.icon} />
+        ) : (
+          <PersonIcon className={styles.icon} />
+        )}
+        {item.name}
+      </>
+    ) : item.kind === 'file' ? (
+      item.path
+    ) : (
+      <>
+        {`/${item.label}`}
+        <span className={styles.description}>{item.description}</span>
+      </>
+    )}
+  </Composer.SuggestionItem>
+);
+
+/** `@` for a person, an agent or a file anywhere a word starts, `/` for a command at the start. */
+export function MessageSuggestions() {
   const {insert} = Composer.useActions<MessageChip>();
   const match = Composer.useSuggestionMatch(triggers);
-  const [files, setFiles] = useState<ComposerSuggestionResults<Suggestion>>();
+  const [files, setFiles] = useState<ComposerSuggestionResults<FileItem>>();
   const request = useRef<AbortController>(null);
 
   useEffect(() => {
@@ -84,10 +208,7 @@ export function FileAndCommandSuggestions() {
     return () => controller.abort();
   }, [match]);
 
-  const results =
-    match && match.character !== '@'
-      ? {match, items: commands.filter((command) => command.label.startsWith(match.query))}
-      : files;
+  const results = resultsFor(match, files);
 
   return (
     <Composer.Suggestions
@@ -105,25 +226,21 @@ export function FileAndCommandSuggestions() {
         <Composer.SuggestionPositioner>
           <Composer.SuggestionPopup>
             <Composer.SuggestionList aria-label="Suggestions">
-              {results?.items.map((item, index) => (
-                <Composer.SuggestionItem
-                  key={keyOf(item)}
-                  index={index}
-                  disabled={item.kind === 'command' && !item.available}
-                >
-                  {item.kind === 'file' ? (
-                    item.path
-                  ) : (
-                    <>
-                      {`/${item.label}`}
-                      <span className={styles.description}>{item.description}</span>
-                    </>
-                  )}
-                </Composer.SuggestionItem>
-              ))}
+              {groups.map((label) => {
+                // `index` points into `results.items`, across groups.
+                const options = (results?.items ?? []).flatMap((item, index) =>
+                  groupOf(item) === label ? [renderItem(item, index)] : [],
+                );
+                return options.length > 0 ? (
+                  <Composer.SuggestionGroup key={label}>
+                    <Composer.SuggestionGroupLabel>{label}</Composer.SuggestionGroupLabel>
+                    {options}
+                  </Composer.SuggestionGroup>
+                ) : null;
+              })}
             </Composer.SuggestionList>
             <Composer.SuggestionEmpty>
-              {match?.character === '@' ? 'No matching files' : 'No matching commands'}
+              {match?.character === '@' ? 'No matching people or files' : 'No matching commands'}
             </Composer.SuggestionEmpty>
           </Composer.SuggestionPopup>
         </Composer.SuggestionPositioner>
