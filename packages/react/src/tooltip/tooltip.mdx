@@ -4,7 +4,7 @@ category: overlays
 
 # Tooltip
 
-A short label shown while an element is hovered or focused, such as an icon button's name. Touch screens don't show tooltips, so for anything people need, use [Popover](/components/popover/) or a [Button](/components/button/) with text.
+A short label shown on hover or focus, such as an icon button's name. Touch screens don't show tooltips, so for anything people need, use [Popover](/components/popover/) or a [Button](/components/button/) with text.
 
 <Demo example="./examples/demo.tsx" />
 
@@ -41,6 +41,6 @@ Show an action's shortcut after its name with [Keyboard shortcut](/components/ke
 
 ## Disabled triggers
 
-A natively disabled button can't take focus and doesn't respond to hover, so its tooltip can't open. Set `focusableWhenDisabled` on the button instead: it stays focusable and hoverable, and is announced as disabled.
+A natively disabled button can't take focus and doesn't respond to hover, so its tooltip can't open. Set `focusableWhenDisabled` on the button instead: it stays focusable and hoverable, and screen readers announce it as disabled.
 
 <Demo example="./examples/disabled.tsx" />

@@ -78,7 +78,7 @@ Behaviors make components work on static pages: rendered on the server, without 
 - Behaviors import no React, Base UI, icons, or `.tsx` files (lint enforces it), so a page's bundler leaves React out when it imports only behaviors from the package root.
 - Components and static parts take a `data-elanor` prop and add the `data-elanor` names they're given after their own, so other behaviors can attach to the same element.
 - The behavior gets everything from the markup, and the component does not import its behavior. Labels and options travel as attributes. Timing comes from tokens, read from the element's computed style.
-- The component renders the behavior's markup contract: `data-elanor="<behavior>"`, options as `data-elanor-*` attributes, and states in the attributes the component already renders, such as `data-copy-state`. Document the contract in the factory's JSDoc. Class names are hashed, so behaviors never select by class.
+- The component renders the behavior's markup contract: `data-elanor="<behavior>"`, options as `data-elanor-*` attributes, and states in the attributes the component already renders, such as `data-copy-state`. Document the contract in the factory's JSDoc. The build hashes class names, so behaviors never select by class.
 - Render the behavior's name and options only on the server (`useSyncExternalStore` with a server snapshot of `true`), so hydrated and client-rendered components drop them and their behavior stops instead of handling events React already handles.
 - Render every state the stylesheet needs without React, such as both icons of a toggle, so CSS can switch them by attribute.
 

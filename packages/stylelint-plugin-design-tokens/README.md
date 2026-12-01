@@ -1,6 +1,6 @@
 # Stylelint design tokens plugin
 
-Requires Stylelint 17. Checks CSS against a generated token catalogue. No custom-property prefix is assumed.
+Requires Stylelint 17. Checks CSS against a generated token catalogue. It assumes no custom-property prefix.
 
 ## Setup
 
@@ -31,25 +31,25 @@ Choose `radius`, `pi`, `earendil`, `lefos`, or `elanor`. Variables from other br
 
 ## Rules
 
-| Rule                             | Checks                                                                                                                                                           |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `no-non-token-custom-properties` | Declarations, `var()` references, and `@property` names must exist in the catalogue or `allowCustomProperties`. Local proxies such as `--card-gap` are rejected. |
-| `no-hardcoded-token-values`      | Tokenizable literals must use tokens. Checks shorthands, functions, gradients, shadows, and fallbacks. No autofix.                                               |
-| `token-property-compatibility`   | Token types and roles must match the CSS property. `propertyTypes` and `semanticRoles` entries replace the defaults for the properties they name.                |
-| `transition-type-compatibility`  | Each transitioned property uses the transition type it needs. `all` is rejected. See [Transitions](#transitions).                                                |
-| `prefer-semantic-token`          | Primitive tokens are allowed only in `foundationFiles`.                                                                                                          |
+| Rule                             | Checks                                                                                                                                                               |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `no-non-token-custom-properties` | Declarations, `var()` references, and `@property` names must exist in the catalogue or `allowCustomProperties`. The rule rejects local proxies such as `--card-gap`. |
+| `no-hardcoded-token-values`      | Tokenizable literals must use tokens. Checks shorthands, functions, gradients, shadows, and fallbacks. No autofix.                                                   |
+| `token-property-compatibility`   | Token types and roles must match the CSS property. `propertyTypes` and `semanticRoles` entries replace the defaults for the properties they name.                    |
+| `transition-type-compatibility`  | Each transitioned property uses the transition type it needs. The rule rejects `all`. See [Transitions](#transitions).                                               |
+| `prefer-semantic-token`          | Only `foundationFiles` may use primitive tokens.                                                                                                                     |
 
 Rule names use the `design-tokens/` prefix. CSS and CSS Modules follow the same rules.
 
 ### Values
 
-Checks cover paint, borders, outlines, spacing, sizing, radii, typography, opacity, shadows, grid tracks, transforms, translations, scales, flex bases, stacking, aspect ratios, and transition and animation timing. Only categories present in the catalogue are enforced.
+Checks cover paint, borders, outlines, spacing, sizing, radii, typography, opacity, shadows, grid tracks, transforms, translations, scales, flex bases, stacking, aspect ratios, and transition and animation timing. The checks cover only categories present in the catalogue.
 
-- Structural values are allowed: `auto`, `none`, border styles, `currentColor`, `transparent`, percentages, `fr`, viewport/container units, and CSS-wide keywords. Unitless zero is allowed unless `allowUnitlessZero: false`, except for `opacity`, whose transparent end is `opacity.hidden`.
-- Font-relative lengths (`em`, `ex`, `ch`, `cap`, `ic`, and their root forms) are checked like `px` and `rem`: a size relative to the font is still a chosen size. Use a token, or scale the font by a token factor: `calc(var(--semantic-number-font-scale-inline-code) * 1em)`, where `1em` multiplied by a `var()` is the only font-relative literal allowed. `lh` is structural: one line. Disable the rule with a reason for exceptions, such as optical offsets of a glyph.
-- Numeric multipliers and divisors in token-based `calc()` are allowed, including sign inversion. Literal dimensions, fallbacks, standalone numbers (`z-index: 10`), and scales (`scale(1.1)`) remain checked.
-- Durations (including `0s`) and easings (`ease*`, `linear`, `cubic-bezier()`, `linear()`) in `transition` and `animation` properties are checked. `steps()`, `step-start`, and `step-end` are structural. Disable a transition with `transition: none`.
-- Media-query conditions are not checked. Breakpoint tokens are exported, but no custom-media transform is provided.
+- The rules allow structural values: `auto`, `none`, border styles, `currentColor`, `transparent`, percentages, `fr`, viewport/container units, and CSS-wide keywords. They also allow unitless zero unless `allowUnitlessZero: false`, except for `opacity`, whose transparent end is `opacity.hidden`.
+- The rules check font-relative lengths (`em`, `ex`, `ch`, `cap`, `ic`, and their root forms) like `px` and `rem`: a size relative to the font is still a chosen size. Use a token, or scale the font by a token factor: `calc(var(--semantic-number-font-scale-inline-code) * 1em)`, where `1em` multiplied by a `var()` is the only font-relative literal allowed. `lh` is structural: one line. Disable the rule with a reason for exceptions, such as optical offsets of a glyph.
+- The rules allow numeric multipliers and divisors in token-based `calc()`, including sign inversion. Literal dimensions, fallbacks, standalone numbers (`z-index: 10`), and scales (`scale(1.1)`) remain checked.
+- The rules check durations (including `0s`) and easings (`ease*`, `linear`, `cubic-bezier()`, `linear()`) in `transition` and `animation` properties. `steps()`, `step-start`, and `step-end` are structural. Disable a transition with `transition: none`.
+- The rules don't check media-query conditions. The tokens include breakpoints, but there's no custom-media transform.
 
 ### Compatible roles
 
@@ -72,13 +72,13 @@ Checks cover paint, borders, outlines, spacing, sizing, radii, typography, opaci
 | `color`, backgrounds, border and outline colors, `box-shadow`, `text-decoration-color`, `fill`, `stroke`                        | `semantic.transition.feedback` |
 | `visibility`, `display`, `overlay`, `content-visibility`                                                                        | any `semantic.transition`      |
 
-Movement becomes instant when the reader prefers reduced motion, so anything that moves must use it. Each shorthand layer is checked, and `transition-property` is paired with the duration, delay, and easing lists by position. A layer without a property transitions `all` and is rejected. Other properties, including registered custom properties, are not checked.
+Movement becomes instant when the reader prefers reduced motion, so anything that moves must use it. The rule checks each shorthand layer and pairs `transition-property` with the duration, delay, and easing lists by position. It rejects a layer without a property, which transitions `all`. Other properties, including registered custom properties, are not checked.
 
 ### Exceptions
 
-Default ignores cover `**/dist/**`, `**/vendor/**`, reset files, and `**/*.generated.css`. `ignoreFiles` adds globs to these defaults. Ignored files are skipped before parsing.
+Default ignores cover `**/dist/**`, `**/vendor/**`, reset files, and `**/*.generated.css`. `ignoreFiles` adds globs to these defaults. The plugin skips ignored files before parsing.
 
-For a declaration that needs an exception, use a scoped disable with a reason. Needless disables, invalid scopes, and missing descriptions are reported.
+For a declaration that needs an exception, use a scoped disable with a reason. Linting reports needless disables, invalid scopes, and missing descriptions.
 
 ```css
 /* stylelint-disable-next-line design-tokens/prefer-semantic-token -- third-party API requires its primitive value */

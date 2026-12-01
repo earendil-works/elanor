@@ -37,7 +37,7 @@ The trigger stays on one line and truncates long values. Wrap its text in `Value
 
 Name the dropdown with `Label`, or with [`Prefix`](#prefix) inside the trigger. Without either, set `aria-label` on the trigger and include the value.
 
-The popup opens below the trigger, aligned to its start edge, and repositions when space is limited. Set `alignItemWithTrigger` on Positioner to overlap the trigger with the selected item instead.
+The popup opens below the trigger, aligned to its start edge, and repositions when space runs short. Set `alignItemWithTrigger` on Positioner to overlap the trigger with the selected item instead.
 
 ## Density
 
@@ -79,13 +79,13 @@ With `multiple`, Clear empties the array.
 
 ### Clear to a default
 
-For a filter that starts at a value, such as API keys that show only active ones, pass the default to Root as `clearValue`. Clear then shows while the value differs from it, including when nothing is selected, and sets it back. Name it for what it does, such as "Reset Status filter to Active".
+For a filter that starts at a value, such as API keys that show only active ones, pass the default to Root as `clearValue`. Clear then shows while the value differs from it, including with no selection, and sets it back. Name it for what it does, such as "Reset Status filter to Active".
 
 <Demo example="./examples/clear-default.tsx" />
 
 ## Value count
 
-`ValueCount` shows how many more values are selected, such as "Groups: developers +2". Render the first selected value with `Value`'s children and put ValueCount after it. It counts from Root unless you pass `count`, and stays whole while the value truncates. Screen readers read "developers and 2 more". Pass `label` to translate it.
+`ValueCount` shows how many more selected values there are, such as "Groups: developers +2". Render the first selected value with `Value`'s children and put ValueCount after it. It counts from Root unless you pass `count`, and stays whole while the value truncates. Screen readers read "developers and 2 more". Pass `label` to translate it.
 
 <Demo example="./examples/value-count.tsx" />
 

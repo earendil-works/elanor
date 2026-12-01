@@ -24,4 +24,4 @@ const html = new TextDecoder().decode(codeToHtml(code, {lang: 'tsx', theme: elan
 
 [Highlights](https://diffs.com/docs#highlights) takes only literal colors in a theme, so this theme is a CSS palette: the highlighter writes `var(--semantic-color-text-code-…)` itself.
 
-The themes are checked against Shiki's `ThemeRegistration` and Highlights' `Theme` types at build time. Their type declarations import neither package.
+The build checks the themes against Shiki's `ThemeRegistration` and Highlights' `Theme` types. Their type declarations import neither package.

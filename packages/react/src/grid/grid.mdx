@@ -36,7 +36,7 @@ Items span a full row unless `span` says otherwise. `render` lets another compon
 | `large`  | 80rem              |
 | `xLarge` | 96rem              |
 
-A capped Container leaves 76rem for content, so `large` and `xLarge` apply only when the cap is removed.
+A capped Container leaves 76rem for content, so `large` and `xLarge` apply only without the cap.
 
 ## Start
 
@@ -48,7 +48,7 @@ An item never moves before the previous one. If it can't start after it, it begi
 
 ## Columns
 
-Spans larger than `columns` are clamped to the column count. Starts move back until the item fits.
+Grid clamps spans larger than `columns` to the column count. Starts move back until the item fits.
 
 <Demo example="./examples/columns.tsx" />
 

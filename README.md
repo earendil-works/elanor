@@ -15,7 +15,7 @@ The [docs app](./apps/docs) runs on Astro.
 
 ## Preview packages
 
-Successful main builds are published to [pkg.earendil.com](https://pkg.earendil.com), including raw SVG packages and the Shiki theme.
+Each successful main build publishes its packages to [pkg.earendil.com](https://pkg.earendil.com), including raw SVG packages and the Shiki theme.
 
 `@main` points to the newest build. Builds expire after 30 days unless kept: versioned releases get a permanent `vX.Y.Z` label, and maintainers can keep a main build as `main-<first 12 SHA characters>` by running **Preview packages** with the commit SHA within 30 days.
 

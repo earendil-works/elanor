@@ -4,7 +4,7 @@ Earendil, Pi, Radius, Lefos, and Elanor logos as SVG files, plus PNGs, print PDF
 
 ## Use
 
-Every file in `dist/` is exported by path. Build the package first.
+The package exports every file in `dist/` by path. Build the package first.
 
 ```ts
 import logoUrl from '@earendil-works/elanor-logos/svg/radius/radius-logo-on-light.svg';

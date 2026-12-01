@@ -60,7 +60,7 @@ Right and Left swap in right-to-left layouts.
 
 ## Guide line
 
-Change the guide with `--file-tree-guide` on Root: an image one indent step wide (`semantic.dimension.size.xSmall` plus `semantic.dimension.borderWidth.default` plus `semantic.dimension.space.gap.xSmall`) and one row tall, repeated once per level. In right-to-left layouts the image is mirrored, so draw it for left to right.
+Change the guide with `--file-tree-guide` on Root: an image one indent step wide (`semantic.dimension.size.xSmall` plus `semantic.dimension.borderWidth.default` plus `semantic.dimension.space.gap.xSmall`) and one row tall, repeated once per level. In right-to-left layouts File tree mirrors the image, so draw it for left to right.
 
 ```css
 .files {
@@ -70,4 +70,4 @@ Change the guide with `--file-tree-guide` on Root: an image one indent step wide
 
 ## Large trees
 
-All visible rows are rendered, without virtualization. Moving between rows takes one frame at any size. First render takes about 45ms for 1,000 rows and 300ms for 10,000.
+File tree renders every visible row, without virtualization. Moving between rows takes one frame at any size. First render takes about 45ms for 1,000 rows and 300ms for 10,000.

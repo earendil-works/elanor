@@ -50,37 +50,37 @@ import {Chip} from '@earendil-works/elanor-react';
 
 ## Icon
 
-An icon says what kind of item the chip is, or where it is. It is hidden from screen readers. The label names the item.
+An icon says what kind of item the chip is, or where it is. Screen readers skip it. The label names the item.
 
 <Demo example="./examples/icon.tsx" />
 
 ## Place
 
-Say where an item is with a label before its name and a `Chip.Separator` between them: "devbox › build.mjs" for a file on a machine, "Upload › screen.png" for one uploaded from the browser, "MacBook › notes.md" for one on a connected device. End a folder's name with a slash, as in "devbox › src/". For a long pasted text, use "Pasted" with a clipboard icon and say how long it is, as in "Pasted › 142 lines". The place is quieter and keeps its width. The name takes the ellipsis. The separator points to the name in either direction and is hidden from screen readers, which read the place, then the name. To use another icon, pass it as the separator's children.
+Say where an item is with a label before its name and a `Chip.Separator` between them: "devbox › build.mjs" for a file on a machine, "Upload › screen.png" for one uploaded from the browser, "MacBook › notes.md" for one on a connected device. End a folder's name with a slash, as in "devbox › src/". For a long pasted text, use "Pasted" with a clipboard icon and say how long it is, as in "Pasted › 142 lines". The place is quieter and keeps its width. The name takes the ellipsis. The separator points to the name in either direction. Screen readers skip it and read the place, then the name. To use another icon, pass it as the separator's children.
 
 <Demo example="./examples/place.tsx" />
 
 ## Progress
 
-Add a `Chip.Progress` while an item is on its way, such as a file uploading, and name it with `aria-label`, such as "Uploading crash.log". Set `value` from 0 to 100 as it goes, or `null` while you don't know how far it is. The bar then pulses. The name turns quieter while the bar shows. Chip doesn't upload anything. Remove `Chip.Progress` when your upload is done, or set `semantic="negative"` when it fails.
+Add a `Chip.Progress` while an item is on its way, such as a file uploading, and name it with `aria-label`, such as "Uploading crash.log". Set `value` from 0 to 100 as it goes, or `null` while you don't know how far it is. The bar then pulses. The name turns quieter while the bar shows. Chip doesn't upload anything. Remove `Chip.Progress` when your upload finishes, or set `semantic="negative"` when it fails.
 
 <Demo example="./examples/progress.tsx" />
 
 ## Removable
 
-After a removal, move the focus to the next chip, or to a nearby control when none is left.
+After a removal, move the focus to the next chip, or to a nearby control when none remains.
 
 <Demo example="./examples/removable.tsx" />
 
 ## Quote
 
-Render the label as a `<q>` for a quotation, with the quote icon, so it reads as a quotation rather than a file. The quotation marks stay when the text is shortened. Screen readers read the whole label, so pass a short excerpt. Add a label before it to say what it is, such as "Quoted response:". A label before another keeps its width, up to half the chip.
+Render the label as a `<q>` for a quotation, with the quote icon, so it reads as a quotation rather than a file. The quotation marks stay when the text truncates. Screen readers read the whole label, so pass a short excerpt. Add a label before it to say what it is, such as "Quoted response:". A label before another keeps its width, up to half the chip.
 
 <Demo example="./examples/quote.tsx" />
 
 ## In text
 
-A chip flows in text like a word. It stays on one line and wraps as a whole. In running text, use `variant="soft"` and `density="compact"`: the chip is centred in the line, 2px above and below it in a 24px line, so chips on lines above each other stand 4px apart.
+A chip flows in text like a word. It stays on one line and wraps as a whole. In running text, use `variant="soft"` and `density="compact"`: the chip sits centered in the line, 2px above and below it in a 24px line, so chips on lines above each other stand 4px apart.
 
 <Demo example="./examples/in-text.tsx" />
 

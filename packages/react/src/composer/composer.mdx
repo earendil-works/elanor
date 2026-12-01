@@ -97,7 +97,7 @@ Put them in the text as chips: pass one chip per file to `details.insert`, in `o
 
 - Set `accept`, `multiple={false}` and `capture` on Attach. Give a second Attach its own `aria-label`, such as "Take a photo".
 - File drops need an `InputGroup`: a Prompt outside one ignores dropped files. Style a file drag over it with `data-drag-over`.
-- A drop zone outside the composer, such as the whole conversation view, is yours: cancel `dragover` and `drop` there and pass the files to `actions.attach()`. Skip a drop whose `defaultPrevented` is set: the input group took it.
+- A drop zone outside the composer, such as the whole conversation view, is yours: cancel `dragover` and `drop` there and pass the files to `actions.attach()`. Skip a drop whose `defaultPrevented` is `true`: the input group took it.
 
 ```tsx from="./examples/hero/drop-zone.tsx"
 onDrop={(event) => {
@@ -141,7 +141,7 @@ onAttach={(files, details) => {
 }}
 ```
 
-The composer doesn't cancel an upload when its chip is removed, and Undo brings a removed chip back. Cancel and restart uploads from the chips in each value `onValueChange` receives:
+The composer doesn't cancel an upload when a person removes its chip, and Undo brings a removed chip back. Cancel and restart uploads from the chips in each value `onValueChange` receives:
 
 ```tsx from="./examples/hero/uploads.tsx"
 export function syncUploads(uploadIds: readonly string[]) {
@@ -180,7 +180,7 @@ export const SendButton = memo(function SendButton() {
 
 ## Chips
 
-The value is a list of strings and chips. A chip is your own object with at least `{id, label}`. `Composer.isChip(segment)` separates chips from strings. Build `toText` with `Composer.valueToText(value, chipToText)`: it's what is copied, what a form submits, and what a `revert` chip becomes.
+The value is a list of strings and chips. A chip is your own object with at least `{id, label}`. `Composer.isChip(segment)` separates chips from strings. Build `toText` with `Composer.valueToText(value, chipToText)`: it's what copying gives, what a form submits, and what a `revert` chip becomes.
 
 - Render a chip's content in Root's `renderChip`, with [Chip](/components/chip/), `variant="soft"` and `density="compact"`.
 - Keep `renderChip` stable, at module scope or with `useCallback`: every chip renders again when it changes.
@@ -260,7 +260,7 @@ export const chipDeletion = (chip: MessageChip) =>
 export const chipSelectable = (chip: MessageChip) => chip.kind !== 'mention';
 ```
 
-A long name is cut, so show the whole name and who it is in a tooltip. Tooltips open for a pointer only, so also say who or what it is in `getChipDescription`, such as "agent", for a person using a keyboard or a screen reader:
+The chip cuts a long name, so show the whole name and who it is in a tooltip. Tooltips open for a pointer only, so also say who or what it is in `getChipDescription`, such as "agent", for a person using a keyboard or a screen reader:
 
 ```tsx from="./examples/hero/chips.tsx"
 case 'mention':
@@ -337,9 +337,9 @@ To render from the value, such as a warning or a token count, use `Composer.useV
 - With `spaces` on a trigger, its query can hold spaces, such as `@Sam Altman`. When such a query has no results, pass `match={null}`, or `SuggestionEmpty` stays up.
 - Inside a [Modal](/components/modal/), pass the modal's popup element to `SuggestionPortal` as `container`.
 
-The focus stays in the prompt. The arrow keys move through the list, skipping `disabled` items, and Enter or Tab picks. While items show, Enter never submits. Tab with nothing to pick moves the focus on. Escape closes the list until a new trigger is typed. A tap picks when the finger lifts.
+The focus stays in the prompt. The arrow keys move through the list, skipping `disabled` items, and Enter or Tab picks. While items show, Enter never submits. Tab with nothing to pick moves the focus on. Escape closes the list until the person types a new trigger. A tap picks when the finger lifts.
 
-If you handle Escape on the page yourself, such as to stop a reply, listen in the bubbling phase and skip events whose `defaultPrevented` is set: the list calls `preventDefault()` when Escape closes it. In Prompt's own `onKeyDown`, which runs first, skip keys while the prompt has `data-popup-open`.
+If you handle Escape on the page yourself, such as to stop a reply, listen in the bubbling phase and skip events whose `defaultPrevented` is `true`: the list calls `preventDefault()` when Escape closes it. In Prompt's own `onKeyDown`, which runs first, skip keys while the prompt has `data-popup-open`.
 
 ### Groups
 
@@ -397,10 +397,10 @@ function MessagePrompt({messages}: {messages: readonly Message[]}) {
 }
 ```
 
-- The composer doesn't keep the messages: store what was sent yourself, one list per conversation.
+- The composer doesn't keep the messages: store the sent messages yourself, one list per conversation.
 - In a message of several lines, the arrows move through its lines first.
 - Undo after recalling gives the draft back. Editing a recalled message makes it the draft instead.
-- Nothing is recalled while the suggestions list is open, a chip is selected, or an arrow is pressed with a modifier.
+- The arrows recall nothing while the suggestions list is open, while a person has a chip selected, or with a modifier.
 - To handle other keys too, call the handler from your own `onKeyDown`. For an ArrowUp of your own, such as editing the last message, check `atEdge('up')` from `useActions()`.
 
 ## Layout
@@ -427,7 +427,7 @@ function MessagePrompt({messages}: {messages: readonly Message[]}) {
 </Composer.Controls>
 ```
 
-- Put notices, errors and the message being replied to in `Header`.
+- Put notices, errors and the message the person is replying to in `Header`.
 - Put your own controls and figures in `Footer`, such as a ghost [Dropdown](/components/dropdown/) for the model and a [Meter](/components/meter/) for the context used. Footer sets no text style. Choose its text size yourself.
 - Panel is a size container named `composer`, for your own `@container composer (…)` rules.
 
@@ -475,6 +475,6 @@ Subscribe to your store in a small component that renders Root and takes the res
 
 ## Disabled and read-only
 
-`disabled` on Root disables the prompt, Attach and Submit. `readOnly` keeps the text focusable and copyable but not editable. Either way nothing is sent.
+`disabled` on Root disables the prompt, Attach and Submit. `readOnly` keeps the text focusable and copyable but not editable. Either way, the composer sends nothing.
 
 <Demo example="./examples/disabled.tsx" />

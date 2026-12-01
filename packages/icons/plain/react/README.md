@@ -1,6 +1,6 @@
 # `@earendil-works/elanor-icons-react`
 
-Material Symbols as React components. Requires React 18 or 19. No SVG source package is needed at runtime.
+Material Symbols as React components. Requires React 18 or 19. It needs no SVG source package at runtime.
 
 ```sh
 npm install @earendil-works/elanor-icons-react react
