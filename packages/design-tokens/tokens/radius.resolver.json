@@ -58,10 +58,13 @@
       "default": "ui"
     },
     "motion": {
-      "description": "Makes transitions that move content instant when the reader prefers reduced motion.",
+      "description": "When the reader prefers reduced motion, makes transitions that move content instant and a pressed control's travel zero.",
       "contexts": {
         "default": [],
-        "reduced": [{"$ref": "./shared/semantic/transition/reduced.tokens.json"}]
+        "reduced": [
+          {"$ref": "./shared/semantic/transition/reduced.tokens.json"},
+          {"$ref": "./shared/semantic/dimension/reduced.tokens.json"}
+        ]
       },
       "default": "default"
     }

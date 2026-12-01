@@ -1,7 +1,9 @@
 import {Button as BaseButton} from '@base-ui/react/button';
+import {mergeProps} from '@base-ui/react/merge-props';
 import type {ReactNode} from 'react';
 
 import {mergeClassName} from '../utils/class-names.ts';
+import {useTouchPress} from '../utils/use-touch-press.ts';
 import {ButtonContent} from './button-content.tsx';
 
 import styles from './button.module.css';
@@ -27,6 +29,10 @@ export interface ButtonProps extends BaseButton.Props {
   readonly pending?: boolean;
 }
 
+/**
+ * Triggers an action, such as saving a form or opening a dialog. Renders `data-touch-press` while a
+ * finger is on it.
+ */
 export function Button({
   ref,
   hierarchy = 'primary',
@@ -42,9 +48,10 @@ export function Button({
   children,
   ...props
 }: ButtonProps) {
+  const touchPress = useTouchPress({fill: 'root'});
   return (
     <BaseButton
-      {...props}
+      {...mergeProps<typeof BaseButton>({onPointerDown: touchPress.onPointerDown}, props)}
       ref={ref}
       type={type}
       disabled={disabled || pending}
@@ -55,6 +62,7 @@ export function Button({
       data-icon-end={iconEnd ? '' : undefined}
       data-hierarchy={hierarchy}
       data-semantic={semantic}
+      data-touch-press={touchPress.touchPressed ? '' : undefined}
       className={mergeClassName<BaseButton.State>(styles.root, className)}
     >
       <ButtonContent iconStart={iconStart} iconEnd={iconEnd}>

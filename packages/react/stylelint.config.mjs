@@ -45,5 +45,7 @@ export default createStrictConfig({
     '--composer-footer-inset',
     // Internal: Composer.Prompt's `maxRows` prop sets it on the prompt's scroll area.
     '--composer-prompt-max-rows',
+    // Internal: `useTouchPress` sets it on the pressed control.
+    '--touch-press-scale',
   ],
 });

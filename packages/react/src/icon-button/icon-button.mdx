@@ -33,6 +33,12 @@ Unlike [Button](/components/button/), icon buttons default to `density="compact"
 
 <Demo example="./examples/hierarchy.tsx" />
 
+## Touch press
+
+On a device whose main input is touch (phones, tablets), an icon button's fill grows by `semantic.dimension.travel.press` at each side while a finger is on it, for at least `semantic.duration.press`. It renders `data-touch-press`, not `data-pressed`, which Base UI renders on a toggle that's on and a trigger whose popup is open. Presses on a nested button or in a popup opened from it don't count. It grows with `scale`, so your own `transform` stays. It doesn't grow while disabled, when a person prefers reduced motion, or when rendered statically without React.
+
+To turn the grow off, set `--semantic-dimension-travel-press: 0px` in a `className` on the icon button, or on a container for every control inside it. To tune it, or turn it back on inside a zeroed container, set a px, rem or em length inside `@media (prefers-reduced-motion: no-preference)`.
+
 ## Changing the label
 
 When the action changes, update the icon and `aria-label` together.

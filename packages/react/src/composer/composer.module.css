@@ -97,6 +97,28 @@
     background: var(--semantic-color-background-fill-secondary);
     color: var(--semantic-color-text-primary);
     transition: background-color var(--semantic-transition-feedback);
+    /* Draws its own press feedback, so no tap highlight. */
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* The touch press; see `useTouchPress`. */
+  @media (pointer: coarse) {
+    .inputGroup {
+      scale: var(--semantic-number-scale-rest);
+      transition:
+        background-color var(--semantic-transition-feedback),
+        scale var(--semantic-transition-movement-release);
+    }
+
+    .inputGroup:where([data-pressed]) {
+      transition:
+        background-color var(--semantic-transition-feedback),
+        scale var(--semantic-transition-movement-press);
+    }
+
+    .inputGroup:where([data-pressed]:not([data-disabled])) {
+      scale: var(--touch-press-scale);
+    }
   }
 
   /* Hovered and pressed only: the input group doesn't change while a person writes. */
@@ -106,7 +128,7 @@
     }
   }
 
-  .inputGroup:is(:active, [data-pressed]):not([data-disabled]) {
+  .inputGroup[data-pressed]:not([data-disabled]) {
     background: var(--semantic-color-background-fill-secondary-hover);
   }
 
