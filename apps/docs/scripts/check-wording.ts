@@ -1,6 +1,5 @@
-// Checks what Vale can't (see `src/lib/docs-wording.ts`): the wording of JSDoc and example comments,
-// which Vale can't tell from other code without the grammars only `vale sync` installs, component
-// pages' first paragraphs as `llms.txt` reads them, and Vale's own exception comments.
+// Checks what Vale can't: JSDoc and example comments (Vale finds them only with grammars from
+// `vale sync`), first paragraphs as `llms.txt` reads them, and Vale's exception comments.
 import {execFileSync} from 'node:child_process';
 import {readdirSync, readFileSync} from 'node:fs';
 import {join, relative} from 'node:path';

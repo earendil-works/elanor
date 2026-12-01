@@ -1,9 +1,7 @@
-# Google's word list (errata-ai/Google v0.7.2, `WordList.yml` and `WordListCase.yml`, MIT, see
-# ../Google/LICENSE), merged into one rule. The case-sensitive entries are wrapped in `(?-i:...)`.
-# Left out, because the API and docs use them: `disabled`, `touch`, `tap & hold` and `long press`
-# (gestures people make), `stylesheet` (the CSS term) and `application` (`Elanor.StandIns`
-# covers the stand-in sense; "Application setup" is a page title). `above` counts only where it
-# points at other content.
+# From errata-ai/Google v0.7.2 `WordList.yml` and `WordListCase.yml` (MIT, ../Google/LICENSE),
+# in one rule: the case-sensitive entries are wrapped in `(?-i:...)`. Left out because the API and
+# docs use them: `disabled`, `touch`, `tap & hold`, `long press`, `stylesheet` and `application`
+# (`Elanor.StandIns` covers its stand-in sense). `above` counts only where it points at other content.
 extends: substitution
 message: "Use '%s' instead of '%s'."
 link: 'https://developers.google.com/style/word-list'
@@ -33,7 +31,6 @@ swap:
   admin: administrator
   a\.k\.a|aka: or|also known as
   approx\.: approximately
-  # The document sense only: "above" for position is how the docs describe layout.
   '(?<=\b(?:as|demo|example|section|table|shown) )above': preceding|earlier
   autoupdate: automatically update
   cellular data: mobile data

@@ -20,8 +20,7 @@ import {
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 
-// SHA-256 of each release archive and of the binary in it, by version and platform.
-// `config.valeVersion` in package.json picks the version.
+// `config.valeVersion` in package.json picks the version. `--update` writes this table.
 const pins = {
   '3.28.1': {
     'Linux_64-bit': {
@@ -81,7 +80,6 @@ async function request(url, headers = {}) {
 
 const download = async (url) => Buffer.from(await (await request(url)).arrayBuffer());
 
-/** Extracts the binary from `archive` into `directory` and returns its path. */
 function extract(archive, platform, directory) {
   const name = windows(platform) ? 'vale.exe' : 'vale';
   const file = join(directory, windows(platform) ? 'archive.zip' : 'archive.tar.gz');
@@ -150,7 +148,7 @@ async function update(release) {
     const staging = mkdtempSync(join(tmpdir(), 'vale-'));
     try {
       const binary = sha256(readFileSync(extract(archive, platform, staging)));
-      // Quoted as oxfmt formats them: only keys that need it.
+      // oxfmt quotes only the keys that need it.
       const key = /^\w+$/.test(platform) ? platform : `'${platform}'`;
       entries.push(
         `    ${key}: {\n      archive: '${sha256(archive)}',\n      binary: '${binary}',\n    },`,

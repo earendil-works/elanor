@@ -32,14 +32,13 @@ export function componentDescription(entry: Entry): string {
   return paragraph;
 }
 
-// Vale's one-time exceptions (see `.vale/README.md`) are for the linter, not for readers. Each goes
-// with the reason comment after it and the rest of its line, so no blank line is left behind.
+// Vale's comments are for the linter, not readers. Taking the reason comment and the line end too
+// leaves no blank line behind.
 const lintComment = new RegExp(
   String.raw`(?:${valeComment.source})(?:[ \t]*\{\/\*[\s\S]*?\*\/\})?[ \t]*\n?`,
   'g',
 );
 
-/** The MDX body without Vale's comments. */
 export const withoutLintComments = (body: string) => body.replace(lintComment, '');
 
 /** Points the docs' HTML links at their Markdown versions. */

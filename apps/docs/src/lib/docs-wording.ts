@@ -43,7 +43,7 @@ export function wordingProblems(file: string, text: string, prose = text): strin
   ];
 }
 
-/** Vale's comments, as Vale reads them: a JSX comment in MDX or an HTML comment, with any spacing. */
+/** Vale's comments in MDX and Markdown, with any spacing Vale accepts. */
 export const valeComment = /\{\/\*\s*vale\b[\s\S]*?\*\/\}|<!--\s*vale\b[\s\S]*?-->/g;
 const exception = /^(?:\{\/\*|<!--)\s*vale\s+([\w-]+\.[\w-]+)\s*=\s*(NO|YES)\s*(?:\*\/\}|-->)$/;
 const reasonComment = /^[ \t]*(?:\{\/\*([\s\S]*?)\*\/\}|<!--([\s\S]*?)-->)/;
@@ -75,7 +75,7 @@ export function exceptionProblems(file: string, text: string): string[] {
     const end = new RegExp(
       `(?:\\{/\\*|<!--)\\s*vale\\s+${rule.replace('.', '\\.')}\\s*=\\s*YES\\s*(?:\\*/\\}|-->)`,
     ).exec(after);
-    // Blank lines may set the comments apart (oxfmt does that to Markdown's), not split the passage.
+    // oxfmt puts a blank line after Markdown comments, so only one inside the passage counts.
     const passage = after.slice(reason?.[0].length ?? 0, end?.index).trim();
     if (!end || /\n[ \t]*\n/.test(passage)) {
       problems.push(`${where}: end the exception with "vale ${rule} = YES" after one paragraph.`);

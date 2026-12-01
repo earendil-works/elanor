@@ -16,6 +16,8 @@ This repo vendors the styles. Don't run `vale sync` or set `Packages`: Vale woul
 | `Prompts`  | [jdkato/prompts](https://github.com/jdkato/prompts)           | v0.1.1, commit `279dbec85ee0d0ee635e9d63d8b562d161ad3181`, `Prompts.zip` SHA-256 `e06ee5b57e7f690f93c26a4cc1e644869b9aa078dd3700bd9c944f3545cdf4d7` | All but `Vague` and `SectionLength`, on AGENTS.md, CLAUDE.md and SKILL.md only |
 | `ai-tells` | [`tbhb/vale-ai-tells`](https://github.com/tbhb/vale-ai-tells) | Commit `51f646e366ba7c9dcb078ebeae345b7ff353eb3b`, per-file hashes in `styles/ai-tells/SOURCE.md`                                                   | 12 rules                                                                       |
 
+To update a style, take a release or commit at least 7 days old, check its hash against the one you downloaded, copy the same files (all of Google, the listed rules of the others), and record the new pin in this table or in `SOURCE.md`.
+
 ## Google rules
 
 The docs use each Google rule at the level below, set in `.vale.ini`. A rule is an error when its hits are few or it matches the "Writing docs" rules in `packages/react/AGENTS.md`, and off when it conflicts with the house style or is mostly noise. Hits are counts on the first scope (component MDX, `packages/react/docs`, READMEs and AGENTS.md) before the rule applied. `docs/releases.md` and `packages/design-tokens/docs` joined the scope later, with their hits fixed. Commit messages use only `We`, `FirstPerson`, `GenderBias`, `Latin` and `Spelling`, which checks only British against American spelling, such as `colour`.
@@ -59,9 +61,9 @@ The docs use each Google rule at the level below, set in `.vale.ini`. A rule is 
 | `WordList`           | 0    | off   | Replaced by `Elanor.WordList`.                                                                          |
 | `WordListCase`       | 80   | off   | Replaced by `Elanor.WordList`.                                                                          |
 
-`Elanor.WordList` is Google's word list without `disabled`, `touch`, `tap & hold`, `long press`, `stylesheet` and `application`, which the API and docs use, and with `above` only where it points at other content. Its 80 hits were mostly those words. The docs now avoid the 4 others.
+`Elanor.WordList` is Google's word list without `disabled`, `touch`, `tap & hold`, `long press`, `stylesheet` and `application`, which the API and docs use, and with `above` only where it points at other content.
 
-The `Prompts` and `ai-tells` rules are errors too. They had no hits after the other fixes.
+The `Prompts` and `ai-tells` rules are errors too.
 
 ## Exceptions
 
@@ -85,8 +87,6 @@ Press "Click on me".
 ```
 
 The docs pages drop these comments from the Markdown they serve.
-
-To update a style, take a release or commit at least 7 days old, check its hash against the one you downloaded, copy the same files (all of Google, the listed rules of the others), and record the new pin in this table or in `SOURCE.md`.
 
 ## Vale
 
