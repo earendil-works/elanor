@@ -1,0 +1,8 @@
+# Agents copy curly quotes into code, where they break strings and attributes.
+extends: existence
+message: "Use straight quotes, not '%s'."
+level: error
+scope: raw
+nonword: true
+tokens:
+  - '[“”‘’]'

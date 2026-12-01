@@ -42,7 +42,7 @@ Agents read each page as `/components/<id>.md`; its first paragraph is the `llms
 - Write `examples/` files that run as-is: complete, with realistic data and no `...`.
 - Start demo-only comments with `Demo only:` and say what to do instead.
 - Name headings after the variant, state or task (`## Disabled`), not a claim.
-- `pnpm check` runs `apps/docs/scripts/check-wording.ts`: no stand-ins for the developer, no curly quotes, and first paragraphs of at most two sentences and 35 words.
+- `pnpm check` runs Vale (`.vale.ini`) on MDX and READMEs, and `apps/docs/scripts/check-wording.ts` on JSDoc and examples: no stand-ins for the developer, no curly quotes, and first paragraphs of at most two sentences and 35 words.
 - Before finishing, run `pnpm dev` and read `/components/<id>.md` and its line in `/llms.txt` on their own.
 
 ## Imports and exports

@@ -1,0 +1,19 @@
+# ai-tells
+
+A subset of [tbhb/vale-ai-tells](https://github.com/tbhb/vale-ai-tells) `styles/ai-tells` at commit `51f646e366ba7c9dcb078ebeae345b7ff353eb3b` (tree `799afec480ef8e136376c9416aae738a338ff806`), unchanged. Levels are set in `.vale.ini`.
+
+```
+c8a18d3a1b86932023380532b131579ff0ab4bd846ee17a2f541cce00dcbdb4c  AnnouncementHeadings.yml
+68baeb4c5ce2ac5314ebea78e9e4808e72baa8e4a9180918082b738db6843e20  ClosingPleasantries.yml
+4146f6c4f4aca2fea57708a21722f4a37beb7b788b276494adaa8179696a21e3  EnforcementMetaphors.yml
+c056123b03f929cffc53aca42922df0fd14c0b87c9cd387cdd9434a476ad0f93  ExplainerHeadings.yml
+ebc6bbc60e5d4d2ff04af6fd98647b81e27d2444a0e6ca1ed4bee2f3d0b88d9f  FillerPhrases.yml
+d79a2ca13209343c3f54807546fb5ede1af2e461a73556d840d55960bec52e10  MarketingHeadings.yml
+2457be8e29f303f5d53f0656d5ef6c55bc47f8dedac50075b9021b5e7692dd65  MicDropHeadings.yml
+21ca5e0fef4923ef3896d2dc6ac60f50720364a777a55ee611ae6e9e0d86b2e2  OpeningCliches.yml
+542bb76b89c9d06c8e487e76af175cbd7c83c1924d5b483726b5ac99383a5494  OverusedVocabulary.yml
+2e1803583154106e95dd4dd15a17190092c75ef843012667e2a6d374a961c5d2  PromotionalPuffery.yml
+0cc457996919c18c4b1f2d74b9b6fd5f0f4f68ddb11e3ceaf5915f6f4a3233cf  SycophancyMarkers.yml
+ae6746756c948e188e47756ec28cf691aec1688c4cb677ebc0d8c2954089e778  WrapUpHeadings.yml
+adf519814a60378fc45fedaa358c6598cde3621154945180569784c79365d4ed  LICENSE
+```
