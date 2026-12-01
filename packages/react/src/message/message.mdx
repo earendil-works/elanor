@@ -1,0 +1,222 @@
+---
+category: content
+---
+
+# Message
+
+A bubble for what the reader, another person or another agent said to the model, with its quotes, files and mentions. For the agent's answer, use Markdown in a Root without a bubble.
+
+<Demo example="./examples/demo.tsx" />
+
+The example has a conversation with four senders, a quote, files, a mention, a long message, one not sent yet, two queued and an answer without a bubble, each with its context menu. The sections below quote it.
+
+## Usage
+
+```tsx
+import {Message} from '@earendil-works/elanor-react';
+
+<Message.Root time="14:32">
+  <Message.Bubble>
+    <Message.Sender />
+    <Message.Text>
+      <Message.Quote />
+    </Message.Text>
+    <Message.Info>
+      <Message.Status label="Not sent yet">
+        <Message.PendingIcon />
+      </Message.Status>
+      <Message.Time dateTime="2026-11-30T14:32" />
+    </Message.Info>
+  </Message.Bubble>
+  <Message.Actions />
+  <Message.Footer />
+</Message.Root>;
+
+<Message.Skeleton />;
+```
+
+- **Root** is an `article` that fills its row, named by its Sender, such as "Ann, message" in a screen reader, or by your `aria-label` on a message without one, such as the reader's own. `align="end"` puts the reader's own messages at the end. Your transcript decides: Message never guesses it from the sender. `time` is the time as shown. In a Root with a Bubble, put only the Bubble, Actions and a Footer.
+- **Bubble** is the frame, as wide as its content, at most 85% of the row and `semantic.dimension.size.maxWidth.content.small`. Prose inside it, such as Markdown, takes the interface's typeface, as in the composer.
+- **Sender** names who sent it, in one of six colors. Leave it out on the reader's own messages.
+- **Text** holds any content: text, [Chips](/components/chip/), [Mentions](/components/mention/) and Quotes. Past 12 lines, it shows 12, with Show more.
+- **Info** is the bubble's lower end corner, on the baseline of the last line, for **Status** and **Time**. The text keeps room for them at its last line's end.
+- **Actions** is a row of [Icon buttons](/components/icon-button/), beside the bubble in Root, or at the start of the Footer.
+- **Footer** is a line below the message, in the time's style.
+
+Every part takes `render`, `className` and `ref`. Message has no opinion about who is who, which side, which color or what the time says: you pass them in.
+
+## Senders
+
+Give each sender a `color` from 1 to 6, assigned in your app. A rule that works well: a sender's first message in a conversation gets the color fewest senders have so far, the first on a tie, and keeps it for the conversation, also after a reload. Without `color`, the name is in the secondary text color.
+
+```tsx from="./examples/hero/conversation.ts"
+for (const {sender} of messages) {
+  if (!sender || colors.has(sender.id)) continue;
+  const least = COLORS.reduce((best, color) => (count(color) < count(best) ? color : best));
+  colors.set(sender.id, least);
+}
+```
+
+An icon before the name, such as a robot for an agent, sits centered on its capitals. Name it with `aria-label`, such as "Agent". Render Sender as a button with `render={<button type="button" />}` when the name opens something.
+
+```tsx from="./examples/demo.tsx"
+<Message.Sender color={colors.get(message.sender.id)}>
+  {message.sender.agent ? <SmartToyIcon aria-label="Agent" /> : null}
+  {message.sender.name}
+</Message.Sender>
+```
+
+## Quote
+
+Put a `Message.Quote` where the writer placed the quote in the text, with its words as plain text. It shows two lines at most, and screen readers read it whole.
+
+```tsx from="./examples/demo.tsx"
+if (block.kind === 'quote') return <Message.Quote key={index}>{block.text}</Message.Quote>;
+```
+
+## Files and mentions
+
+Files are [Chips](/components/chip/#in-text) in the text, `variant="soft"` and `density="compact"`, where the writer placed them. While a file uploads, add a `Chip.Progress` to its chip. People and agents named in the text are [Mentions](/components/mention/).
+
+```tsx from="./examples/demo.tsx"
+if (part.kind === 'mention') return <Mention>{part.name}</Mention>;
+return (
+  <Chip.Root variant="soft" density="compact">
+    <Chip.Icon>{part.uploading ? <UploadIcon /> : <DnsIcon />}</Chip.Icon>
+    <Chip.Label>{part.place}</Chip.Label>
+    <Chip.Separator />
+    <Chip.Label>{part.name}</Chip.Label>
+    {part.uploading ? <Chip.Progress value={null} aria-label={`Uploading ${part.name}`} /> : null}
+  </Chip.Root>
+);
+```
+
+## Long messages
+
+A text longer than 12 lines, such as your list in the example, shows its first 12, the last fading out, with Show more below it at its start, on the time's line. Show more opens it to its whole height over `semantic.transition.movement.disclosure`, at once with reduced motion. Show less closes it again and stays where it was on screen. Message limits only the height: find in page, copying and screen readers get the whole text. Name the buttons with `showMoreLabel` and `showLessLabel`. Text checks the cut again when its height or its children change. A child that updates its own text in place, at the same height, gets checked at the next resize.
+
+## Pending
+
+`pending` fades the bubble with `semantic.number.opacity.message.pending`, for a message that isn't part of the conversation yet, such as one queued while an agent works. Leave out the time, say why in a Footer, and offer what a person can do, such as Edit, in Actions beside the bubble, with `density="default"`. Actions stay beside the bubble in a narrow row, and the bubble gets narrower instead. Several in a row queued the same way share one Footer, below the last:
+
+```tsx from="./examples/demo.tsx"
+const next = conversation[index + 1];
+// Several in a row from one sender, queued the same way, share one note.
+const note =
+  message.queued !== undefined &&
+  (next?.queued !== message.queued || next.sender !== message.sender);
+```
+
+## Status
+
+A `Message.Status` with a `label` and an icon stands before the time: a button named by the label, which shows it as a hint on hover, keyboard focus and tap. `Message.PendingIcon` is a clock whose hand turns, still with reduced motion, for a message that hasn't left this device yet. An empty `Message.Status` keeps its room, so the time doesn't move when a status comes or goes. Put one on all of the reader's own messages.
+
+```tsx from="./examples/demo.tsx"
+<Message.Info>
+  {message.unsent ? (
+    <Message.Status label="Not sent yet: waiting for the connection">
+      <Message.PendingIcon />
+    </Message.Status>
+  ) : own ? (
+    <Message.Status />
+  ) : null}
+  <Message.Time dateTime={message.sent} />
+</Message.Info>
+```
+
+## Time
+
+Give Root the time as shown, already formatted, in `time`. `Message.Time` shows it, with the `dateTime` you pass, in tabular numbers. The text keeps room for it at the end of its last line: the same text, invisible, so the time sits on the last line where it fits, and on a line of its own where it doesn't, with no measuring and nothing moving once the page runs. Children of `Message.Time` show instead of Root's `time`, such as in the Footer of a message without a bubble. Only Root's `time` sizes the room.
+
+Put Info right after the Text. It takes a line of its own, never over the content, when Root has no `time`, when its Time shows children of its own, when it holds anything but a Status and the Time, when something else stands between it and the Text, such as a row of attachments, or when the text ends in something other than a paragraph, heading, list item or plain text, such as code.
+
+Format the time yourself, in the reader's time zone. A rule that works well: today 14:05, Yesterday 14:05, the weekday this week, then the date. The recipe uses the locale's own time form, such as 9:05 AM in American English or 09:05 in British English. Add `hourCycle: 'h23'` to its time format for a 24-hour clock everywhere. Pass `now` from a clock you keep, not from the render:
+
+```tsx from="./examples/hero/time.ts"
+export function messageTime(sent: Date, now: Date, locale?: string): string {
+  // The locale's own form, such as 9:05 AM or 09:05. Add `hourCycle: 'h23'` for 24-hour time.
+  const time = new Intl.DateTimeFormat(locale, {timeStyle: 'short'});
+  const days = Math.round((midnight(now) - midnight(sent)) / DAY);
+  // Later than now, from a clock that runs ahead: today.
+  if (days <= 0) return time.format(sent);
+  if (days === 1) {
+    const yesterday = new Intl.RelativeTimeFormat(locale, {numeric: 'auto'}).format(-1, 'day');
+    return `${yesterday.charAt(0).toLocaleUpperCase(locale) + yesterday.slice(1)} ${time.format(sent)}`;
+  }
+  // This week: since the start of the week, Monday here.
+  if (days <= (now.getDay() + 6) % 7) {
+    const weekday = new Intl.DateTimeFormat(locale, {weekday: 'long'}).format(sent);
+    return `${weekday} ${time.format(sent)}`;
+  }
+  const date = new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    month: 'short',
+    year: sent.getFullYear() === now.getFullYear() ? undefined : 'numeric',
+  });
+  // Joined the English way, with ", "; some locales write it differently.
+  return `${date.format(sent)}, ${time.format(sent)}`;
+}
+```
+
+## Context menu
+
+Open the message's menu with a [Context menu](/components/context-menu/) whose trigger renders the bubble. Read the selection as the menu opens: on a selection, offer Copy and Quote for it, and elsewhere Copy message, Quote and Branch. On a touch screen, add Select text, which hands over to the system's selection. A chip's own context menu inside the text takes its presses first.
+
+```tsx from="./examples/hero/message-menu.tsx"
+<ContextMenu.Root
+  // Read the selection as the menu opens: the items depend on it.
+  onOpenChange={(open) => {
+    if (open) setSelection(selectedText(bubble.current));
+  }}
+>
+  <ContextMenu.Trigger render={<Message.Bubble ref={bubble} />}>{children}</ContextMenu.Trigger>
+```
+
+For keyboards, let your transcript manage focus between messages, such as one message reachable with Tab and the arrow keys moving between them, rather than giving every bubble `tabIndex={0}`. A focused bubble opens the same menu with the menu key, or Shift+F10 on Windows and Linux:
+
+```tsx
+<ContextMenu.Trigger render={<Message.Bubble tabIndex={current ? 0 : -1} />}>
+  {children}
+</ContextMenu.Trigger>
+```
+
+You can also offer the same actions in a visible place, as in [Visible actions](/components/context-menu/#visible-actions).
+
+Virtualize long conversations, rendering only the messages near the screen: every message costs time to mount, its context menu included.
+
+On a device whose main input is touch, the bubble gives a little while a finger holds it, by `semantic.dimension.travel.press` at each side over `semantic.transition.movement.press`, and grows by as much while its menu is open, then settles back with `semantic.transition.movement.release`. It stays still when a person prefers reduced motion. Dimming the rest of the conversation and a haptic tick are your transcript's.
+
+## Without a bubble
+
+A Root without a Bubble holds the agent's answer, such as Markdown, with a Footer below it: Actions at its start, as quiet 16px icons, and the Time at its end. On a touch screen the buttons reach above and below the line, and each reaches halfway to the next icon.
+
+```tsx from="./examples/demo.tsx"
+<Message.Root aria-label={message.sender?.name} time={time}>
+  <Prose>{content(message.blocks)}</Prose>
+  <Message.Footer>
+    <Message.Actions>
+      <CopyButton value={plainText(message)} />
+      <IconButton aria-label="Reply" onClick={() => onAction('Replying to the answer.')}>
+        <ReplyIcon />
+      </IconButton>
+    </Message.Actions>
+    <Message.Time dateTime={message.sent} />
+  </Message.Footer>
+</Message.Root>
+```
+
+## Loading
+
+`Message.Skeleton` is a message still loading: a Root with a bubble of placeholder lines, `lines` of them (2 by default), the last shorter. It's as wide as a bubble can be. Give some a width of yours with `style` or `className`, so a loading conversation doesn't look like a column of equal blocks. It takes `align` as Root does, and screen readers skip it: set `aria-busy` on what holds the conversation. A [Skeleton](/components/skeleton/) inside a real bubble, such as a name still loading, shows on the bubble's fill too.
+
+<Demo example="./examples/skeleton.tsx" />
+
+## Accessibility
+
+- Give the transcript around the messages `role="log"` and a name, so screen readers announce new messages. Message doesn't.
+- Label messages without a Sender with `aria-label`, such as "You" for the reader's own. The others take their Sender's name.
+- Each Root is an `article` with `aria-roledescription="message"`. Pass one in the reader's language.
+- To let screen reader users jump between turns with the heading key, as AI chats do, add a visually hidden heading to each, such as "You said:".
+- The DOM order stays the same with `align`: the message comes first, then its actions and footer.
+- Name icon-only actions with `aria-label`, and a sender's icon too where it says something, such as "Agent".
+- In forced colors mode, the bubble gets a border, since the mode drops its fill.
