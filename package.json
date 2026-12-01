@@ -26,7 +26,7 @@
     "lint:release": "oxlint scripts --max-warnings 0 --report-unused-disable-directives",
     "lint:vale": "node scripts/vale.mjs",
     "lint:messages": "node scripts/lint-messages.mjs",
-    "prepare": "git config core.hooksPath .githooks",
+    "prepare": "git rev-parse --git-dir >/dev/null 2>&1 && git config core.hooksPath .githooks || true",
     "tokens:clean": "pnpm --filter @earendil-works/design-tokens run clean",
     "tokens:generate": "pnpm --filter @earendil-works/design-tokens run generate",
     "tokens:generate:check": "pnpm --filter @earendil-works/design-tokens run generate:check",
