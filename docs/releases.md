@@ -13,7 +13,7 @@ Tagging a version that is already on npm skips publishing, so the manual version
 ## Prepare
 
 1. Bump each package you want to release. Versions are independent and need not match the Git tag.
-2. If a package needs changes in another Elanor package, bump both. One tag releases both; icons publish before React.
+2. If a package needs changes in another Elanor package, bump both. One tag releases both; icons publish before React. React's peer range on tokens is `workspace:^`, so each React release requires the tokens version on `main` when it is tagged.
 3. Use stable `X.Y.Z` versions higher than the package’s existing stable releases.
 4. Run `pnpm release:check`. It checks packed packages without publishing.
 5. Merge the changes to `main` after review.

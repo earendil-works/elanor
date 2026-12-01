@@ -66,6 +66,7 @@
     "@earendil-works/elanor-icons-react": "workspace:*"
   },
   "peerDependencies": {
+    "@earendil-works/design-tokens": "workspace:^",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },
