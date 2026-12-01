@@ -5,7 +5,7 @@
 //   node scripts/vale.mjs --update <version> pin a release at least 7 days old: its hashes below and
 //                                            `config.valeVersion` in package.json
 //
-// Windows isn't supported yet: it would need to run `vale.exe` from the .zip asset.
+// Linux and macOS only.
 import {spawnSync, execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {
@@ -39,13 +39,9 @@ const pins = {
       archive: 'b5362c16d2c95db9d773078b957f5bd59cef27d05dac34c5248a93fed130e9f1',
       binary: 'fa7381d5757fb7ec1fbaaa6ec7cfbf98638ffc21b5f458bdf000aa9e779494b9',
     },
-    'Windows_64-bit': {
-      archive: '5ad37282f16f3903bb2ec89a7b7b9e718ef838577ffc1657f892a0068cd9b0f3',
-      binary: '2a51abffc893113e51b1fe5bcfa11385d271bd99255dc6caa8e8cb6f84e39114',
-    },
   },
 };
-const platforms = ['Linux_64-bit', 'Linux_arm64', 'macOS_64-bit', 'macOS_arm64', 'Windows_64-bit'];
+const platforms = ['Linux_64-bit', 'Linux_arm64', 'macOS_64-bit', 'macOS_arm64'];
 // Vale options that take a value, so `--config <path>` isn't read as a file to lint.
 const valueOptions = new Set([
   '--config',
@@ -61,9 +57,7 @@ const packageJson = join(root, 'package.json');
 const minimumAgeDays = 7;
 
 const sha256 = (data) => createHash('sha256').update(data).digest('hex');
-const windows = (platform) => platform.startsWith('Windows');
-const asset = (release, platform) =>
-  `vale_${release}_${platform}.${windows(platform) ? 'zip' : 'tar.gz'}`;
+const asset = (release, platform) => `vale_${release}_${platform}.tar.gz`;
 const assetUrl = (release, platform) =>
   `https://github.com/vale-cli/vale/releases/download/v${release}/${asset(release, platform)}`;
 
@@ -80,19 +74,17 @@ async function request(url, headers = {}) {
 
 const download = async (url) => Buffer.from(await (await request(url)).arrayBuffer());
 
-function extract(archive, platform, directory) {
-  const name = windows(platform) ? 'vale.exe' : 'vale';
-  const file = join(directory, windows(platform) ? 'archive.zip' : 'archive.tar.gz');
+function extract(archive, directory) {
+  const file = join(directory, 'archive.tar.gz');
   writeFileSync(file, archive);
-  if (windows(platform)) execFileSync('unzip', ['-q', '-o', file, name, '-d', directory]);
-  else execFileSync('tar', ['-xzf', file, '-C', directory, name]);
-  return join(directory, name);
+  execFileSync('tar', ['-xzf', file, '-C', directory, 'vale']);
+  return join(directory, 'vale');
 }
 
 function currentPlatform() {
   const os = {darwin: 'macOS', linux: 'Linux'}[process.platform];
   const arch = {x64: '64-bit', arm64: 'arm64'}[process.arch];
-  if (!os || !arch) fail(`no pinned Vale build for ${process.platform} ${process.arch}`);
+  if (!os || !arch) fail(`runs on Linux and macOS only, not ${process.platform} ${process.arch}`);
   return `${os}_${arch}`;
 }
 
@@ -117,7 +109,7 @@ async function install() {
   }
   const staging = mkdtempSync(join(tmpdir(), 'vale-'));
   try {
-    const extracted = extract(archive, platform, staging);
+    const extracted = extract(archive, staging);
     if (sha256(readFileSync(extracted)) !== pin.binary) {
       fail(`the binary in ${asset(version, platform)} doesn't match its pinned hash`);
     }
@@ -147,7 +139,7 @@ async function update(release) {
     const archive = await download(assetUrl(release, platform));
     const staging = mkdtempSync(join(tmpdir(), 'vale-'));
     try {
-      const binary = sha256(readFileSync(extract(archive, platform, staging)));
+      const binary = sha256(readFileSync(extract(archive, staging)));
       // oxfmt quotes only the keys that need it.
       const key = /^\w+$/.test(platform) ? platform : `'${platform}'`;
       entries.push(
