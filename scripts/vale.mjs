@@ -1,0 +1,130 @@
+#!/usr/bin/env node
+// Runs a pinned Vale binary, checking its hash on every run.
+//
+//   node scripts/vale.mjs [vale arguments]   lint; without arguments, every tracked .md and .mdx file
+//   node scripts/vale.mjs --update <version> rewrite the pin below from a release at least 7 days old
+//
+// Windows isn't supported yet: it would need `vale.exe` and the .zip asset, which Windows' bundled
+// bsdtar `tar.exe` can extract.
+import {spawnSync, execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+
+const version = '3.28.1';
+const archiveHashes = {
+  'Linux_64-bit': '068954ad869ebec24b8dec6ebcd1cbb1fd5f5a83e966a35baedfae8b2cdc093a',
+  Linux_arm64: 'af0ca36ec6133ba20093295591e43ed2823b2632520d1f3811293aa4cbe758f2',
+  'macOS_64-bit': '4a59f52678b4e6bd55846fb6c22371ed531a274a614ea8e4d51a365c365b563e',
+  macOS_arm64: 'b5362c16d2c95db9d773078b957f5bd59cef27d05dac34c5248a93fed130e9f1',
+  'Windows_64-bit': '5ad37282f16f3903bb2ec89a7b7b9e718ef838577ffc1657f892a0068cd9b0f3',
+};
+
+const root = join(import.meta.dirname, '..');
+const minimumAgeDays = 7;
+
+const sha256 = (data) => createHash('sha256').update(data).digest('hex');
+const asset = (release, platform) =>
+  `vale_${release}_${platform}.${platform.startsWith('Windows') ? 'zip' : 'tar.gz'}`;
+const assetUrl = (release, platform) =>
+  `https://github.com/vale-cli/vale/releases/download/v${release}/${asset(release, platform)}`;
+
+function fail(message) {
+  console.error(`vale: ${message}`);
+  process.exit(1);
+}
+
+async function download(url) {
+  const response = await fetch(url);
+  if (!response.ok) fail(`${url}: ${response.status} ${response.statusText}`);
+  return Buffer.from(await response.arrayBuffer());
+}
+
+function currentPlatform() {
+  const os = {darwin: 'macOS', linux: 'Linux'}[process.platform];
+  const arch = {x64: '64-bit', arm64: 'arm64'}[process.arch];
+  if (!os || !arch) fail(`no pinned Vale build for ${process.platform} ${process.arch}`);
+  return `${os}_${arch}`;
+}
+
+async function install() {
+  const platform = currentPlatform();
+  const directory = join(root, 'node_modules/.cache/vale', version);
+  const binary = join(directory, 'vale');
+  const hashFile = join(directory, 'vale.sha256');
+
+  if (existsSync(binary) && existsSync(hashFile)) {
+    if (sha256(readFileSync(binary)) !== readFileSync(hashFile, 'utf8').trim()) {
+      fail(`${binary} doesn't match its recorded hash; delete ${directory} to download it again`);
+    }
+    return binary;
+  }
+
+  const archive = await download(assetUrl(version, platform));
+  const hash = sha256(archive);
+  if (hash !== archiveHashes[platform]) {
+    fail(`${asset(version, platform)} has hash ${hash}, expected ${archiveHashes[platform]}`);
+  }
+  const staging = mkdtempSync(join(tmpdir(), 'vale-'));
+  try {
+    writeFileSync(join(staging, 'archive.tar.gz'), archive);
+    execFileSync('tar', ['-xzf', 'archive.tar.gz', 'vale'], {cwd: staging});
+    writeFileSync(join(staging, 'vale.sha256'), `${sha256(readFileSync(join(staging, 'vale')))}\n`);
+    mkdirSync(directory, {recursive: true});
+    // The hash goes in last: a binary without one gets downloaded again.
+    renameSync(join(staging, 'vale'), binary);
+    renameSync(join(staging, 'vale.sha256'), hashFile);
+  } finally {
+    rmSync(staging, {recursive: true, force: true});
+  }
+  return binary;
+}
+
+async function update(release) {
+  if (!/^\d+\.\d+\.\d+$/.test(release ?? '')) fail('usage: --update <version>, such as 3.28.1');
+  const response = await fetch(
+    `https://api.github.com/repos/vale-cli/vale/releases/tags/v${release}`,
+    {headers: {accept: 'application/vnd.github+json'}},
+  );
+  if (!response.ok) fail(`release v${release}: ${response.status} ${response.statusText}`);
+  const {published_at: published} = await response.json();
+  const ageDays = (Date.now() - Date.parse(published)) / 86_400_000;
+  if (!(ageDays >= minimumAgeDays)) {
+    fail(`v${release} was published ${published}; wait until it is ${minimumAgeDays} days old`);
+  }
+
+  let source = readFileSync(import.meta.filename, 'utf8');
+  source = source.replace(/^const version = '[^']+';$/m, `const version = '${release}';`);
+  for (const platform of Object.keys(archiveHashes)) {
+    const hash = sha256(await download(assetUrl(release, platform)));
+    const line = new RegExp(`^(  '?${platform}'?: ')[0-9a-f]{64}(',)$`, 'm');
+    if (!line.test(source)) fail(`no hash line for ${platform} in ${import.meta.filename}`);
+    source = source.replace(line, `$1${hash}$2`);
+    console.log(`${asset(release, platform)} ${hash}`);
+  }
+  writeFileSync(import.meta.filename, source);
+  console.log(`Pinned Vale ${release}. Review the diff of scripts/vale.mjs before committing it.`);
+}
+
+const [first, ...rest] = process.argv.slice(2);
+if (first === '--update') {
+  await update(rest[0]);
+} else {
+  const binary = await install();
+  const args = first
+    ? [first, ...rest]
+    : execFileSync('git', ['ls-files', '*.md', '*.mdx'], {cwd: root, encoding: 'utf8'})
+        .split('\n')
+        .filter(Boolean);
+  const {status} = spawnSync(binary, args, {cwd: first ? process.cwd() : root, stdio: 'inherit'});
+  process.exit(status ?? 1);
+}
