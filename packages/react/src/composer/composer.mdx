@@ -180,7 +180,7 @@ export const SendButton = memo(function SendButton() {
 
 ## Chips
 
-The value is a list of strings and chips. A chip is your own object with at least `{id, label}`. `Composer.isChip(segment)` tells a chip from a string. Build `toText` with `Composer.valueToText(value, chipToText)`: it's what is copied, what a form submits, and what a `revert` chip becomes.
+The value is a list of strings and chips. A chip is your own object with at least `{id, label}`. `Composer.isChip(segment)` separates chips from strings. Build `toText` with `Composer.valueToText(value, chipToText)`: it's what is copied, what a form submits, and what a `revert` chip becomes.
 
 - Render a chip's content in Root's `renderChip`, with [Chip](/components/chip/), `variant="soft"` and `density="compact"`.
 - Keep `renderChip` stable, at module scope or with `useCallback`: every chip renders again when it changes.
@@ -333,7 +333,7 @@ To render from the value, such as a warning or a token count, use `Composer.useV
 ```
 
 - Use one `Suggestions` per Root: a second one throws. Pass all triggers to one `useSuggestionMatch` and branch on `match.character`.
-- Keep `SuggestionStatus` mounted inside `Suggestions`, outside the portal: it tells screen readers how many items there are.
+- Keep `SuggestionStatus` mounted inside `Suggestions`, outside the portal: it announces to screen readers how many items there are.
 - With `spaces` on a trigger, its query can hold spaces, such as `@Sam Altman`. When such a query has no results, pass `match={null}`, or `SuggestionEmpty` stays up.
 - Inside a [Modal](/components/modal/), pass the modal's popup element to `SuggestionPortal` as `container`.
 

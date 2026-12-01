@@ -51,7 +51,7 @@ There's never a third row. With three filters, as below, that's one row from 54.
 
 ## Narrow bars
 
-Add a FiltersTrigger and a FiltersDrawer, and bars narrower than 24rem keep the search and replace the filters with a button that opens them in a [Drawer](/components/drawer/). Without them, the filters stack in one column. With tracks, the drawer comes after two rows, as above. Below 18rem, such as on a phone at 200% zoom, the button goes under the search. A container query switches the layout, so it fits the bar's own width, including narrow columns on wide screens. The drawer closes when the bar grows past it, and focus moves to the inline filters.
+Add a FiltersTrigger and a FiltersDrawer, and bars narrower than 24rem keep the search and replace the filters with a button that opens them in a [Drawer](/components/drawer/). Without them, the filters stack in one column. With tracks, the drawer comes after two rows, as in [Filter widths](#filter-widths). Below 18rem, such as on a phone at 200% zoom, the button goes under the search. A container query switches the layout, so it fits the bar's own width, including narrow columns on wide screens. The drawer closes when the bar grows past it, and focus moves to the inline filters.
 
 ```tsx
 <SearchAndFilterBar.FiltersTrigger density="compact">Filters (2)</SearchAndFilterBar.FiltersTrigger>
