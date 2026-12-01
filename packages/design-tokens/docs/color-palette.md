@@ -4,19 +4,19 @@ The shared palette uses four logo colors, a compatible positive green, a violet 
 
 ## Palette model
 
-Each OKLCH key is emitted unchanged as `primitive.color.<family>` (`$root` for scaled families). Scales keep its hue, decrease OKHSL lightness linearly, and use bell-curve saturation for quieter extremes. Output is rounded DTCG OKLCH with matching hex fallbacks; see [generation details](token-generation.md#color-scale).
+The build emits each OKLCH key unchanged as `primitive.color.<family>` (`$root` for scaled families). Scales keep its hue, decrease OKHSL lightness linearly, and use bell-curve saturation for quieter extremes. The output is DTCG OKLCH, rounded, with matching hex fallbacks. See [generation details](token-generation.md#color-scale).
 
 Resting colors use core steps `100`–`900` by hundreds, plus structural `25` (light canvas) and `50`. Other intermediate steps are for hover/active only.
 
 | Family           | Key       |     Hue | Saturation min–max | Purpose                                                   |
 | ---------------- | --------- | ------: | -----------------: | --------------------------------------------------------- |
-| `cerulianBlue`   | `#4D9ABF` | 231.49° |             10–68% | Logo color; information, selection, and links             |
-| `coralRed`       | `#F08F88` |     25° |             10–92% | Logo color; negative and destructive states               |
-| `creamYellow`    | `#F1BE58` |  82.36° |            50–100% | Logo color; warning and attention states                  |
-| `calamineBlue`   | `#83CCD2` | 202.43° |             10–72% | Logo color; supporting accent                             |
-| `turquoiseGreen` | `#6AB98E` | 158.68° |             10–76% | Compatible green; positive and success states             |
+| `cerulianBlue`   | `#4D9ABF` | 231.49° |             10–68% | Logo color. Information, selection, and links             |
+| `coralRed`       | `#F08F88` |     25° |             10–92% | Logo color. Negative and destructive states               |
+| `creamYellow`    | `#F1BE58` |  82.36° |            50–100% | Logo color. Warning and attention states                  |
+| `calamineBlue`   | `#83CCD2` | 202.43° |             10–72% | Logo color. Supporting accent                             |
+| `turquoiseGreen` | `#6AB98E` | 158.68° |             10–76% | Compatible green. Positive and success states             |
 | `amethystViolet` | `#A798D6` |    295° |             10–72% | Code syntax: types, classes, and built-ins                |
-| `graphite`       | `#6E6E6E` |       – |                 0% | Logo wordmark; neutral content and structural backgrounds |
+| `graphite`       | `#6E6E6E` |       – |                 0% | Logo wordmark. Neutral content and structural backgrounds |
 
 Logo key hex fallbacks match the logo artwork exactly.
 
@@ -43,11 +43,11 @@ Recipe `print` values become CMYK builds in `com.earendil-works.print`:
 | `black`        | 0 0 0 100           | 0 0 0 100             |
 | `white`        | 0 0 0 0             | 0 0 0 0               |
 
-Converted from sRGB with LittleCMS, relative colorimetric intent, and black-point compensation. Coated colors are within ΔE2000 1.5; uncoated paper cannot reach the saturated colors. Neutrals use lightness-matched black ink only. `white` means no ink (paper knockout); use white spot ink on dark stock. Verify these best-effort values with a printed proof.
+Converted from sRGB with LittleCMS, relative colorimetric intent, and black-point compensation. Coated colors are within ΔE2000 1.5. Uncoated paper cannot reach the saturated colors. Neutrals use lightness-matched black ink only. `white` means no ink (paper knockout). Use white spot ink on dark stock. These values are estimates: verify them with a printed proof.
 
 ## Logo colors
 
-Use `semantic.color.logo.*` only for logo artwork: `symbol.1`–`4` use the four logo keys; `wordmark` and `earendil` use `graphite` in light mode and `white` in dark; `monochrome` uses `black`/`white`.
+Use `semantic.color.logo.*` only for logo artwork: `symbol.1`–`4` use the four logo keys. `wordmark` and `earendil` use `graphite` in light mode and `white` in dark. `monochrome` uses `black`/`white`.
 
 ## Semantic mapping
 
@@ -59,7 +59,7 @@ Use `semantic.color.logo.*` only for logo artwork: `symbol.1`–`4` use the four
 | Negative                                          | `coralRed`       |
 | Positive                                          | `turquoiseGreen` |
 
-`calamineBlue` is a supporting brand accent without a semantic status role. `amethystViolet` is used only for code syntax.
+`calamineBlue` is a supporting brand accent without a semantic status role. `amethystViolet` serves only code syntax.
 
 Structural backgrounds are neutral Graphite in both themes:
 
@@ -68,7 +68,7 @@ Structural backgrounds are neutral Graphite in both themes:
 | Light | `graphite.25` (`#F8F8F8`)  | `graphite.50` (`#F1F1F1`) |
 | Dark  | `graphite.900` (`#161616`) | `black` (`#111111`)       |
 
-Primary and ghost fills each have default, neutral, information, negative, and positive variants; default and information intentionally use the same Cerulian Blue steps. Every variant uses these steps of its family:
+Primary and ghost fills each have default, neutral, information, negative, and positive variants. Default and information intentionally use the same Cerulian Blue steps. Every variant uses these steps of its family:
 
 | Fill    | Light rest / hover / active | Dark rest / hover / active |
 | ------- | --------------------------- | -------------------------- |
@@ -77,15 +77,15 @@ Primary and ghost fills each have default, neutral, information, negative, and p
 
 Ghost hover and active are translucent layers over whatever is behind them, so they show the same step on the canvas, a surface or a fill: the neutral ones black (light) or white (dark), the others their family's `600` (light) or `400` (dark), at `primitive.number.opacity.80` and `.140`.
 
-Consumers use [semantic fill roles](token-naming.md#color-fill-roles), not family names.
+Use [semantic fill roles](token-naming.md#color-fill-roles), not family names.
 
 ## Contrast audit
 
 Required WCAG 2.1 resting-state pairs:
 
-- ordinary text and content on canvas, surface, primary fills, and secondary fills at **4.5:1**;
-- source code text (`semantic.color.text.code` and its roles) on the secondary fill at **4.5:1**;
-- meaningful borders, focus rings, selected fills, indicators, and switch knobs at **3:1**;
+- ordinary text and content on canvas, surface, primary fills, and secondary fills at **4.5:1**
+- source code text (`semantic.color.text.code` and its roles) on the secondary fill at **4.5:1**
+- borders that carry meaning, focus rings, selected fills, indicators, and switch knobs at **3:1**
 - a primary fill's outline, the edge drawn inside it (`border.edge` over the fill), against canvas and surface at **3:1**.
 
 All 202 pairs pass. The smallest margin is the dark edge on a primary fill against the canvas: **3.07:1** against **3:1** required. Run `pnpm tokens:check:contrast` to recheck.

@@ -1,4 +1,4 @@
-# Token File Structure
+# Token file structure
 
 ## Top-level layout
 
@@ -35,7 +35,7 @@ packages/design-tokens/tokens/
 └── elanor.resolver.json
 ```
 
-Empty semantic files are unregistered placeholders containing only metadata (`$schema`, `$type`). Before populating and registering one, move its root `$type` to the typed group; see [File organization](#file-organization).
+Empty semantic files are placeholders that no resolver registers, containing only metadata (`$schema`, `$type`). Before populating and registering one, move its root `$type` to the typed group. See [File organization](#file-organization).
 
 ## Token layers
 
@@ -43,17 +43,17 @@ Both layers follow [CTI+ naming](token-naming.md).
 
 ### Primitive tokens
 
-Primitives hold raw literals, never aliases. Components and layouts must not use them directly; semantic tokens reference them.
+Primitives hold raw literals, never aliases. Components and layouts must not use them directly. Semantic tokens reference them.
 
 Examples: `primitive.color.cerulianBlue.500`, `primitive.dimension.100`, `primitive.fontFamily.sansSerif`.
 
-Change generator-owned leaves through their recipe or generator. They carry a `com.earendil-works.generation` extension; unmarked manual leaves may coexist at other paths. See [generation rules, formulas, and commands](token-generation.md), including [line-height grid rationale](token-generation.md#why-line-heights-snap-to-a-grid).
+Change generator-owned leaves through their recipe or generator. They carry a `com.earendil-works.generation` extension. Unmarked manual leaves may coexist at other paths. See [generation rules, formulas, and commands](token-generation.md), including [line-height grid rationale](token-generation.md#why-line-heights-snap-to-a-grid).
 
 Manual foundations include the ordered `primitive.color.dataViz` palette, `primitive.dimension.letterSpacing.normal`, named OpenType font weights, and font-family fallback stacks.
 
 ### Semantic and component tokens
 
-Both live under `semantic/` and are the only tokens components and layouts should consume. Semantic tokens describe shared intent; component tokens name specific parts.
+Both live under `semantic/` and are the only tokens components and layouts should consume. Semantic tokens describe shared intent. Component tokens name specific parts.
 
 Examples:
 
@@ -64,17 +64,17 @@ Examples:
 
 Brandable values use aliases, allowing theme and brand changes without component changes.
 
-Layer tokens express stacking relationships, not an ever-increasing z-index scale. They alias `primitive.number.layer`. In ascending order: `background` puts decoration behind content in an isolated stacking context; `raised` lifts an element above its siblings; `floating` is for panels anchored in the page that scroll with it; `sticky` is for sticky or fixed page chrome that content scrolls under. Native popovers and dialogs use the browser's top layer and get no layer token. Use `overlay` only when the host needs an explicit overlay layer, not on individual parts of a document-ordered portal family. Base UI popups use portal order above an isolated application root, including popups inside modals.
+Layer tokens express stacking relationships, not an ever-increasing z-index scale. They alias `primitive.number.layer`. In ascending order: `background` puts decoration behind content in an isolated stacking context. `raised` lifts an element above its siblings. `floating` is for panels anchored in the page that scroll with it. `sticky` is for sticky or fixed page chrome that content scrolls under. Native popovers and dialogs use the browser's top layer and get no layer token. Use `overlay` only when the host needs an explicit overlay layer, not on individual parts of a document-ordered portal family. Base UI popups use portal order above an isolated application root, including popups inside modals.
 
-Roles describe intent, not a single CSS property: icons may use `color`/`currentColor`, borders may paint separator backgrounds, and filled-control borders may use fill tokens. Do not duplicate aliases for these uses. Do not use spacing to size an unrelated element just because values match; use size roles and CSS calculations for dependent geometry. Arithmetic signs and ratios are structural, not tokens.
+Roles describe intent, not a single CSS property: icons may use `color`/`currentColor`, borders may paint separator backgrounds, and filled-control borders may use fill tokens. Do not duplicate aliases for these uses. Do not use spacing to size an unrelated element just because values match. Use size roles and CSS calculations for dependent geometry. Arithmetic signs and ratios are structural, not tokens.
 
 ## File organization
 
 ### Inside `primitive/`
 
-Use one `<type>.tokens.json` file per DTCG type, with no modifier folders. Declare `$type` on the typed group (such as `primitive.dimension`), never the document root. Root `$type` and `$description` collide during source merging; the last source wins and can mis-type the merged tree.
+Use one `<type>.tokens.json` file per DTCG type, with no modifier folders. Declare `$type` on the typed group (such as `primitive.dimension`), never the document root. Root `$type` and `$description` collide during source merging. The last source wins and can mis-type the merged tree.
 
-File and namespace follow DTCG type, not conceptual category: typography font sizes belong in `dimension.tokens.json` under `primitive.dimension.fontSize`; line-height ratios belong in `number.tokens.json` under `primitive.number.lineHeight`.
+File and namespace follow DTCG type, not conceptual category: typography font sizes belong in `dimension.tokens.json` under `primitive.dimension.fontSize`. Line-height ratios belong in `number.tokens.json` under `primitive.number.lineHeight`.
 
 The runner applies typed patches, merges groups, replaces generated leaves, removes stale owned leaves, and preserves manual leaves. Overlapping generated paths, token/group collisions, and conflicting group types fail generation. See [ownership details](token-generation.md#generated-and-manual-tokens).
 
@@ -86,7 +86,7 @@ Modifiers select context-dependent values, such as color scheme or density:
 - One modifier: a category folder with one file per context, such as `color/light.tokens.json` and `color/dark.tokens.json`.
 - Multiple modifiers: nested folders, such as `color/light/high-contrast.tokens.json`.
 
-Static breakpoints remain in `semantic/dimension.tokens.json`; a threshold is not a modifier. CSS custom properties cannot appear in media-query conditions: tooling must resolve and inline breakpoint values at build time, not emit `var(--semantic-dimension-breakpoint-*)` there.
+Static breakpoints remain in `semantic/dimension.tokens.json`. A threshold is not a modifier. CSS custom properties cannot appear in media-query conditions: tooling must resolve and inline breakpoint values at build time, not emit `var(--semantic-dimension-breakpoint-*)` there.
 
 | Modifier      | Example contexts                                       | Applies to                             |
 | ------------- | ------------------------------------------------------ | -------------------------------------- |
@@ -98,11 +98,11 @@ Static breakpoints remain in `semantic/dimension.tokens.json`; a threshold is no
 
 Use `viewport` only when values vary by viewport width and the build explicitly maps contexts to thresholds. Configure modifier names and contexts in the resolver's `modifiers` section.
 
-Give each context a complete file when the contexts are equal alternatives, like `light` and `dark`, or `ui` and `prose`: `typography/ui.tokens.json` and `typography/prose.tokens.json` define `semantic.typography.primary` and `.secondary` as the UI or prose styles, and the CSS build redefines them under `[data-text-context="prose"]`, so a component using them adapts to long-form content, and under `[data-text-context="ui"]`, which switches back to UI inside prose. When a context is an exception that changes only a few values, keep the values in a flat file, leave the default context empty, and load an override file in the exception context, like the resolver spec's `debug` example. All transitions live in `semantic/transition.tokens.json`; the `motion` modifier's `default` context is empty, and `reduced` loads `semantic/transition/reduced.tokens.json`, which restates every `movement` transition with `primitive.duration.0`. It also loads `semantic/dimension/reduced.tokens.json`, which sets `semantic.dimension.travel.press` to `primitive.dimension.0`, so pressed controls don't grow. The CSS build emits both under `@media (prefers-reduced-motion: reduce)`, so components need no reduced-motion queries. `pnpm tokens:check` verifies that the reduced files hold exactly the movement transitions, each instant and otherwise unchanged, and that the pressed travel is none. Transitions are emitted as one custom property per part (`-duration`, `-delay`, `-timing-function`) plus the shorthand.
+Give each context a complete file when the contexts are equal alternatives, like `light` and `dark`, or `ui` and `prose`: `typography/ui.tokens.json` and `typography/prose.tokens.json` define `semantic.typography.primary` and `.secondary` as the UI or prose styles, and the CSS build redefines them under `[data-text-context="prose"]`, so a component using them adapts to long-form content, and under `[data-text-context="ui"]`, which switches back to UI inside prose. When a context is an exception that changes only a few values, keep the values in a flat file, leave the default context empty, and load an override file in the exception context, like the resolver spec's `debug` example. All transitions live in `semantic/transition.tokens.json`. The `motion` modifier's `default` context is empty, and `reduced` loads `semantic/transition/reduced.tokens.json`, which restates every `movement` transition with `primitive.duration.0`. It also loads `semantic/dimension/reduced.tokens.json`, which sets `semantic.dimension.travel.press` to `primitive.dimension.0`, so pressed controls don't grow. The CSS build emits both under `@media (prefers-reduced-motion: reduce)`, so components need no reduced-motion queries. `pnpm tokens:check` verifies that the reduced files hold exactly the movement transitions, each instant and otherwise unchanged, and that the pressed travel is none. The build emits transitions as one custom property per part (`-duration`, `-delay`, `-timing-function`) plus the shorthand.
 
 ## Resolver files
 
-Each `tokens/<brand>.resolver.json` loads sources in this order; later definitions of the same token path win:
+Each `tokens/<brand>.resolver.json` loads sources in this order. Later definitions of the same token path win:
 
 1. Shared primitives.
 2. Shared mode-independent semantics.
@@ -113,6 +113,6 @@ Register new shared files in the appropriate resolver `set` or `modifier` and in
 
 ## Brand overrides
 
-Only Lefos, Elanor, and Radius currently have overrides (Elanor: page backgrounds and wordmark color; Radius: a 2px default border width); Pi and Earendil use the shared baseline unchanged. Every brand still has its own resolver and CSS entry point, so a brand can diverge later without changing consumers.
+Only Lefos, Elanor, and Radius have overrides. Elanor overrides page backgrounds and wordmark color, and Radius a 2px default border width. Pi and Earendil use the shared baseline unchanged. Every brand still has its own resolver and CSS entry point, so a brand can diverge later without changing your code.
 
-For an override, add only values that differ under `tokens/<brand>/`, register the source after its shared equivalent, and place its set after shared layers in `resolutionOrder`. Do not copy shared defaults into brand files; copies drift.
+For an override, add only values that differ under `tokens/<brand>/`, register the source after its shared equivalent, and place its set after shared layers in `resolutionOrder`. Do not copy shared defaults into brand files. Copies drift.
