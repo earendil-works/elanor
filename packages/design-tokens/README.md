@@ -1,4 +1,4 @@
-# Design Tokens
+# Design tokens
 
 `@earendil-works/design-tokens` provides shared and brand-specific W3C DTCG tokens, built with Terrazzo.
 

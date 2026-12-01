@@ -1,4 +1,4 @@
-# Stylelint Design Tokens Plugin
+# Stylelint design tokens plugin
 
 Requires Stylelint 17. Checks CSS against a generated token catalogue; no custom-property prefix is assumed.
 
