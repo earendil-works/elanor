@@ -37,9 +37,9 @@ import {EditorView, type Rect} from './view.ts';
 
 /**
  * What Backspace or Delete does to an adjacent chip. `whole`: removes it. `select`: the first press
- * selects it, the second removes it; while suggestions are open, the first removes it. `revert`:
- * replaces it with its text, so suggestions reopen on it. A selected chip, by an arrow, a press or
- * a first Backspace, is removed whole.
+ * selects it, the second removes it; while suggestions are open, or for a chip that isn't
+ * selectable, the first removes it. `revert`: replaces it with its text, so suggestions reopen on
+ * it. A selected chip, by an arrow, a press or a first Backspace, is removed whole.
  */
 export type ComposerChipDeletion = 'whole' | 'select' | 'revert';
 
@@ -223,6 +223,10 @@ export interface EditorOptions<T extends ComposerChip> {
   /** Used for copied text and for `revert` chips. */
   readonly toText: (value: ComposerValue<T>) => string;
   readonly chipDeletion: ComposerChipDeletion | ((chip: T) => ComposerChipDeletion);
+  /**
+   * Whether an arrow, a press or a first Backspace or Delete selects the chip. See Root's prop.
+   */
+  readonly chipSelectable: boolean | ((chip: T) => boolean);
   /** Read by screen readers after the chip's label, such as "file". */
   readonly getChipDescription: (chip: T) => string;
   /**
@@ -697,11 +701,20 @@ export class Editor<T extends ComposerChip> implements EditorBinding {
     );
   }
 
-  /** While a list at the caret is open, no chip is selected: a `select` chip goes whole. */
+  /**
+   * `select` becomes `whole` while a list at the caret is open or for a chip that isn't selectable.
+   */
   #deletion(chip: T): ComposerChipDeletion {
     const {chipDeletion} = this.options;
     const deletion = typeof chipDeletion === 'function' ? chipDeletion(chip) : chipDeletion;
-    return deletion === 'select' && this.#keyHandler ? 'whole' : deletion;
+    return deletion === 'select' && (this.#keyHandler || !this.#selectable(chip))
+      ? 'whole'
+      : deletion;
+  }
+
+  #selectable(chip: T): boolean {
+    const {chipSelectable} = this.options;
+    return typeof chipSelectable === 'function' ? chipSelectable(chip) : chipSelectable;
   }
 
   /**
@@ -825,6 +838,20 @@ export class Editor<T extends ComposerChip> implements EditorBinding {
   #chipOf(target: EventTarget | null): {readonly chip: T; readonly at: number} | undefined {
     const host = target instanceof Element ? target.closest<HTMLElement>('[data-chip-id]') : null;
     return host && this.#element?.contains(host) ? this.#find(host.dataset.chipId) : undefined;
+  }
+
+  /**
+   * A press on a chip selects it; on one that isn't selectable, it puts the caret on the chip's side
+   * nearer the press.
+   */
+  #press({chip, at}: {readonly chip: T; readonly at: number}, event: MouseEvent): void {
+    if (this.#selectable(chip)) {
+      this.#arm(chip, at + 1, 'Backspace');
+      return;
+    }
+    this.#armed = undefined;
+    this.#selection = caretAt(this.#view?.offsetAtPoint(event.clientX, event.clientY) ?? at + 1);
+    this.#view?.select(this.#selection);
   }
 
   #arm(chip: T, caret: number, key: 'Backspace' | 'Delete'): void {
@@ -1102,10 +1129,11 @@ export class Editor<T extends ComposerChip> implements EditorBinding {
 
   /**
    * Left or Right towards a chip beside the caret: the first press selects it for removal, as a
-   * press on it does, and the second moves the caret past it; in a read-only prompt, or while a
-   * list at the caret is open, the first moves past. With Shift, the selection's moving end goes
-   * past the chip in one press. The editor moves the caret: the zero-width spaces around a host are
-   * caret stops of their own to the browser, which would cost one more press.
+   * press on it does, and the second moves the caret past it; in a read-only prompt, while a list at
+   * the caret is open, or for a chip that isn't selectable, the first moves past. With Shift, the
+   * selection's moving end goes past the chip in one press. The editor moves the caret: the
+   * zero-width spaces around a host are caret stops of their own to the browser, which would cost
+   * one more press.
    */
   #arrowBesideChip(event: KeyboardEvent): void {
     const view = this.#view;
@@ -1127,7 +1155,12 @@ export class Editor<T extends ComposerChip> implements EditorBinding {
       view.extendTo(past);
       return;
     }
-    if (this.options.editable && !this.#keyHandler && this.#armed?.id !== chip.id) {
+    if (
+      this.options.editable &&
+      !this.#keyHandler &&
+      this.#armed?.id !== chip.id &&
+      this.#selectable(chip)
+    ) {
       this.#arm(chip, focus, forward ? 'Delete' : 'Backspace');
       return;
     }
@@ -1512,7 +1545,8 @@ export class Editor<T extends ComposerChip> implements EditorBinding {
     // A press on a chip selects it, with the caret collapsed after it: a native range would make
     // iOS draw a highlight with handles across the line. A finger's in the focused editor selects
     // it at once, and the keyboard stays up. Any other press selects it at the click: a mouse or a
-    // pen may start a drag, and a finger's first press focuses the editor.
+    // pen may start a drag, and a finger's first press focuses the editor. On a chip that isn't
+    // selectable, the press puts the caret beside it instead (`#press`).
     const onPointerDown = (event: PointerEvent) => {
       this.#pressing = true;
       held = true;
@@ -1527,7 +1561,7 @@ export class Editor<T extends ComposerChip> implements EditorBinding {
         return;
       }
       event.preventDefault();
-      this.#arm(pressed.chip, pressed.at + 1, 'Backspace');
+      this.#press(pressed, event);
     };
 
     const onClick = (event: MouseEvent) => {
@@ -1535,7 +1569,7 @@ export class Editor<T extends ComposerChip> implements EditorBinding {
       this.#pressedChip = undefined;
       const pressed = this.#chipOf(event.target);
       if (pressed) {
-        if (pressed.chip.id === id) this.#arm(pressed.chip, pressed.at + 1, 'Backspace');
+        if (pressed.chip.id === id) this.#press(pressed, event);
         return;
       }
       // Chromium puts the caret before a chip for a click past it. A double click's second click
