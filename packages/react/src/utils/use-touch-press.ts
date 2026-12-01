@@ -1,5 +1,7 @@
 import {useEffect, useRef, useState, type PointerEvent} from 'react';
 
+import {durationMs, lengthPx} from './css.ts';
+
 const BUTTON = 'button, [role="button"]';
 
 /** The box that draws the visible fill: the element itself, or its `::before`. */
@@ -7,23 +9,6 @@ export type TouchPressFill = 'root' | '::before';
 
 export interface TouchPressOptions {
   readonly fill: TouchPressFill;
-}
-
-function pressDuration(style: CSSStyleDeclaration): number {
-  // Minified CSS may write the token in seconds.
-  const token = style.getPropertyValue('--semantic-duration-press').trim();
-  return Number.parseFloat(token) * (token.endsWith('ms') ? 1 : 1000);
-}
-
-/** Read from the element, so a subtree can set it to 0. Other units and `calc()` count as 0. */
-function travelPixels(style: CSSStyleDeclaration): number {
-  const token = style.getPropertyValue('--semantic-dimension-travel-press').trim();
-  const [, value, unit] = /^(-?\d*\.?\d+)(px|rem|em)$/.exec(token) ?? [];
-  if (value === undefined) return 0;
-  if (unit === 'px') return Number(value);
-  const font =
-    unit === 'rem' ? getComputedStyle(document.documentElement).fontSize : style.fontSize;
-  return Number(value) * Number.parseFloat(font);
 }
 
 /**
@@ -35,7 +20,9 @@ function pressScale(element: Element, style: CSSStyleDeclaration, fill: TouchPre
   const width = Number.parseFloat(
     (fill === 'root' ? style : getComputedStyle(element, fill)).width,
   );
-  const scale = (width + 2 * travelPixels(style)) / width;
+  // Read from the element, so a subtree can set it to 0.
+  const travel = lengthPx(style.getPropertyValue('--semantic-dimension-travel-press'), style);
+  const scale = (width + 2 * travel) / width;
   return Number.isFinite(scale) && width > 0 ? scale : 1;
 }
 
@@ -102,7 +89,7 @@ export function useTouchPress({fill}: TouchPressOptions) {
     const pointer = event.pointerId;
     const down = performance.now();
     const style = getComputedStyle(element);
-    const duration = pressDuration(style);
+    const duration = durationMs(style.getPropertyValue('--semantic-duration-press'));
     let timer: ReturnType<typeof setTimeout> | undefined;
     const release = (up: globalThis.PointerEvent) => {
       if (up.pointerId !== pointer) return;

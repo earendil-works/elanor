@@ -1,4 +1,5 @@
 import {announce} from '../announce/announce.ts';
+import {durationMs} from '../utils/css.ts';
 import type {Behavior} from '../utils/enhance.ts';
 
 type CopyState = 'idle' | 'copied' | 'error';
@@ -26,9 +27,9 @@ export function createCopyButton(button: HTMLElement): Behavior {
     if (feedback) announce(feedback, button);
     // Errors stay until the next press, so they aren't missed.
     if (state === 'copied') {
-      // Minified CSS may write the token in seconds.
-      const token = getComputedStyle(button).getPropertyValue('--semantic-duration-confirmation');
-      const duration = Number.parseFloat(token) * (token.trim().endsWith('ms') ? 1 : 1000) || 2000;
+      const duration = durationMs(
+        getComputedStyle(button).getPropertyValue('--semantic-duration-confirmation'),
+      );
       resetTimer = setTimeout(() => setState('idle'), duration);
     }
   }
