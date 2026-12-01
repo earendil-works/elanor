@@ -34,7 +34,7 @@
             "delay": "{primitive.duration.0}",
             "timingFunction": "{primitive.cubicBezier.easeOut.cubic}"
           },
-          "$description": "Instant when the reader prefers reduced motion. Use for a control growing as it is pressed (`dimension.travel.press`), such as a button or a field under a finger. Settle it back with `movement.release`."
+          "$description": "Instant when the reader prefers reduced motion. Use for a control moving as it is pressed (`dimension.travel.press`), such as a button or a field growing under a finger, or a message's bubble giving. Settle it back with `movement.release`."
         },
         "release": {
           "$value": {
@@ -42,7 +42,7 @@
             "delay": "{primitive.duration.0}",
             "timingFunction": "{primitive.cubicBezier.easeOut.cubic}"
           },
-          "$description": "Instant when the reader prefers reduced motion. Use for a pressed control settling back to its size when it is let go, without overshooting. Grow it with `movement.press`."
+          "$description": "Instant when the reader prefers reduced motion. Use for a pressed control settling back to its size when it is let go, without overshooting, and for one that moves on from the press, such as a message's bubble growing as its menu opens. Move it as it is pressed with `movement.press`."
         },
         "scroll": {
           "$value": {

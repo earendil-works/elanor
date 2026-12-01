@@ -345,7 +345,7 @@
         },
         "press": {
           "$value": "{primitive.dimension.50}",
-          "$description": "Use for how far a control's edges move out while it is pressed: it grows by this much at each side, whatever its size, so a small button and a wide field answer a finger alike. Work its scale out from the control's size (1 + 2 × travel ÷ size); do not use a fixed scale factor. None when the reader prefers reduced motion."
+          "$description": "Use for how far a control's edges move while it is pressed, out (it grows) or in (it gives), by this much at each side, whatever its size, so a small button and a wide field answer a finger alike. Work its scale out from the control's size (1 + 2 × travel ÷ size out, 1 − 2 × travel ÷ size in); do not use a fixed scale factor. None when the reader prefers reduced motion."
         }
       },
       "blur": {
