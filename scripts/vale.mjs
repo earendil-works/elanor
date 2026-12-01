@@ -2,7 +2,8 @@
 // Runs a pinned Vale binary, checking its hash on every run.
 //
 //   node scripts/vale.mjs [vale arguments]   lint; without file arguments, every tracked .md and .mdx file
-//   node scripts/vale.mjs --update <version> rewrite the pin below from a release at least 7 days old
+//   node scripts/vale.mjs --update <version> pin a release at least 7 days old: its hashes below and
+//                                            `config.valeVersion` in package.json
 //
 // Windows isn't supported yet: it would need `vale.exe` and the .zip asset, which Windows' bundled
 // bsdtar `tar.exe` can extract.
@@ -20,16 +21,20 @@ import {
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 
-const version = '3.28.1';
+// SHA-256 of each release archive, by version. `config.valeVersion` in package.json picks one.
 const archiveHashes = {
-  'Linux_64-bit': '068954ad869ebec24b8dec6ebcd1cbb1fd5f5a83e966a35baedfae8b2cdc093a',
-  Linux_arm64: 'af0ca36ec6133ba20093295591e43ed2823b2632520d1f3811293aa4cbe758f2',
-  'macOS_64-bit': '4a59f52678b4e6bd55846fb6c22371ed531a274a614ea8e4d51a365c365b563e',
-  macOS_arm64: 'b5362c16d2c95db9d773078b957f5bd59cef27d05dac34c5248a93fed130e9f1',
-  'Windows_64-bit': '5ad37282f16f3903bb2ec89a7b7b9e718ef838577ffc1657f892a0068cd9b0f3',
+  '3.28.1': {
+    'Linux_64-bit': '068954ad869ebec24b8dec6ebcd1cbb1fd5f5a83e966a35baedfae8b2cdc093a',
+    Linux_arm64: 'af0ca36ec6133ba20093295591e43ed2823b2632520d1f3811293aa4cbe758f2',
+    'macOS_64-bit': '4a59f52678b4e6bd55846fb6c22371ed531a274a614ea8e4d51a365c365b563e',
+    macOS_arm64: 'b5362c16d2c95db9d773078b957f5bd59cef27d05dac34c5248a93fed130e9f1',
+    'Windows_64-bit': '5ad37282f16f3903bb2ec89a7b7b9e718ef838577ffc1657f892a0068cd9b0f3',
+  },
 };
+const platforms = ['Linux_64-bit', 'Linux_arm64', 'macOS_64-bit', 'macOS_arm64', 'Windows_64-bit'];
 
 const root = join(import.meta.dirname, '..');
+const packageJson = join(root, 'package.json');
 const minimumAgeDays = 7;
 
 const sha256 = (data) => createHash('sha256').update(data).digest('hex');
@@ -57,6 +62,9 @@ function currentPlatform() {
 }
 
 async function install() {
+  const version = JSON.parse(readFileSync(packageJson, 'utf8')).config?.valeVersion;
+  const hashes = archiveHashes[version];
+  if (!hashes) fail(`no hashes for Vale ${version} in scripts/vale.mjs; run --update ${version}`);
   const platform = currentPlatform();
   const directory = join(root, 'node_modules/.cache/vale', version);
   const binary = join(directory, 'vale');
@@ -71,8 +79,8 @@ async function install() {
 
   const archive = await download(assetUrl(version, platform));
   const hash = sha256(archive);
-  if (hash !== archiveHashes[platform]) {
-    fail(`${asset(version, platform)} has hash ${hash}, expected ${archiveHashes[platform]}`);
+  if (hash !== hashes[platform]) {
+    fail(`${asset(version, platform)} has hash ${hash}, expected ${hashes[platform]}`);
   }
   const staging = mkdtempSync(join(tmpdir(), 'vale-'));
   try {
@@ -102,17 +110,23 @@ async function update(release) {
     fail(`v${release} was published ${published}; wait until it is ${minimumAgeDays} days old`);
   }
 
-  let source = readFileSync(import.meta.filename, 'utf8');
-  source = source.replace(/^const version = '[^']+';$/m, `const version = '${release}';`);
-  for (const platform of Object.keys(archiveHashes)) {
+  const lines = [];
+  for (const platform of platforms) {
     const hash = sha256(await download(assetUrl(release, platform)));
-    const line = new RegExp(`^(  '?${platform}'?: ')[0-9a-f]{64}(',)$`, 'm');
-    if (!line.test(source)) fail(`no hash line for ${platform} in ${import.meta.filename}`);
-    source = source.replace(line, `$1${hash}$2`);
+    // Quoted as oxfmt formats them: only keys that need it.
+    const key = /^\w+$/.test(platform) ? platform : `'${platform}'`;
+    lines.push(`    ${key}: '${hash}',`);
     console.log(`${asset(release, platform)} ${hash}`);
   }
-  writeFileSync(import.meta.filename, source);
-  console.log(`Pinned Vale ${release}. Review the diff of scripts/vale.mjs before committing it.`);
+  const table = `const archiveHashes = {\n  '${release}': {\n${lines.join('\n')}\n  },\n};`;
+  const source = readFileSync(import.meta.filename, 'utf8');
+  writeFileSync(
+    import.meta.filename,
+    source.replace(/^const archiveHashes = \{$[\s\S]*?^\};$/m, table),
+  );
+  const pkg = readFileSync(packageJson, 'utf8');
+  writeFileSync(packageJson, pkg.replace(/("valeVersion": )"[^"]*"/, `$1"${release}"`));
+  console.log(`Pinned Vale ${release}. Review the diff before committing it.`);
 }
 
 if (process.argv[2] === '--update') {
