@@ -4,7 +4,7 @@ category: layout
 
 # Grid
 
-Divides its width into up to 12 equal tracks that respond to the grid's own width, not the viewport. Use it for card layouts and forms, wrapped in [Container](/components/container/) for a centered width cap.
+Divides its width into up to 12 equal tracks that respond to the grid's own width, not the viewport, for card layouts and forms. To cap and center its width, wrap it in [Container](/components/container/).
 
 <Demo example="./examples/demo.tsx" />
 
@@ -36,7 +36,7 @@ Items span a full row unless `span` says otherwise. `render` lets another compon
 | `large`  | 80rem              |
 | `xLarge` | 96rem              |
 
-A capped Container leaves 76rem for content, so `large` and `xLarge` apply only without the cap.
+A capped Container leaves 76rem for content, so `large` and `xLarge` apply only when you remove the cap (`width="full"`).
 
 ## Start
 

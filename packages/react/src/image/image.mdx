@@ -21,11 +21,7 @@ import {Image} from '@earendil-works/elanor-react';
 />;
 ```
 
-{/* vale Google.Passive = NO */} {/* Who requires `alt` doesn't matter. */}
-
-Image renders an `img` with `semantic.dimension.radius.default` corners. `alt` is required: describe what the image shows, or pass `""` when it's decorative. Set `width` and `height` to the image's own size, so the page reserves its space before it loads. It decodes off the main thread (`decoding="async"`) unless you pass `decoding`.
-
-{/* vale Google.Passive = YES */}
+Image renders an `img` with `semantic.dimension.radius.default` corners. Image requires `alt`: describe what the image shows, or pass `""` when it's decorative. Set `width` and `height` to the image's own size, so the page reserves its space before it loads. It decodes off the main thread (`decoding="async"`) unless you pass `decoding`.
 
 ## Narrower than its container
 
