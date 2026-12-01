@@ -1,0 +1,9 @@
+# Agents read "the application" or "the caller" as some code other than the reader's.
+# Keep in sync with `standIn` in apps/docs/src/lib/docs-wording.ts.
+extends: existence
+message: "Address the developer as 'you', not '%s'."
+level: error
+ignorecase: true
+nonword: true
+tokens:
+  - '\b(?:the (?:application|caller|owner|user)|an application|applications|consumers?)\b(?! setup|/)'

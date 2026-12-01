@@ -26,17 +26,17 @@ import {TopNavigation} from '@earendil-works/elanor-react';
 </TopNavigation.Root>;
 ```
 
-Root renders a `header`; the regions render `div`s. Put links inside a `nav` with an `aria-label`, or use [Navigation menu](/components/navigation-menu/) for submenus.
+Root renders a `header`. The regions render `div`s. Put links inside a `nav` with an `aria-label`, or use [Navigation menu](/components/navigation-menu/) for submenus.
 
-`Link` renders an `a` in `semantic.color.text.secondary`, `semantic.color.text.primary` on hover; `active` marks the current page or section with `aria-current="page"` in primary text. It passes its props and ref through, so a router can wrap it. `ActionButton` is an icon button for the bar's actions, such as search or a theme switch, styled like the menu's trigger: `semantic.dimension.size.large` square, its icon `semantic.dimension.size.icon`. It renders a `button`; name it with `aria-label`. In a [Layout](/components/layout/), merge Root into the header with `<Layout.Header render={<TopNavigation.Root />}>`.
+`Link` renders an `a` in `semantic.color.text.secondary`, `semantic.color.text.primary` on hover. `active` marks the current page or section with `aria-current="page"` in primary text. It passes its props and ref through, so a router can wrap it. `ActionButton` is an icon button for the bar's actions, such as search or a theme switch, styled like the menu's trigger: `semantic.dimension.size.large` square, its icon `semantic.dimension.size.icon`. It renders a `button`. Name it with `aria-label`. In a [Layout](/components/layout/), merge Root into the header with `<Layout.Header render={<TopNavigation.Root />}>`.
 
-By default, the regions share one row, with free space between them, and wrap when space runs out. The navigation sits centered only when identity and actions have the same width; in the demo above, it is pushed left.
+By default, the regions share one row, with free space between them, and wrap when space runs out. The navigation sits centered only when identity and actions have the same width. In the preceding demo, it sits left of center.
 
 ## Height
 
-Root is `semantic.dimension.size.topNavigation` (64px) tall and centers its content, so the bar needs no block padding. With `box-sizing: border-box`, a bottom border you add counts toward the 64px. The height is fixed so that offsets below the bar can come from the same token: a sticky header and the page's scroll padding, so anchor jumps and focused elements stay clear of it. The token is in rem, so the bar grows with a person's font size.
+Root is `semantic.dimension.size.topNavigation` (64px) tall and centers its content, so the bar needs no block padding. With `box-sizing: border-box`, a bottom border you add counts toward the 64px. The height stays fixed so that offsets below the bar can come from the same token: a sticky header and the page's scroll padding, so anchor jumps and focused elements stay clear of it. The token is in rem, so the bar grows with a person's font size.
 
-Keep the bar to one row: on narrow screens, move links into a [Drawer](/components/drawer/) or a menu, as in [Responsive navigation](#responsive-navigation). Layouts that need more rows, like the stacked and centered recipes below, set `block-size: auto`; derive offsets for such headers from their measured height instead of the token.
+Keep the bar to one row: on narrow screens, move links into a [Drawer](/components/drawer/) or a menu, as in [Responsive navigation](#responsive-navigation). Layouts that need more rows, like the stacked and centered recipes below, set `block-size: auto`. Derive offsets for such headers from their measured height instead of the token.
 
 ```css
 .header {
@@ -67,7 +67,7 @@ Identity and actions on one row, navigation on the row below.
 
 ## Menu
 
-For narrow screens, `Menu` collapses the navigation into a menu below the bar. `MenuTrigger` shows the menu icon, and the close icon while the menu is open; `MenuPopup` fills the window below `semantic.dimension.size.topNavigation`. It is built on Base UI's Dialog without modality: Escape, the trigger, and choosing a link close it, and the bar's other controls, such as a theme switcher, stay usable and leave it open. Put the panels in a `nav` named like the navigation it replaces.
+For narrow screens, `Menu` collapses the navigation into a menu below the bar. `MenuTrigger` shows the menu icon, and the close icon while the menu is open. `MenuPopup` fills the window below `semantic.dimension.size.topNavigation`. It uses Base UI's Dialog without modality: Escape, the trigger, and choosing a link close it, and the bar's other controls, such as a theme switcher, stay usable and leave it open. Put the panels in a `nav` named like the navigation it replaces.
 
 <Demo example="./examples/menu.tsx" />
 
@@ -103,9 +103,9 @@ For narrow screens, `Menu` collapses the navigation into a menu below the bar. `
 </TopNavigation.Menu>
 ```
 
-Panels hold the menu's levels. Each opening starts at `defaultPanel`; a `MenuPanelTrigger` slides to a nested panel, which starts with a back button and takes focus there. Panels slide with `semantic.transition.movement.disclosure`, instantly when a person prefers reduced motion. One level of nesting. Within a panel, `MenuCollapsible` sections open in place, like [Side navigation](/components/side-navigation/)'s, and `MenuGroup` gathers lists under a `MenuGroupLabel`, which names the group for assistive technology. Groups are optional, but every group needs a label.
+Panels hold the menu's levels. Each opening starts at `defaultPanel`. A `MenuPanelTrigger` slides to a nested panel, which starts with a back button and takes focus there. Panels slide with `semantic.transition.movement.disclosure`, instantly when a person prefers reduced motion. One level of nesting. Within a panel, `MenuCollapsible` sections open in place, like [Side navigation](/components/side-navigation/)'s, and `MenuGroup` gathers lists under a `MenuGroupLabel`, which names the group for assistive technology. Groups are optional, but every group needs a label.
 
-Items are styled for the menu on their own, not shared with Side navigation. `active` marks the current page with `aria-current="page"`, or the panel trigger that contains it with `aria-current="true"`; a section that contains the current page is marked too. Render the menu and the wide navigation from the same data, and switch between them with your CSS at your breakpoint.
+Items have their own menu styles, not shared with Side navigation. `active` marks the current page with `aria-current="page"`, or the panel trigger that contains it with `aria-current="true"`. The menu marks a section that contains the current page too. Render the menu and the wide navigation from the same data, and switch between them with your CSS at your breakpoint.
 
 `MenuLink` renders an `a` and passes its props and ref through, so a router can wrap it. A router link that sets `aria-current="page"` on the active link, like TanStack Router's, marks the current page without `active`:
 
@@ -117,7 +117,7 @@ const MenuLink = createLink(TopNavigation.MenuLink);
 
 ### Static pages
 
-On [static pages](/application-setup/#static-pages), use the static menu parts; `MenuList` and `MenuItem` stay the same:
+On [static pages](/application-setup/#static-pages), use the static menu parts. `MenuList` and `MenuItem` stay the same:
 
 ```tsx
 <TopNavigation.StaticMenu defaultPanel="main">
@@ -156,8 +156,8 @@ The popup is a native popover. The behavior opens and closes it like the React m
 
 ## Responsive navigation
 
-On desktop, destinations are in a [Sidebar](/components/sidebar/) and resources in the header. Below `semantic.dimension.breakpoint.medium`, both move into a [Drawer](/components/drawer/). They share the current selection; the sidebar's collapsed state stays separate from the drawer's open state.
+On desktop, destinations are in a [Sidebar](/components/sidebar/) and resources in the header. Below `semantic.dimension.breakpoint.medium`, both move into a [Drawer](/components/drawer/). They share the current selection. The sidebar's collapsed state stays separate from the drawer's open state.
 
-The drawer closes when the window grows past the breakpoint, rather than being hidden by CSS. The demo keeps selection in local state and opens the drawer inside its frame with Portal's `container`. In your code, render your router's links and leave out `container`, so the drawer covers the viewport.
+The drawer closes when the window grows past the breakpoint, rather than hiding with CSS. The demo keeps selection in local state and opens the drawer inside its frame with Portal's `container`. In your code, render your router's links and leave out `container`, so the drawer covers the viewport.
 
 <Demo example="./examples/responsive.tsx" />

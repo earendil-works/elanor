@@ -17,9 +17,9 @@ import {Skeleton, SkeletonText} from '@earendil-works/elanor-react';
 <SkeletonText lines={3} />;
 ```
 
-Skeleton covers its content in `semantic.color.background.skeleton` and pulses with `semantic.transition.pulse`. The content keeps its size but is hidden from screen readers and keyboard focus, so set `aria-busy` on the region that is loading. Skeleton renders a `span`; use `render={<div />}` around blocks.
+Skeleton covers its content in `semantic.color.background.skeleton` and pulses with `semantic.transition.pulse`. The content keeps its size, but screen readers and keyboard focus skip it, so set `aria-busy` on the region that is loading. Skeleton renders a `span`. Use `render={<div />}` around blocks.
 
-When the children are only text (strings or numbers, not elements or fragments), each line of it gets a bar as tall as the capitals, on the baseline, and the element keeps its size. Around other children, such as a [Button](/components/button/) or a [Card](/components/card/), the placeholder covers the whole element. Text bars are square, as text has no corners; the placeholder of other children keeps rounded corners.
+When the children are only text (strings or numbers, not elements or fragments), each line of it gets a bar as tall as the capitals, on the baseline, and the element keeps its size. Around other children, such as a [Button](/components/button/) or a [Card](/components/card/), the placeholder covers the whole element. Text bars are square, as text has no corners. The placeholder of other children keeps rounded corners.
 
 ## Loading
 
@@ -29,7 +29,7 @@ When the children are only text (strings or numbers, not elements or fragments),
 
 ## Delay
 
-Skeleton and SkeletonText reserve their space but stay hidden for `semantic.duration.loading.delay`. The delay starts when Skeleton's `loading` becomes true or SkeletonText mounts, so fast loads skip the placeholder. It defaults to `0ms`. Set it on the container whose content loads; set it at `:root` only when every skeleton in your project should wait:
+Skeleton and SkeletonText reserve their space but stay hidden for `semantic.duration.loading.delay`. The delay starts when Skeleton's `loading` becomes true or SkeletonText mounts, so fast loads skip the placeholder. It defaults to `0ms`. Set it on the container whose content loads. Set it at `:root` only when every skeleton in your project should wait:
 
 ```css
 /* Only the skeletons inside the activity feed */

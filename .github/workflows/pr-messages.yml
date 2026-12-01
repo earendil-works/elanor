@@ -1,0 +1,51 @@
+# The squash merge's message is the pull request title, so it gets the commit-message rules too.
+name: Lint pull request messages
+
+on:
+  pull_request:
+    branches:
+      - main
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-messages-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  messages:
+    name: Lint title, body and commit messages
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Cache Vale
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules/.cache/vale
+          # scripts/vale.mjs pins the hashes and re-checks the cached binary on each run.
+          key: vale-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/vale.mjs') }}
+
+      # Title and body are untrusted input: they reach the shell only through env.
+      - name: Lint messages
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          BODY: ${{ github.event.pull_request.body }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          printf '%s\n\n%s\n' "$TITLE" "$BODY" > "$RUNNER_TEMP/pull-request"
+          node scripts/lint-messages.mjs "$RUNNER_TEMP/pull-request" --range "$BASE..$HEAD"

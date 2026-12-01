@@ -4,7 +4,7 @@ category: forms
 
 # Dropdown
 
-A button that opens a list of options to choose from, like a native select. Use it for one or more choices from a known list; add search when the list is long.
+A button that opens a list of options to choose from, like a native select. Use it for one or more choices from a known list, and add search when the list is long.
 
 <Demo example="./examples/demo.tsx" />
 
@@ -33,11 +33,11 @@ import {Dropdown} from '@earendil-works/elanor-react';
 
 `Value` shows the selected value. When values differ from their labels, pass `items` to Root, such as `items={[{value: 'alpha', label: 'Alpha'}]}`.
 
-The trigger stays on one line and truncates long values. Wrap its text in `Value` or an element, such as a `span`; bare text doesn't truncate and hides the icon.
+The trigger stays on one line and truncates long values. Wrap its text in `Value` or an element, such as a `span`. Bare text doesn't truncate and hides the icon.
 
 Name the dropdown with `Label`, or with [`Prefix`](#prefix) inside the trigger. Without either, set `aria-label` on the trigger and include the value.
 
-The popup opens below the trigger, aligned to its start edge, and repositions when space is limited. Set `alignItemWithTrigger` on Positioner to overlap the trigger with the selected item instead.
+The popup opens below the trigger, aligned to its start edge, and repositions when space runs short. Set `alignItemWithTrigger` on Positioner to overlap the trigger with the selected item instead.
 
 ## Density
 
@@ -57,13 +57,13 @@ Use Prefix instead of `Label`, or instead of `Field.Label` inside a `Field`. It 
 
 Use `variant="ghost"` on the trigger in toolbars and rows where a field for every choice is too heavy, such as a sort order beside icon buttons. The trigger has no fill or border until it's hovered or open, and is as wide as its content, with the icon next to the value. Keep the default variant in forms.
 
-A ghost trigger usually has no `Label`; name it with `Prefix`, or with an `aria-label` that includes the value. `Control` and `Clear` don't support `ghost` yet: Control stretches the trigger to its width and Clear keeps the default fill. Use them with the default variant. `SearchableDropdown.Trigger` takes the same `variant`.
+A ghost trigger usually has no `Label`. Name it with `Prefix`, or with an `aria-label` that includes the value. `Control` and `Clear` don't support `ghost` yet: Control stretches the trigger to its width and Clear keeps the default fill. Use them with the default variant. `SearchableDropdown.Trigger` takes the same `variant`.
 
 <Demo example="./examples/ghost.tsx" />
 
 ## Clear
 
-`Clear` is a button after the trigger that clears the value and moves focus back to the trigger. It renders only while there's something to clear. Put the trigger and Clear in `Control`, which joins them in one fill; Clear is the next tab stop after the trigger.
+`Clear` is a button after the trigger that clears the value and moves focus back to the trigger. It renders only while there's something to clear. Put the trigger and Clear in `Control`, which joins them in one fill. Clear is the next tab stop after the trigger.
 
 Use Clear on filters, where no value means no filter, not on view controls that always have a value, such as a date range or a sort order.
 
@@ -79,13 +79,13 @@ With `multiple`, Clear empties the array.
 
 ### Clear to a default
 
-For a filter that starts at a value, such as API keys that show only active ones, pass the default to Root as `clearValue`. Clear then shows while the value differs from it, including when nothing is selected, and sets it back. Name it for what it does, such as "Reset Status filter to Active".
+For a filter that starts at a value, such as API keys that show only active ones, pass the default to Root as `clearValue`. Clear then shows while the value differs from it, including with no selection, and sets it back. Name it for what it does, such as "Reset Status filter to Active".
 
 <Demo example="./examples/clear-default.tsx" />
 
 ## Value count
 
-`ValueCount` shows how many more values are selected, such as "Groups: developers +2". Render the first selected value with `Value`'s children and put ValueCount after it. It counts from Root unless you pass `count`, and stays whole while the value truncates. Screen readers read "developers and 2 more"; pass `label` to translate it.
+`ValueCount` shows how many more selected values there are, such as "Groups: developers +2". Render the first selected value with `Value`'s children and put ValueCount after it. It counts from Root unless you pass `count`, and stays whole while the value truncates. Screen readers read "developers and 2 more". Pass `label` to translate it.
 
 <Demo example="./examples/value-count.tsx" />
 

@@ -1,10 +1,10 @@
-# Primitive Token Generation
+# Primitive token generation
 
 ```text
 Recipe JSON -> TypeScript generator -> DTCG token files by type -> Terrazzo
 ```
 
-Edit recipes for design choices and generators for calculation rules, not generated values. Recipes are validated; checks detect stale output.
+Edit recipes for design choices and generators for calculation rules, not generated values. Checks validate recipes and detect stale output.
 
 ## Parts
 
@@ -12,13 +12,13 @@ Paths below are relative to `packages/design-tokens/`:
 
 | Path                         | Purpose                                                      |
 | ---------------------------- | ------------------------------------------------------------ |
-| `generation/config.json`     | Shared settings; `pixelsPerRem` is the pixel-to-rem baseline |
+| `generation/config.json`     | Shared settings. `pixelsPerRem` is the pixel-to-rem baseline |
 | `generation/recipes/`        | Scale-specific inputs                                        |
 | `generation/schemas/`        | Config and recipe schemas                                    |
 | `generation/src/generators/` | Calculation rules                                            |
 | `tokens/**/primitive/`       | Generated output, alongside manual leaves                    |
 
-Recipe paths mirror the token tree: `generation/recipes/shared/primitive/dimension.json` writes to `tokens/shared/primitive/dimension.tokens.json`. Output paths follow the recipe directory and each patch's DTCG type; no manifest registration is needed.
+Recipe paths mirror the token tree: `generation/recipes/shared/primitive/dimension.json` writes to `tokens/shared/primitive/dimension.tokens.json`. Output paths follow the recipe directory and each patch's DTCG type. They need no manifest registration.
 
 ## Output files by DTCG type
 
@@ -46,27 +46,27 @@ The runner merges existing groups, adds generated leaves, and replaces matching 
 }
 ```
 
-`source` is relative to `generation/`. The runner, not the generator, adds it. After applying patches, the runner sweeps all token files: marked leaves whose source/path was not emitted are deleted, including output from moved or deleted recipes. Unmarked manual leaves survive.
+`source` is relative to `generation/`. The runner, not the generator, adds it. After applying patches, the runner sweeps all token files: it deletes marked leaves whose source/path no generator emitted, including output from moved or deleted recipes. Unmarked manual leaves survive.
 
 Ownership applies to leaves, not groups. Manual tokens may share a group but not a generated path. Remove `com.earendil-works.generation` when copying a generated token into a manual one, or the runner may replace or remove it.
 
 Generated paths:
 
-| Scale        | Path                                                                                 |
-| ------------ | ------------------------------------------------------------------------------------ |
-| Font size    | `primitive.dimension.fontSize.<step>`                                                |
-| Line height  | `primitive.number.lineHeight.<step>`                                                 |
-| Dimension    | `primitive.dimension.<step>`                                                         |
-| Breakpoint   | `primitive.dimension.breakpoint.<step>`                                              |
-| Border width | `primitive.dimension.borderWidth.<step>`                                             |
-| Radius       | `primitive.dimension.radius.<step>`, `primitive.dimension.radius.full`               |
-| Opacity      | `primitive.number.opacity.<step>`                                                    |
-| Layer        | `primitive.number.layer.<step>`, `primitive.number.layer.below`                      |
-| Scale        | `primitive.number.scale.<step>`                                                      |
-| Duration     | `primitive.duration.<step>`                                                          |
-| Color        | `primitive.color.<name>` (key; `$root` when scaled), `primitive.color.<name>.<step>` |
+| Scale        | Path                                                                                    |
+| ------------ | --------------------------------------------------------------------------------------- |
+| Font size    | `primitive.dimension.fontSize.<step>`                                                   |
+| Line height  | `primitive.number.lineHeight.<step>`                                                    |
+| Dimension    | `primitive.dimension.<step>`                                                            |
+| Breakpoint   | `primitive.dimension.breakpoint.<step>`                                                 |
+| Border width | `primitive.dimension.borderWidth.<step>`                                                |
+| Radius       | `primitive.dimension.radius.<step>`, `primitive.dimension.radius.full`                  |
+| Opacity      | `primitive.number.opacity.<step>`                                                       |
+| Layer        | `primitive.number.layer.<step>`, `primitive.number.layer.below`                         |
+| Scale        | `primitive.number.scale.<step>`                                                         |
+| Duration     | `primitive.duration.<step>`                                                             |
+| Color        | `primitive.color.<name>` (key, or `$root` when scaled), `primitive.color.<name>.<step>` |
 
-Recipes select steps; omitting one never shifts another step's position or value.
+Recipes select steps. Omitting one never shifts another step's position or value.
 
 ## Typographic scale
 
@@ -79,7 +79,7 @@ n = 5
 fi = f0 * r^(i / n)
 ```
 
-Token `100` is index `-1` (rounded to `10px`); each `100` advances one note. Token `1700` is index `15` (`96px`).
+Token `100` is index `-1` (rounded to `10px`). Each `100` advances one note. Token `1700` is index `15` (`96px`).
 
 ```json
 {
@@ -99,15 +99,15 @@ Token `100` is index `-1` (rounded to `10px`); each `100` advances one note. Tok
 }
 ```
 
-Font sizes round to whole pixels, then convert to rem. Line heights multiply the rounded size by a target ratio and snap to the nearest grid multiple, never below the font size. `gridTiers` must start at `0px`, ordered by `minFontSizePx`; the highest matching tier wins.
+Font sizes round to whole pixels, then convert to rem. Line heights multiply the rounded size by a target ratio and snap to the nearest grid multiple, never below the font size. `gridTiers` must start at `0px`, ordered by `minFontSizePx`. The highest matching tier wins.
 
-The target ratio comes from `lineHeight.anchors`, ordered by `fontSizePx`. Between two anchors it is interpolated on a logarithmic font-size axis, so each scale step changes it by a similar amount; outside the anchors the nearest anchor applies. Small labels get compact leading, body sizes the loosest leading for reading, and display sizes progressively tighter leading.
+The target ratio comes from `lineHeight.anchors`, ordered by `fontSizePx`. Between two anchors it interpolates on a logarithmic font-size axis, so each scale step changes it by a similar amount. Outside the anchors the nearest anchor applies. Small labels get compact leading, body sizes the loosest leading for reading, and display sizes progressively tighter leading.
 
 ### Why line heights snap to a grid
 
-Grid-aligned line boxes support the layout's 8px vertical rhythm. Below `48px`, a 4px half-grid avoids excessive changes in leading; larger type uses the full 8px grid.
+Grid-aligned line boxes support the layout's 8px vertical rhythm. Below `48px`, a 4px half-grid avoids excessive changes in leading. Larger type uses the full 8px grid.
 
-The snapped height divided by font size becomes a unitless DTCG ratio, rounded to six decimals, for typography composites. Alignment assumes the configured `pixelsPerRem` base; components must still account for padding and borders.
+The snapped height divided by font size becomes a unitless DTCG ratio, rounded to six decimals, for typography composites. Alignment assumes the configured `pixelsPerRem` base. Components must still account for padding and borders.
 
 ## Dimension scale
 
@@ -125,7 +125,7 @@ Steps must be integer multiples of `25` (one pixel). Token `200` is `8px`, `400`
 }
 ```
 
-Values convert to rem using `pixelsPerRem`; at the configured `16`, each pixel is exactly `0.0625rem`.
+Values convert to rem using `pixelsPerRem`. At the configured `16`, each pixel is exactly `0.0625rem`.
 
 ## Breakpoint scale
 
@@ -141,7 +141,7 @@ rem = step / 100 * base
 }
 ```
 
-These produce `40rem`, `48rem`, `64rem`, `80rem`, and `96rem`, matching Tailwind defaults. Rem thresholds respond to the user's default font size. Semantic aliases supply T-shirt names.
+These produce `40rem`, `48rem`, `64rem`, `80rem`, and `96rem`, matching Tailwind defaults. Rem thresholds respond to the person's default font size. Semantic aliases supply T-shirt names.
 
 ## Border width scale
 
@@ -249,9 +249,9 @@ lightness = 1 - step / 1000
 saturation = min + (max - min) * bellCurve(step / 1000)
 ```
 
-OKHSL lightness falls linearly from pure white (`0`) to pure black (`1000`). These endpoints are not emitted; omit them from `steps`. Brand `black` and `white` are separate key colors. The reserved name `transparent` is always emitted with black components and zero alpha.
+OKHSL lightness falls linearly from pure white (`0`) to pure black (`1000`). These endpoints are not emitted. Omit them from `steps`. Brand `black` and `white` are separate key colors. The reserved name `transparent` is always emitted with black components and zero alpha.
 
-Core steps are multiples of `100`, plus optional near-white `25` and `50` for structural backgrounds. Other intermediate steps are generated for interactions only; resting semantic colors must not reference them.
+Core steps are multiples of `100`, plus optional near-white `25` and `50` for structural backgrounds. The generator makes other intermediate steps for interactions only. Resting semantic colors must not reference them.
 
 The normalized Gaussian saturation curve reaches `max` at `500` and `min` at both endpoints, keeping extremes quieter than mid-tones.
 
@@ -285,9 +285,9 @@ Each recipe color has a `name` and:
 }
 ```
 
-For each color family, `lighterFrom` subtracts distance and `darkerFrom` adds it: once for hover, twice for active. Distance `40` from `400` yields `360` and `320` toward lighter values. Sources may include `0` and `1000`, but derived steps must remain strictly between them. Output names stay numeric; semantic aliases assign interaction intent.
+For each color family, `lighterFrom` subtracts distance and `darkerFrom` adds it: once for hover, twice for active. Distance `40` from `400` yields `360` and `320` toward lighter values. Sources may include `0` and `1000`, but derived steps must remain strictly between them. Output names stay numeric. Semantic aliases assign interaction intent.
 
-colorjs.io calculates OKHSL and emits DTCG `oklch`, rounding lightness/chroma to four decimals and hue to two. Achromatic colors retain numeric input hue because Terrazzo 2.4's Color.js adapter cannot convert DTCG `none`; hue has no effect at zero chroma. Six-digit `hex` fallbacks derive from rounded components. OKHSL stays within sRGB, so no gamut mapping is needed.
+colorjs.io calculates OKHSL and emits DTCG `oklch`, rounding lightness/chroma to four decimals and hue to two. Achromatic colors retain numeric input hue because Terrazzo 2.4's Color.js adapter cannot convert DTCG `none`. Hue has no effect at zero chroma. Six-digit `hex` fallbacks derive from rounded components. OKHSL stays within sRGB, so it needs no gamut mapping.
 
 ## Commands
 
@@ -304,4 +304,4 @@ pnpm tokens:generate:check # Check committed output against recipes
 
 Add a mirrored recipe, for example `generation/recipes/radius/primitive/typography.json`. It generates `dimension.tokens.json` and `number.tokens.json` under `tokens/radius/primitive/`.
 
-Register generated files after their shared equivalents in the brand resolver; matching paths override the shared scale.
+Register generated files after their shared equivalents in the brand resolver. Matching paths override the shared scale.

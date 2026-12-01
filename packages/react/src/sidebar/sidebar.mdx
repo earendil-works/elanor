@@ -28,33 +28,33 @@ import {Layout, SideNavigation, Sidebar} from '@earendil-works/elanor-react';
 </Sidebar.Root>;
 ```
 
-- **Root** renders a `div`; render it as `Layout.Aside` for a single aside landmark. Its children can be a function that receives `{collapsed}`.
+- **Root** renders a `div`. Render it as `Layout.Aside` for a single aside landmark. Its children can be a function that receives `{collapsed}`.
 - **Header** and **Footer** stay in place. Keep Trigger in the Header so it can't scroll out of reach.
 - **Content** scrolls. Its `ref`, props, and scroll events go to the scrolling element.
 - Every region exposes `data-collapsed` while collapsed, and its `render` and `className` callbacks receive `{collapsed}`.
 
 ## Compact content
 
-Set `variant={collapsed ? 'compact' : 'default'}` on each [Side navigation](/components/side-navigation/), and give every link an icon or `compactContent` in both states. Don't swap in a different navigation tree when collapsing; the same links keep focus, tab order, and `aria-current`.
+Set `variant={collapsed ? 'compact' : 'default'}` on each [Side navigation](/components/side-navigation/), and give every link an icon or `compactContent` in both states. Don't swap in a different navigation tree when collapsing. The same links keep focus, tab order, and `aria-current`.
 
 Collapsed links show their label in a [tooltip](/components/tooltip/) on hover and focus. Branding, project switchers, and account controls need their own compact form: keep the same control mounted and change only its decorative content. Before removing a control that only exists when expanded, move focus to one that persists.
 
 ## Controlled
 
-Pass `collapsed` and `onCollapsedChange` to control the state, for example to persist it. `details.cancel()` in `onCollapsedChange` keeps the current state; if you cancel, don't update your `collapsed` state either. Don't switch between controlled and uncontrolled.
+Pass `collapsed` and `onCollapsedChange` to control the state, for example to persist it. `details.cancel()` in `onCollapsedChange` keeps the current state. If you cancel, don't update your `collapsed` state either. Don't switch between controlled and uncontrolled.
 
 <Demo example="./examples/controlled.tsx" />
 
 ## Trigger
 
-The trigger is a Base UI Toggle named "Collapse sidebar". `aria-pressed="true"` means collapsed. For other languages, override `aria-label` with one label that stays the same in both states; the tooltip only supplements it. It exposes `data-pressed`, not `data-collapsed`.
+The trigger is a Base UI Toggle named "Collapse sidebar". `aria-pressed="true"` means collapsed. For other languages, override `aria-label` with one label that stays the same in both states. The tooltip only supplements it. It exposes `data-pressed`, not `data-collapsed`.
 
 ## Size and scrolling
 
 The sidebar is `semantic.dimension.size.sidebar` (234px) wide when expanded and `semantic.dimension.size.xLarge` (48px) when collapsed, including its 4px divider. Override the widths with CSS.
 
-Root is at most `100dvh` tall; reduce `maxBlockSize` below a sticky header. Set `blockSize` to fill the height even with little content.
+Root is at most `100dvh` tall. Reduce `maxBlockSize` below a sticky header. Set `blockSize` to fill the height even with little content.
 
-The Content scrollbar appears while scrolling, not on hover. A fade at the bottom and a line at the top show there is more content; keyboard focus replaces the fade with a line so links stay visible.
+The Content scrollbar appears while scrolling, not on hover. A fade at the bottom and a line at the top show there is more content. Keyboard focus replaces the fade with a line so links stay visible.
 
 Render the same collapsed state on the server and the client. For right-to-left layouts, set Base UI's `DirectionProvider` to the document direction. On touch screens, don't rely on tooltips to explain icons.

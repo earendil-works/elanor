@@ -1,0 +1,2 @@
+#!/bin/sh
+exec node scripts/lint-messages.mjs --git-comments "$1"

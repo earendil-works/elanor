@@ -11,7 +11,7 @@ import {
 } from './component-api.ts';
 import {componentName} from './component-name.ts';
 import {assertDemoSyntax, demoBlock, demoFiles} from './demo-blocks.ts';
-import {firstParagraph} from './docs-wording.ts';
+import {firstParagraph, valeComment} from './docs-wording.ts';
 
 /*
  * Component pages as Markdown for agents: the same text as the HTML page, with each
@@ -32,6 +32,15 @@ export function componentDescription(entry: Entry): string {
   return paragraph;
 }
 
+// Vale's comments are for the linter, not readers. Taking the reason comment and the line end too
+// leaves no blank line behind.
+const lintComment = new RegExp(
+  String.raw`(?:${valeComment.source})(?:[ \t]*\{\/\*[\s\S]*?\*\/\})?[ \t]*\n?`,
+  'g',
+);
+
+export const withoutLintComments = (body: string) => body.replace(lintComment, '');
+
 /** Points the docs' HTML links at their Markdown versions. */
 export function markdownLinks(markdown: string): string {
   return markdown
@@ -43,7 +52,7 @@ const preamble =
   '> From `@earendil-works/elanor-react`. Set up first: [Application setup](/application-setup.md). Index and rules: [llms.txt](/llms.txt).';
 
 export function componentMarkdown(entry: Entry): string {
-  const body = entry.body ?? '';
+  const body = withoutLintComments(entry.body ?? '');
   const mdxPath = resolve(process.cwd(), entry.filePath ?? '');
   assertDemoSyntax(body, entry.id);
 

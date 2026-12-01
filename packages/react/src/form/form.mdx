@@ -4,7 +4,7 @@ category: forms
 
 # Form
 
-Validates its [Fields](/components/field/) together on submit and focuses the first invalid one. It adds no layout; arrange its content with [Grid](/components/grid/) and [Stack](/components/stack/).
+Validates its [Fields](/components/field/) together on submit and focuses the first invalid one. It adds no layout, so arrange its content with [Grid](/components/grid/) and [Stack](/components/stack/).
 
 <Demo example="./examples/demo.tsx" />
 
@@ -27,6 +27,6 @@ import {Button, Field, Form, Input} from '@earendil-works/elanor-react';
 
 ## Server errors
 
-Pass errors from the server to `errors`, keyed by field `name`. Each shows in the field's `Field.Error` until the value changes. In the demo, alex@example.com is taken.
+Pass errors from the server to `errors`, keyed by field `name`. Each shows in the field's `Field.Error` until the value changes. In the demo, alex@example.com already has an account.
 
 <Demo example="./examples/server-errors.tsx" />

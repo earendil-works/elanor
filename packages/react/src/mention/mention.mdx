@@ -16,13 +16,13 @@ import {Mention} from '@earendil-works/elanor-react';
 <Mention>@ann</Mention>;
 ```
 
-Mention renders a `<span>` with the text you pass, as it's written, `@` included. It's as tall as its text and centred in the line, as a compact [Chip](/components/chip/) is, so mentions and chips stand on a line alike. People and agents look the same; say which one it is in a tooltip.
+Mention renders a `<span>` with the text you pass, as it's written, `@` included. It's as tall as its text and centred in the line, as a compact [Chip](/components/chip/) is, so mentions and chips stand on a line alike. People and agents look the same. Say which one it is in a tooltip.
 
 Mention doesn't look up people, check that they're in the conversation, or open a profile: find the person yourself, and render the name as plain text when no one has that name.
 
 ## Long names
 
-A mention stays on one line, at most three quarters of its container wide, and a longer name is cut with an ellipsis. Show the whole name and who it is in a [Tooltip](/components/tooltip/), with `Tooltip.Trigger render={<Mention />}`.
+A mention stays on one line, at most three quarters of its container wide, and an ellipsis cuts a longer name. Show the whole name and who it is in a [Tooltip](/components/tooltip/), with `Tooltip.Trigger render={<Mention />}`.
 
 <Demo example="./examples/long-name.tsx" />
 
@@ -48,9 +48,9 @@ const mentionTooltip = Tooltip.createHandle<string>();
 
 ## Screen readers
 
-A tooltip opens for a pointer only, so it doesn't reach a person using a keyboard or a screen reader. In a composer's prompt, say who or what the mention is in Root's `getChipDescription`, such as "person" or "agent"; in a sent message, add it to the mention as visually hidden text, such as ", person", as the long name example does.
+A tooltip opens for a pointer only, so it doesn't reach a person using a keyboard or a screen reader. In a composer's prompt, say who or what the mention is in Root's `getChipDescription`, such as "person" or "agent". In a sent message, add it to the mention as visually hidden text, such as ", person", as the long name example does.
 
-Presence, such as "in the session now", changes without an edit, so don't put it in `getChipDescription`: the prompt reads that only when it places the mention. Mention doesn't track presence; to let screen readers hear it, keep visually hidden text in the mention up to date yourself, and announce joins and leaves with [`announce`](/components/announce/) from your presence code.
+Presence, such as "in the session now", changes without an edit, so don't put it in `getChipDescription`: the prompt reads that only when it places the mention. Mention doesn't track presence. To let screen readers hear it, keep visually hidden text in the mention up to date yourself, and announce joins and leaves with [`announce`](/components/announce/) from your presence code.
 
 ## In the composer
 

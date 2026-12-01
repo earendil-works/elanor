@@ -44,7 +44,7 @@ Call scroll methods on the Viewport.
 
 ## Visibility
 
-By default the scrollbar shows whenever content overflows. With `visibility="scrolling"` on `ScrollArea.Scrollbar`, it shows only while a person scrolls the area or points at the scrollbar, then fades out. Use it for a large area that is read more than scrolled, such as a conversation. Scrolling from code, new content and resizes don't show it. In forced colors it always shows. Only the React parts have `visibility`; `StaticScrollbar` always shows.
+By default the scrollbar shows whenever content overflows. With `visibility="scrolling"` on `ScrollArea.Scrollbar`, it shows only while a person scrolls the area or points at the scrollbar, then fades out. Use it for a large area that people read more than scroll, such as a conversation. Scrolling from code, new content and resizes don't show it. In forced colors it always shows. Only the React parts have `visibility`. `StaticScrollbar` always shows.
 
 <Demo example="./examples/visibility.tsx" />
 
@@ -63,7 +63,7 @@ The thumb is `semantic.color.border.primary` in every state, including while hov
 | `data-reader-scrolling`                        | A person is scrolling (Scrollbar with `visibility="scrolling"`, React only) |
 | `data-orientation`                             | Scrollbar and Thumb axis                                                    |
 
-`data-scrolling` is Base UI's guess at a person scrolling and also marks some scrolls from code; `data-reader-scrolling` marks only a person's own scrolling.
+`data-scrolling` is Base UI's guess at a person scrolling and also marks some scrolls from code. `data-reader-scrolling` marks only a person's own scrolling.
 
 Don't wrap an element that already has `overflow: auto`. [Sidebar](/components/sidebar/) uses its own scrollbar visibility and overflow cues.
 

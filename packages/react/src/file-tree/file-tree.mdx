@@ -25,13 +25,13 @@ const renderItem = ({node}: FileTreeItemState) => (
 </FileTree.Root>;
 ```
 
-`items` is the nested data: each node has a unique `id` and a `name`, and a folder has `children`, even if empty. Keep the `items` reference stable between renders. Root calls its children once per visible row with the row's `node`, `level`, `isFolder`, `expanded`, and `current`; wrap the function in `useCallback`, because rows re-render when it changes. Name the tree with `aria-label`.
+`items` is the nested data: each node has a unique `id` and a `name`, and a folder has `children`, even if empty. Keep the `items` reference stable between renders. Root calls its children once per visible row with the row's `node`, `level`, `isFolder`, `expanded`, and `current`. Wrap the function in `useCallback`, because rows re-render when it changes. Name the tree with `aria-label`.
 
-`ItemIcon` shows a chevron and a folder icon on folders, and a file icon on files; pass an icon as its children to replace the folder or file icon. Each level indents by one icon width plus a small gap, with a guide line under the parent's chevron.
+`ItemIcon` shows a chevron and a folder icon on folders, and a file icon on files. Pass an icon as its children to replace the folder or file icon. Each level indents by one icon width plus a small gap, with a guide line under the parent's chevron.
 
 ## Open folders
 
-Clicking a folder opens or closes it, instantly; only its chevron turns, with `semantic.transition.movement.disclosure`. Pass `defaultExpanded` with the ids of folders open at first, or control them with `expanded` and `onExpandedChange`.
+Clicking a folder opens or closes it, instantly. Only its chevron turns, with `semantic.transition.movement.disclosure`. Pass `defaultExpanded` with the ids of folders open at first, or control them with `expanded` and `onExpandedChange`.
 
 <Demo example="./examples/controlled.tsx" />
 
@@ -60,7 +60,7 @@ Right and Left swap in right-to-left layouts.
 
 ## Guide line
 
-Change the guide with `--file-tree-guide` on Root: an image one indent step wide (`semantic.dimension.size.xSmall` plus `semantic.dimension.borderWidth.default` plus `semantic.dimension.space.gap.xSmall`) and one row tall, repeated once per level. In right-to-left layouts the image is mirrored, so draw it for left to right.
+Change the guide with `--file-tree-guide` on Root: an image one indent step wide (`semantic.dimension.size.xSmall` plus `semantic.dimension.borderWidth.default` plus `semantic.dimension.space.gap.xSmall`) and one row tall, repeated once per level. In right-to-left layouts File tree mirrors the image, so draw it for left to right.
 
 ```css
 .files {
@@ -70,4 +70,4 @@ Change the guide with `--file-tree-guide` on Root: an image one indent step wide
 
 ## Large trees
 
-All visible rows are rendered, without virtualization. Moving between rows takes one frame at any size; first render takes about 45ms for 1,000 rows and 300ms for 10,000.
+File tree renders every visible row, without virtualization. Moving between rows takes one frame at any size. First render takes about 45ms for 1,000 rows and 300ms for 10,000.

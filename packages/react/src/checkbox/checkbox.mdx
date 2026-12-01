@@ -4,7 +4,7 @@ category: forms
 
 # Checkbox
 
-A control for turning an option on or off, or for selecting several items from a list. For one choice from a set, use [Radio](/components/radio/); for a setting that applies immediately, use [Switch](/components/switch/).
+A control for turning an option on or off, or for selecting several items from a list. Use [Radio](/components/radio/) for one choice from a set and [Switch](/components/switch/) for a setting that applies immediately.
 
 <Demo example="./examples/demo.tsx" />
 
@@ -34,7 +34,7 @@ import {Checkbox, SelectionControlAndLabel} from '@earendil-works/elanor-react';
 
 ## Indeterminate
 
-In a group, a `parent` checkbox checks or clears every option and is indeterminate when only some are checked. Pass every option to the group's `allValues`. Outside a group, set `indeterminate` yourself.
+In a group, a `parent` checkbox checks or clears every option and is indeterminate while the group's value holds only some of `allValues`. Pass every option to the group's `allValues`. Outside a group, set `indeterminate` yourself.
 
 <Demo example="./examples/indeterminate.tsx" />
 

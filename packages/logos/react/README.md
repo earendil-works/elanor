@@ -6,11 +6,11 @@ React components for the Earendil, Pi, Radius, and Lefos logos.
 npm install @earendil-works/elanor-logos-react react
 ```
 
-No license is granted. Contact [brand@earendil.com](mailto:brand@earendil.com) for permission to use these logos.
+Earendil grants no license. Contact [brand@earendil.com](mailto:brand@earendil.com) for permission to use these logos.
 
 ## Exports
 
-Subpaths are relative to `@earendil-works/elanor-logos-react`. For other brands, replace `radius`/`Radius` with `earendil`/`Earendil`, `pi`/`Pi`, or `lefos`/`Lefos`, e.g. `/pi/symbol` exports `PiSymbol`.
+Subpaths are relative to `@earendil-works/elanor-logos-react`. For other brands, replace `radius`/`Radius` with `earendil`/`Earendil`, `pi`/`Pi`, or `lefos`/`Lefos`: for example, `/pi/symbol` exports `PiSymbol`.
 
 | Subpath                                | Export                                              |
 | -------------------------------------- | --------------------------------------------------- |

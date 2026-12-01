@@ -4,7 +4,7 @@ category: content
 
 # List
 
-A bulleted or numbered list of short items in running text. For navigation, use [Side navigation](/components/side-navigation/); for records with several values, use [Table](/components/table/).
+A bulleted or numbered list of short items in running text. Use [Side navigation](/components/side-navigation/) for navigation and [Table](/components/table/) for records with several values.
 
 <Demo example="./examples/demo.tsx" />
 
@@ -18,7 +18,7 @@ import {List} from '@earendil-works/elanor-react';
 </List.Root>;
 ```
 
-Root renders a `ul` and Item an `li`. Lists use `semantic.typography.primary` and `semantic.color.text.primary` like [Text](/components/text/), so they switch to the prose style inside long-form content (`data-text-context="prose"`). Items are `semantic.dimension.space.gap.small` (8px) apart, markers are in `semantic.color.text.secondary`, and the list is indented by `semantic.dimension.space.padding.xxLarge` (24px).
+Root renders a `ul` and Item an `li`. Lists use `semantic.typography.primary` and `semantic.color.text.primary` like [Text](/components/text/), so they switch to the prose style inside long-form content (`data-text-context="prose"`). Items are `semantic.dimension.space.gap.small` (8px) apart, markers are in `semantic.color.text.secondary`, and the list has an indent of `semantic.dimension.space.padding.xxLarge` (24px).
 
 ## Numbered
 
@@ -28,6 +28,6 @@ Use `render={<ol />}` when the order matters, such as steps. Put `ol` attributes
 
 ## Nested
 
-Put a List.Root inside an item. It starts 8px below the item's text and is indented again.
+Put a List.Root inside an item. It starts 8px below the item's text and indents again.
 
 <Demo example="./examples/nested.tsx" />

@@ -19,10 +19,10 @@ import {ProgressiveDisclosure} from '@earendil-works/elanor-react';
 </ProgressiveDisclosure.Root>;
 ```
 
-`defaultOpen` starts the panel open; `open` and `onOpenChange` control it.
+`defaultOpen` starts the panel open. `open` and `onOpenChange` control it.
 
 ## Keep content mounted
 
-A closed panel unmounts its content, so unsaved input is lost. `keepMounted` keeps it: edit the field, close the panel, and reopen it.
+A closed panel unmounts its content, so the panel loses unsaved input. `keepMounted` keeps it: edit the field, close the panel, and reopen it.
 
 <Demo example="./examples/keep-mounted.tsx" />

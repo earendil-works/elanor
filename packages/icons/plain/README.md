@@ -1,6 +1,6 @@
 # `@earendil-works/elanor-icons`
 
-Material Symbols Outlined (20px, weight 400) as SVG files. React components are published separately as [`@earendil-works/elanor-icons-react`](./react/README.md).
+Material Symbols Outlined (20px, weight 400) as SVG files. The React components ship separately as [`@earendil-works/elanor-icons-react`](./react/README.md).
 
 ```ts
 import searchUrl from '@earendil-works/elanor-icons/svg/search.svg';

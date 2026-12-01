@@ -1,6 +1,6 @@
 # `@earendil-works/elanor-code-themes`
 
-Themes whose colors are Elanor's code syntax tokens: plain code in `semantic.color.text.code`, the eight syntax roles (comment, punctuation, keyword, function, variable, string, number, type) in its children, on `semantic.color.background.fill.secondary`. The colors are CSS variables, so one theme covers light and dark and every brand; load a brand's token CSS from `@earendil-works/design-tokens` on the page.
+Themes whose colors are Elanor's code syntax tokens: plain code in `semantic.color.text.code`, the eight syntax roles (comment, punctuation, keyword, function, variable, string, number, type) in its children, on `semantic.color.background.fill.secondary`. The colors are CSS variables, so one theme covers light and dark and every brand. Load a brand's token CSS from `@earendil-works/design-tokens` on the page.
 
 Each highlighter has its own subpath. Neither highlighter is a dependency: install the one you use.
 
@@ -24,4 +24,4 @@ const html = new TextDecoder().decode(codeToHtml(code, {lang: 'tsx', theme: elan
 
 [Highlights](https://diffs.com/docs#highlights) takes only literal colors in a theme, so this theme is a CSS palette: the highlighter writes `var(--semantic-color-text-code-…)` itself.
 
-The themes are checked against Shiki's `ThemeRegistration` and Highlights' `Theme` types at build time. Their type declarations import neither package.
+The build checks the themes against Shiki's `ThemeRegistration` and Highlights' `Theme` types. Their type declarations import neither package.

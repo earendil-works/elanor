@@ -4,7 +4,7 @@ Earendil, Pi, Radius, Lefos, and Elanor logos as SVG files, plus PNGs, print PDF
 
 ## Use
 
-Every file in `dist/` is exported by path. Build the package first.
+The package exports every file in `dist/` by path. Build the package first.
 
 ```ts
 import logoUrl from '@earendil-works/elanor-logos/svg/radius/radius-logo-on-light.svg';
@@ -29,7 +29,7 @@ Then add `"@earendil-works/elanor-logos": "workspace:*"` to your app's dev depen
 }
 ```
 
-Paste the printed tags into your `<head>`. The URLs include the package version so browsers fetch new favicons; paste the new tags when the version changes. Ignore the copied files in Git.
+Paste the printed tags into your `<head>`. The URLs include the package version so browsers fetch new favicons. Paste the new tags when the version changes. Ignore the copied files in Git.
 
 ```html
 <link rel="icon" href="/favicon.ico?v=0.1.0" sizes="32x32" />
@@ -55,10 +55,10 @@ pnpm check   # source geometry and token references
 pnpm test
 ```
 
-- `sources/<brand>/`: path-only SVGs from Figma: `mark`, optional `mark-monochrome`, `wordmark`, and `wordmark-small`. Fills reference tokens, e.g. `fill="{semantic.color.logo.symbol.1}"`. Brands with `painted: true` (Elanor) may use fixed `#rrggbb` fills in `mark`.
+- `sources/<brand>/`: path-only SVGs from Figma: `mark`, optional `mark-monochrome`, `wordmark`, and `wordmark-small`. Fills reference tokens, such as `fill="{semantic.color.logo.symbol.1}"`. Brands with `painted: true` (Elanor) may use fixed `#rrggbb` fills in `mark`.
 - [`config.ts`](./config.ts): brands, colors, clear space, and lockups. The build resolves colors and positions paths without changing their geometry.
 - [`exports.config.ts`](./exports.config.ts): ordered [plugins](./scripts/exports/) for PNGs, CMYK PDFs, favicons, avatars, email signatures, guidelines, and press kits. Each receives the assets, brand tokens, and manifest.
 
 Press kits contain each brand's `logo/`, `logo-wordmark-horizontal/`, and `logo-wordmark-vertical/` folders, grouped by color treatment, plus guidelines.
 
-Guidelines combine the [template](./guidelines/template.md), [brand descriptions](./guidelines/brands/), and generated clear-space illustrations. Product kits cover one brand; the Earendil kit covers all brands. `guidelines/<kit>.json` exposes the title, intro, and sections as Markdown, HTML, and images for the docs and API.
+Guidelines combine the [template](./guidelines/template.md), [brand descriptions](./guidelines/brands/), and generated clear-space illustrations. Product kits cover one brand. The Earendil kit covers all brands. `guidelines/<kit>.json` exposes the title, intro, and sections as Markdown, HTML, and images for the docs and API.

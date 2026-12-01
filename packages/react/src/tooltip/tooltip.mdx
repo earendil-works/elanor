@@ -4,7 +4,7 @@ category: overlays
 
 # Tooltip
 
-A short label shown while an element is hovered or focused, such as an icon button's name. Touch screens don't show tooltips, so for anything people need, use [Popover](/components/popover/) or a [Button](/components/button/) with text.
+A short label shown on hover or focus, such as an icon button's name. Touch screens don't show tooltips, so for anything people need, use [Popover](/components/popover/) or a [Button](/components/button/) with text.
 
 <Demo example="./examples/demo.tsx" />
 
@@ -23,9 +23,9 @@ import {Tooltip} from '@earendil-works/elanor-react';
 </Tooltip.Root>;
 ```
 
-`Tooltip.Trigger` renders a `<button>`; use `render` to attach the tooltip to an existing control instead, such as an [Icon button](/components/icon-button/). The tooltip is visual only and doesn't name its trigger, so give the trigger an `aria-label` that matches the tooltip's text.
+`Tooltip.Trigger` renders a `<button>`. Use `render` to attach the tooltip to an existing control instead, such as an [Icon button](/components/icon-button/). The tooltip is visual only and doesn't name its trigger, so give the trigger an `aria-label` that matches the tooltip's text.
 
-Hovering opens the tooltip after a short delay, set with `delay` on the trigger, and keyboard focus opens it too. Moving away, Escape, or a click on the trigger closes it. It opens above the trigger, far enough away not to cover its focus ring, and moves to stay in view; set `side` and `align` on the positioner to place it elsewhere.
+Hovering opens the tooltip after a short delay, set with `delay` on the trigger, and keyboard focus opens it too. Moving away, Escape, or clicking the trigger closes it. It opens above the trigger, far enough away not to cover its focus ring, and moves to stay in view. Set `side` and `align` on the positioner to place it elsewhere.
 
 ## Groups
 
@@ -35,12 +35,12 @@ Wrap neighboring tooltips, such as a toolbar's, in `Tooltip.Provider`. Once one 
 
 ## Keyboard shortcuts
 
-Show an action's shortcut after its name with [Keyboard shortcut](/components/keyboard-shortcut/), and name the keys on the trigger in `aria-keyshortcuts`, so screen readers announce them too. Neither binds the keys; add the key listener yourself.
+Show an action's shortcut after its name with [Keyboard shortcut](/components/keyboard-shortcut/), and name the keys on the trigger in `aria-keyshortcuts`, so screen readers announce them too. Neither binds the keys. Add the key listener yourself.
 
 <Demo example="./examples/keyboard-shortcuts.tsx" />
 
 ## Disabled triggers
 
-A natively disabled button can't take focus and doesn't respond to hover, so its tooltip can't open. Set `focusableWhenDisabled` on the button instead: it stays focusable and hoverable, and is announced as disabled.
+A natively disabled button can't take focus and doesn't respond to hover, so its tooltip can't open. Set `focusableWhenDisabled` on the button instead: it stays focusable and hoverable, and screen readers announce it as disabled.
 
 <Demo example="./examples/disabled.tsx" />

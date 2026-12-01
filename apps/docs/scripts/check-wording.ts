@@ -1,20 +1,13 @@
-// Checks the docs' sources for wording agents misread (see `src/lib/docs-wording.ts`).
+// Checks what Vale can't: JSDoc and example comments (Vale finds them only with grammars from
+// `vale sync`), first paragraphs as `llms.txt` reads them, and Vale's exception comments.
 import {execFileSync} from 'node:child_process';
 import {readdirSync, readFileSync} from 'node:fs';
 import {join, relative} from 'node:path';
 
-import {descriptionProblem, wordingProblems} from '../src/lib/docs-wording.ts';
+import {descriptionProblem, exceptionProblems, wordingProblems} from '../src/lib/docs-wording.ts';
 
 const root = join(import.meta.dirname, '../../..');
-const react = join(root, 'packages/react');
-
-const skipped = /\.test\./;
-
-function files(directory: string): string[] {
-  return readdirSync(directory, {recursive: true, encoding: 'utf8'})
-    .map((path) => join(directory, path))
-    .filter((path) => /\.(?:mdx?|tsx?|css)$/.test(path) && !skipped.test(path));
-}
+const source = join(root, 'packages/react/src');
 
 // Blanks all but the matching comments, keeping offsets so reported lines stay right.
 const keep = (code: string, comment: RegExp) =>
@@ -26,26 +19,23 @@ const jsdoc = /\/\*\*[\s\S]*?\*\//;
 const comments = /\/\*[\s\S]*?\*\/|\/\/[^\n]*/;
 
 const problems: string[] = [];
-const check = (path: string, text: string, prose?: string) =>
-  problems.push(...wordingProblems(relative(root, path), text, prose));
-
-for (const path of files(join(react, 'src'))) {
+const paths = readdirSync(source, {recursive: true, encoding: 'utf8'})
+  .map((path) => join(source, path))
+  .filter((path) => /\.(?:mdx|tsx?|css)$/.test(path) && !/\.test\./.test(path));
+for (const path of paths) {
   const text = readFileSync(path, 'utf8');
+  const file = relative(root, path);
   if (path.endsWith('.mdx')) {
-    check(path, text);
-    const problem = descriptionProblem(relative(root, path), text);
+    const problem = descriptionProblem(file, text);
     if (problem) problems.push(problem);
-  } else if (/[\\/]examples[\\/]/.test(path)) check(path, text, keep(text, comments));
-  else if (/\.tsx?$/.test(path)) check(path, keep(text, jsdoc));
+  } else if (/[\\/]examples[\\/]/.test(path))
+    problems.push(...wordingProblems(file, text, keep(text, comments)));
+  else if (/\.tsx?$/.test(path)) problems.push(...wordingProblems(file, keep(text, jsdoc)));
 }
-for (const path of [
-  ...files(join(react, 'docs')),
-  ...execFileSync('git', ['ls-files', '*README.md'], {cwd: root, encoding: 'utf8'})
-    .split('\n')
-    .filter(Boolean)
-    .map((path) => join(root, path)),
-]) {
-  check(path, readFileSync(path, 'utf8'));
+
+const prose = execFileSync('git', ['ls-files', '*.md', '*.mdx'], {cwd: root, encoding: 'utf8'});
+for (const file of prose.split('\n').filter(Boolean)) {
+  problems.push(...exceptionProblems(file, readFileSync(join(root, file), 'utf8')));
 }
 
 if (problems.length) {

@@ -1,7 +1,7 @@
 /*
  * Wording that agents misread: stand-ins for the developer, curly quotes, and first paragraphs
  * too long for an `llms.txt` line. `scripts/check-wording.ts` runs it on the sources from
- * `pnpm check`.
+ * `pnpm check`. Vale checks stand-ins and curly quotes in the prose files (`.vale/styles/Elanor`).
  */
 
 const standIn =
@@ -15,7 +15,8 @@ const abbreviation = /\b(?:e\.g|i\.e)\./g;
 
 /** The first paragraph after the H1, as plain text, or `undefined` when there is none. */
 export function firstParagraph(body: string): string | undefined {
-  const paragraph = /^# .+\n\n([\s\S]+?)(?:\n\n|$)/m.exec(body)?.[1];
+  // `$(?![\s\S])` is the end of the body: with the `m` flag, a bare `$` ends each line.
+  const paragraph = /^# .+\n\n([\s\S]+?)(?:\n\n|$(?![\s\S]))/m.exec(body)?.[1];
   if (!paragraph || paragraph.startsWith('<')) return undefined;
   return paragraph.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/\s+/g, ' ');
 }
@@ -40,6 +41,49 @@ export function wordingProblems(file: string, text: string, prose = text): strin
       (match) => `${at(file, text, match.index)}: use straight quotes, not ${match[0]}.`,
     ),
   ];
+}
+
+/** Vale's comments in MDX and Markdown, with any spacing Vale accepts. */
+export const valeComment = /\{\/\*\s*vale\b[\s\S]*?\*\/\}|<!--\s*vale\b[\s\S]*?-->/g;
+const exception = /^(?:\{\/\*|<!--)\s*vale\s+([\w-]+\.[\w-]+)\s*=\s*(NO|YES)\s*(?:\*\/\}|-->)$/;
+const reasonComment = /^[ \t]*(?:\{\/\*([\s\S]*?)\*\/\}|<!--([\s\S]*?)-->)/;
+
+/**
+ * Problems with Vale's one-time exceptions: each turns off one rule, gives its reason in a comment
+ * on the same line, and ends with `= YES` after one paragraph.
+ */
+export function exceptionProblems(file: string, text: string): string[] {
+  const problems: string[] = [];
+  for (const match of text.matchAll(valeComment)) {
+    const where = at(file, text, match.index);
+    const [, rule, state] = exception.exec(match[0]) ?? [];
+    if (!rule) {
+      problems.push(
+        `${where}: turn off one rule, as in "vale Google.Passive = NO", never "vale off".`,
+      );
+      continue;
+    }
+    if (state === 'YES') continue;
+    const after = text.slice(match.index + match[0].length);
+    const reason = reasonComment.exec(after);
+    const because = (reason?.[1] ?? reason?.[2] ?? '').trim();
+    if (!because || /^vale\b/.test(because)) {
+      problems.push(
+        `${where}: give the reason for turning off ${rule} in a comment on the same line.`,
+      );
+    }
+    const end = new RegExp(
+      `(?:\\{/\\*|<!--)\\s*vale\\s+${rule.replace('.', '\\.')}\\s*=\\s*YES\\s*(?:\\*/\\}|-->)`,
+    ).exec(after);
+    // oxfmt puts a blank line after Markdown comments, so only one inside the passage counts.
+    const passage = after.slice(reason?.[0].length ?? 0, end?.index).trim();
+    if (!end || /\n[ \t]*\n/.test(passage)) {
+      problems.push(`${where}: end the exception with "vale ${rule} = YES" after one paragraph.`);
+    } else if (/^(?:[-|]|\d+\.)/.test(passage)) {
+      problems.push(`${where}: put the exception around one paragraph, not a list or table.`);
+    }
+  }
+  return problems;
 }
 
 /** A problem with a component page's first paragraph, the page's `llms.txt` line. */

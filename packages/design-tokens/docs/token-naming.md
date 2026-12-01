@@ -1,4 +1,4 @@
-# Token Naming
+# Token naming
 
 Names use an adapted **CTI+** taxonomy:
 
@@ -6,7 +6,7 @@ Names use an adapted **CTI+** taxonomy:
 <layer>.<category+>[.<type>][.<item>][.<variant...>][.<subitem...>][.<state...>][.<context>]
 ```
 
-Keep this order. Every name needs `layer`, `category`, and at least one more meaningful part. The build target supplies the domain (`radius`, `pi`, `earendil`, or `lefos`); do not repeat it in shared names.
+Keep this order. Every name needs `layer`, `category`, and at least one more part that carries meaning. The build target supplies the domain (`radius`, `pi`, `earendil`, or `lefos`). Do not repeat it in shared names.
 
 ## Parts and repeatability
 
@@ -15,20 +15,20 @@ Repeated roles occupy consecutive parts and must add meaning.
 | Part       | Cardinality               | Meaning / vocabulary                                                                                |
 | ---------- | ------------------------- | --------------------------------------------------------------------------------------------------- |
 | `layer`    | 1                         | `primitive` or `semantic`                                                                           |
-| `category` | 1+                        | First matches DTCG `$type`; later categories narrow the design area                                 |
-| `type`     | 0–1 primitive; 1 semantic | Group or usage; controlled below                                                                    |
-| `item`     | 0–1                       | Element, component, or relational role (`link`, `canvas`, `onPrimaryFill`); usually a singular noun |
+| `category` | 1+                        | First matches DTCG `$type`. Later categories narrow the design area                                 |
+| `type`     | 0–1 primitive, 1 semantic | Group or usage, controlled below                                                                    |
+| `item`     | 0–1                       | Element, component, or relational role (`link`, `canvas`, `onPrimaryFill`). Usually a singular noun |
 | `variant`  | 0+                        | Successive distinctions, such as `primary.strong`                                                   |
 | `subitem`  | 0+                        | Nested parts, such as `trigger.icon`                                                                |
-| `state`    | 0+                        | Scale step, derivation, size, or UI state; compound states may use `selected.hover`                 |
-| `context`  | 0–1                       | `onLight` or `onDark`; mutually exclusive surroundings, not themes                                  |
+| `state`    | 0+                        | Scale step, derivation, size, or UI state. Compound states may use `selected.hover`                 |
+| `context`  | 0–1                       | `onLight` or `onDark`. Mutually exclusive surroundings, not themes                                  |
 
 State vocabulary:
 
 - Numeric primitive steps or [derived-color operations](#derived-primitive-colors).
 - Semantic heading levels `1`–`6`.
 - T-shirt sizes: `xxxSmall`, `xxSmall`, `xSmall`, `small`, `medium`, `large`, `xLarge`, `xxLarge`, `xxxLarge`, `xxxxLarge`.
-- `none`, `default`, `full`, `rest`, `hidden`, `visible`, `pulse`, `stale`, `pending`, `dragging`, `hover`, `focus`, `active`, `selected`, `checked`, `disabled`, `visited`. Reserve `none` for explicit zero spacing and `full` for radii. `rest` is the value when nothing moves (`scale.rest`, `travel.rest`); `hidden` and `visible` are the ends of a fade; `pulse` is the far end of a repeating loading pulse; `stale` is content shown while its replacement loads; `pending` is something waiting for its turn, such as a queued message; `dragging` is an element being dragged, shown where it was until it is dropped.
+- `none`, `default`, `full`, `rest`, `hidden`, `visible`, `pulse`, `stale`, `pending`, `dragging`, `hover`, `focus`, `active`, `selected`, `checked`, `disabled`, `visited`. Reserve `none` for explicit zero spacing and `full` for radii. `rest` is the value when nothing moves (`scale.rest`, `travel.rest`). `hidden` and `visible` are the ends of a fade. `pulse` is the far end of a repeating loading pulse. `stale` is content shown while its replacement loads. `pending` is something waiting for its turn, such as a queued message. `dragging` is an element a person drags, shown where it was until they drop it.
 
 Examples:
 
@@ -81,11 +81,11 @@ The first category selects the type vocabulary:
 
 Context-neutral tokens stand directly under their category because they apply in any text context: `semantic.fontWeight.emphasis`, and `semantic.typography.primary` and `.secondary`, which the `textContext` modifier resolves to the UI styles in interfaces and the prose styles in long-form content. `fontWeight.ui.*` and `typography.ui.*` are for interface text only.
 
-Omitted primitive categories have no `type`; continue with the next applicable part. Document new controlled values here before use. Do not add synonyms such as both `background` and `surface` as types.
+Omitted primitive categories have no `type`. Continue with the next applicable part. Document new controlled values here before use. Do not add synonyms such as both `background` and `surface` as types.
 
 ## Background surface roles
 
-`semantic.color.background.canvas` is the page/application background; `background.surface` is for cards, panels, and sections. Surfaces express purpose, not nesting depth. Reuse them with borders, spacing, or shadows; add elevation/context variants only when those cannot meet a demonstrated need.
+`semantic.color.background.canvas` is the page/application background. `background.surface` is for cards, panels, and sections. Surfaces express purpose, not nesting depth. Reuse them with borders, spacing, or shadows. Add elevation/context variants only when those cannot meet a demonstrated need.
 
 ## Border color roles
 
@@ -99,7 +99,7 @@ Omitted primitive categories have no `type`; continue with the next applicable p
 
 ## Color fill roles
 
-Use `background.fill` for bounded shapes (buttons, chips, badges, selected options), not structural pages, panels, or dialogs. Primary fills have high prominence; secondary fills have lower prominence. Pair them with relational content roles:
+Use `background.fill` for bounded shapes (buttons, chips, badges, selected options), not structural pages, panels, or dialogs. Primary fills have high prominence. Secondary fills have lower prominence. Pair them with relational content roles:
 
 ```text
 semantic.color.background.fill.primary
@@ -111,11 +111,11 @@ semantic.color.text.onSecondaryFill.information
 semantic.color.icon.onSecondaryFill.information
 ```
 
-- **Primary:** base brand treatment plus `neutral`, `information`, `negative`, and `positive`. Base and information currently share Cerulian Blue but retain distinct intent. All primary variants use the shared `text.onPrimaryFill` and `icon.onPrimaryFill`; add a variant-specific content token only when its color must differ.
-- **Secondary:** base plus `information`, `warning`, `negative`, and `positive`. Keep background, text, and icon status paths parallel, as above.
-- **Ghost:** base plus the primary variants. Resting values are transparent, so the parent shows through. Hover/active are translucent layers of Cerulian Blue (base/information), black or white (neutral), Coral Red (negative), or Turquoise Green (positive), so they are a step off any background they lie on: the canvas, a surface or a fill. Do not draw a ring in the same color around them; it doubles at the edge.
-- **Selected:** `background.fill.selected` is an accent for selected controls and progress indicators. Use `icon.onSelectedFill` for indicators; no text role exists because current components put no text inside this fill.
-- **Data visualization:** `background.fill.dataViz.100` through `.1000` alias the ordered `primitive.color.dataViz` palette for chart series and meter indicators. They are categorical, not status colors; assign them in series order. No content roles exist.
+- **Primary:** base brand treatment plus `neutral`, `information`, `negative`, and `positive`. Base and information share Cerulian Blue for now, but retain distinct intent. All primary variants use the shared `text.onPrimaryFill` and `icon.onPrimaryFill`. Add a variant-specific content token only when its color must differ.
+- **Secondary:** base plus `information`, `warning`, `negative`, and `positive`. Keep background, text, and icon status paths parallel, as in the preceding example.
+- **Ghost:** base plus the primary variants. Resting values are transparent, so the parent shows through. Hover/active are translucent layers of Cerulian Blue (base/information), black or white (neutral), Coral Red (negative), or Turquoise Green (positive), so they are a step off any background they lie on: the canvas, a surface or a fill. Do not draw a ring in the same color around them. It doubles at the edge.
+- **Selected:** `background.fill.selected` is an accent for selected controls and progress indicators. Use `icon.onSelectedFill` for indicators. No text role exists because current components put no text inside this fill.
+- **Data visualization:** `background.fill.dataViz.100` through `.1000` alias the ordered `primitive.color.dataViz` palette for chart series and meter indicators. They are categorical, not status colors. Assign them in series order. No content roles exist.
 
 Append interaction states after intent or selection:
 
@@ -127,7 +127,7 @@ semantic.color.background.fill.ghost.negative.active
 semantic.color.background.fill.selected.hover
 ```
 
-Review each background/content contrast pair together in every scheme. Icons should alias matching text colors; add hover/active tokens only where values change.
+Review each background/content contrast pair together in every scheme. Icons should alias matching text colors. Add hover/active tokens only where values change.
 
 Do not use `onPrimaryFill` or `onSecondaryFill` on canvas or structural surfaces. They describe content-to-fill relationships, not components.
 
@@ -149,13 +149,13 @@ semantic.color.background.switch.knob
 semantic.color.background.skeleton
 ```
 
-Checkbox/radio bases alias `fill.ghost.neutral`; selected variants and slider progress alias `fill.selected`. Slider track aliases the neutral secondary fill; its endstop aliases the primary border. Switch base is its off track, `selected` its on track, and `knob` its movable part. `skeleton` is a loading placeholder, visible on canvas and surfaces in both schemes; it pulses between `opacity.visible` and `opacity.pulse` over `transition.pulse`.
+Checkbox/radio bases alias `fill.ghost.neutral`. Selected variants and slider progress alias `fill.selected`. Slider track aliases the neutral secondary fill. Its endstop aliases the primary border. Switch base is its off track, `selected` its on track, and `knob` its movable part. `skeleton` is a loading placeholder, visible on canvas and surfaces in both schemes. It pulses between `opacity.visible` and `opacity.pulse` over `transition.pulse`.
 
 Append `hover`/`active` only for changes, such as `background.checkbox.hover` or `background.radio.selected.hover`. Switch tracks and selected checkbox fills have no interaction variants.
 
 ## Code text roles
 
-Syntax highlighting uses `semantic.color.text.code`. Its `$root` colors plain source code; child roles name syntax categories, not hues:
+Syntax highlighting uses `semantic.color.text.code`. Its `$root` colors plain source code. Child roles name syntax categories, not hues:
 
 ```text
 semantic.color.text.code
@@ -200,17 +200,17 @@ semantic.transition.movement.drawer
 
 Items under `movement` name a purpose (`popup`, `disclosure`, `indicator`) or, as component tokens, a component (`drawer`, `navigationMenu`, `tableOfContents.indicator`). Add a component item only when no shared purpose fits. How far something moves uses the same item names in its own category: `semantic.number.scale.popup` and `semantic.dimension.travel.popup`, with `rest` for the value when nothing moves. Direction is a sign in the component, and rotation stays structural (DTCG has no angle type).
 
-Durations of states rather than motion are `semantic.duration` tokens, not transitions: `semantic.duration.confirmation` is how long a confirmation, such as a copy button's check, stays before the control returns to rest, and `semantic.duration.press` how long a press shows at least, so a quick tap is seen. Nothing animates over them, so they stay the same when the reader prefers reduced motion. Components that time a state in JavaScript read it from the element's computed style.
+Durations of states rather than motion are `semantic.duration` tokens, not transitions: `semantic.duration.confirmation` is how long a confirmation, such as a copy button's check, stays before the control returns to rest, and `semantic.duration.press` how long a press shows at least, so people see a quick tap. Nothing animates over them, so they stay the same when the reader prefers reduced motion. Components that time a state in JavaScript read it from the element's computed style.
 
 `semantic.duration.loading.delay` sets how long a loading indicator waits before it appears. Projects or containers can override it for all indicators inside them.
 
-Primitive easings are named by shape, never by use: `primitive.cubicBezier.<direction>[.<curve>]`. Directions are `linear`, `easeIn`, `easeOut`, and `easeInOut`; `$root` is the CSS keyword curve; curve families from gentle to strong are `quad`, `cubic`, `quart`, `quint`, and `expo`, and `back` overshoots. Add only standard curves.
+Name primitive easings by shape, never by use: `primitive.cubicBezier.<direction>[.<curve>]`. Directions are `linear`, `easeIn`, `easeOut`, and `easeInOut`. `$root` is the CSS keyword curve. Curve families from gentle to strong are `quad`, `cubic`, `quart`, `quint`, and `expo`, and `back` overshoots. Add only standard curves.
 
 ## Scale naming
 
 ### Magic-number scales
 
-Primitive numeric steps identify positions, not usage or literal units. Usually spaced by `100`, they leave room for intermediate steps; `0` may mean absence. Define generated intermediate steps in recipes, never by hand. Opacity, layer, scale, font scale, duration, and font weight are the direct-value exceptions below.
+Primitive numeric steps identify positions, not usage or literal units. Usually spaced by `100`, they leave room for intermediate steps. `0` may mean absence. Define generated intermediate steps in recipes, never by hand. Opacity, layer, scale, font scale, duration, and font weight are the direct-value exceptions below.
 
 A numeric step occupies one `state` part and cannot combine with another state:
 
@@ -225,7 +225,7 @@ primitive.number.opacity.150
 
 ### Imported exact color scales
 
-When no generated token exactly matches an authoritative brand value, preserve that value in a sparse numeric scale. Estimate its position as `(1 - OKHSL lightness) × 1000`, select the nearest available core step, and use `50` for a near-white anchor. Do not copy legacy suffixes or imply the swatch was generated.
+When no generated token exactly matches an authoritative brand value, preserve that value in a sparse numeric scale. Estimate its position as `(1 - OKHSL lightness) × 1000`, select the nearest available core step, and use `50` for a near-white anchor. Do not copy legacy suffixes or imply that a generator made the swatch.
 
 Lefos mappings:
 
@@ -246,17 +246,17 @@ Lefos mappings:
 | `cool-50`     | `primitive.color.cool.800` |
 | `cool-black`  | `primitive.color.cool.900` |
 
-Leave gaps; do not interpolate missing swatches or substitute approximate generated colors. Consumers still use semantic tokens.
+Leave gaps. Do not interpolate missing swatches or substitute approximate generated colors. Your code still uses semantic tokens.
 
 ### Derived primitive colors
 
-Append operations after the complete named source path: `tint` for white mixes, `shade` for black, `<partner>Mix` for another named color (`terracotta.tint`, `sage.shade`, `tidalBlue.midnightMix`). These are repository conventions, not DTCG expressions; store the complete resolved DTCG color.
+Append operations after the complete named source path: `tint` for white mixes, `shade` for black, `<partner>Mix` for another named color (`terracotta.tint`, `sage.shade`, `tidalBlue.midnightMix`). These are repository conventions, not DTCG expressions. Store the complete resolved DTCG color.
 
-For contextual alpha, keep the primitive opaque. Compose the semantic color using property-level JSON Pointer references to its `colorSpace`, `components`, and optional `hex`, then set `alpha` or reference a number token. Alpha is normalized `0`–`1` (`0.5` = 50%). Do not add one-off alpha siblings to primitive scales.
+For contextual alpha, keep the primitive opaque. Compose the semantic color using property-level JSON Pointer references to its `colorSpace`, `components`, and optional `hex`, then set `alpha` or reference a number token. Alpha runs from `0` to `1` (`0.5` = 50%). Do not add one-off alpha siblings to primitive scales.
 
 ### Opacity scale
 
-`primitive.number.opacity.<step>` maps directly to a normalized value (`150` is `0.15`); see the [formula](token-generation.md#opacity-scale). Add only steps required by semantic tokens.
+`primitive.number.opacity.<step>` maps directly to a normalized value (`150` is `0.15`). See the [formula](token-generation.md#opacity-scale). Add only steps required by semantic tokens.
 
 ### Duration and transform scale
 
@@ -268,11 +268,11 @@ For contextual alpha, keep the primitive opaque. Compose the semantic color usin
 
 ### Font weight scale
 
-`primitive.fontWeight.<step>` is its CSS weight (`700` is bold), on the OpenType scale from `100` to `950`. Half steps such as `450` and `550` need a variable font; static fonts render the nearest weight.
+`primitive.fontWeight.<step>` is its CSS weight (`700` is bold), on the OpenType scale from `100` to `950`. Half steps such as `450` and `550` need a variable font. Static fonts render the nearest weight.
 
 ### Layer scale
 
-`primitive.number.layer.<step>` is its own z-index value (`100` stacks at `100`); see the [formula](token-generation.md#layer-scale). `primitive.number.layer.below` is `-1`: a negative step cannot be a name, because CSS custom property names drop the minus sign, so `-1` and `1` would collide.
+`primitive.number.layer.<step>` is its own z-index value (`100` stacks at `100`). See the [formula](token-generation.md#layer-scale). `primitive.number.layer.below` is `-1`: a negative step cannot be a name, because CSS custom property names drop the minus sign, so `-1` and `1` would collide.
 
 ### Ordered categorical color scale
 
@@ -301,9 +301,9 @@ Use contiguous subsets:
 | Control block padding, control gap, radius | `small`–`large`        |
 | Control inline padding                     | `xSmall`–`large`       |
 
-`semantic.dimension.space.padding.none` is intentional zero below the size scale. Each size aliases a primitive; mappings may skip steps and change by brand or density without renaming consumers (`small`/`medium`/`large` might map to `100`/`200`/`400`). Never expose primitive steps in semantic names or force relative sizing onto purpose-specific roles.
+`semantic.dimension.space.padding.none` is intentional zero below the size scale. Each size aliases a primitive. Mappings may skip steps and change by brand or density without renaming the semantic tokens (`small`/`medium`/`large` might map to `100`/`200`/`400`). Never expose primitive steps in semantic names or force relative sizing onto purpose-specific roles.
 
-Prefer `semantic.dimension.radius.default`; choose a size only for a specific shape requirement. `semantic.dimension.radius.full` and `primitive.dimension.radius.full` are exceptions for pills/circles: complete roundness is an extent, not a relative size.
+Prefer `semantic.dimension.radius.default`. Choose a size only for a specific shape requirement. `semantic.dimension.radius.full` and `primitive.dimension.radius.full` are exceptions for pills/circles: complete roundness is an extent, not a relative size.
 
 ### Heading-level scale exception
 
@@ -316,7 +316,7 @@ semantic.typography.heading.app.1
 semantic.typography.heading.app.6
 ```
 
-`semantic.typography.heading.marketing.display` sits above level `1`; `display` is a variant before numeric heading states. Do not use single-digit levels for other semantic scales; physical size uses T-shirt names.
+`semantic.typography.heading.marketing.display` sits above level `1`. `display` is a variant before numeric heading states. Do not use single-digit levels for other semantic scales. Physical size uses T-shirt names.
 
 ### Ordinal intent scales
 
@@ -345,16 +345,16 @@ Store a base with child variants/states in `$root`, not a `default` child:
 
 Logical names are `semantic.color.background.fill.selected` and `semantic.color.background.fill.selected.hover`. `$root` is storage syntax, not a name part. This applies to every base with children, including `focusRing`, `fill.primary`, `fill.secondary`, `onSecondaryFill`, and the checkbox, radio, switch, and slider-track bases. Use `default` only for a specific domain meaning.
 
-Reference a base as `{semantic.color.focusRing.$root}`. Inside a composite part, use a JSON Pointer instead, such as `"timingFunction": {"$ref": "#/primitive/cubicBezier/easeOut/$root/$value"}`: the DTCG schema rejects `$root` in curly-brace references there.
+Reference a base as `{semantic.color.focusRing.$root}`. Inside a composite part, use a JSON Pointer instead, such as `"timingFunction": {"$ref": "#/primitive/cubicBezier/easeOut/$root/$value"}`: the DTCG schema rejects `$root` in `{…}` references there.
 
 ## Rules
 
-- Use lower camel case (`fontSize`, `letterSpacing`, `iconButton`, `onDark`), except numeric steps and reserved `$root`.
-- Match controlled spelling exactly; preserve CTI+ order and keep repeated roles consecutive.
-- Omit meaningless parts; never use `none` as a placeholder.
-- `primitive.dimension.100` is a token; `primitive.dimension` is only a group.
-- Primitives name value families/scales; semantics name intent. Prefer `semantic.color.text.primary`, not `semantic.color.text.gray900`.
-- Do not encode themes (`light`/`dark`) in names; resolver modifiers supply them. `onLight`/`onDark` describe contrast context.
+- Use lowerCamelCase (`fontSize`, `letterSpacing`, `iconButton`, `onDark`), except numeric steps and reserved `$root`.
+- Match controlled spelling exactly. Preserve CTI+ order and keep repeated roles consecutive.
+- Omit meaningless parts. Never use `none` as a placeholder.
+- `primitive.dimension.100` is a token. `primitive.dimension` is only a group.
+- Primitives name value families/scales. Semantics name intent. Prefer `semantic.color.text.primary`, not `semantic.color.text.gray900`.
+- Do not encode themes (`light`/`dark`) in names. Resolver modifiers supply them. `onLight`/`onDark` describe contrast context.
 
 ## Examples
 
@@ -373,4 +373,4 @@ semantic.fontFamily.prose
 semantic.typography.code.primary
 ```
 
-Adapted from Kevin Muldoon's CTI+ approach in [“How to Name Tokens in a Design System”](https://app.hopin.com/events/medium-day-2023/replay/Um91bmR0YWJsZVJlY29yZGluZ0FyY2hpdmU6MTkzODcy).
+Adapted from Kevin Muldoon's CTI+ approach in ["How to Name Tokens in a Design System"](https://app.hopin.com/events/medium-day-2023/replay/Um91bmR0YWJsZVJlY29yZGluZ0FyY2hpdmU6MTkzODcy).

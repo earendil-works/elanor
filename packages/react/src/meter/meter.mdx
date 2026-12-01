@@ -22,17 +22,17 @@ import {Meter} from '@earendil-works/elanor-react';
 </Meter.Root>;
 ```
 
-Meter adds no layout; arrange its parts with [Stack](/components/stack/). Without a visible label, name the meter with `aria-label` on `Meter.Root`.
+Meter adds no layout. Arrange its parts with [Stack](/components/stack/). Without a visible label, name the meter with `aria-label` on `Meter.Root`.
 
 ## Semantic
 
-`warning` and `negative` flag a value near or past a limit. Meter doesn't derive `semantic` from the value; set it from your own thresholds. For another color, give `Meter.Indicator` a class; it overrides `semantic`.
+`warning` and `negative` flag a value near or past a limit. Meter doesn't derive `semantic` from the value. Set it from your own thresholds. For another color, give `Meter.Indicator` a class. It overrides `semantic`.
 
 <Demo example="./examples/semantic.tsx" />
 
 ## Thickness
 
-The track is `semantic.dimension.size.xxSmall` (8px) tall. For a thin meter, give `Meter.Track` a class that sets `block-size` to `semantic.dimension.size.xxxSmall` (4px); the indicator follows.
+The track is `semantic.dimension.size.xxSmall` (8px) tall. For a thin meter, give `Meter.Track` a class that sets `block-size` to `semantic.dimension.size.xxxSmall` (4px). The indicator follows.
 
 <Demo example="./examples/thickness.tsx" />
 
@@ -44,6 +44,6 @@ For a meter in a line of text, such as a status row, put the parts in a row Stac
 
 ## Custom range
 
-`value` is a percentage by default; set `min` and `max` for other ranges. `format` formats the value, and `getAriaValueText` gives screen readers the same text.
+`value` is a percentage by default. Set `min` and `max` for other ranges. `format` formats the value, and `getAriaValueText` gives screen readers the same text.
 
 <Demo example="./examples/custom-range.tsx" />

@@ -25,11 +25,11 @@ import {SideNavigation} from '@earendil-works/elanor-react';
 </SideNavigation.Root>;
 ```
 
-Root renders a `nav`. `active` marks the current page with `aria-current="page"`: it gets the active fill and `semantic.color.text.primary` at `semantic.fontWeight.ui.selected`; other links are `semantic.color.text.secondary`. Groups are optional. Long labels wrap to two lines, then truncate.
+Root renders a `nav`. `active` marks the current page with `aria-current="page"`: it gets the active fill and `semantic.color.text.primary` at `semantic.fontWeight.ui.selected`. Other links are `semantic.color.text.secondary`. Groups are optional. Long labels wrap to two lines, then truncate.
 
 ## Sections
 
-`Collapsible` holds a section that opens and closes, with a `CollapsibleTrigger` as its title and a `CollapsiblePanel` holding a `List` of links. It is built on Base UI's [Collapsible](https://base-ui.com/react/components/collapsible), like [Progressive disclosure](/components/progressive-disclosure/). Pass `defaultOpen` to the section that contains the current page, or control it with `open` and `onOpenChange`; its title is marked like the current page. Nested links indent their text by `semantic.dimension.space.padding.xLarge`.
+`Collapsible` holds a section that opens and closes, with a `CollapsibleTrigger` as its title and a `CollapsiblePanel` holding a `List` of links. It uses Base UI's [Collapsible](https://base-ui.com/react/components/collapsible), like [Progressive disclosure](/components/progressive-disclosure/). Pass `defaultOpen` to the section that contains the current page, or control it with `open` and `onOpenChange`. Its title gets the same marking as the current page. Nested links indent their text by `semantic.dimension.space.padding.xLarge`.
 
 The panel grows and shrinks to its measured height with `semantic.transition.movement.disclosure`, the same in every browser, and changes instantly when a person prefers reduced motion. Closed panels stay in the document (`keepMounted`), so their links are part of the page's HTML.
 
@@ -37,23 +37,23 @@ The panel grows and shrinks to its measured height with `semantic.transition.mov
 
 ## Icons
 
-`iconStart` and `iconEnd` add decorative icons; the label names the link.
+`iconStart` and `iconEnd` add decorative icons. The label names the link.
 
 <Demo example="./examples/icons.tsx" />
 
 ## Compact
 
-`variant="compact"` shows only icons, with each label in a [tooltip](/components/tooltip/) on hover and focus. Every link needs `iconStart`, `iconEnd`, or `compactContent`, such as initials; otherwise it throws. Labels and group labels stay available to screen readers.
+`variant="compact"` shows only icons, with each label in a [tooltip](/components/tooltip/) on hover and focus. Every link needs `iconStart`, `iconEnd`, or `compactContent`, such as initials. Otherwise it throws. Labels and group labels stay available to screen readers.
 
-Links with plain text are named from their text; give links with rich content an `aria-label`. Keep text-only documentation navigation expanded.
+Links with plain text take their name from their text. Give links with rich content an `aria-label`. Keep text-only documentation navigation expanded.
 
 <Demo example="./examples/compact.tsx" />
 
-Compact navigation is one link wide: `semantic.dimension.size.medium` (32px). Switching `variant` keeps the same links, so focus and tab order are preserved. [Sidebar](/components/sidebar/) switches it when the sidebar collapses.
+Compact navigation is one link wide: `semantic.dimension.size.medium` (32px). Switching `variant` keeps the same links, so focus and tab order stay. [Sidebar](/components/sidebar/) switches it when the sidebar collapses.
 
 ## Static pages
 
-On [static pages](/application-setup/#static-pages), use the static root and sections; lists, items, and links stay the same. Bind the behaviors right after the navigation's markup, so restored sections and the scroll position are in place before the first paint:
+On [static pages](/application-setup/#static-pages), use the static root and sections. Lists, items, and links stay the same. Bind the behaviors right after the navigation's markup, so restored sections and the scroll position are in place before the first paint:
 
 ```tsx
 <SideNavigation.StaticRoot aria-label="Documentation" persist="docs">
@@ -76,4 +76,4 @@ import {createCollapsible, createSideNavigation, enhance} from '@earendil-works/
 enhance({'side-navigation': createSideNavigation, collapsible: createCollapsible});
 ```
 
-Sections open and close like [Collapsible](/components/collapsible/)'s static parts. With `persist` on the root, the navigation keeps its scroll position and the states of sections with a `persist` name across pages, in session storage; a section with the current page stays open, and a section that find in page opens is remembered open. With a client-side router that replaces the navigation, call the behaviors' `destroy()` before the swap, so the scroll position is saved, and `enhance` again after it. Where the browser blocks session storage, as with cookies blocked, or it is full, the navigation reports the error and works without keeping its state. The current page's link scrolls into view when it is hidden.
+Sections open and close like [Collapsible](/components/collapsible/)'s static parts. With `persist` on the root, the navigation keeps its scroll position and the states of sections with a `persist` name across pages, in session storage. A section with the current page stays open, and the navigation remembers sections that the browser's find in page opened. With a client-side router that replaces the navigation, call the behaviors' `destroy()` before the swap, so they save the scroll position, and `enhance` again after it. Where the browser blocks session storage, as with cookies blocked, or it is full, the navigation reports the error and works without keeping its state. The current page's link scrolls into view when it's out of view.
