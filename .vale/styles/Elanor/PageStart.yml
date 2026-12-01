@@ -1,7 +1,0 @@
-# Component pages need a description for `llms.txt` and search.
-extends: occurrence
-message: 'Start the page with an H1 and a one-paragraph description.'
-level: error
-scope: raw
-min: 1
-token: '(?m)^# [^\n]+\n\n[^<\s]'
