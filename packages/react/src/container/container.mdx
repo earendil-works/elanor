@@ -20,7 +20,7 @@ Content is capped at `semantic.dimension.size.maxWidth.content.large` (1216px) w
 
 ## Full width
 
-`width="full"` removes the cap and keeps the gutters. The difference shows only in parents wider than 1216px, so there is no live preview. A [Grid](/components/grid/) inside a capped Container is capped too; use `width="full"` to give it more room.
+`width="full"` removes the cap and keeps the gutters. The difference shows only in parents wider than 1216px, so there is no live preview. A [Grid](/components/grid/) inside a capped Container is capped too. Use `width="full"` to give it more room.
 
 ```tsx
 <Container width="full">{/* Uncapped content */}</Container>
@@ -46,4 +46,4 @@ To change the gutters without changing the content cap, adjust the maximum width
 }
 ```
 
-Container does not clip wide children; give them their own wrapping or scrolling.
+Container does not clip wide children. Give them their own wrapping or scrolling.

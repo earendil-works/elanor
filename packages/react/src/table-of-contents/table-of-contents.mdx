@@ -29,7 +29,7 @@ Root renders a `nav` named "Table of contents". `List` renders an ordered list, 
 
 ## Current section
 
-`active` marks the section in view with `aria-current="location"`: its text turns `semantic.color.text.primary`, and the `Indicator`, a bar on the list's start edge, marks it. When `active` moves to another entry, the indicator slides there and resizes with `semantic.transition.movement.tableOfContents.indicator`, overshooting slightly; instantly when a person prefers reduced motion. Set `active` yourself, for example from an `IntersectionObserver`; the React component doesn't track scrolling.
+`active` marks the section in view with `aria-current="location"`: its text turns `semantic.color.text.primary`, and the `Indicator`, a bar on the list's start edge, marks it. When `active` moves to another entry, the indicator slides there and resizes with `semantic.transition.movement.tableOfContents.indicator`, overshooting slightly. It moves instantly when a person prefers reduced motion. Set `active` yourself, for example from an `IntersectionObserver`. The React component doesn't track scrolling.
 
 <Demo example="./examples/active.tsx" />
 
@@ -41,7 +41,7 @@ Put another `List` inside an `Item`, after its `Link`, for subsections. Nested e
 
 ## Menu
 
-For layouts without room for the list beside the content, `Menu` collapses the table of contents into a bar with a dropdown. `MenuTrigger` shows the current section; `MenuPopup` holds the same `List`, `Item`, and `Link` parts, which look like dropdown items there, and choosing a link closes it. The list also closes when the bar's scroll container scrolls. Opening it moves focus to the first link, or to the list when opened by touch, without scrolling the page.
+For layouts without room for the list beside the content, `Menu` collapses the table of contents into a bar with a dropdown. `MenuTrigger` shows the current section. `MenuPopup` holds the same `List`, `Item`, and `Link` parts, which look like dropdown items there, and choosing a link closes it. The list also closes when the bar's scroll container scrolls. Opening it moves focus to the first link, or to the list when opened by touch, without scrolling the page.
 
 <Demo example="./examples/menu.tsx" />
 
@@ -54,13 +54,13 @@ For layouts without room for the list beside the content, `Menu` collapses the t
 </TableOfContents.Menu>
 ```
 
-Keep the trigger's text in sync with the `active` link. Assistive technology hears "Table of contents: " before it; change that with the trigger's `label`, and the list's name with the popup's `label`.
+Keep the trigger's text in sync with the `active` link. Assistive technology hears "Table of contents: " before it. Change that with the trigger's `label`, and the list's name with the popup's `label`.
 
 The menu is a bar with separators above and below that sticks to the top of its scroll container, the document or a scrolling ancestor such as a drawer, on `semantic.number.layer.floating`, with a shadow that fades in as content scrolls beneath it. To stick below a header, set `inset-block-start` in your CSS, such as `calc(var(--semantic-dimension-size-top-navigation) - var(--semantic-dimension-border-width-small))` below a top navigation: the bar sticks one border width higher, so the header's border covers its top separator.
 
 ## Static pages
 
-On [static pages](/application-setup/#static-pages), don't set `active`; the static root marks the section in view and moves the `Indicator`, and the static menu shows it in its trigger. Lists, items, links, and the indicator stay the same.
+On [static pages](/application-setup/#static-pages), don't set `active`. The static root marks the section in view and moves the `Indicator`, and the static menu shows it in its trigger. Lists, items, links, and the indicator stay the same.
 
 ```tsx
 <TableOfContents.StaticRoot>

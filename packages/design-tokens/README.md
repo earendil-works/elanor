@@ -33,7 +33,7 @@ pnpm tokens:build          # Build all brands
 
 For one brand, use `pnpm tokens:build:radius`, `pnpm tokens:build:pi`, `pnpm tokens:build:earendil`, `pnpm tokens:build:lefos`, or `pnpm tokens:build:elanor`.
 
-Edit [recipes](generation/recipes), not generated values. Shared settings live in [`generation/config.json`](generation/config.json); recipe paths mirror their output under `tokens/`.
+Edit [recipes](generation/recipes), not generated values. Shared settings live in [`generation/config.json`](generation/config.json). Recipe paths mirror their output under `tokens/`.
 
 `tokens:check` checks for stale generated sources, validates tokens and resolvers against DTCG 2025.10, checks required resting-state contrast pairs, and runs Terrazzo's cross-file checks for every brand. The root `pnpm check` includes these checks.
 
@@ -43,7 +43,7 @@ Validation uses the vendored [DTCG schemas](schemas/dtcg/2025.10/) offline. To r
 
 Each `dist/<brand>/` contains:
 
-- `tokens.css`: primitives, mode-independent semantics, and light semantic colors under `:root` with `color-scheme: light dark`; dark `semantic.color.*` and `semantic.shadow.*` overrides in `prefers-color-scheme: dark`.
+- `tokens.css`: primitives, mode-independent semantics, and light semantic colors under `:root` with `color-scheme: light dark`. Dark `semantic.color.*` and `semantic.shadow.*` overrides in `prefers-color-scheme: dark`.
 - `tokens.catalog.json`: CSS custom properties with resolved CSS/DTCG values and alias targets with every modifier at its default context, the values that differ per modifier context (such as `contexts.colorScheme.dark`), each modifier's contexts and how the CSS switches them on, and `$extensions` (including print builds). Exported as `@earendil-works/design-tokens/<brand>.catalog.json` for linting and build tools.
 - Figma-compatible JSON from `terrazzo-plugin-figma-json`.
 

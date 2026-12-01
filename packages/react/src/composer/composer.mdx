@@ -46,18 +46,18 @@ const toText = (value: ComposerValue) => Composer.valueToText(value, (chip) => c
 </Composer.Root>;
 ```
 
-- **Root** holds the value and renders no element. Its required `toText` gives the value as text; see [Chips](#chips). The other parts and the hooks work anywhere inside it, also in portals.
+- **Root** holds the value and renders no element. Its required `toText` gives the value as text. See [Chips](#chips). The other parts and the hooks work anywhere inside it, also in portals.
 - **Panel** stacks **Header**, **InputGroup** and **Footer**. Leave out the rows you don't need.
 - **InputGroup** is the frame around the prompt and the buttons. It also works without a Panel. On a device whose main input is touch, it grows a little under a finger, as an [Icon button](/components/icon-button/#touch-press) does, except while a person writes in it or prefers reduced motion.
 - **Prompt** is the text. Name it with `aria-label` or a `Field.Label`, and keep `placeholder` to one short line: it doesn't wrap.
 - **Controls** holds the buttons: **Attach**, **Submit**, **Stop**, and your own [Icon buttons](/components/icon-button/) with `density="default"`.
-- **Suggestions** and its parts show a list at a trigger such as `@`; see [Suggestions](#suggestions). Leave them out if you have no triggers.
+- **Suggestions** and its parts show a list at a trigger such as `@`. See [Suggestions](#suggestions). Leave them out if you have no triggers.
 
 If you load code separately, such as plugins, share one copy of this package with it: the hooks find Root through React context.
 
 ## Sending
 
-Enter and Alt+Enter call Root's `onSubmit`, and so does Submit; Shift+Enter adds a line. Set `submitShortcut="mod-enter"` to send with Cmd+Enter or Ctrl+Enter, and Enter then adds a line. Enter doesn't send while suggestion items show or an input method composes. On some Android keyboards, Enter adds a line and only Submit sends.
+Enter and Alt+Enter call Root's `onSubmit`, and so does Submit. Shift+Enter adds a line. Set `submitShortcut="mod-enter"` to send with Cmd+Enter or Ctrl+Enter, and Enter then adds a line. Enter doesn't send while suggestion items show or an input method composes. On some Android keyboards, Enter adds a line and only Submit sends.
 
 The composer doesn't check whether the message is empty, and Submit stays enabled. Check the message in `onSubmit`, then clear the prompt and its undo history:
 
@@ -93,7 +93,7 @@ function SendOrStop({replying, onStop}: SendOrStopProps) {
 
 Files picked with `Attach`, pasted on the prompt, or dropped on the input group go to Root's `onAttach`, with a `reason` of `picker`, `paste` or `drop`.
 
-Put them in the text as chips: pass one chip per file to `details.insert`, in `onAttach` or before the person edits again. Once the text has changed, it returns `false`; then use `actions.insert`, or drop the files.
+Put them in the text as chips: pass one chip per file to `details.insert`, in `onAttach` or before the person edits again. Once the text has changed, it returns `false`. Then use `actions.insert`, or drop the files.
 
 - Set `accept`, `multiple={false}` and `capture` on Attach. Give a second Attach its own `aria-label`, such as "Take a photo".
 - File drops need an `InputGroup`: a Prompt outside one ignores dropped files. Style a file drag over it with `data-drag-over`.
@@ -180,7 +180,7 @@ export const SendButton = memo(function SendButton() {
 
 ## Chips
 
-The value is a list of strings and chips. A chip is your own object with at least `{id, label}`; `Composer.isChip(segment)` tells a chip from a string. Build `toText` with `Composer.valueToText(value, chipToText)`: it's what is copied, what a form submits, and what a `revert` chip becomes.
+The value is a list of strings and chips. A chip is your own object with at least `{id, label}`. `Composer.isChip(segment)` tells a chip from a string. Build `toText` with `Composer.valueToText(value, chipToText)`: it's what is copied, what a form submits, and what a `revert` chip becomes.
 
 - Render a chip's content in Root's `renderChip`, with [Chip](/components/chip/), `variant="soft"` and `density="compact"`.
 - Keep `renderChip` stable, at module scope or with `useCallback`: every chip renders again when it changes.
@@ -216,8 +216,8 @@ A person moves through chips like text:
 - Left or Right beside a chip selects it, and a second press moves past it. Shift and an arrow extend the selection. A press on a chip selects it.
 - Left or Right moves past a chip whose `chipSelectable` is `false` in one press, and a press on it puts the caret on its side nearer the press.
 - Backspace and Delete remove a selected chip, or the chip beside the caret as `chipDeletion` says.
-- A mouse or a pen drags a chip within the text; a finger doesn't, so cut and paste move it.
-- Copying gives the `toText` text; pasting it back into the same prompt brings the chips back.
+- A mouse or a pen drags a chip within the text. A finger doesn't, so cut and paste move it.
+- Copying gives the `toText` text. Pasting it back into the same prompt brings the chips back.
 
 ### Chip tooltips
 
@@ -244,7 +244,7 @@ function TooltipChip({
 
 ## Mentions
 
-To name a person or an agent, insert a chip for them from the suggestions and render it with [Mention](/components/mention/) in `renderChip`; a text selection shows on a mention as on the words. Turn it back into its text with `chipDeletion` `revert`, so Backspace gives `@ann` with the suggestions open on it, and set `chipSelectable` to `false`: the arrows move past it in one press, and a press puts the caret beside it.
+To name a person or an agent, insert a chip for them from the suggestions and render it with [Mention](/components/mention/) in `renderChip`. A text selection shows on a mention as on the words. Turn it back into its text with `chipDeletion` `revert`, so Backspace gives `@ann` with the suggestions open on it, and set `chipSelectable` to `false`: the arrows move past it in one press, and a press puts the caret beside it.
 
 ```tsx from="./examples/hero/chips.tsx"
 // A pasted text is costly to lose: the first Backspace selects it. A mention or a file turns back
@@ -287,7 +287,7 @@ export const getPastedValue = (text: string): Message => {
 
 ## Actions
 
-`Composer.useActions()` gives the composer's actions to any part inside Root, such as `insert`, `focus`, `submit`, `attach` and `clearHistory`. For code outside Root, pass a ref to Root's `actionsRef`. `insert` goes where the caret was, also while the prompt isn't focused; pass `space: true` for text a person adds, such as dictation:
+`Composer.useActions()` gives the composer's actions to any part inside Root, such as `insert`, `focus`, `submit`, `attach` and `clearHistory`. For code outside Root, pass a ref to Root's `actionsRef`. `insert` goes where the caret was, also while the prompt isn't focused. Pass `space: true` for text a person adds, such as dictation:
 
 ```tsx from="./examples/demo.tsx"
 function DictateButton() {
@@ -337,7 +337,7 @@ To render from the value, such as a warning or a token count, use `Composer.useV
 - With `spaces` on a trigger, its query can hold spaces, such as `@Sam Altman`. When such a query has no results, pass `match={null}`, or `SuggestionEmpty` stays up.
 - Inside a [Modal](/components/modal/), pass the modal's popup element to `SuggestionPortal` as `container`.
 
-The focus stays in the prompt. The arrow keys move through the list, skipping `disabled` items, and Enter or Tab picks; while items show, Enter never submits. Tab with nothing to pick moves the focus on. Escape closes the list until a new trigger is typed. A tap picks when the finger lifts.
+The focus stays in the prompt. The arrow keys move through the list, skipping `disabled` items, and Enter or Tab picks. While items show, Enter never submits. Tab with nothing to pick moves the focus on. Escape closes the list until a new trigger is typed. A tap picks when the finger lifts.
 
 If you handle Escape on the page yourself, such as to stop a reply, listen in the bubbling phase and skip events whose `defaultPrevented` is set: the list calls `preventDefault()` when Escape closes it. In Prompt's own `onKeyDown`, which runs first, skip keys while the prompt has `data-popup-open`.
 
@@ -428,7 +428,7 @@ function MessagePrompt({messages}: {messages: readonly Message[]}) {
 ```
 
 - Put notices, errors and the message being replied to in `Header`.
-- Put your own controls and figures in `Footer`, such as a ghost [Dropdown](/components/dropdown/) for the model and a [Meter](/components/meter/) for the context used. Footer sets no text style; choose its text size yourself.
+- Put your own controls and figures in `Footer`, such as a ghost [Dropdown](/components/dropdown/) for the model and a [Meter](/components/meter/) for the context used. Footer sets no text style. Choose its text size yourself.
 - Panel is a size container named `composer`, for your own `@container composer (…)` rules.
 
 The footer suits ghost controls. For filled controls, such as a default Dropdown trigger, set `--composer-footer-inset` in a class on `Composer.Panel` or `Composer.Footer`:
@@ -443,7 +443,7 @@ The footer suits ghost controls. For filled controls, such as a default Dropdown
 
 ## Alignment
 
-By default the frame lines up with the content around it. To line up the text instead, set `--composer-hang` to `--composer-text-inset` in a class on `Composer.Panel` itself; a wrapper can't read the inset. Hang it only where there's room, such as in a media query:
+By default the frame lines up with the content around it. To line up the text instead, set `--composer-hang` to `--composer-text-inset` in a class on `Composer.Panel` itself. A wrapper can't read the inset. Hang it only where there's room, such as in a media query:
 
 ```css from="./examples/composer.module.css"
 @media (min-width: 48rem) {

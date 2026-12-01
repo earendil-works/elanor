@@ -23,7 +23,7 @@ import {Field, OTPField} from '@earendil-works/elanor-react';
 </Field.Root>;
 ```
 
-`Field.Label` labels the first slot; give the others an `aria-label`. The field submits one value under the `Field.Root`'s `name`.
+`Field.Label` labels the first slot. Give the others an `aria-label`. The field submits one value under the `Field.Root`'s `name`.
 
 ## Validation
 
@@ -37,7 +37,7 @@ import {Field, OTPField} from '@earendil-works/elanor-react';
 
 ## Alphanumeric
 
-Use `validationType="alphanumeric"` for recovery and invite codes. `normalizeValue` runs on every edit, so it must return the same value when run twice; define it outside the component.
+Use `validationType="alphanumeric"` for recovery and invite codes. `normalizeValue` runs on every edit, so it must return the same value when run twice. Define it outside the component.
 
 <Demo example="./examples/alphanumeric.tsx" />
 

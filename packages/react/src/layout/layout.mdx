@@ -69,9 +69,9 @@ To use another component as the aside, pass Aside to its `render` prop instead o
 
 ## Narrow screens and sticky asides
 
-From `semantic.dimension.breakpoint.medium` (64rem), Body is a row and each Aside sticks to the top, scrolling within `100dvh`. Below it, regions stack in source order; asides are not turned into overlays. For a mobile navigation overlay, use [Drawer](/components/drawer/).
+From `semantic.dimension.breakpoint.medium` (64rem), Body is a row and each Aside sticks to the top, scrolling within `100dvh`. Below it, regions stack in source order. Asides are not turned into overlays. For a mobile navigation overlay, use [Drawer](/components/drawer/).
 
-Ancestors with `overflow` or `contain` change the sticky scroll container; avoid them. Aside has no padding, so leave room for focus outlines.
+Ancestors with `overflow` or `contain` change the sticky scroll container. Avoid them. Aside has no padding, so leave room for focus outlines.
 
 To disable stickiness, set `position: 'static'`, `maxBlockSize: 'none'`, and `overflow: 'visible'` on Aside.
 

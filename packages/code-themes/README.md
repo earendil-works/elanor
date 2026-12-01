@@ -1,6 +1,6 @@
 # `@earendil-works/elanor-code-themes`
 
-Themes whose colors are Elanor's code syntax tokens: plain code in `semantic.color.text.code`, the eight syntax roles (comment, punctuation, keyword, function, variable, string, number, type) in its children, on `semantic.color.background.fill.secondary`. The colors are CSS variables, so one theme covers light and dark and every brand; load a brand's token CSS from `@earendil-works/design-tokens` on the page.
+Themes whose colors are Elanor's code syntax tokens: plain code in `semantic.color.text.code`, the eight syntax roles (comment, punctuation, keyword, function, variable, string, number, type) in its children, on `semantic.color.background.fill.secondary`. The colors are CSS variables, so one theme covers light and dark and every brand. Load a brand's token CSS from `@earendil-works/design-tokens` on the page.
 
 Each highlighter has its own subpath. Neither highlighter is a dependency: install the one you use.
 

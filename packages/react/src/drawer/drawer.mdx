@@ -30,15 +30,15 @@ import {Drawer} from '@earendil-works/elanor-react';
 </Drawer.Root>;
 ```
 
-Popup scrolls within the viewport. Content keeps text selectable with a mouse; add `data-base-ui-swipe-ignore` to controls that handle their own gestures.
+Popup scrolls within the viewport. Content keeps text selectable with a mouse. Add `data-base-ui-swipe-ignore` to controls that handle their own gestures.
 
 When a bottom sheet contains form fields, wrap its Portal in `VirtualKeyboardProvider` inside Root. On touch devices, it keeps the focused field visible above the software keyboard.
 
 ## Side panel
 
-`swipeDirection="left"` or `"right"` turns the drawer into a side panel; the default, `"down"`, is a bottom sheet. Directions are physical, so they don't flip in right-to-left layouts.
+`swipeDirection="left"` or `"right"` turns the drawer into a side panel. The default, `"down"`, is a bottom sheet. Directions are physical, so they don't flip in right-to-left layouts.
 
-Close the drawer when the route changes, with `actionsRef.current.close()` or controlled `open`. Don't hide an open drawer with CSS at a breakpoint; close it instead. Keep its `open` state separate from [Sidebar](/components/sidebar/)'s `collapsed`.
+Close the drawer when the route changes, with `actionsRef.current.close()` or controlled `open`. Don't hide an open drawer with CSS at a breakpoint. Close it instead. Keep its `open` state separate from [Sidebar](/components/sidebar/)'s `collapsed`.
 
 <Demo example="./examples/side-panel.tsx" />
 

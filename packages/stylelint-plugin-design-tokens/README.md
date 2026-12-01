@@ -1,6 +1,6 @@
 # Stylelint design tokens plugin
 
-Requires Stylelint 17. Checks CSS against a generated token catalogue; no custom-property prefix is assumed.
+Requires Stylelint 17. Checks CSS against a generated token catalogue. No custom-property prefix is assumed.
 
 ## Setup
 
@@ -34,9 +34,9 @@ Choose `radius`, `pi`, `earendil`, `lefos`, or `elanor`. Variables from other br
 | Rule                             | Checks                                                                                                                                                           |
 | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `no-non-token-custom-properties` | Declarations, `var()` references, and `@property` names must exist in the catalogue or `allowCustomProperties`. Local proxies such as `--card-gap` are rejected. |
-| `no-hardcoded-token-values`      | Tokenizable literals must use tokens. Checks shorthands, functions, gradients, shadows, and fallbacks; no autofix.                                               |
+| `no-hardcoded-token-values`      | Tokenizable literals must use tokens. Checks shorthands, functions, gradients, shadows, and fallbacks. No autofix.                                               |
 | `token-property-compatibility`   | Token types and roles must match the CSS property. `propertyTypes` and `semanticRoles` entries replace the defaults for the properties they name.                |
-| `transition-type-compatibility`  | Each transitioned property uses the transition type it needs; `all` is rejected. See [Transitions](#transitions).                                                |
+| `transition-type-compatibility`  | Each transitioned property uses the transition type it needs. `all` is rejected. See [Transitions](#transitions).                                                |
 | `prefer-semantic-token`          | Primitive tokens are allowed only in `foundationFiles`.                                                                                                          |
 
 Rule names use the `design-tokens/` prefix. CSS and CSS Modules follow the same rules.
@@ -48,16 +48,16 @@ Checks cover paint, borders, outlines, spacing, sizing, radii, typography, opaci
 - Structural values are allowed: `auto`, `none`, border styles, `currentColor`, `transparent`, percentages, `fr`, viewport/container units, and CSS-wide keywords. Unitless zero is allowed unless `allowUnitlessZero: false`, except for `opacity`, whose transparent end is `opacity.hidden`.
 - Font-relative lengths (`em`, `ex`, `ch`, `cap`, `ic`, and their root forms) are checked like `px` and `rem`: a size relative to the font is still a chosen size. Use a token, or scale the font by a token factor: `calc(var(--semantic-number-font-scale-inline-code) * 1em)`, where `1em` multiplied by a `var()` is the only font-relative literal allowed. `lh` is structural: one line. Disable the rule with a reason for exceptions, such as optical offsets of a glyph.
 - Numeric multipliers and divisors in token-based `calc()` are allowed, including sign inversion. Literal dimensions, fallbacks, standalone numbers (`z-index: 10`), and scales (`scale(1.1)`) remain checked.
-- Durations (including `0s`) and easings (`ease*`, `linear`, `cubic-bezier()`, `linear()`) in `transition` and `animation` properties are checked; `steps()`, `step-start`, and `step-end` are structural. Disable a transition with `transition: none`.
+- Durations (including `0s`) and easings (`ease*`, `linear`, `cubic-bezier()`, `linear()`) in `transition` and `animation` properties are checked. `steps()`, `step-start`, and `step-end` are structural. Disable a transition with `transition: none`.
 - Media-query conditions are not checked. Breakpoint tokens are exported, but no custom-media transform is provided.
 
 ### Compatible roles
 
-- `color`: text or icon colors; SVG paint: icon colors.
+- `color`: text or icon colors. SVG paint: icon colors.
 - Backgrounds: background or border colors, including separators and indicators.
 - Borders: border, fill/background, or focus colors.
 - Transitions and animations, including their longhands and composite parts such as `-duration`: `semantic.transition` tokens. Delays also accept `semantic.duration` tokens for time a state waits before changing, such as `semantic.duration.loading.delay`.
-- `scale` and scale factors inside `transform`: `semantic.number.scale`; `translate` and distances inside `transform` translations: `semantic.dimension.travel`. Other tokens in those functions, such as a number multiplying a distance, follow the property. A configured `transform` role in `semanticRoles` replaces these function roles too.
+- `scale` and scale factors inside `transform`: `semantic.number.scale`. `translate` and distances inside `transform` translations: `semantic.dimension.travel`. Other tokens in those functions, such as a number multiplying a distance, follow the property. A configured `transform` role in `semanticRoles` replaces these function roles too.
 - Margins: spacing or size tokens. Sizes (`width`, `height`, `inline-size`, `block-size`, and their minimums and maximums): size tokens or border widths, plus spacing inside `calc()` where it adjusts another value, such as `calc(100dvh - 2 * var(--padding-token))`. Breakpoints are thresholds, not sizes. `semantic.dimension.size.maxWidth` tokens are maximums: they belong in `max-inline-size` or `max-width`, or as the cap in `inline-size: min(token, …)`.
 - `box-shadow`: shadow tokens, or the border roles (border widths with border, fill/background, or focus colors) for inset borders.
 - Spacing, radii, layers, and opacity keep their own roles. A matching value alone does not make a token compatible.
@@ -76,7 +76,7 @@ Movement becomes instant when the reader prefers reduced motion, so anything tha
 
 ### Exceptions
 
-Default ignores cover `**/dist/**`, `**/vendor/**`, reset files, and `**/*.generated.css`. `ignoreFiles` adds globs to these defaults; ignored files are skipped before parsing.
+Default ignores cover `**/dist/**`, `**/vendor/**`, reset files, and `**/*.generated.css`. `ignoreFiles` adds globs to these defaults. Ignored files are skipped before parsing.
 
 For a declaration that needs an exception, use a scoped disable with a reason. Needless disables, invalid scopes, and missing descriptions are reported.
 

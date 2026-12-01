@@ -4,7 +4,7 @@ category: layout
 
 # Grid
 
-Divides its width into up to 12 equal tracks that respond to the grid's own width, not the viewport. Use it for card layouts and forms; for a centered width cap, wrap it in [Container](/components/container/).
+Divides its width into up to 12 equal tracks that respond to the grid's own width, not the viewport. Use it for card layouts and forms, wrapped in [Container](/components/container/) for a centered width cap.
 
 <Demo example="./examples/demo.tsx" />
 
@@ -44,7 +44,7 @@ A capped Container leaves 76rem for content, so `large` and `xLarge` apply only 
 
 <Demo example="./examples/start.tsx" />
 
-An item never moves before the previous one; if it can't start after it, it begins a new row. Screen readers and keyboard focus follow source order.
+An item never moves before the previous one. If it can't start after it, it begins a new row. Screen readers and keyboard focus follow source order.
 
 ## Columns
 
@@ -54,7 +54,7 @@ Spans larger than `columns` are clamped to the column count. Starts move back un
 
 ## Subgrid
 
-Use `Grid.Subgrid` when one element, such as a list row or a card, must place its children on the parent's columns. Below, each project row is one element with its own background, and its cells line up with the header. Subgrid shares columns only; rows stay independent.
+Use `Grid.Subgrid` when one element, such as a list row or a card, must place its children on the parent's columns. Below, each project row is one element with its own background, and its cells line up with the header. Subgrid shares columns only. Rows stay independent.
 
 <Demo example="./examples/subgrid.tsx" />
 
@@ -66,7 +66,7 @@ A `Grid.Root` inside an item starts a new grid: it has its own column count and 
 
 ## Placement rules
 
-- Items and subgrids must be direct DOM children of their grid. Fragments are fine; wrapper elements are not.
+- Items and subgrids must be direct DOM children of their grid. Fragments are fine. Wrapper elements are not.
 - Other children use native CSS Grid placement, without the full-row default or clamping.
 - Clamping reads `columns`, `span`, and `start`. If you set `grid-template-columns` or `grid-column` in CSS, handle all placement in CSS.
 - Grid keeps source order, including with `start`.

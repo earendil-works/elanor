@@ -13,7 +13,7 @@ import '@earendil-works/design-tokens/radius.css';
 import '@earendil-works/elanor-react/elanor.min.css';
 ```
 
-`elanor.min.css` contains all component styles. Component JavaScript does not load CSS; fonts and tokens remain separate.
+`elanor.min.css` contains all component styles. Component JavaScript does not load CSS. Fonts and tokens remain separate.
 
 ### Cascade layers
 
@@ -25,7 +25,7 @@ If you use cascade layers too, name Elanor's layer in your order statement befor
 @layer reset, elanor, app;
 ```
 
-A broad unlayered rule such as `* { margin: 0 }` or `p { margin-block: 1em }` also wins over Elanor; scope global rules or put them in a layer before `elanor`.
+A broad unlayered rule such as `* { margin: 0 }` or `p { margin-block: 1em }` also wins over Elanor. Scope global rules or put them in a layer before `elanor`.
 
 ## Portals
 
@@ -47,15 +47,15 @@ body {
 }
 ```
 
-When `Layout.Root` is the element that wraps your app, leave out `.appRoot`: Layout.Root is already isolated, without clipping. Keep `body { position: relative }` either way. Elanor creates no portal container; if you pass a `container` to a Portal, keep it outside the isolated element. Brand tokens and `data-color-scheme` apply on `:root`, so portaled popups get them too.
+When `Layout.Root` is the element that wraps your app, leave out `.appRoot`: Layout.Root is already isolated, without clipping. Keep `body { position: relative }` either way. Elanor creates no portal container. If you pass a `container` to a Portal, keep it outside the isolated element. Brand tokens and `data-color-scheme` apply on `:root`, so portaled popups get them too.
 
 ## Page composition
 
-Use `Layout.Root` with optional `Header`, `Body`, `Aside`, `Main`, and `Footer`. Supply one main landmark per document; use `Layout.Main render={<div />}` inside an existing main. `Page` is a non-landmark content group.
+Use `Layout.Root` with optional `Header`, `Body`, `Aside`, `Main`, and `Footer`. Supply one main landmark per document. Use `Layout.Main render={<div />}` inside an existing main. `Page` is a non-landmark content group.
 
-Place `Container` inside Main and content Grid inside Container, separate from sidebars. Container caps content at `semantic.dimension.size.maxWidth.content.large` (1216px) with 16px inline gutters; `width="full"` removes the cap, not the gutters.
+Place `Container` inside Main and content Grid inside Container, separate from sidebars. Container caps content at `semantic.dimension.size.maxWidth.content.large` (1216px) with 16px inline gutters. `width="full"` removes the cap, not the gutters.
 
-Layout uses document scrolling. From `semantic.dimension.breakpoint.medium` (64rem), asides are sticky; below it, regions stack in source order. On small screens, keep navigation visible or offer it in a Drawer ([responsive navigation](/components/top-navigation/#responsive-navigation)). For composition and sticky-header offsets, see [Layout](/components/layout/).
+Layout uses document scrolling. From `semantic.dimension.breakpoint.medium` (64rem), asides are sticky. Below it, regions stack in source order. On small screens, keep navigation visible or offer it in a Drawer ([responsive navigation](/components/top-navigation/#responsive-navigation)). For composition and sticky-header offsets, see [Layout](/components/layout/).
 
 ## RTL
 
@@ -69,7 +69,7 @@ import {DirectionProvider} from '@earendil-works/elanor-react';
 </DirectionProvider>;
 ```
 
-The provider controls keyboard and positioning behavior; DOM direction controls CSS layout. For mixed-direction regions, set `dir` on portaled popups too.
+The provider controls keyboard and positioning behavior. DOM direction controls CSS layout. For mixed-direction regions, set `dir` on portaled popups too.
 
 ## Server components
 
