@@ -4,7 +4,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import test from 'node:test';
 
-import {publish, resolveTarget, snapshot} from '../preview-packages.mjs';
+import {publish, resolveTarget} from '../preview-packages.mjs';
 import {previewPackages, tarballName} from '../release/packages.mjs';
 
 delete process.env.GITHUB_STEP_SUMMARY;
@@ -13,7 +13,6 @@ const repository = 'earendil-works/elanor';
 const sha = 'a'.repeat(40);
 const mainSha = 'b'.repeat(40);
 const names = previewPackages.map(([name]) => name);
-const label = `main-${sha.slice(0, 12)}`;
 
 const env = (event, overrides = {}) => ({
   GITHUB_REPOSITORY: repository,
@@ -46,22 +45,16 @@ function github({tagSha = sha, status = 'behind'} = {}) {
   };
 }
 
-test('resolveTarget accepts main pushes, tag runs and dispatched snapshots', async () => {
-  assert.deepEqual(await resolveTarget(repo, env('push'), github()), {
+test('resolveTarget accepts main pushes, dispatched rebuilds and tag runs', async () => {
+  assert.deepEqual(await resolveTarget(repo, env('push'), github()), {sha, tag: undefined});
+  assert.deepEqual(await resolveTarget(repo, env('workflow_dispatch'), github()), {
     sha,
     tag: undefined,
-    snapshot: false,
   });
   assert.deepEqual(await resolveTarget(run(), env('workflow_run'), github()), {
     sha,
     tag: 'v1.2.3',
-    snapshot: false,
   });
-  const dispatched = {...repo, inputs: {sha}};
-  assert.deepEqual(
-    await resolveTarget(dispatched, env('workflow_dispatch', {GITHUB_SHA: mainSha}), github()),
-    {sha, tag: undefined, snapshot: true},
-  );
 });
 
 test('resolveTarget rejects commits off main, moved tags and forked runs', async () => {
@@ -129,29 +122,4 @@ test('publish rejects unexpected artifacts before authenticating', async () => {
     }),
   );
   assert.equal(authenticated, false);
-});
-
-const builds =
-  (runs = [{head_sha: sha}]) =>
-  async () => ({workflow_runs: runs});
-
-test('snapshot keeps the existing build without uploading or moving main', async () => {
-  const {calls, call} = pkg();
-  await snapshot({sha, snapshot: true}, call, token, builds());
-  assert.deepEqual(calls, [['releases', {sha, tag: label}]]);
-});
-
-test('snapshot refuses builds whose upload has not finished', async () => {
-  const {calls, call} = pkg();
-  await assert.rejects(snapshot({sha, snapshot: true}, call, token, builds([])), /No completed/);
-  assert.deepEqual(calls, []);
-});
-
-test('snapshot accepts labels created before packages were added', async () => {
-  const target = {sha, snapshot: true};
-  await snapshot(target, pkg(undefined, names.slice(1)).call, token, builds());
-  await assert.rejects(snapshot(target, pkg(undefined, []).call, token, builds()));
-  await assert.rejects(
-    snapshot(target, pkg(undefined, [...names, '@evil/pkg']).call, token, builds()),
-  );
 });

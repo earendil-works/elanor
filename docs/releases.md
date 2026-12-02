@@ -1,7 +1,7 @@
 # Releasing to npm
 
 `scripts/release/packages.mjs` lists the npm packages.
-Main snapshots need no npm release. See [Preview packages](../README.md#preview-packages).
+Main builds need no npm release. See [Preview packages](../README.md#preview-packages).
 
 Publish the first version of each package by hand, because npm trusted publishing works only for existing packages:
 
