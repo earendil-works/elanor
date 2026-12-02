@@ -1,0 +1,186 @@
+@layer elanor.components {
+  .root {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--semantic-dimension-space-gap-xx-small);
+    /* stylelint-disable-next-line design-tokens/token-property-compatibility -- A width, not just a limit: a shrink-to-fit container, such as a bubble, takes its width from the grid. */
+    inline-size: var(--semantic-dimension-size-max-width-image-grid);
+    max-inline-size: 100%;
+    overflow: clip;
+    border-radius: var(--semantic-dimension-radius-default);
+    /* For `cqi`: one picture's height limit follows the grid's width. */
+    container-type: inline-size;
+  }
+
+  .item {
+    position: relative;
+    isolation: isolate;
+    /* stylelint-disable-next-line design-tokens/no-hardcoded-token-values -- A square: there are no ratio tokens. */
+    aspect-ratio: 1;
+    margin: 0;
+    padding: 0;
+    overflow: clip;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    /* iOS: a long press opens your menu, not the image callout. */
+    -webkit-touch-callout: none;
+  }
+
+  /* The fill while loading or failed. `background.skeleton`, not the secondary fill: Message
+     re-tunes it inside its bubble, whose own fill is the secondary fill. */
+  .item::before {
+    position: absolute;
+    z-index: var(--semantic-number-layer-background);
+    inset: 0;
+    background: var(--semantic-color-background-skeleton);
+    content: '';
+  }
+
+  .item[data-status='loading']::before {
+    animation: pulse var(--semantic-transition-pulse-duration)
+      var(--semantic-transition-pulse-timing-function) infinite alternate;
+    animation-delay: var(--semantic-duration-loading-delay);
+  }
+
+  /* The shade, above the picture and the Overlay. It fades by opacity, which the compositor runs. */
+  .item::after {
+    position: absolute;
+    inset: 0;
+    background: var(--semantic-color-background-scrim-hover);
+    opacity: var(--semantic-number-opacity-hidden);
+    pointer-events: none;
+    transition: opacity var(--semantic-transition-fade);
+    content: '';
+  }
+
+  /* Draws its own press feedback, so no tap highlight. */
+  .item:is(button, a[href], [role='button']) {
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  @media (hover: hover) {
+    .item:is(button, a[href], [role='button']):hover::after {
+      opacity: var(--semantic-number-opacity-visible);
+    }
+  }
+
+  /* Pressed, also on touch, where there's no hover. */
+  .item:is(button, a[href], [role='button']):active::after {
+    opacity: var(--semantic-number-opacity-visible);
+  }
+
+  /* Inside the cell, so the gaps between the cells don't cut it. The cell's own layers sit below
+     the ring, and the shade above it. */
+  .item:focus-visible {
+    outline: var(--semantic-dimension-border-width-focus-ring) solid
+      var(--semantic-color-focus-ring);
+    outline-offset: calc(-1 * var(--semantic-dimension-border-width-focus-ring));
+  }
+
+  /* Out of the flow, so a tall picture can't stretch its row. */
+  .image {
+    position: absolute;
+    z-index: var(--semantic-number-layer-background);
+    inset: 0;
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+
+  .item > picture {
+    display: contents;
+  }
+
+  .item:is([data-status='loading'], [data-status='error']) .image {
+    opacity: var(--semantic-number-opacity-hidden);
+  }
+
+  /* Only when entering `loaded`: a picture loaded by the first check doesn't fade in. */
+  .item[data-status='loaded'] .image {
+    transition: opacity var(--semantic-transition-fade);
+  }
+
+  /* Count Items only: other children, such as a visually hidden caption, don't change the layout. */
+  .item:nth-child(1 of [data-image-grid-item]):nth-last-child(1 of [data-image-grid-item]) {
+    grid-column: 1 / -1;
+    aspect-ratio: auto;
+  }
+
+  /* One picture: its own shape, at least 96px (2 × `size.xLarge`) and at most 4:5 tall. */
+  .item:nth-child(1 of [data-image-grid-item]):nth-last-child(1 of [data-image-grid-item]),
+  .item:nth-child(1 of [data-image-grid-item]):nth-last-child(1 of [data-image-grid-item]) .image {
+    min-block-size: calc(2 * var(--semantic-dimension-size-x-large));
+  }
+
+  .item:nth-child(1 of [data-image-grid-item]):nth-last-child(1 of [data-image-grid-item]) .image {
+    position: static;
+    block-size: auto;
+    max-block-size: 125cqi;
+  }
+
+  /* The first of three: two rows tall. */
+  .item:nth-child(1 of [data-image-grid-item]):nth-last-child(3 of [data-image-grid-item]) {
+    grid-row: span 2;
+    aspect-ratio: auto;
+  }
+
+  .broken {
+    position: absolute;
+    z-index: var(--semantic-number-layer-background);
+    inset: 0;
+    inline-size: var(--semantic-dimension-size-icon);
+    block-size: var(--semantic-dimension-size-icon);
+    margin: auto;
+    color: var(--semantic-color-icon-secondary);
+  }
+
+  .overlay {
+    position: absolute;
+    z-index: var(--semantic-number-layer-background);
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background: var(--semantic-color-background-scrim);
+    color: var(--semantic-color-text-on-media);
+    font: var(--semantic-typography-ui-label);
+    text-align: center;
+  }
+
+  @keyframes pulse {
+    from {
+      opacity: var(--semantic-number-opacity-visible);
+    }
+
+    to {
+      opacity: var(--semantic-number-opacity-pulse);
+    }
+  }
+
+  /* Forced colors drop fills and scrims. */
+  @media (forced-colors: active) {
+    .item[data-status='loading']::before {
+      forced-color-adjust: none;
+      background: GrayText;
+      animation: none;
+    }
+
+    .item[data-status='error']::before {
+      outline: var(--semantic-dimension-border-width-default) solid CanvasText;
+      outline-offset: calc(-1 * var(--semantic-dimension-border-width-default));
+    }
+
+    .item:focus-visible {
+      outline-color: Highlight;
+    }
+
+    .overlay {
+      forced-color-adjust: none;
+      background: Canvas;
+      color: CanvasText;
+    }
+  }
+}
