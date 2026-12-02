@@ -3,7 +3,7 @@ import {IconButton, Image, Modal, Stack, type ModalPopupProps} from '@earendil-w
 
 import type {Picture} from './pictures.ts';
 
-import styles from './image-grid.module.css';
+import styles from '../image-grid.module.css';
 
 /** What a thumbnail hands the viewer: all the pictures, and which one to show first. */
 export interface ViewerPayload {

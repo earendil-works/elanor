@@ -5,49 +5,36 @@ import {
   FormatQuoteIcon,
   OpenInFullIcon,
 } from '@earendil-works/elanor-icons-react';
-import {ContextMenu, ImageGrid, Message, Modal, Stack, Text} from '@earendil-works/elanor-react';
+import {
+  ContextMenu,
+  ImageGrid,
+  Message,
+  Modal,
+  type MessageSenderColor,
+  type ModalHandle,
+} from '@earendil-works/elanor-react';
 import {useId, useState} from 'react';
 
-import {openLabel, pictures, tall, type Picture} from './pictures.ts';
-import {ViewerPopup, type ViewerPayload} from './viewer.tsx';
+import {openLabel, type Picture} from './pictures.ts';
+import type {ViewerPayload} from './viewer.tsx';
 
-// One viewer for the whole conversation.
-const viewer = Modal.createHandle<ViewerPayload>();
-
-interface PictureMessageData {
+export interface PictureMessageData {
   readonly id: string;
   /** Who sent it; none on the reader's own messages. */
-  readonly sender?: string;
+  readonly sender?: {readonly name: string; readonly color: MessageSenderColor};
   readonly text: string;
   readonly time: string;
   readonly sent: string;
   readonly pictures: readonly Picture[];
 }
 
-const conversation: readonly PictureMessageData[] = [
-  {
-    id: 'ridge',
-    sender: 'Ann',
-    text: 'The view from the ridge this morning',
-    time: '14:30',
-    sent: '2026-11-30T14:30',
-    pictures: [tall],
-  },
-  {
-    id: 'shots',
-    text: 'All of the shots from the trip',
-    time: '14:32',
-    sent: '2026-11-30T14:32',
-    pictures,
-  },
-];
-
 interface PictureMessageProps {
   readonly message: PictureMessageData;
+  readonly viewer: ModalHandle<ViewerPayload>;
   readonly onAction: (action: string) => void;
 }
 
-function PictureMessage({message, onAction}: PictureMessageProps) {
+export function PictureMessage({message, viewer, onAction}: PictureMessageProps) {
   const id = useId();
   const [pressed, setPressed] = useState<number | null>(null);
   const thumbnailId = (index: number) => `${id}-${index}`;
@@ -72,7 +59,9 @@ function PictureMessage({message, onAction}: PictureMessageProps) {
         }}
       >
         <ContextMenu.Trigger render={<Message.Bubble />}>
-          {own ? null : <Message.Sender color={1}>{message.sender}</Message.Sender>}
+          {message.sender ? (
+            <Message.Sender color={message.sender.color}>{message.sender.name}</Message.Sender>
+          ) : null}
           <ImageGrid.Root>
             {shown.map((picture, index) => {
               const last = index === shown.length - 1 && more > 0;
@@ -118,11 +107,14 @@ function PictureMessage({message, onAction}: PictureMessageProps) {
                   </ContextMenu.Item>
                   <ContextMenu.Item
                     icon={<FormatQuoteIcon />}
-                    onClick={() => onAction(`Quoted: ${message.text}`)}
+                    onClick={() => onAction(`Quoted: "${message.text}"`)}
                   >
                     Quote
                   </ContextMenu.Item>
-                  <ContextMenu.Item icon={<CallSplitIcon />} onClick={() => onAction('Branched.')}>
+                  <ContextMenu.Item
+                    icon={<CallSplitIcon />}
+                    onClick={() => onAction('Branched from the message.')}
+                  >
                     Branch
                   </ContextMenu.Item>
                 </>
@@ -148,22 +140,5 @@ function PictureMessage({message, onAction}: PictureMessageProps) {
         </ContextMenu.Portal>
       </ContextMenu.Root>
     </Message.Root>
-  );
-}
-
-export default function ImageGridInAMessage() {
-  const [action, setAction] = useState('No action selected.');
-  return (
-    <Stack gap="small">
-      <Stack gap="small" role="log" aria-label="Conversation">
-        {conversation.map((message) => (
-          <PictureMessage key={message.id} message={message} onAction={setAction} />
-        ))}
-      </Stack>
-      <Modal.Root handle={viewer}>
-        {({payload}) => (payload ? <ViewerPopup {...payload} /> : null)}
-      </Modal.Root>
-      <Text role="status">{action}</Text>
-    </Stack>
   );
 }

@@ -1,10 +1,10 @@
 import {ImageGrid, Modal} from '@earendil-works/elanor-react';
 import {useRef, useState} from 'react';
 
-import {openLabel, pictures} from './pictures.ts';
-import {ViewerPopup} from './viewer.tsx';
+import {openLabel, trip} from './hero/pictures.ts';
+import {ViewerPopup} from './hero/viewer.tsx';
 
-const shown = pictures.slice(0, 4);
+const shown = trip.slice(0, 4);
 
 export default function ImageGridControlled() {
   const [open, setOpen] = useState(false);

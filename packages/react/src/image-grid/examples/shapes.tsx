@@ -1,6 +1,6 @@
 import {ImageGrid, Stack} from '@earendil-works/elanor-react';
 
-import {sun, tall, wide, type Picture} from './pictures.ts';
+import {ridge, tall, wide, type Picture} from './hero/pictures.ts';
 
 // Demo only: nothing to press, so each Item is a `div`. Yours are buttons that open the picture.
 function Single({picture}: {readonly picture: Picture}) {
@@ -18,10 +18,10 @@ function Single({picture}: {readonly picture: Picture}) {
   );
 }
 
-export default function ImageGridOne() {
+export default function ImageGridOnePicture() {
   return (
     <Stack direction="row" align="start" wrap="wrap">
-      <Single picture={sun} />
+      <Single picture={ridge} />
       <Single picture={tall} />
       <Single picture={wide} />
     </Stack>

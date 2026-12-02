@@ -32,37 +32,48 @@ ImageGrid shows the cells you give it. It doesn't limit how many, open a viewer 
 
 One picture takes the whole width at its own shape, from the Image's `width` and `height`. ImageGrid cuts a very tall picture to 4:5, and keeps a very wide one at least 96px tall, cut at the sides.
 
-<Demo example="./examples/one.tsx" />
+<Demo example="./examples/shapes.tsx" />
 
 These grids are static: `render={<div />}` turns each Item into a `div`, without the shade on hover and press.
 
 ## Two pictures
 
-Two pictures are squares side by side.
+Two pictures are squares side by side. The grid lays out the pictures you pass, so a message needs nothing more:
 
-<Demo example="./examples/two.tsx" />
+```tsx from="./examples/demo.tsx"
+  {
+    id: 'lake',
+    text: 'Two from the lake',
+    time: '09:20',
+    sent: '2026-11-30T09:20',
+    pictures: lake,
+  },
+```
 
 ## Three pictures
 
-Of three pictures, the first is two rows tall, beside two squares.
-
-<Demo example="./examples/three.tsx" />
+Of three pictures, the first is two rows tall, beside two squares, as in Ann's second message in the example.
 
 ## More than you show
 
 Four or more pictures are squares, two to a row. ImageGrid has no `max` prop: show at most four, and put an Overlay with how many more there are on the fourth. Open the viewer with all of them, so the rest follow the fourth.
 
-<Demo example="./examples/more.tsx" />
+```tsx from="./examples/hero/picture-message.tsx"
+// Four at most, the rest counted on the fourth; the viewer gets all of them.
+const shown = message.pictures.slice(0, 4);
+const more = message.pictures.length - shown.length;
+```
 
-```tsx from="./examples/more.tsx"
-// Show four; the fourth says how many more there are, and the viewer has all of them.
-const shown = pictures.slice(0, 4);
-const more = pictures.length - shown.length;
+```tsx from="./examples/hero/picture-message.tsx"
+    loading="lazy"
+  />
+  {last ? <ImageGrid.Overlay>+{more}</ImageGrid.Overlay> : null}
+</ImageGrid.Item>
 ```
 
 The Overlay's text is part of the Item's name, after the `alt`. An `aria-label` replaces both, so add the count to it yourself, such as "Open image 4 of 6, 2 more". ImageGrid has no strings of its own: write the names in your reader's language.
 
-```tsx from="./examples/pictures.ts"
+```tsx from="./examples/hero/pictures.ts"
 export function openLabel(picture: Picture, index: number, total: number, more = 0): string {
   const name = picture.alt ? `Open ${picture.alt}` : `Open image ${index + 1} of ${total}`;
   return more > 0 ? `${name}, ${more} more` : name;
@@ -85,13 +96,16 @@ ImageGrid opens nothing itself. Open the picture in a dialog of yours, one for a
 
 ### With a trigger
 
-Make each Item a `Modal.Trigger` of one handle from `Modal.createHandle()`, with a `payload` with the picture the viewer shows, as in the example at the top:
+Make each Item a `Modal.Trigger` of one handle from `Modal.createHandle()`, with a `payload` with the picture the viewer shows:
 
-```tsx from="./examples/demo.tsx"
+```tsx from="./examples/hero/picture-message.tsx"
 <ImageGrid.Item
   key={picture.id}
-  aria-label={openLabel(picture, index, shown.length)}
-  render={<Modal.Trigger handle={viewer} payload={{pictures: shown, index}} />}
+  id={thumbnailId(index)}
+  aria-label={openLabel(picture, index, message.pictures.length, last ? more : 0)}
+  render={
+    <Modal.Trigger handle={viewer} payload={{pictures: message.pictures, index}} />
+  }
 >
 ```
 
@@ -109,39 +123,66 @@ Keep which picture is open in your state, for example when your router or your h
 
 ## A link
 
-Render an Item as an `a` with an `href` when a press goes to a page of the picture. It keeps the shade on hover and press, and the focus ring.
+Render an Item as an `a` with an `href` when a press goes to a page of the picture. It keeps the shade on hover and press, and the focus ring, and its Image's `alt` names it.
 
-<Demo example="./examples/link.tsx" />
+```tsx
+<ImageGrid.Item render={<a href={`/pictures/${picture.id}`} />}>
+  <ImageGrid.Image
+    src={picture.src}
+    width={picture.width}
+    height={picture.height}
+    alt={picture.alt}
+  />
+</ImageGrid.Item>
+```
 
 ## Context menu
 
-Give the grid one [Context menu](/components/context-menu/), with Root as its trigger, rather than one per thumbnail. As the menu opens, read which Item a person pressed from its event: each Item renders `data-image-grid-item`. Open the viewer with `handle.open()` and the Item's `id`, so the focus goes back to the thumbnail.
+Give a grid one [Context menu](/components/context-menu/), with Root as its trigger, rather than one per thumbnail. As the menu opens, read which Item a person pressed from its event: each Item renders `data-image-grid-item`. Make the Items the viewer's triggers, and open it from the menu with `handle.open()` and the Item's `id`, so the focus goes back to the thumbnail.
 
-<Demo example="./examples/context-menu.tsx" />
-
-```tsx from="./examples/context-menu.tsx"
-onOpenChange={(open, details) => {
-  if (!open) return;
-  const target = details.event.target;
-  const item = target instanceof Element ? target.closest('[data-image-grid-item]') : null;
-  const index = shown.findIndex((_, at) => thumbnailId(at) === item?.id);
-  // A press between the thumbnails opens no menu.
-  if (index === -1) details.cancel();
-  else setPressed(index);
-}}
+```tsx
+<ContextMenu.Root
+  onOpenChange={(open, details) => {
+    if (!open) return;
+    const target = details.event.target;
+    const item = target instanceof Element ? target.closest('[data-image-grid-item]') : null;
+    const index = pictures.findIndex((picture) => picture.id === item?.id);
+    // A press between the thumbnails opens no menu.
+    if (index === -1) details.cancel();
+    else setPressed(index);
+  }}
+>
+  <ContextMenu.Trigger render={<ImageGrid.Root />}>
+    {pictures.map((picture, index) => (
+      <ImageGrid.Item
+        key={picture.id}
+        id={picture.id}
+        aria-label={openLabel(picture, index, pictures.length)}
+        render={<Modal.Trigger handle={viewer} payload={{pictures, index}} />}
+      >
+        <ImageGrid.Image src={picture.src} width={picture.width} height={picture.height} alt="" />
+      </ImageGrid.Item>
+    ))}
+  </ContextMenu.Trigger>
+  <ContextMenu.Portal>
+    <ContextMenu.Positioner>
+      <ContextMenu.Popup>
+        <ContextMenu.Item onClick={() => viewer.open(pictures[pressed].id)}>Open</ContextMenu.Item>
+      </ContextMenu.Popup>
+    </ContextMenu.Positioner>
+  </ContextMenu.Portal>
+</ContextMenu.Root>
 ```
 
 A right click or a long press opens the menu, and the press doesn't also open the viewer. Scrolling and swipes over the grid stay the page's: ImageGrid sets no `touch-action`. On iOS, a long press opens your menu, not the system's image menu, and the pictures aren't draggable unless you pass `draggable`.
 
 ## In a message
 
-Put the grid in a [Message](/components/message/)'s bubble, before the text. It takes the bubble's padding like any content, and Info stays in the corner after the Text. The full example shows four pictures at most with "+2" on the fourth, names each thumbnail, and opens one viewer for the whole conversation.
-
-<Demo example="./examples/in-a-message.tsx" />
+Put the grid in a [Message](/components/message/)'s bubble, before the text, as the example at the top does. It takes the bubble's padding like any content, and Info stays in the corner after the Text.
 
 The bubble's context menu serves the pictures too, with no menu per thumbnail. As it opens, it reads whether the press was on a thumbnail: there it offers Add to message and Open, and elsewhere the message's Copy message, Quote and Branch.
 
-```tsx from="./examples/in-a-message.tsx"
+```tsx from="./examples/hero/picture-message.tsx"
 <ContextMenu.Root
   // As it opens: a press on a thumbnail gets the picture's items, anywhere else the message's.
   onOpenChange={(open, {event}) => {
