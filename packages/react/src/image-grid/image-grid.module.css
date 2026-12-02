@@ -1,0 +1,173 @@
+@layer elanor.components {
+  .root {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--semantic-dimension-space-gap-xx-small);
+    /* stylelint-disable-next-line design-tokens/token-property-compatibility -- Its width, not only its limit: a bubble around the grid takes its width from it. */
+    inline-size: var(--semantic-dimension-size-max-width-image-grid);
+    max-inline-size: 100%;
+    overflow: clip;
+    border-radius: var(--semantic-dimension-radius-default);
+    /* One picture's height limit is a share of the grid's width. */
+    container-type: inline-size;
+  }
+
+  .item {
+    position: relative;
+    isolation: isolate;
+    /* stylelint-disable-next-line design-tokens/no-hardcoded-token-values -- A square: there are no ratio tokens. */
+    aspect-ratio: 1;
+    margin: 0;
+    padding: 0;
+    overflow: clip;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    /* No image callout on a long press in iOS: the press opens your menu instead. */
+    -webkit-touch-callout: none;
+  }
+
+  /* The fill behind the picture, which shows while it loads and when it failed. Messages re-tune
+     `background.skeleton` inside their bubble, where the secondary fill is the bubble's own. */
+  .item::before {
+    position: absolute;
+    z-index: var(--semantic-number-layer-background);
+    inset: 0;
+    background: var(--semantic-color-background-skeleton);
+    content: '';
+  }
+
+  .item[data-status='loading']::before {
+    animation: pulse var(--semantic-transition-pulse-duration)
+      var(--semantic-transition-pulse-timing-function) infinite alternate;
+    animation-delay: var(--semantic-duration-loading-delay);
+  }
+
+  /* Above the picture and the Overlay: the hover shade and the focus ring. */
+  .item::after {
+    position: absolute;
+    inset: 0;
+    outline-offset: calc(-1 * var(--semantic-dimension-border-width-focus-ring));
+    pointer-events: none;
+    transition: background-color var(--semantic-transition-feedback);
+    content: '';
+  }
+
+  .item:is(button, a[href], [role='button']) {
+    cursor: pointer;
+  }
+
+  @media (hover: hover) {
+    .item:is(button, a[href], [role='button']):hover::after {
+      background: var(--semantic-color-background-scrim-hover);
+    }
+  }
+
+  .item:focus-visible {
+    outline: 0;
+  }
+
+  /* Inside the cell, so the gaps and the frame's corners don't cut it. */
+  .item:focus-visible::after {
+    outline: var(--semantic-dimension-border-width-focus-ring) solid
+      var(--semantic-color-focus-ring);
+  }
+
+  .image {
+    position: absolute;
+    inset: 0;
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+
+  .image:is([data-status='loading'], [data-status='error']) {
+    opacity: var(--semantic-number-opacity-hidden);
+  }
+
+  /* Only into `loaded`: a picture loaded before the first check stays as it is, without a fade. */
+  .image[data-status='loaded'] {
+    transition: opacity var(--semantic-transition-fade);
+  }
+
+  /* Only Items count, so other children, such as a visually hidden caption, keep the layout. */
+  .item:nth-child(1 of [data-image-grid-item]):nth-last-child(1 of [data-image-grid-item]) {
+    grid-column: 1 / -1;
+    aspect-ratio: auto;
+  }
+
+  /* One picture at its own shape, from the `img`'s `width` and `height` before it loads: at most
+     4:5, and at least twice `size.xLarge` (96px) tall, also while it has no size. */
+  .item:nth-child(1 of [data-image-grid-item]):nth-last-child(1 of [data-image-grid-item]),
+  .item:nth-child(1 of [data-image-grid-item]):nth-last-child(1 of [data-image-grid-item])
+    > .image {
+    min-block-size: calc(2 * var(--semantic-dimension-size-x-large));
+  }
+
+  .item:nth-child(1 of [data-image-grid-item]):nth-last-child(1 of [data-image-grid-item])
+    > .image {
+    position: static;
+    block-size: auto;
+    /* 4:5: five quarters of the grid's width. */
+    max-block-size: 125cqi;
+  }
+
+  /* The first of three is two rows tall; its `img` stays out of the flow, so a tall picture can't
+     stretch the rows. */
+  .item:nth-child(1 of [data-image-grid-item]):nth-last-child(3 of [data-image-grid-item]) {
+    grid-row: span 2;
+    aspect-ratio: auto;
+  }
+
+  .broken {
+    position: absolute;
+    inset: 0;
+    inline-size: var(--semantic-dimension-size-icon);
+    block-size: var(--semantic-dimension-size-icon);
+    margin: auto;
+    color: var(--semantic-color-icon-secondary);
+  }
+
+  .overlay {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background: var(--semantic-color-background-scrim);
+    color: var(--semantic-color-text-on-media);
+    font: var(--semantic-typography-ui-label);
+    text-align: center;
+  }
+
+  @keyframes pulse {
+    from {
+      opacity: var(--semantic-number-opacity-visible);
+    }
+
+    to {
+      opacity: var(--semantic-number-opacity-pulse);
+    }
+  }
+
+  /* Forced colors drop fills: the loading cell is gray without the pulse, the ring is in Highlight,
+     and the Overlay's text sits on the page's background instead of a scrim. */
+  @media (forced-colors: active) {
+    .item[data-status='loading']::before {
+      forced-color-adjust: none;
+      background: GrayText;
+      animation: none;
+    }
+
+    .item:focus-visible::after {
+      outline-color: Highlight;
+    }
+
+    .overlay {
+      forced-color-adjust: none;
+      background: Canvas;
+      color: CanvasText;
+    }
+  }
+}

@@ -1,0 +1,5 @@
+/* Demo only: the picture fits the screen. ImageViewer will show it full screen. */
+.picture {
+  max-block-size: 60dvh;
+  object-fit: contain;
+}

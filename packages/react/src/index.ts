@@ -13,6 +13,7 @@ export * as Field from './field/index.ts';
 export * as Fieldset from './fieldset/index.ts';
 export * as FileTree from './file-tree/index.ts';
 export * as Grid from './grid/index.ts';
+export * as ImageGrid from './image-grid/index.ts';
 export * as KeyValue from './key-value/index.ts';
 export * as Layout from './layout/index.ts';
 export * as List from './list/index.ts';
@@ -356,6 +357,15 @@ export type {
 } from './message/message.tsx';
 export type {MessageStatusProps} from './message/status.tsx';
 export type {MessageTextProps, MessageTextState} from './message/text.tsx';
+
+export type {
+  ImageGridImageProps,
+  ImageGridItemProps,
+  ImageGridItemState,
+  ImageGridOverlayProps,
+  ImageGridRootProps,
+} from './image-grid/image-grid.tsx';
+export type {ImageGridStatus} from './image-grid/context.ts';
 
 export type {
   MeterIndicatorProps,

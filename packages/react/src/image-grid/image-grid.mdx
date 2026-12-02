@@ -1,0 +1,166 @@
+---
+category: content
+---
+
+# Image grid
+
+Thumbnails of a few pictures in a frame of one width, such as the pictures sent with a message: one at its own shape, several as squares. For one picture in content, use [Image](/components/image/).
+
+<Demo example="./examples/demo.tsx" />
+
+## Usage
+
+```tsx
+import {ImageGrid} from '@earendil-works/elanor-react';
+
+<ImageGrid.Root>
+  <ImageGrid.Item aria-label="Open the build log">
+    <ImageGrid.Image src="/uploads/build-log.png" width={1600} height={1000} alt="" />
+    <ImageGrid.Overlay>+2</ImageGrid.Overlay>
+  </ImageGrid.Item>
+</ImageGrid.Root>;
+```
+
+- **Root** is the frame: `semantic.dimension.size.maxWidth.imageGrid` wide, narrower in a narrower container, with `semantic.dimension.radius.default` corners and the thumbnails `semantic.dimension.space.gap.xxSmall` apart. It lays out its Items by how many there are, in CSS, so it needs no count or data from you.
+- **Item** is one cell, a `button` by default. Give it a name: the Image's `alt` names it, or set `aria-label`, such as "Open the build log". Use `render` for a dialog trigger, a link, or a `div` when there's nothing to press.
+- **Image** is the `img`, cropped to fill its cell. Every `img` attribute passes through, such as `srcSet`, `sizes`, `loading` and `fetchPriority`. `alt` is required. Set `width` and `height` to the picture's own size, so the cell has its shape before the picture loads.
+- **Overlay** is content over the whole cell on a dark scrim, such as "+2".
+
+ImageGrid shows the cells you give it. It doesn't limit how many, open a viewer or offer a menu: your code decides how many pictures to show, what a press does and which menu opens.
+
+## One picture
+
+One picture takes the whole width at its own shape, from the Image's `width` and `height`. A very tall picture is cut to 4:5, and a very wide one stays at least 96px tall, cut at the sides.
+
+<Demo example="./examples/one.tsx" />
+
+These grids are static: `render={<div />}` turns each Item into a `div`, without the hover shade.
+
+## Two pictures
+
+Two pictures are squares side by side.
+
+<Demo example="./examples/two.tsx" />
+
+## Three pictures
+
+Of three pictures, the first is two rows tall, beside two squares.
+
+<Demo example="./examples/three.tsx" />
+
+## More than you show
+
+Four or more pictures are squares, two to a row. ImageGrid has no `max` prop: show at most four, and put an Overlay with how many more there are on the fourth. Open the viewer with all of them, so the rest follow the fourth.
+
+<Demo example="./examples/more.tsx" />
+
+```tsx from="./examples/more.tsx"
+// Show four; the fourth says how many more there are, and the viewer has all of them.
+const shown = pictures.slice(0, 4);
+const more = pictures.length - shown.length;
+```
+
+The Overlay's text is part of the Item's name, after the `alt`. An `aria-label` replaces both, so add the count to it yourself, such as "Open image 4 of 6, 2 more". ImageGrid has no strings of its own: write the names in your reader's language.
+
+```tsx from="./examples/pictures.ts"
+export function openLabel(picture: Picture, index: number, total: number, more = 0): string {
+  const name = picture.alt ? `Open ${picture.alt}` : `Open image ${index + 1} of ${total}`;
+  return more > 0 ? `${name}, ${more} more` : name;
+}
+```
+
+## Loading and failed
+
+While a picture loads, its cell pulses on `semantic.color.background.skeleton`, then the picture fades in. A picture that's already there when the page runs shows without a fade, so thumbnails from the cache don't blink. A picture that failed shows a broken-image icon on the same fill. Its Item stays pressable, so a person can still open it.
+
+<Demo example="./examples/status.tsx" />
+
+Item and Image render `data-status`: `loading`, `loaded` or `error`. The server renders no status: the `img` is in the page's HTML, and the Image checks it once the page runs. An Image without `src` is `error`.
+
+ImageGrid doesn't set `loading`. Pass `loading="lazy"` where grids are below the fold, such as in a long conversation, and leave it out for a grid at the top of the page.
+
+## Opening a picture
+
+ImageGrid opens nothing itself. Open the picture in a dialog of yours, one for all the thumbnails on the page, in either of two ways. Both send the focus back to the thumbnail when the dialog closes. The examples use a [Modal](/components/modal/) as the viewer: use ImageViewer when it ships.
+
+### With a trigger
+
+Make each Item a `Modal.Trigger` of one handle from `Modal.createHandle()`, with a `payload` that tells the viewer which picture to show, as in the example at the top:
+
+```tsx from="./examples/demo.tsx"
+<ImageGrid.Item
+  key={picture.id}
+  aria-label={openLabel(picture, index, shown.length)}
+  render={<Modal.Trigger handle={viewer} payload={{pictures: shown, index}} />}
+>
+```
+
+```tsx from="./examples/demo.tsx"
+<Modal.Root handle={viewer}>
+  {({payload}) => (payload ? <ViewerPopup {...payload} /> : null)}
+</Modal.Root>
+```
+
+### Controlled
+
+Keep which picture is open in your state, for example when your router or your history owns open dialogs. The Items stay buttons with an `onClick`, and `finalFocus` sends the focus back to the thumbnail.
+
+<Demo example="./examples/controlled.tsx" />
+
+## A link
+
+Render an Item as an `a` with an `href` when a press goes to a page of the picture. It keeps the hover shade and the focus ring.
+
+<Demo example="./examples/link.tsx" />
+
+## Context menu
+
+Give the grid one [Context menu](/components/context-menu/), with Root as its trigger, rather than one per thumbnail. As the menu opens, read which Item was pressed from its event: each Item renders `data-image-grid-item`. Open the viewer with `handle.open()` and the Item's `id`, so the focus goes back to the thumbnail.
+
+<Demo example="./examples/context-menu.tsx" />
+
+```tsx from="./examples/context-menu.tsx"
+onOpenChange={(open, details) => {
+  if (!open) return;
+  const target = details.event.target;
+  const item = target instanceof Element ? target.closest('[data-image-grid-item]') : null;
+  const index = shown.findIndex((_, at) => thumbnailId(at) === item?.id);
+  // A press between the thumbnails opens no menu.
+  if (index === -1) details.cancel();
+  else setPressed(index);
+}}
+```
+
+A right click or a long press opens the menu, and the press doesn't also open the viewer. Scrolling and swipes over the grid stay the page's: ImageGrid sets no `touch-action`. On iOS, a long press opens your menu, not the system's image menu, and the pictures aren't draggable unless you pass `draggable`.
+
+## In a message
+
+Put the grid in a [Message](/components/message/)'s bubble, before the text. It takes the bubble's padding like any content, and Info stays in the corner after the Text. The full example shows four pictures at most with "+2" on the fourth, names each thumbnail, and opens one viewer for the whole conversation.
+
+<Demo example="./examples/in-a-message.tsx" />
+
+The bubble's context menu serves the pictures too, with no menu per thumbnail. As it opens, it reads whether the press was on a thumbnail: there it offers Add to message and Open, and elsewhere the message's Copy message, Quote and Branch.
+
+```tsx from="./examples/in-a-message.tsx"
+<ContextMenu.Root
+  // As it opens: a press on a thumbnail gets the picture's items, anywhere else the message's.
+  onOpenChange={(open, {event}) => {
+    if (!open) return;
+    const target = event.target;
+    const item = target instanceof Element ? target.closest('[data-image-grid-item]') : null;
+    const index = shown.findIndex((_, at) => thumbnailId(at) === item?.id);
+    setPressed(index === -1 ? null : index);
+  }}
+>
+  <ContextMenu.Trigger render={<Message.Bubble />}>
+```
+
+Thumbnails don't give under a finger as the bubble does. The hover shade is their feedback, and with their menu open the bubble grows as for any long press.
+
+## Accessibility
+
+- Name each Item: by the Image's `alt`, or with `aria-label`, such as "Open the build log". An Item with neither has no name.
+- Each Item is a Tab stop, and Enter or Space presses it.
+- The focus ring is drawn inside the cell, in `semantic.color.focus.ring`, so the frame's corners don't cut it.
+- The hover shade shows only where a pointer can hover.
+- In forced colors mode, the focus ring is in the system's highlight color, and the Overlay sits on the page's background.
