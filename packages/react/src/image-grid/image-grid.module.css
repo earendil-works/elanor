@@ -90,12 +90,12 @@
     object-fit: cover;
   }
 
-  .image:is([data-status='loading'], [data-status='error']) {
+  .item:is([data-status='loading'], [data-status='error']) .image {
     opacity: var(--semantic-number-opacity-hidden);
   }
 
   /* Only into `loaded`: a picture loaded before the first check stays as it is, without a fade. */
-  .image[data-status='loaded'] {
+  .item[data-status='loaded'] .image {
     transition: opacity var(--semantic-transition-fade);
   }
 

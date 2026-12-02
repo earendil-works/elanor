@@ -1,15 +1,10 @@
 import {mergeProps} from '@base-ui/react/merge-props';
 import {useRender} from '@base-ui/react/use-render';
 import {BrokenImageIcon} from '@earendil-works/elanor-icons-react';
-import {useLayoutEffect, useMemo, useRef, useState, type ImgHTMLAttributes, type Ref} from 'react';
+import {useLayoutEffect, useRef, useState, type ImgHTMLAttributes, type Ref} from 'react';
 
 import {useMergedRef} from '../utils/refs.ts';
-import {
-  ImageGridItemContext,
-  useImageGridItemContext,
-  type ImageGridItemContextValue,
-  type ImageGridStatus,
-} from './context.ts';
+import {ImageGridItemContext, useImageGridItemContext, type ImageGridStatus} from './context.ts';
 
 import styles from './image-grid.module.css';
 
@@ -53,10 +48,6 @@ const brokenIcon = <BrokenImageIcon className={styles.broken} />;
  */
 export function ImageGridItem({ref, render, children, ...props}: ImageGridItemProps) {
   const [status, setStatus] = useState<ImageGridStatus>();
-  const context = useMemo<ImageGridItemContextValue>(
-    () => ({state: {status}, actions: {setStatus}}),
-    [status],
-  );
   const element = useRender({
     defaultTagName: 'button',
     render,
@@ -81,7 +72,7 @@ export function ImageGridItem({ref, render, children, ...props}: ImageGridItemPr
       'data-image-grid-item': '',
     },
   });
-  return <ImageGridItemContext value={context}>{element}</ImageGridItemContext>;
+  return <ImageGridItemContext value={setStatus}>{element}</ImageGridItemContext>;
 }
 
 export interface ImageGridImageProps extends ImgHTMLAttributes<HTMLImageElement> {
@@ -91,14 +82,13 @@ export interface ImageGridImageProps extends ImgHTMLAttributes<HTMLImageElement>
 }
 
 /**
- * The picture, cropped to fill its cell. Renders an `img` with `data-status`, and reports to its
- * Item whether the picture is loading, loaded or failed. It decodes off the main thread and isn't
- * draggable unless you pass `decoding` or `draggable`. Pass `width` and `height`: one picture
- * takes its shape from them before it loads.
+ * The picture, cropped to fill its cell. Renders an `img`, and reports to its Item whether the
+ * picture is loading, loaded or failed. It decodes off the main thread and isn't draggable unless
+ * you pass `decoding` or `draggable`. Pass `width` and `height`: one picture takes its shape from
+ * them before it loads.
  */
 export function ImageGridImage({ref, alt, ...props}: ImageGridImageProps) {
-  const {state, actions} = useImageGridItemContext('ImageGrid.Image');
-  const {setStatus} = actions;
+  const setStatus = useImageGridItemContext('ImageGrid.Image');
   const image = useRef<HTMLImageElement>(null);
   const mergedRef = useMergedRef(ref, image);
   const {src, srcSet, sizes, crossOrigin, referrerPolicy} = props;
@@ -130,7 +120,6 @@ export function ImageGridImage({ref, alt, ...props}: ImageGridImageProps) {
       )}
       ref={mergedRef}
       alt={alt}
-      data-status={state.status}
     />
   );
 }

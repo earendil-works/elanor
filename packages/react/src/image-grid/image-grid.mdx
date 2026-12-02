@@ -75,7 +75,7 @@ While a picture loads, its cell pulses on `semantic.color.background.skeleton`, 
 
 <Demo example="./examples/status.tsx" />
 
-Item and Image render `data-status`: `loading`, `loaded` or `error`. The server renders no status: the `img` is in the page's HTML, and the Image checks it once the page runs. An Image without `src` is `error`.
+Item renders `data-status`: `loading`, `loaded` or `error`. Style the Image by it, such as `[data-status='loaded'] img`. The server renders no status: the `img` is in the page's HTML, and the Image checks it once the page runs. An Image without `src` is `error`.
 
 ImageGrid doesn't set `loading`. Pass `loading="lazy"` where grids are below the fold, such as in a long conversation, and leave it out for a grid at the top of the page.
 
