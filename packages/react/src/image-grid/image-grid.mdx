@@ -34,7 +34,7 @@ One picture takes the whole width at its own shape, from the Image's `width` and
 
 <Demo example="./examples/one.tsx" />
 
-These grids are static: `render={<div />}` turns each Item into a `div`, without the hover shade.
+These grids are static: `render={<div />}` turns each Item into a `div`, without the shade on hover and press.
 
 ## Two pictures
 
@@ -109,7 +109,7 @@ Keep which picture is open in your state, for example when your router or your h
 
 ## A link
 
-Render an Item as an `a` with an `href` when a press goes to a page of the picture. It keeps the hover shade and the focus ring.
+Render an Item as an `a` with an `href` when a press goes to a page of the picture. It keeps the shade on hover and press, and the focus ring.
 
 <Demo example="./examples/link.tsx" />
 
@@ -155,12 +155,12 @@ The bubble's context menu serves the pictures too, with no menu per thumbnail. A
   <ContextMenu.Trigger render={<Message.Bubble />}>
 ```
 
-Unlike the bubble, thumbnails don't grow when pressed. The hover shade is their feedback, and with their menu open the bubble grows as for any long press.
+Unlike the bubble, thumbnails don't grow when pressed: the same light shade as on hover is their feedback. With their menu open, the bubble grows as for any long press.
 
 ## Accessibility
 
 - Name each Item: by the Image's `alt`, or with `aria-label`, such as "Open the build log". An Item with neither has no name.
 - A button Item is a Tab stop, and Enter or Space presses it. A link opens with Enter.
 - Item draws the focus ring inside the cell, in `semantic.color.focus.ring`, so the frame's corners don't cut it.
-- The hover shade shows only where a pointer can hover.
+- The light shade shows on hover, only where a pointer can hover, and while a person presses the Item with any input.
 - In forced colors mode, the focus ring is in the system's highlight color, and the Overlay sits on the page's background.

@@ -54,14 +54,21 @@
     content: '';
   }
 
+  /* Draws its own press feedback, so no tap highlight. */
   .item:is(button, a[href], [role='button']) {
     cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
   }
 
   @media (hover: hover) {
     .item:is(button, a[href], [role='button']):hover::after {
       background: var(--semantic-color-background-scrim-hover);
     }
+  }
+
+  /* The same shade while pressed, also under a finger: thumbnails don't grow. */
+  .item:is(button, a[href], [role='button']):active::after {
+    background: var(--semantic-color-background-scrim-hover);
   }
 
   .item:focus-visible {
