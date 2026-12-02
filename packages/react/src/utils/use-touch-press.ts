@@ -2,7 +2,7 @@ import {useEffect, useRef, useState, type PointerEvent} from 'react';
 
 import {durationMs, lengthPx} from './css.ts';
 
-const BUTTON = 'button, [role="button"]';
+const PRESSABLE = 'button, a[href], [role="button"]';
 
 /** The box that draws the visible fill: the element itself, or its `::before`. */
 export type TouchPressFill = 'root' | '::before';
@@ -56,8 +56,8 @@ function scrollsWithin(target: Element, element: Element): boolean {
 /**
  * Whether a finger is on the element, for at least `semantic.duration.press` so a quick tap shows.
  * Spread `onPointerDown` on it. Ignores mouse and pen, presses React bubbles in from a portal,
- * presses on a nested button or on content that scrolls, and presses while text in the element
- * has the focus. Only the pressing finger ends a press; a new press replaces it.
+ * presses on a nested button or link or on content that scrolls, and presses while text in the
+ * element has the focus. Only the pressing finger ends a press; a new press replaces it.
  *
  * Each press sets `--touch-press-scale`, which widens `fill` by `semantic.dimension.travel.press`
  * at each side, and `--touch-press-scale-in`, which narrows it by as much. Under
@@ -87,7 +87,7 @@ export function useTouchPress({fill}: TouchPressOptions) {
     if (
       event.pointerType !== 'touch' ||
       !element.contains(target) ||
-      target.closest(BUTTON) !== element.closest(BUTTON) ||
+      target.closest(PRESSABLE) !== element.closest(PRESSABLE) ||
       holdsFocusedText(element) ||
       scrollsWithin(target, element)
     ) {
