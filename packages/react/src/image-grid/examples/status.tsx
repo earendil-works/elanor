@@ -8,7 +8,7 @@ export default function ImageGridStatus() {
     <ImageGrid.Root>
       {/* Demo only: nothing to press, so each Item is a `div`. Yours are buttons, also when failed. */}
       <ImageGrid.Item render={<div />}>
-        {/* Demo only: a lazy picture that isn't displayed never loads, so the cell keeps loading. */}
+        {/* Demo only: a lazy picture that isn't displayed never loads, so the cell keeps loading. Yours load from their URL. */}
         <ImageGrid.Image
           src="/pictures/on-its-way.png"
           width={1600}

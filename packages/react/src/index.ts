@@ -359,15 +359,6 @@ export type {MessageStatusProps} from './message/status.tsx';
 export type {MessageTextProps, MessageTextState} from './message/text.tsx';
 
 export type {
-  ImageGridImageProps,
-  ImageGridItemProps,
-  ImageGridItemState,
-  ImageGridOverlayProps,
-  ImageGridRootProps,
-} from './image-grid/image-grid.tsx';
-export type {ImageGridStatus} from './image-grid/context.ts';
-
-export type {
   MeterIndicatorProps,
   MeterLabelProps,
   MeterRootProps,
@@ -490,6 +481,15 @@ export type {
 
 export {Image} from './image/image.tsx';
 export type {ImageProps} from './image/image.tsx';
+
+export type {
+  ImageGridImageProps,
+  ImageGridItemProps,
+  ImageGridItemState,
+  ImageGridOverlayProps,
+  ImageGridRootProps,
+} from './image-grid/image-grid.tsx';
+export type {ImageGridStatus} from './image-grid/context.ts';
 
 export {InlineCode} from './inline-code/inline-code.tsx';
 export type {InlineCodeProps, InlineCodeVariant} from './inline-code/inline-code.tsx';

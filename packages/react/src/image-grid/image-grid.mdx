@@ -14,7 +14,7 @@ Thumbnails of a few pictures in a frame of one width, such as the pictures sent 
 import {ImageGrid} from '@earendil-works/elanor-react';
 
 <ImageGrid.Root>
-  <ImageGrid.Item aria-label="Open the build log">
+  <ImageGrid.Item aria-label="Open the build log, 2 more">
     <ImageGrid.Image src="/uploads/build-log.png" width={1600} height={1000} alt="" />
     <ImageGrid.Overlay>+2</ImageGrid.Overlay>
   </ImageGrid.Item>
@@ -23,14 +23,14 @@ import {ImageGrid} from '@earendil-works/elanor-react';
 
 - **Root** is the frame: `semantic.dimension.size.maxWidth.imageGrid` wide, narrower in a narrower container, with `semantic.dimension.radius.default` corners and the thumbnails `semantic.dimension.space.gap.xxSmall` apart. It lays out its Items by how many there are, in CSS, so it needs no count or data from you.
 - **Item** is one cell, a `button` by default. Give it a name: the Image's `alt` names it, or set `aria-label`, such as "Open the build log". Use `render` for a dialog trigger, a link, or a `div` when there's nothing to press.
-- **Image** is the `img`, cropped to fill its cell. Every `img` attribute passes through, such as `srcSet`, `sizes`, `loading` and `fetchPriority`. `alt` is required. Set `width` and `height` to the picture's own size, so the cell has its shape before the picture loads.
+- **Image** is the `img`, cropped to fill its cell. Every `img` attribute passes through, such as `srcSet`, `sizes`, `loading` and `fetchPriority`. Pass `alt`: the type requires it. Set `width` and `height` to the picture's own size, so the cell has its shape before the picture loads.
 - **Overlay** is content over the whole cell on a dark scrim, such as "+2".
 
 ImageGrid shows the cells you give it. It doesn't limit how many, open a viewer or offer a menu: your code decides how many pictures to show, what a press does and which menu opens.
 
 ## One picture
 
-One picture takes the whole width at its own shape, from the Image's `width` and `height`. A very tall picture is cut to 4:5, and a very wide one stays at least 96px tall, cut at the sides.
+One picture takes the whole width at its own shape, from the Image's `width` and `height`. ImageGrid cuts a very tall picture to 4:5, and keeps a very wide one at least 96px tall, cut at the sides.
 
 <Demo example="./examples/one.tsx" />
 
@@ -81,11 +81,11 @@ ImageGrid doesn't set `loading`. Pass `loading="lazy"` where grids are below the
 
 ## Opening a picture
 
-ImageGrid opens nothing itself. Open the picture in a dialog of yours, one for all the thumbnails on the page, in either of two ways. Both send the focus back to the thumbnail when the dialog closes. The examples use a [Modal](/components/modal/) as the viewer: use ImageViewer when it ships.
+ImageGrid opens nothing itself. Open the picture in a dialog of yours, one for all the thumbnails on the page, in either of two ways. Both send the focus back to the thumbnail when the dialog closes. The examples use a [Modal](/components/modal/) as the viewer: use your full-screen viewer.
 
 ### With a trigger
 
-Make each Item a `Modal.Trigger` of one handle from `Modal.createHandle()`, with a `payload` that tells the viewer which picture to show, as in the example at the top:
+Make each Item a `Modal.Trigger` of one handle from `Modal.createHandle()`, with a `payload` with the picture the viewer shows, as in the example at the top:
 
 ```tsx from="./examples/demo.tsx"
 <ImageGrid.Item
@@ -115,7 +115,7 @@ Render an Item as an `a` with an `href` when a press goes to a page of the pictu
 
 ## Context menu
 
-Give the grid one [Context menu](/components/context-menu/), with Root as its trigger, rather than one per thumbnail. As the menu opens, read which Item was pressed from its event: each Item renders `data-image-grid-item`. Open the viewer with `handle.open()` and the Item's `id`, so the focus goes back to the thumbnail.
+Give the grid one [Context menu](/components/context-menu/), with Root as its trigger, rather than one per thumbnail. As the menu opens, read which Item a person pressed from its event: each Item renders `data-image-grid-item`. Open the viewer with `handle.open()` and the Item's `id`, so the focus goes back to the thumbnail.
 
 <Demo example="./examples/context-menu.tsx" />
 
@@ -155,12 +155,12 @@ The bubble's context menu serves the pictures too, with no menu per thumbnail. A
   <ContextMenu.Trigger render={<Message.Bubble />}>
 ```
 
-Thumbnails don't give under a finger as the bubble does. The hover shade is their feedback, and with their menu open the bubble grows as for any long press.
+Unlike the bubble, thumbnails don't grow when pressed. The hover shade is their feedback, and with their menu open the bubble grows as for any long press.
 
 ## Accessibility
 
 - Name each Item: by the Image's `alt`, or with `aria-label`, such as "Open the build log". An Item with neither has no name.
-- Each Item is a Tab stop, and Enter or Space presses it.
-- The focus ring is drawn inside the cell, in `semantic.color.focus.ring`, so the frame's corners don't cut it.
+- A button Item is a Tab stop, and Enter or Space presses it. A link opens with Enter.
+- Item draws the focus ring inside the cell, in `semantic.color.focus.ring`, so the frame's corners don't cut it.
 - The hover shade shows only where a pointer can hover.
 - In forced colors mode, the focus ring is in the system's highlight color, and the Overlay sits on the page's background.

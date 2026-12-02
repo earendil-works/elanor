@@ -35,7 +35,8 @@ export default function ImageGridControlled() {
         ))}
       </ImageGrid.Root>
       <Modal.Root open={open} onOpenChange={setOpen}>
-        {/* Back to the thumbnail, also when the viewer opened from a menu item that's gone. */}
+        {/* Without a trigger, the focus would go back to whatever had it before, and Safari
+            doesn't focus a button on click. */}
         <ViewerPopup pictures={shown} index={index} finalFocus={() => thumbnails.current[index]} />
       </Modal.Root>
     </>

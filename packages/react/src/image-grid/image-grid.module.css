@@ -151,13 +151,20 @@
     }
   }
 
-  /* Forced colors drop fills: the loading cell is gray without the pulse, the ring is in Highlight,
-     and the Overlay's text sits on the page's background instead of a scrim. */
+  /* Forced colors drop fills: the loading cell is gray without the pulse, the failed one gets an
+     edge, the ring is in Highlight, and the Overlay's text sits on the page's background instead of
+     a scrim. */
   @media (forced-colors: active) {
     .item[data-status='loading']::before {
       forced-color-adjust: none;
       background: GrayText;
       animation: none;
+    }
+
+    /* The failed cell has no fill to show its edge. */
+    .item[data-status='error']::before {
+      outline: var(--semantic-dimension-border-width-default) solid CanvasText;
+      outline-offset: calc(-1 * var(--semantic-dimension-border-width-default));
     }
 
     .item:focus-visible::after {

@@ -6,7 +6,8 @@ export type ImageGridStatus = 'loading' | 'loaded' | 'error';
 export interface ImageGridItemContextValue {
   /** `undefined` until the Image checks its picture after hydration: the server renders no status. */
   readonly state: {readonly status: ImageGridStatus | undefined};
-  readonly actions: {readonly setStatus: (status: ImageGridStatus) => void};
+  /** `undefined` when the Image unmounts. */
+  readonly actions: {readonly setStatus: (status: ImageGridStatus | undefined) => void};
 }
 
 export const ImageGridItemContext = /* @__PURE__ */ createContext<ImageGridItemContextValue | null>(

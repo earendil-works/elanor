@@ -45,7 +45,8 @@ const brokenIcon = <BrokenImageIcon className={styles.broken} />;
 /**
  * One cell, with an `ImageGrid.Image` and an optional `ImageGrid.Overlay`. Renders a
  * `button` with `type="button"`; use `render` for a dialog trigger, an `a` with an `href`, or a
- * `div` when there's nothing to press. Only a button, a link or `role="button"` shows the hover
+ * `div` when there's nothing to press. A `render` element gets no `type`: set `type="button"` on
+ * your own `button`. Only a button, a link or `role="button"` shows the hover
  * shade. It's named by its content, the Image's `alt` and the Overlay's text, unless you set
  * `aria-label`. Renders `data-image-grid-item`, which a shared menu can look for, and
  * `data-status` (`loading`, `loaded` or `error`) once its Image reports.
@@ -111,6 +112,9 @@ export function ImageGridImage({ref, alt, ...props}: ImageGridImageProps) {
     if (!element.complete) setStatus('loading');
     else setStatus(element.naturalWidth > 0 ? 'loaded' : 'error');
   }, [src, srcSet, sizes, crossOrigin, referrerPolicy, setStatus]);
+
+  // An Item without its Image has no status, as on the server.
+  useLayoutEffect(() => () => setStatus(undefined), [setStatus]);
 
   return (
     <img
