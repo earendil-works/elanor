@@ -1,0 +1,197 @@
+---
+category: content
+---
+
+# Image viewer
+
+A picture full screen on a dark stage, opened from a thumbnail. The reader steps through its pictures, zooms in on a touch screen, and closes it to be back where they were.
+
+<Demo example="./examples/demo.tsx" />
+
+## Usage
+
+```tsx
+import {ImageViewer} from '@earendil-works/elanor-react';
+
+const viewer = ImageViewer.createHandle<Picture>();
+
+<ImageGrid.Item
+  render={<ImageViewer.Trigger handle={viewer} pictures={message.pictures} index={0} />}
+>
+  …
+</ImageGrid.Item>;
+
+<ImageViewer.Root handle={viewer}>
+  <ImageViewer.Popup>
+    <ImageViewer.Picture />
+    <ImageViewer.Count />
+    <ImageViewer.Close />
+    <ImageViewer.Previous />
+    <ImageViewer.Next />
+  </ImageViewer.Popup>
+</ImageViewer.Root>;
+```
+
+- **createHandle** makes the handle that connects the thumbnails, and your code, to one viewer. Make one for a whole conversation.
+- **Trigger** opens the viewer on one of the pictures, usually as an `ImageGrid.Item`'s `render`. It subscribes to nothing, so hundreds of them cost no more than plain buttons.
+- **Root** holds what's open and which picture shows. Put it once, outside any list.
+- **Popup** is the viewer, over the whole screen on `semantic.color.background.media`, in both color schemes.
+- **Picture** is the area with the picture, which takes the gestures. It fits the picture whole on the stage, `semantic.dimension.space.padding.xLarge` from its edges, and never shows it larger than it is.
+- **Count** shows where the picture is, such as "2 of 5", at the top start.
+- **Close** closes the viewer, at the top end.
+- **Previous** and **Next** step through the pictures at the stage's sides, and wrap round at the ends.
+
+Count, Previous and Next render nothing when there's one picture.
+
+A picture is an `ImageViewerItem`: `{src, srcSet?, sizes?, alt, width, height}`. Set `width` and `height` to the picture's own size: the viewer lays the picture out before it loads, and never shows it larger. Add fields of your own, such as an `id`: pass your type to `createHandle<Picture>()`.
+
+`open()` and Triggers clamp the index to the pictures, and with no pictures the viewer stays closed.
+
+## Opening the viewer
+
+The viewer opens from its handle, so nothing re-renders but the viewer. Open it in either of two ways.
+
+### With a trigger
+
+Render each thumbnail as an `ImageViewer.Trigger` with all the pictures and its own index, as in the example at the top:
+
+```tsx from="./examples/hero/picture-message.tsx"
+render={
+  <ImageViewer.Trigger
+    handle={viewer}
+    pictures={message.pictures}
+    index={index}
+  />
+}
+```
+
+The picture grows from the thumbnail, and shrinks back into the thumbnail of the picture showing when the viewer closes, if it's on screen. Focus goes back to that thumbnail, if it's in the page.
+
+For anything else that opens a picture, such as a menu's Open or a button with the picture's name, call `open()` on the handle with the element:
+
+```tsx from="./examples/hero/picture-message.tsx"
+onClick={(event) =>
+  viewer.open({pictures: message.pictures, index}, event.currentTarget)
+}
+```
+
+The picture grows from an element that shows it. From one that doesn't, such as that button, it fades in from a little smaller.
+
+### Controlled
+
+When your app owns which dialogs are open, such as in its history, pass `open` and `onOpenChange`. A Trigger then asks, and your app decides: the viewer opens and closes when you set `open`. Root never touches the history. Pass `index` and `onIndexChange` to keep the picture showing too.
+
+<Demo example="./examples/controlled.tsx" />
+
+```tsx from="./examples/controlled.tsx"
+<ImageViewer.Root
+  handle={viewer}
+  open={open}
+  onOpenChange={(next, details) => {
+    // Your app decides; this demo always agrees.
+    setOpen(next);
+    setLog(`${next ? 'Opened' : 'Closed'} by ${details.reason}.`);
+  }}
+  index={index}
+  onIndexChange={(next, details) => {
+    // Push a history entry for the reader's steps, replace it for your code's.
+    setIndex(next);
+    setLog(`Picture ${next + 1} by ${details.reason}.`);
+  }}
+>
+```
+
+`onOpenChange`'s `details.reason` is a Base UI Dialog's reason, such as `escape-key` or `close-press`, or `swipe` for a swipe down. A tap beside the picture is an `outside-press`.
+
+`onIndexChange` gets the index and its own details, as Base UI's `onValueChange` does. Its `reason` separates the reader's steps, which you might push as history entries, from your code's, which you might replace the entry with:
+
+- `swipe`, `keyboard`, `increment-press` (Next) and `decrement-press` (Previous) for a step.
+- `trigger-press` when a Trigger opens the viewer.
+- `imperative-action` when the handle's `open()` opens it.
+- `none` when Root clamps an `index` that's out of range.
+
+Call `details.cancel()` to stop a step: the picture stays, and a swipe springs back.
+
+## Several pictures
+
+Give every Trigger all the pictures, also when the grid shows only some of them, so the reader steps through all of them. The last thumbnail with "+2" opens the fourth picture, and Next goes on to the fifth.
+
+- With a mouse, Previous and Next sit at the stage's sides, and the picture keeps clear of them.
+- With the keyboard, the left and right arrow keys step, flipped in right-to-left text.
+- On a touch screen, the picture follows a sideways swipe with the next one beside it. A flick or a drag past half the width steps, and a shorter, slower one springs back. The viewer hides Previous and Next there, but keeps them for screen readers.
+
+The viewer announces each step, such as "Image 2 of 5, The ridge at sunrise".
+
+## Zooming and closing on a touch screen
+
+- Pinch to zoom up to four times, or double-tap to zoom to twice the size at the tap, and again to zoom out. A zoomed picture pans with one finger. The next picture starts unzoomed.
+- Swipe the picture down or up to close: it follows the finger and the stage fades. Let go far enough, or with a flick, and it closes into its thumbnail, else it springs back.
+- Tap beside the picture to close.
+
+With a mouse, a click beside the picture closes, and there's no zoom: the picture is already as large as the screen allows. Escape and Close close the viewer everywhere.
+
+## Loading
+
+While the picture loads, the viewer shows its thumbnail, enlarged and blurred, so it opens at once. The picture fades in over it once it's decoded. Let the browser cache your thumbnails: with `Cache-Control: no-store`, the viewer fetches the thumbnail again and shows the stage until it arrives. The viewer loads the pictures before and after too, at a lower priority, so a step shows them right away, and others once they're next.
+
+A picture that fails shows a broken-image icon on the stage.
+
+<Demo example="./examples/failed.tsx" />
+
+## The picture's menu
+
+Make Picture a [Context menu](/components/context-menu/)'s trigger: a right click or a long press on the picture opens its menu. A long press doesn't zoom or close. Each `img` renders `data-image-viewer-picture`, so the menu can open on the picture only:
+
+```tsx from="./examples/hero/viewer.tsx"
+<ContextMenu.Root
+  // On the picture only: a press on the stage beside it opens no menu.
+  onOpenChange={(open, details) => {
+    const target = details.event.target;
+    const onPicture =
+      target instanceof Element && target.closest('[data-image-viewer-picture]');
+    if (open && !onPicture) details.cancel();
+  }}
+>
+  <ContextMenu.Trigger render={<ImageViewer.Picture />} />
+```
+
+Read the picture showing with `ImageViewer.usePicture()`, in a component inside the Popup. With your picture type, its fields are there, such as an `id`:
+
+```tsx from="./examples/hero/viewer.tsx"
+function AddToMessage({onAdd}: {readonly onAdd: (picture: Picture) => void}) {
+  const {picture} = ImageViewer.usePicture<Picture>();
+  return (
+    <ContextMenu.Item icon={<AddPhotoAlternateIcon />} onClick={() => onAdd(picture)}>
+      Add to message
+    </ContextMenu.Item>
+  );
+}
+```
+
+Close the viewer with `handle.close()` once you've added the picture.
+
+## In a message
+
+Put an [Image grid](/components/image-grid/) in a [Message](/components/message/)'s bubble, each Item a Trigger, and one viewer for the whole conversation, as the example at the top does. ImageViewer doesn't import ImageGrid: they meet in `render`.
+
+## In a virtualized list
+
+A long conversation may render only the rows near the screen. The viewer works there with a few rules:
+
+- Put Root once, outside the list. A Root inside a row would unmount with it.
+- The viewer steps through the `pictures` it opened with, also those whose rows have unmounted.
+- A Trigger registers its element by picture object, and unregisters when its row unmounts. Keep your picture objects the same between renders, so the viewer finds the current thumbnail.
+- When the viewer closes, the picture shrinks into the current picture's thumbnail if it's in the page, on screen and loaded, else into the opener under the same terms, else it fades.
+- The focus goes back to the current picture's thumbnail if it's in the page, else to the opener. Pass Root's `finalFocus` for where the focus goes when neither is, such as the list.
+- The viewer keeps no element of a row once it has closed.
+
+## Accessibility
+
+- Popup is a modal dialog: it holds the focus, and Escape closes it. It's named by the picture's `alt`, else by its place, "Image 2 of 5". Pass `label` to Popup to write that in your reader's language.
+- The names of Close, Previous and Next are "Close", "Previous image" and "Next image". Set `aria-label` to name them in your reader's language, and pass Count a function as its children for "2 of 5".
+- Previous and Next stay for screen readers on touch screens, where a screen reader's swipes move its focus rather than the picture. They show while they have the keyboard's focus.
+- Focus goes back to the current picture's thumbnail, else to what opened the viewer, else to Root's `finalFocus`.
+- Give each picture an `alt`. Without one, the viewer names a picture by its place.
+- With reduced motion, the viewer only fades: the picture doesn't grow from its thumbnail or shrink back.
+- In forced colors mode, the buttons get an edge, the count is in the text color, and the focus ring is in the system's highlight color.
+- The picture's menu has no keyboard way to open it: offer its items elsewhere too, such as in the message's menu.
