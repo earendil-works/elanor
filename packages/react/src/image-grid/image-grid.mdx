@@ -30,11 +30,9 @@ ImageGrid shows the cells you give it. It doesn't limit how many, open a viewer 
 
 ## One picture
 
-One picture takes the whole width at its own shape, from the Image's `width` and `height`. ImageGrid cuts a very tall picture to 4:5, and keeps a very wide one at least 96px tall, cut at the sides.
+One picture takes the whole width at its own shape, from the Image's `width` and `height`. ImageGrid cuts a very tall picture to 4:5, and keeps a very wide one at least 96px tall, cut at the sides. In a narrower container, such as these columns, the grid narrows with it.
 
 <Demo example="./examples/one-picture.tsx" />
-
-These grids are static: `render={<div />}` turns each Item into a `div`, without the shade on hover and press.
 
 ## Two pictures
 

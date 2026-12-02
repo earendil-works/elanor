@@ -3,3 +3,15 @@
   max-block-size: 60dvh;
   object-fit: contain;
 }
+
+.figure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--semantic-dimension-space-gap-small);
+  margin: 0;
+}
+
+.caption {
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-secondary);
+}
