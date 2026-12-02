@@ -1,9 +1,9 @@
 import {Modal, Stack, Text} from '@earendil-works/elanor-react';
 import {useState} from 'react';
 
-import {PictureMessage, type PictureMessageData} from './hero/picture-message.tsx';
+import {PictureMessage, type Opened, type PictureMessageData} from './hero/picture-message.tsx';
 import {descent, lake, ridge, trip} from './hero/pictures.ts';
-import {ViewerPopup, type ViewerPayload} from './hero/viewer.tsx';
+import {ViewerPopup} from './hero/viewer.tsx';
 
 const ann = {name: 'Ann', color: 1} as const;
 
@@ -40,20 +40,32 @@ const conversation: readonly PictureMessageData[] = [
   },
 ];
 
-// One viewer for the whole conversation: each thumbnail is a trigger with its payload.
-const viewer = Modal.createHandle<ViewerPayload>();
-
 export default function ImageGridDemo() {
   const [action, setAction] = useState('No action yet.');
+  // One viewer for the whole conversation, opened from your state: no trigger per thumbnail.
+  const [open, setOpen] = useState(false);
+  const [opened, setOpened] = useState<Opened | null>(null);
+  const view = (next: Opened) => {
+    setOpened(next);
+    setOpen(true);
+  };
   return (
     <Stack gap="large">
       <Stack gap="medium" role="log" aria-label="Conversation">
         {conversation.map((message) => (
-          <PictureMessage key={message.id} message={message} viewer={viewer} onAction={setAction} />
+          <PictureMessage key={message.id} message={message} onOpen={view} onAction={setAction} />
         ))}
       </Stack>
-      <Modal.Root handle={viewer}>
-        {({payload}) => (payload ? <ViewerPopup {...payload} /> : null)}
+      <Modal.Root open={open} onOpenChange={setOpen}>
+        {opened ? (
+          // Back to the thumbnail: the focus would go back to what had it before, such as the
+          // menu's Open, gone by then, and Safari doesn't focus a button on click.
+          <ViewerPopup
+            pictures={opened.pictures}
+            index={opened.index}
+            finalFocus={() => opened.thumbnail}
+          />
+        ) : null}
       </Modal.Root>
       <Text role="status">{action}</Text>
     </Stack>

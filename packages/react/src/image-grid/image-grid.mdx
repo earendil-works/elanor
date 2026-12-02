@@ -79,36 +79,55 @@ Item renders `data-status`: `loading`, `loaded` or `error`. Style the Image by i
 
 ImageGrid doesn't set `loading`. Pass `loading="lazy"` where grids are below the fold, such as in a long conversation, and leave it out for a grid at the top of the page.
 
+Off-screen cells that are loading keep pulsing, and the browser animates those on the main thread. In a long conversation, render only the messages near the screen, as [Message](/components/message/#context-menu) recommends, or give each message row `content-visibility: auto` with a `contain-intrinsic-size`.
+
 ## Opening a picture
 
-ImageGrid opens nothing itself. Open the picture in a dialog of yours, one for all the thumbnails on the page, in either of two ways. Both send the focus back to the thumbnail when the dialog closes. The examples use a [Modal](/components/modal/) as the viewer: use your full-screen viewer.
+ImageGrid opens nothing itself. Open the picture in one dialog of yours for all the thumbnails, in either of two ways. Both send the focus back to the thumbnail when the dialog closes. The examples use a [Modal](/components/modal/) as the viewer: use your full-screen viewer.
 
-### With a trigger
-
-Make each Item a `Modal.Trigger` of one handle from `Modal.createHandle()`, whose `payload` holds the picture the viewer shows:
-
-```tsx from="./examples/hero/picture-message.tsx"
-<ImageGrid.Item
-  key={picture.id}
-  id={thumbnailId(index)}
-  aria-label={openLabel(picture, index, message.pictures.length, last ? more : 0)}
-  render={
-    <Modal.Trigger handle={viewer} payload={{pictures: message.pictures, index}} />
-  }
->
-```
-
-```tsx from="./examples/demo.tsx"
-<Modal.Root handle={viewer}>
-  {({payload}) => (payload ? <ViewerPopup {...payload} /> : null)}
-</Modal.Root>
-```
+- **Controlled**, for a long list, such as a conversation, or when your router or your history owns open dialogs. A shared handle re-renders every trigger on the page when it opens.
+- **With a trigger**, for a few grids on a page.
 
 ### Controlled
 
-Keep which picture is open in your state, for example when your router or your history owns open dialogs. The Items stay buttons with an `onClick`, and `finalFocus` sends the focus back to the thumbnail.
+Keep the open picture and its thumbnail in your state, and open the dialog from the Item's `onClick`, as the example at the top does:
 
-<Demo example="./examples/controlled.tsx" />
+```tsx from="./examples/hero/picture-message.tsx"
+onClick={(event) =>
+  onOpen({pictures: message.pictures, index, thumbnail: event.currentTarget})
+}
+```
+
+`finalFocus` sends the focus back to the thumbnail, also when the menu's Open opened the dialog:
+
+```tsx from="./examples/demo.tsx"
+<Modal.Root open={open} onOpenChange={setOpen}>
+  {opened ? (
+    // Back to the thumbnail: the focus would go back to what had it before, such as the
+    // menu's Open, gone by then, and Safari doesn't focus a button on click.
+    <ViewerPopup
+      pictures={opened.pictures}
+      index={opened.index}
+      finalFocus={() => opened.thumbnail}
+    />
+  ) : null}
+</Modal.Root>
+```
+
+### With a trigger
+
+Make each Item a `Modal.Trigger` of one handle from `Modal.createHandle()`, whose `payload` holds the picture the viewer shows. Base UI sends the focus back to the trigger.
+
+<Demo example="./examples/trigger.tsx" />
+
+```tsx from="./examples/trigger.tsx"
+<ImageGrid.Item
+  key={picture.id}
+  id={thumbnailId(index)}
+  aria-label={openLabel(picture, index, shown.length)}
+  render={<Modal.Trigger handle={viewer} payload={{pictures: shown, index}} />}
+>
+```
 
 ## A link
 
@@ -127,44 +146,24 @@ Render an Item as an `a` with an `href` when a press goes to a page of the pictu
 
 ## Context menu
 
-Give a grid one [Context menu](/components/context-menu/), with Root as its trigger, rather than one per thumbnail. As the menu opens, read which Item a person pressed from its event: each Item renders `data-image-grid-item`. Make the Items the viewer's triggers, and open it from the menu with `handle.open()` and the Item's `id`, so the focus goes back to the thumbnail.
+Give a grid one [Context menu](/components/context-menu/), with Root as its trigger, rather than one per thumbnail, as the trigger example does. As the menu opens, read which Item a person pressed from its event: each Item renders `data-image-grid-item`.
 
-```tsx
-// Ids of your own: the same picture can be in two grids.
-const id = useId();
-const thumbnailId = (index: number) => `${id}-${index}`;
+```tsx from="./examples/trigger.tsx"
+onOpenChange={(open, details) => {
+  if (!open) return;
+  const target = details.event.target;
+  const item = target instanceof Element ? target.closest('[data-image-grid-item]') : null;
+  const index = shown.findIndex((_, at) => thumbnailId(at) === item?.id);
+  // A press between the thumbnails opens no menu.
+  if (index === -1) details.cancel();
+  else setPressed(index);
+}}
+```
 
-<ContextMenu.Root
-  onOpenChange={(open, details) => {
-    if (!open) return;
-    const target = details.event.target;
-    const item = target instanceof Element ? target.closest('[data-image-grid-item]') : null;
-    const index = pictures.findIndex((_, at) => thumbnailId(at) === item?.id);
-    // A press between the thumbnails opens no menu.
-    if (index === -1) details.cancel();
-    else setPressed(index);
-  }}
->
-  <ContextMenu.Trigger render={<ImageGrid.Root />}>
-    {pictures.map((picture, index) => (
-      <ImageGrid.Item
-        key={picture.id}
-        id={thumbnailId(index)}
-        aria-label={openLabel(picture, index, pictures.length)}
-        render={<Modal.Trigger handle={viewer} payload={{pictures, index}} />}
-      >
-        <ImageGrid.Image src={picture.src} width={picture.width} height={picture.height} alt="" />
-      </ImageGrid.Item>
-    ))}
-  </ContextMenu.Trigger>
-  <ContextMenu.Portal>
-    <ContextMenu.Positioner>
-      <ContextMenu.Popup>
-        <ContextMenu.Item onClick={() => viewer.open(thumbnailId(pressed))}>Open</ContextMenu.Item>
-      </ContextMenu.Popup>
-    </ContextMenu.Positioner>
-  </ContextMenu.Portal>
-</ContextMenu.Root>;
+Give the Items ids of your own, with `useId()`, since the same picture can be in two grids. With triggers, open the viewer from the menu with `handle.open()` and the Item's `id`, so the focus goes back to the thumbnail:
+
+```tsx from="./examples/trigger.tsx"
+<ContextMenu.Item onClick={() => viewer.open(thumbnailId(pressed))}>
 ```
 
 A right click or a long press opens the menu, and the press doesn't also open the viewer. Scrolling and swipes over the grid stay the page's: ImageGrid sets no `touch-action`. On iOS, a long press opens your menu, not the system's image menu, and the pictures aren't draggable unless you pass `draggable`.
@@ -173,7 +172,7 @@ A right click or a long press opens the menu, and the press doesn't also open th
 
 Put the grid in a [Message](/components/message/)'s bubble, before the text, as the example at the top does. It takes the bubble's padding like any content, and Info stays in the corner after the Text.
 
-The bubble's context menu serves the pictures too, with no menu per thumbnail. As it opens, it reads whether the press was on a thumbnail: there it offers Add to message and Open, and elsewhere the message's Copy message, Quote and Branch.
+The bubble's context menu serves the pictures too, with no menu per thumbnail. As it opens, it reads whether the press was on a thumbnail: there it offers Add to message and Open, and elsewhere the message's Copy message, Quote and Branch. Open sets the same state as a press on the thumbnail.
 
 ```tsx from="./examples/hero/picture-message.tsx"
 <ContextMenu.Root
@@ -181,12 +180,22 @@ The bubble's context menu serves the pictures too, with no menu per thumbnail. A
   onOpenChange={(open, {event}) => {
     if (!open) return;
     const target = event.target;
-    const item = target instanceof Element ? target.closest('[data-image-grid-item]') : null;
+    const item =
+      target instanceof Element
+        ? target.closest<HTMLElement>('[data-image-grid-item]')
+        : null;
     const index = shown.findIndex((_, at) => thumbnailId(at) === item?.id);
-    setPressed(index === -1 ? null : index);
+    setPressed(item && index !== -1 ? {index, thumbnail: item} : null);
   }}
 >
   <ContextMenu.Trigger render={<Message.Bubble />}>
+```
+
+```tsx from="./examples/hero/picture-message.tsx"
+<ContextMenu.Item
+  icon={<OpenInFullIcon />}
+  onClick={() => onOpen({pictures: message.pictures, ...pressed})}
+>
 ```
 
 Unlike the bubble, thumbnails don't grow when pressed: the same light shade as on hover is their feedback. With their menu open, the bubble grows as for any long press.

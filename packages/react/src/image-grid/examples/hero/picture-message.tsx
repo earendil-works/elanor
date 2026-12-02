@@ -9,14 +9,17 @@ import {
   ContextMenu,
   ImageGrid,
   Message,
-  Modal,
   type MessageSenderColor,
-  type ModalHandle,
 } from '@earendil-works/elanor-react';
 import {useId, useState} from 'react';
 
 import {openLabel, type Picture} from './pictures.ts';
 import type {ViewerPayload} from './viewer.tsx';
+
+/** A picture to show, and the thumbnail that gets the focus back when the viewer closes. */
+export interface Opened extends ViewerPayload {
+  readonly thumbnail: HTMLElement;
+}
 
 export interface PictureMessageData {
   readonly id: string;
@@ -30,13 +33,13 @@ export interface PictureMessageData {
 
 interface PictureMessageProps {
   readonly message: PictureMessageData;
-  readonly viewer: ModalHandle<ViewerPayload>;
+  readonly onOpen: (opened: Opened) => void;
   readonly onAction: (action: string) => void;
 }
 
-export function PictureMessage({message, viewer, onAction}: PictureMessageProps) {
+export function PictureMessage({message, onOpen, onAction}: PictureMessageProps) {
   const id = useId();
-  const [pressed, setPressed] = useState<number | null>(null);
+  const [pressed, setPressed] = useState<{index: number; thumbnail: HTMLElement} | null>(null);
   const thumbnailId = (index: number) => `${id}-${index}`;
   // Four at most, the rest counted on the fourth; the viewer gets all of them.
   const shown = message.pictures.slice(0, 4);
@@ -53,9 +56,12 @@ export function PictureMessage({message, viewer, onAction}: PictureMessageProps)
         onOpenChange={(open, {event}) => {
           if (!open) return;
           const target = event.target;
-          const item = target instanceof Element ? target.closest('[data-image-grid-item]') : null;
+          const item =
+            target instanceof Element
+              ? target.closest<HTMLElement>('[data-image-grid-item]')
+              : null;
           const index = shown.findIndex((_, at) => thumbnailId(at) === item?.id);
-          setPressed(index === -1 ? null : index);
+          setPressed(item && index !== -1 ? {index, thumbnail: item} : null);
         }}
       >
         <ContextMenu.Trigger render={<Message.Bubble />}>
@@ -70,8 +76,8 @@ export function PictureMessage({message, viewer, onAction}: PictureMessageProps)
                   key={picture.id}
                   id={thumbnailId(index)}
                   aria-label={openLabel(picture, index, message.pictures.length, last ? more : 0)}
-                  render={
-                    <Modal.Trigger handle={viewer} payload={{pictures: message.pictures, index}} />
+                  onClick={(event) =>
+                    onOpen({pictures: message.pictures, index, thumbnail: event.currentTarget})
                   }
                 >
                   <ImageGrid.Image
@@ -124,14 +130,13 @@ export function PictureMessage({message, viewer, onAction}: PictureMessageProps)
                 <>
                   <ContextMenu.Item
                     icon={<AddPhotoAlternateIcon />}
-                    onClick={() => onAction(`Added image ${pressed + 1} to your message.`)}
+                    onClick={() => onAction(`Added image ${pressed.index + 1} to your message.`)}
                   >
                     Add to message
                   </ContextMenu.Item>
-                  {/* With the thumbnail's id, the focus goes back to it on close. */}
                   <ContextMenu.Item
                     icon={<OpenInFullIcon />}
-                    onClick={() => viewer.open(thumbnailId(pressed))}
+                    onClick={() => onOpen({pictures: message.pictures, ...pressed})}
                   >
                     Open
                   </ContextMenu.Item>
