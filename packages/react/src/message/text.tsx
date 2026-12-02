@@ -58,10 +58,8 @@ function cutByHeights({body, clip}: Heights): boolean | undefined {
 const parts = new WeakMap<Element, {readonly measured: Measured; readonly part: keyof Heights}>();
 let observer: ResizeObserver | undefined;
 
-/**
- * Decides once per Text and batch, from the entries' sizes. At module level: created in observe(), it
- * would share that call's closure context with the cleanup and keep the first Text's elements alive.
- */
+// Module level on purpose: created inside observe(), it would share that call's closure context with
+// the returned cleanup, which holds `body` and `clip`, and keep the first Text's row alive.
 function onResize(entries: readonly ResizeObserverEntry[]): void {
   const changed = new Set<Measured>();
   for (const entry of entries) {
@@ -77,7 +75,6 @@ function onResize(entries: readonly ResizeObserverEntry[]): void {
   for (const measured of changed) measured.decide();
 }
 
-/** One observer for every Text. */
 function observe(body: Element, clip: Element, measured: Measured): () => void {
   observer ??= new ResizeObserver(onResize);
   parts.set(body, {measured, part: 'body'});
