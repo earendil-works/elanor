@@ -8,18 +8,14 @@ import {
 import {
   ContextMenu,
   ImageGrid,
+  ImageViewer,
   Message,
+  type ImageViewerHandle,
   type MessageSenderColor,
 } from '@earendil-works/elanor-react';
 import {useId, useState} from 'react';
 
 import {openLabel, type Picture} from './pictures.ts';
-import type {ViewerPayload} from './viewer.tsx';
-
-/** A picture to show, and the thumbnail that gets the focus back when the viewer closes. */
-export interface Opened extends ViewerPayload {
-  readonly thumbnail: HTMLElement;
-}
 
 export interface PictureMessageData {
   readonly id: string;
@@ -33,11 +29,11 @@ export interface PictureMessageData {
 
 interface PictureMessageProps {
   readonly message: PictureMessageData;
-  readonly onOpen: (opened: Opened) => void;
+  readonly viewer: ImageViewerHandle<Picture>;
   readonly onAction: (action: string) => void;
 }
 
-export function PictureMessage({message, onOpen, onAction}: PictureMessageProps) {
+export function PictureMessage({message, viewer, onAction}: PictureMessageProps) {
   const id = useId();
   const [pressed, setPressed] = useState<{index: number; thumbnail: HTMLElement} | null>(null);
   const thumbnailId = (index: number) => `${id}-${index}`;
@@ -76,8 +72,12 @@ export function PictureMessage({message, onOpen, onAction}: PictureMessageProps)
                   key={picture.id}
                   id={thumbnailId(index)}
                   aria-label={openLabel(picture, index, message.pictures.length, last ? more : 0)}
-                  onClick={(event) =>
-                    onOpen({pictures: message.pictures, index, thumbnail: event.currentTarget})
+                  render={
+                    <ImageViewer.Trigger
+                      handle={viewer}
+                      pictures={message.pictures}
+                      index={index}
+                    />
                   }
                 >
                   <ImageGrid.Image
@@ -136,7 +136,12 @@ export function PictureMessage({message, onOpen, onAction}: PictureMessageProps)
                   </ContextMenu.Item>
                   <ContextMenu.Item
                     icon={<OpenInFullIcon />}
-                    onClick={() => onOpen({pictures: message.pictures, ...pressed})}
+                    onClick={() =>
+                      viewer.open(
+                        {pictures: message.pictures, index: pressed.index},
+                        pressed.thumbnail,
+                      )
+                    }
                   >
                     Open
                   </ContextMenu.Item>
