@@ -11,7 +11,7 @@ import {useId, useState} from 'react';
 import {openLabel, pictures, tall, type Picture} from './pictures.ts';
 import {ViewerPopup, type ViewerPayload} from './viewer.tsx';
 
-// One viewer for the whole transcript, opened by every thumbnail in it.
+// One viewer for the whole conversation.
 const viewer = Modal.createHandle<ViewerPayload>();
 
 interface PictureMessageData {
@@ -51,7 +51,7 @@ function PictureMessage({message, onAction}: PictureMessageProps) {
   const id = useId();
   const [pressed, setPressed] = useState<number | null>(null);
   const thumbnailId = (index: number) => `${id}-${index}`;
-  // Four at most: the fourth says how many more there are, and the viewer has all of them.
+  // Four at most, the rest counted on the fourth; the viewer gets all of them.
   const shown = message.pictures.slice(0, 4);
   const more = message.pictures.length - shown.length;
   const own = message.sender === undefined;
@@ -134,7 +134,7 @@ function PictureMessage({message, onAction}: PictureMessageProps) {
                   >
                     Add to message
                   </ContextMenu.Item>
-                  {/* The thumbnail's id ties the viewer to it, so the focus goes back to it. */}
+                  {/* With the thumbnail's id, the focus goes back to it on close. */}
                   <ContextMenu.Item
                     icon={<OpenInFullIcon />}
                     onClick={() => viewer.open(thumbnailId(pressed))}

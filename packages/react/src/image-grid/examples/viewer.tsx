@@ -16,10 +16,7 @@ interface ViewerPopupProps extends ViewerPayload {
   readonly finalFocus?: ModalPopupProps['finalFocus'];
 }
 
-/**
- * Demo only: a modal that shows one picture, standing in for a full-screen viewer that steps
- * through all of them. Use your full-screen viewer.
- */
+/** Demo only: a modal with one picture. Use your full-screen viewer, which steps through them. */
 export function ViewerPopup({pictures, index, finalFocus}: ViewerPopupProps) {
   const picture = pictures[index];
   return (

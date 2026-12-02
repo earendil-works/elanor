@@ -15,7 +15,7 @@ export default function ImageGridContextMenu() {
   const thumbnailId = (index: number) => `${id}-${index}`;
   return (
     <Stack gap="small">
-      {/* One menu for the whole grid. As it opens, find the thumbnail that was pressed. */}
+      {/* One menu for the grid; as it opens, find the pressed thumbnail. */}
       <ContextMenu.Root
         onOpenChange={(open, details) => {
           if (!open) return;
@@ -47,7 +47,7 @@ export default function ImageGridContextMenu() {
         <ContextMenu.Portal>
           <ContextMenu.Positioner>
             <ContextMenu.Popup>
-              {/* The thumbnail's id ties the viewer to it, so the focus goes back to it. */}
+              {/* With the thumbnail's id, the focus goes back to it on close. */}
               <ContextMenu.Item onClick={() => viewer.open(thumbnailId(pressed))}>
                 Open
               </ContextMenu.Item>

@@ -3,7 +3,7 @@ import {ImageGrid, Modal} from '@earendil-works/elanor-react';
 import {openLabel, pictures} from './pictures.ts';
 import {ViewerPopup, type ViewerPayload} from './viewer.tsx';
 
-// One viewer for every thumbnail. Each Item is a trigger that hands it the pictures and its place.
+// One viewer for all the thumbnails; each Item's payload says which picture it shows.
 const viewer = Modal.createHandle<ViewerPayload>();
 
 const shown = pictures.slice(0, 4);

@@ -35,8 +35,8 @@ export default function ImageGridControlled() {
         ))}
       </ImageGrid.Root>
       <Modal.Root open={open} onOpenChange={setOpen}>
-        {/* Without a trigger, the focus would go back to whatever had it before, and Safari
-            doesn't focus a button on click. */}
+        {/* Without a trigger, the focus goes back to what had it before, and Safari doesn't
+            focus a button on click. */}
         <ViewerPopup pictures={shown} index={index} finalFocus={() => thumbnails.current[index]} />
       </Modal.Root>
     </>
