@@ -18,9 +18,9 @@ The [docs app](./apps/docs) runs on Astro.
 
 Each successful main build publishes its packages to [pkg.earendil.com](https://pkg.earendil.com), including raw SVG packages and the Shiki theme.
 
-`@main` points to the newest build. Builds expire after 30 days unless kept: versioned releases get a permanent `vX.Y.Z` label, and maintainers can keep a main build as `main-<first 12 SHA characters>` by running **Preview packages** with the commit SHA within 30 days.
+`@main` points to the newest build. Builds expire after 30 days. Versioned releases get a permanent `vX.Y.Z` label. A dependent that needs a build for longer needs an npm release.
 
-Elanor dependencies use builds from the same commit. In lockfiles, pin a full SHA for short-term use, or a `main-…` or `vX.Y.Z` label for longer. Avoid `@main`: its contents change.
+Elanor dependencies use builds from the same commit. In lockfiles, pin a full SHA for short-term use, or a `vX.Y.Z` label for longer. Avoid `@main`: its contents change.
 
 To add a package, update `scripts/release/packages.mjs` and Elanor's entry in `earendil-works/pkg/src/config.ts`.
 

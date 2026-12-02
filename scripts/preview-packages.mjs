@@ -43,7 +43,6 @@ export async function resolveTarget(event, env, lookup = github) {
   assert.equal(env.GITHUB_REF, 'refs/heads/main', 'Publisher must run from main');
   let sha = env.GITHUB_SHA;
   let tag;
-  let snapshot = false;
   if (env.GITHUB_EVENT_NAME === 'workflow_run') {
     const run = event.workflow_run;
     assert.equal(run.head_repository.id, event.repository.id, 'Run must belong to this repository');
@@ -64,10 +63,6 @@ export async function resolveTarget(event, env, lookup = github) {
     }
     assert.equal(object.type, 'commit');
     assert.equal(object.sha, sha, 'Release tag moved since the npm run');
-  } else if (env.GITHUB_EVENT_NAME === 'workflow_dispatch' && event.inputs?.sha) {
-    // Only users with write access can dispatch.
-    sha = event.inputs.sha;
-    snapshot = true;
   } else {
     assert.ok(['push', 'workflow_dispatch'].includes(env.GITHUB_EVENT_NAME));
   }
@@ -77,7 +72,7 @@ export async function resolveTarget(event, env, lookup = github) {
   assert.match(main.object.sha, fullSha);
   const comparison = await lookup(`compare/${main.object.sha}...${sha}`);
   assert.ok(['behind', 'identical'].includes(comparison.status), 'Commit is not on main');
-  return {sha, tag, snapshot};
+  return {sha, tag};
 }
 
 export function pack(directory, sha) {
@@ -176,37 +171,8 @@ async function release(sha, label, token, call) {
   summarize(`\`${label}\` is kept permanently.`, label, released);
 }
 
-const snapshotLabel = (sha) => `main-${sha.slice(0, 12)}`;
-
-// Releases the build main already uploaded; pkg refuses once it has expired (30 days).
-// pkg fixes a label's packages on creation, so only a finished upload may be snapshotted.
-export async function snapshot(
-  {sha, snapshot: requested},
-  call = pkg,
-  getToken = oidcToken,
-  lookup = github,
-) {
+export async function publish(directory, {sha, tag}, run, call = pkg, getToken = oidcToken) {
   assert.match(sha, fullSha);
-  assert.equal(requested, true, 'Snapshots need a main commit SHA');
-  const {workflow_runs: runs} = await lookup(
-    `actions/workflows/preview-packages.yml/runs?head_sha=${sha}&event=push&status=success&per_page=1`,
-  );
-  assert.ok(
-    runs.some((run) => run.head_sha === sha),
-    `No completed main build for ${sha}; wait for its Preview packages run to succeed`,
-  );
-  await release(sha, snapshotLabel(sha), await getToken(), call);
-}
-
-export async function publish(
-  directory,
-  {sha, tag, snapshot: requested},
-  run,
-  call = pkg,
-  getToken = oidcToken,
-) {
-  assert.match(sha, fullSha);
-  assert.notEqual(requested, true, 'Snapshots reuse the existing build');
   if (tag !== undefined) assert.match(tag, releaseTag);
   assert.ok(Number.isSafeInteger(run) && run > 0, 'Invalid workflow run ID');
   // Tag builds pack with the tag's own list, which may lack packages added since.
@@ -227,10 +193,7 @@ export async function publish(
   }
   if (tag) return release(sha, tag, token, call);
   await call('POST', 'refs', token, JSON.stringify({sha, refs: ['main'], run}));
-  summarize(
-    `Main build \`${sha}\` expires after 30 days. To keep it, run **Preview packages** with this SHA.`,
-    sha,
-  );
+  summarize(`Main build \`${sha}\` expires after 30 days.`, sha);
 }
 
 if (import.meta.main) {
@@ -241,14 +204,11 @@ if (import.meta.main) {
       assert.ok(directory && sha, 'Usage: preview-packages.mjs pack <directory> <sha>');
       pack(resolve(directory), sha);
     } else {
-      assert.ok(['target', 'publish', 'snapshot'].includes(command));
+      assert.ok(['target', 'publish'].includes(command));
       const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
       const target = await resolveTarget(event, process.env);
       if (command === 'target') {
         appendFileSync(process.env.GITHUB_OUTPUT, `sha=${target.sha}\n`);
-      } else if (command === 'snapshot') {
-        assert.equal(directory, undefined, 'Usage: preview-packages.mjs snapshot');
-        await snapshot(target);
       } else {
         assert.ok(directory, 'Usage: preview-packages.mjs publish <directory>');
         await publish(resolve(directory), target, Number(process.env.GITHUB_RUN_ID));
