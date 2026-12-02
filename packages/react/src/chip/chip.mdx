@@ -4,7 +4,9 @@ category: content
 
 # Chip
 
-A small rounded label for one item, such as a file, a quotation, or a filter, with an optional button to remove it. For an action, use a [Button](/components/button/).
+A rounded label for one item, such as a file, a quotation, or a filter. It can open the item when pressed, or hold a button that removes it.
+
+For other actions, use a [Button](/components/button/).
 
 <Demo example="./examples/demo.tsx" />
 
@@ -23,7 +25,7 @@ import {Chip} from '@earendil-works/elanor-react';
 </Chip.Root>;
 ```
 
-- **Root** renders a `<span>`. Use `render` for an `<li>`. It stays on one line and is at most as wide as its container.
+- **Root** renders a `<span>`. Use `render` for an `<li>`, or for a `<button>` or a link that opens the item, as in [Pressable chips](#pressable-chips). It stays on one line and is at most as wide as its container.
 - **Icon** holds a decorative icon before a label.
 - **Label** shortens its text with an ellipsis. A chip can have more than one. A label before another is the item's place and keeps its width, up to half the chip.
 - **Separator** is the arrow between a place and the name.
@@ -83,6 +85,41 @@ Render the label as a `<q>` for a quotation, with the quote icon, so it reads as
 A chip flows in text like a word. It stays on one line and wraps as a whole. In running text, use `variant="soft"` and `density="compact"`: the chip sits centered in the line, 2px above and below it in a 24px line, so chips on lines above each other stand 4px apart.
 
 <Demo example="./examples/in-text.tsx" />
+
+## Pressable chips
+
+To let a person open the item, such as a file in a sent message, render the chip as a `<button>` with `type="button"` and open the item in `onClick`, or as an `<a>` whose `href` is the file's address. Open a picture in an [ImageViewer](/components/image-viewer/), and any other file as your app opens files. [Message](/components/message/#files-and-mentions)'s example has one: press scout's build.mjs, or right-click or long-press it for its menu.
+
+```tsx
+<Chip.Root
+  variant="soft"
+  density="compact"
+  render={<button type="button" />}
+  onClick={() => openFile(file)}
+>
+  <Chip.Icon>
+    <DnsIcon />
+  </Chip.Icon>
+  <Chip.Label>{file.place}</Chip.Label>
+  <Chip.Separator />
+  <Chip.Label>{file.name}</Chip.Label>
+</Chip.Root>
+```
+
+As in [Composer › Chip tooltips](/components/composer/#chip-tooltips), show a file's text in a tooltip, where it is and its path, such as `@devbox:scripts/build.mjs`, with the chip in `Tooltip.Trigger`'s `render`. Tooltips open on hover and keyboard focus only. If the path matters, put it in the chip's description, such as `aria-description`.
+
+A chip that is a button or a link shows its fill a step stronger on hover and while pressed, and the focus halo on keyboard focus. Soft chips step in their semantic hue. Outline chips use the neutral secondary fill. A pressed chip doesn't grow, so it doesn't cover the words beside it.
+
+To show the chip's menu (Add to message, Open) instead of the message's on a right click or long press, let the bubble's one context menu check, as it opens, whether the press was on a chip, by an attribute of yours on the chip, and offer the chip's items there, as in [Message › Context menu](/components/message/#context-menu). Open does what a press does. [ImageGrid › In a message](/components/image-grid/#in-a-message) does the same for thumbnails, with no menu per thumbnail.
+
+Make a chip pressable only when there's something to open:
+
+- Keep it a `<span>` while its file uploads, with its `Chip.Progress`.
+- Keep it a `<span>` in a composer's prompt, where a click selects the chip and Backspace removes it.
+
+Don't put a `Chip.Remove` in a pressable chip: a button or a link can't hold another control.
+
+Each pressable chip is a Tab stop, named by its labels, such as "devbox build.mjs". Enter or Space presses a button, and Enter follows a link. The menu key, or Shift+F10 on Windows and Linux, opens the chip's menu from a focused chip. On iOS, a long press opens your menu, not the system's link preview.
 
 ## In a list
 

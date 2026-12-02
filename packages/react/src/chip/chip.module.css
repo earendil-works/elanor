@@ -1,5 +1,5 @@
 @layer elanor.components {
-  /* stylelint-disable design-tokens/no-non-token-custom-properties -- The fill, the edge and the remove button's size, set per variant, semantic, state and density. */
+  /* stylelint-disable design-tokens/no-non-token-custom-properties -- The fills, the edge and the remove button's size, set per variant, semantic, state and density. */
 
   /*
    * No fixed height, so chips grow with larger type: block padding and the text's line set it, or
@@ -8,6 +8,9 @@
    */
   .root {
     --chip-fill: var(--semantic-color-background-canvas);
+    /* A pressable chip's fill on hover and press. */
+    --chip-fill-hover: var(--semantic-color-background-fill-secondary-hover);
+    --chip-fill-active: var(--semantic-color-background-fill-secondary-active);
     --chip-edge: var(--semantic-color-border-secondary);
     --chip-edge-width: var(--semantic-dimension-border-width-default);
     --chip-remove-size: var(--semantic-dimension-size-small);
@@ -75,14 +78,20 @@
 
   .root:where([data-variant='soft'][data-semantic='positive']) {
     --chip-fill: var(--semantic-color-background-fill-secondary-positive);
+    --chip-fill-hover: var(--semantic-color-background-fill-secondary-positive-hover);
+    --chip-fill-active: var(--semantic-color-background-fill-secondary-positive-active);
   }
 
   .root:where([data-variant='soft'][data-semantic='warning']) {
     --chip-fill: var(--semantic-color-background-fill-secondary-warning);
+    --chip-fill-hover: var(--semantic-color-background-fill-secondary-warning-hover);
+    --chip-fill-active: var(--semantic-color-background-fill-secondary-warning-active);
   }
 
   .root:where([data-variant='soft'][data-semantic='negative']) {
     --chip-fill: var(--semantic-color-background-fill-secondary-negative);
+    --chip-fill-hover: var(--semantic-color-background-fill-secondary-negative-hover);
+    --chip-fill-active: var(--semantic-color-background-fill-secondary-negative-active);
   }
 
   /*
@@ -96,6 +105,48 @@
 
   .root[data-variant='outline'][data-selected] {
     --chip-edge: var(--semantic-color-border-information);
+  }
+
+  /*
+   * Pressable, such as a file's chip in a sent message: its fill a step stronger on hover and
+   * press, a soft chip's in its semantic hue, an outline chip's the neutral secondary fill. It
+   * doesn't grow when pressed, so it never covers the words beside it. Styled by element, as
+   * ImageGrid.Item: a span chip, such as the prompt's, gets none of this.
+   */
+  .root:is(button, a[href], [role='button']) {
+    /* The text's font, not a button's: the line height (`1lh`) centres a compact chip. */
+    font: inherit;
+    letter-spacing: inherit;
+    border: 0;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color var(--semantic-transition-feedback);
+    /* Draws its own press feedback. On iOS, a long press opens the app's menu, not the link's
+       callout. */
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+  }
+
+  @media (hover: hover) {
+    .root:is(button, a[href], [role='button']):hover {
+      --chip-fill: var(--chip-fill-hover);
+    }
+  }
+
+  /* Pressed, also on touch, where there's no hover. */
+  .root:is(button, a[href], [role='button']):active {
+    --chip-fill: var(--chip-fill-active);
+  }
+
+  .root:focus-visible {
+    outline: var(--semantic-dimension-border-width-focus-halo) solid
+      var(--semantic-color-focus-halo);
+    outline-offset: 0;
+  }
+
+  /* Same specificity as `.root:focus-visible`, so the forced-colors ring below still wins. */
+  .root:where([data-semantic='negative']):focus-visible {
+    outline-color: var(--semantic-color-focus-halo-negative);
   }
 
   .root:has(> .remove) {
@@ -244,7 +295,7 @@
       outline-offset: calc(-1 * var(--chip-edge-width));
     }
 
-    .root[data-selected] {
+    .root:is([data-selected], :focus-visible) {
       outline: var(--semantic-dimension-border-width-focus-ring) solid Highlight;
       outline-offset: 0;
     }

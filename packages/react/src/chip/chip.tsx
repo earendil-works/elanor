@@ -29,9 +29,12 @@ export interface ChipRootProps extends useRender.ComponentProps<'span'> {
 
 /**
  * A small box or pill for one item, such as a file, a quotation or a filter. Renders a `span`; use
- * `render` for an `li`. Stays on one line, at most as wide as its container. Renders
- * `data-variant`, `data-density` and `data-semantic`; in a composer's prompt also
- * `data-selected`, in the information fill, while it is selected there.
+ * `render` for an `li`. To open the item when the chip is pressed, render a `button` with
+ * `type="button"` that opens it in `onClick`, or an `a` whose `href` is the item's address.
+ * Buttons, links and `role="button"` show their fill a step stronger on hover and press. Stays on
+ * one line, at most as wide as its container. Renders `data-variant`, `data-density` and
+ * `data-semantic`; in a composer's prompt also `data-selected`, in the information fill, while it
+ * is selected there.
  */
 export function ChipRoot({
   ref,
