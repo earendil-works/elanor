@@ -44,13 +44,14 @@
     animation-delay: var(--semantic-duration-loading-delay);
   }
 
-  /* The shade and the focus ring, above the picture and the Overlay. */
+  /* The shade, above the picture and the Overlay. It fades by opacity, which the compositor runs. */
   .item::after {
     position: absolute;
     inset: 0;
-    outline-offset: calc(-1 * var(--semantic-dimension-border-width-focus-ring));
+    background: var(--semantic-color-background-scrim-hover);
+    opacity: var(--semantic-number-opacity-hidden);
     pointer-events: none;
-    transition: background-color var(--semantic-transition-feedback);
+    transition: opacity var(--semantic-transition-fade);
     content: '';
   }
 
@@ -62,28 +63,27 @@
 
   @media (hover: hover) {
     .item:is(button, a[href], [role='button']):hover::after {
-      background: var(--semantic-color-background-scrim-hover);
+      opacity: var(--semantic-number-opacity-visible);
     }
   }
 
   /* Pressed, also on touch, where there's no hover. */
   .item:is(button, a[href], [role='button']):active::after {
-    background: var(--semantic-color-background-scrim-hover);
+    opacity: var(--semantic-number-opacity-visible);
   }
 
+  /* Inside the cell, so the gaps between the cells don't cut it. The cell's own layers sit below
+     the ring, and the shade above it. */
   .item:focus-visible {
-    outline: 0;
-  }
-
-  /* Inside the cell, so the gaps and the frame's corners don't cut it. */
-  .item:focus-visible::after {
     outline: var(--semantic-dimension-border-width-focus-ring) solid
       var(--semantic-color-focus-ring);
+    outline-offset: calc(-1 * var(--semantic-dimension-border-width-focus-ring));
   }
 
   /* Out of the flow, so a tall picture can't stretch its row. */
   .image {
     position: absolute;
+    z-index: var(--semantic-number-layer-background);
     inset: 0;
     display: block;
     inline-size: 100%;
@@ -130,6 +130,7 @@
 
   .broken {
     position: absolute;
+    z-index: var(--semantic-number-layer-background);
     inset: 0;
     inline-size: var(--semantic-dimension-size-icon);
     block-size: var(--semantic-dimension-size-icon);
@@ -139,6 +140,7 @@
 
   .overlay {
     position: absolute;
+    z-index: var(--semantic-number-layer-background);
     inset: 0;
     display: grid;
     place-items: center;
@@ -171,7 +173,7 @@
       outline-offset: calc(-1 * var(--semantic-dimension-border-width-default));
     }
 
-    .item:focus-visible::after {
+    .item:focus-visible {
       outline-color: Highlight;
     }
 
