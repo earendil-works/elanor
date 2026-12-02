@@ -4,7 +4,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import test from 'node:test';
 
-import {publish, resolveTarget} from '../preview-packages.mjs';
+import {installCommand, previewManifest, publish, resolveTarget} from '../preview-packages.mjs';
 import {previewPackages, tarballName} from '../release/packages.mjs';
 
 delete process.env.GITHUB_STEP_SUMMARY;
@@ -44,6 +44,43 @@ function github({tagSha = sha, status = 'behind'} = {}) {
     throw new Error(`Unexpected lookup: ${path}`);
   };
 }
+
+test('previewManifest pins Elanor dependencies and peers to the commit', () => {
+  const cases = [
+    [
+      'dependencies',
+      {'@base-ui/react': '1.8.0', '@earendil-works/elanor-icons-react': 'workspace:*'},
+      {
+        '@base-ui/react': '1.8.0',
+        '@earendil-works/elanor-icons-react': `https://pkg.earendil.com/@earendil-works/elanor-icons-react@${sha}`,
+      },
+    ],
+    [
+      'peerDependencies',
+      {'@earendil-works/design-tokens': 'workspace:^', react: '^19.2.0'},
+      {
+        '@earendil-works/design-tokens': `https://pkg.earendil.com/@earendil-works/design-tokens@${sha}`,
+        react: '^19.2.0',
+      },
+    ],
+  ];
+  for (const [field, dependencies, expected] of cases) {
+    const manifest = {name: '@earendil-works/elanor-react', [field]: dependencies};
+    assert.deepEqual(previewManifest(manifest, new Set(names), sha)[field], expected);
+  }
+});
+
+test('installCommand installs a commit by its preview version', () => {
+  const registry = 'npm i --save-exact --@earendil-works:registry=https://pkg.earendil.com \\';
+  assert.equal(
+    installCommand(sha, ['@earendil-works/elanor-react', '@earendil-works/design-tokens']),
+    [
+      registry,
+      `  @earendil-works/elanor-react@0.0.0-preview.g${sha} \\`,
+      `  @earendil-works/design-tokens@0.0.0-preview.g${sha}`,
+    ].join('\n'),
+  );
+});
 
 test('resolveTarget accepts main pushes, dispatched rebuilds and tag runs', async () => {
   assert.deepEqual(await resolveTarget(repo, env('push'), github()), {sha, tag: undefined});
@@ -94,6 +131,23 @@ test('publish moves main for main builds and releases tags without moving it', a
     const {calls, call} = pkg();
     await publish(artifacts(), target, 42, call, token);
     assert.deepEqual(calls, expected);
+  }
+});
+
+test('publish uploads Elanor dependencies before their dependents', async () => {
+  const {call} = pkg();
+  const uploads = [];
+  const record = async (method, path, ...rest) => {
+    if (method === 'PUT') uploads.push(decodeURIComponent(path.split('/')[2].split('?')[0]));
+    return call(method, path, ...rest);
+  };
+  await publish(artifacts(), {sha}, 42, record, token);
+  assert.deepEqual([...uploads].sort(), [...names].sort());
+  for (const [dependency, dependent] of [
+    ['@earendil-works/elanor-icons-react', '@earendil-works/elanor-react'],
+    ['@earendil-works/design-tokens', '@earendil-works/elanor-react'],
+  ]) {
+    assert.ok(uploads.indexOf(dependency) < uploads.indexOf(dependent), `${dependency} first`);
   }
 });
 

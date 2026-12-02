@@ -75,6 +75,21 @@ export async function resolveTarget(event, env, lookup = github) {
   return {sha, tag};
 }
 
+/**
+ * Points Elanor dependencies and peer dependencies at this commit's builds. pkg serves a build as
+ * version `0.0.0-preview.g<sha>`, which no released range such as `^0.1.2` accepts. npm accepts a
+ * URL peer only when it installed that same tarball. The npm releases keep their ranges.
+ */
+export function previewManifest(manifest, names, sha) {
+  const preview = structuredClone(manifest);
+  for (const field of ['dependencies', 'optionalDependencies', 'peerDependencies']) {
+    for (const dependency of Object.keys(preview[field] ?? {})) {
+      if (names.has(dependency)) preview[field][dependency] = `${base}/${dependency}@${sha}`;
+    }
+  }
+  return preview;
+}
+
 export function pack(directory, sha) {
   assert.match(sha, fullSha);
   mkdirSync(directory, {recursive: true});
@@ -82,13 +97,8 @@ export function pack(directory, sha) {
   for (const [name, path] of packages) {
     const manifestPath = join(path, 'package.json');
     const original = readFileSync(manifestPath, 'utf8');
-    const manifest = JSON.parse(original);
+    const manifest = previewManifest(JSON.parse(original), names, sha);
     assert.equal(manifest.name, name);
-    for (const field of ['dependencies', 'optionalDependencies']) {
-      for (const dependency of Object.keys(manifest[field] ?? {})) {
-        if (names.has(dependency)) manifest[field][dependency] = `${base}/${dependency}@${sha}`;
-      }
-    }
     try {
       writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
       const result = spawnSync(
@@ -136,17 +146,27 @@ async function pkg(method, path, token, body) {
   );
 }
 
-function summarize(heading, ref, names = packages.map(([name]) => name)) {
+// The registry form locks the commit's tarball URL and checksum, so `npm ci` keeps that build. Releases are
+// named by commit too: npm reads `@vX.Y.Z` as a version, not as pkg's tag.
+export function installCommand(sha, names) {
+  const version = `0.0.0-preview.g${sha}`;
+  return [
+    `npm i --save-exact --@earendil-works:registry=${base} \\`,
+    ...names.map((name, index) => `  ${name}@${version}${index < names.length - 1 ? ' \\' : ''}`),
+  ].join('\n');
+}
+
+function summarize(heading, sha, names = packages.map(([name]) => name)) {
   const lines = [
     '### pkg packages',
     '',
     heading,
     '',
-    '```sh',
-    ...names.map((name) => `npm i ${base}/${name}@${ref}`),
-    '```',
+    'Remove the packages you do not use, and install the rest in one command:',
     '',
-    'Installation requires pkg login. No credentials are embedded in these URLs.',
+    '```sh',
+    installCommand(sha, names),
+    '```',
     '',
   ];
   if (process.env.GITHUB_STEP_SUMMARY) {
@@ -168,7 +188,7 @@ async function release(sha, label, token, call) {
   const missing = configured.filter((name) => !released.includes(name));
   if (missing.length > 0) console.log(`${label} does not include: ${missing.join(', ')}`);
   console.log(`Released ${label}; builds are kept permanently.`);
-  summarize(`\`${label}\` is kept permanently.`, label, released);
+  summarize(`\`${label}\` (\`${sha}\`) is kept permanently.`, sha, released);
 }
 
 export async function publish(directory, {sha, tag}, run, call = pkg, getToken = oidcToken) {
@@ -179,13 +199,16 @@ export async function publish(directory, {sha, tag}, run, call = pkg, getToken =
   const byTarball = new Map(packages.map(([name]) => [tarballName(name), name]));
   const files = readdirSync(directory);
   assert.ok(files.length > 0, 'No tarballs to publish');
-  const tarballs = files.map((file) => {
-    const name = byTarball.get(file);
-    assert.ok(name, `Unexpected artifact: ${file}`);
-    const path = join(directory, tarballName(name));
-    assert.ok(lstatSync(path).isFile(), `Expected a regular tarball: ${name}`);
-    return {name, bytes: readFileSync(path)};
-  });
+  for (const file of files) assert.ok(byTarball.has(file), `Unexpected artifact: ${file}`);
+  // Upload dependencies first: pkg rejects a public build whose same-commit dependency is missing.
+  const tarballs = packages
+    .map(([name]) => name)
+    .filter((name) => files.includes(tarballName(name)))
+    .map((name) => {
+      const path = join(directory, tarballName(name));
+      assert.ok(lstatSync(path).isFile(), `Expected a regular tarball: ${name}`);
+      return {name, bytes: readFileSync(path)};
+    });
   const token = await getToken();
   for (const {name, bytes} of tarballs) {
     await call('PUT', `upload/${sha}/${encodeURIComponent(name)}?event=push`, token, bytes);

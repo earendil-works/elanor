@@ -31,7 +31,7 @@ Use a new tag for each release. Wait for one release to finish before starting a
 
 **Publish npm packages** validates new packages alongside already-published dependencies, then publishes missing versions. It skips existing versions.
 
-After npm succeeds, **Preview packages** creates the permanent `vX.Y.Z` pkg release without moving `@main`.
+After npm succeeds, **Preview packages** creates the permanent `vX.Y.Z` pkg release without moving `main`.
 
 ## Retry
 

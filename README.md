@@ -18,9 +18,28 @@ The [docs app](./apps/docs) runs on Astro.
 
 Each successful main build publishes its packages to [pkg.earendil.com](https://pkg.earendil.com), including raw SVG packages and the Shiki theme.
 
-`@main` points to the newest build. Builds expire after 30 days. Versioned releases get a permanent `vX.Y.Z` label. A dependent that needs a build for longer needs an npm release.
+`main` points to the newest build. pkg deletes a main build after 30 days. A versioned release keeps its build permanently under the `vX.Y.Z` label. A dependent that needs a build for longer than 30 days needs a release.
 
-Elanor dependencies use builds from the same commit. In lockfiles, pin a full SHA for short-term use, or a `vX.Y.Z` label for longer. Avoid `@main`: its contents change.
+Install through pkg's registry, with every Elanor package you use from the same build:
+
+```sh
+npm i --save-exact --@earendil-works:registry=https://pkg.earendil.com \
+  @earendil-works/elanor-react@main @earendil-works/design-tokens@main
+```
+
+- npm saves each package as `0.0.0-preview.g<sha>` and locks that commit's tarball URL and checksum. `npm ci` keeps installing the same build after `main` moves, until pkg deletes the build. Then the tarball URL returns 404.
+- To move to a newer build, run the command again. To install one commit, use `@0.0.0-preview.g<full sha>`. To install a release, use its commit, because npm reads `@vX.Y.Z` as a version, not as pkg's label.
+- The flag sends every `@earendil-works` package in that command to pkg. Install npm releases of Elanor packages in a separate command. Packages outside `@earendil-works` keep coming from npm.
+- npm doesn't save the flag. `npm update`, a new lockfile and Renovate look for `0.0.0-preview.g<sha>` on npm and fail. Run the install command again instead.
+
+Previews pin their Elanor dependencies and peer dependencies to the same commit's URL. npm refuses to install a preview next to an Elanor package from npm or from another build (`ERESOLVE`), and installs a missing Elanor peer from the same build. pnpm only warns about a missing peer.
+
+The `v0.1.0` to `v0.1.5` releases declare `^0.1.x` peer ranges, which no preview version satisfies. Install them by URL, with every Elanor package from the same release:
+
+```sh
+npm i --save-exact https://pkg.earendil.com/@earendil-works/elanor-react@v0.1.5 \
+  https://pkg.earendil.com/@earendil-works/design-tokens@v0.1.5
+```
 
 To add a package, update `scripts/release/packages.mjs` and Elanor's entry in `earendil-works/pkg/src/config.ts`.
 
