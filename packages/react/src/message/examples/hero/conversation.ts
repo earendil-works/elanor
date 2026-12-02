@@ -6,14 +6,19 @@ export interface Sender {
   readonly agent?: boolean;
 }
 
+export interface FilePart {
+  readonly kind: 'file';
+  readonly id: string;
+  readonly place: string;
+  readonly name: string;
+  /** Where it is and its path, as the agent reads it: the chip's tooltip. */
+  readonly text: string;
+  readonly uploading?: boolean;
+}
+
 export type Inline =
   | {readonly kind: 'text'; readonly text: string}
-  | {
-      readonly kind: 'file';
-      readonly place: string;
-      readonly name: string;
-      readonly uploading?: boolean;
-    }
+  | FilePart
   | {readonly kind: 'mention'; readonly name: string};
 
 export type Block =
@@ -67,9 +72,22 @@ export const conversation: readonly ChatMessage[] = [
         kind: 'paragraph',
         parts: [
           text("It can't resolve ./theme.css, which moved to src/ui/. The fix is in "),
-          {kind: 'file', place: 'devbox', name: 'build.mjs'},
+          {
+            kind: 'file',
+            id: 'file-build',
+            place: 'devbox',
+            name: 'build.mjs',
+            text: '@devbox:scripts/build.mjs',
+          },
           text(', the log in '),
-          {kind: 'file', place: 'Upload', name: 'crash.log', uploading: true},
+          {
+            kind: 'file',
+            id: 'file-crash',
+            place: 'Upload',
+            name: 'crash.log',
+            text: '@uploads:crash.log',
+            uploading: true,
+          },
           text('. '),
           {kind: 'mention', name: '@ann'},
           text(' can you check it on your machine?'),
@@ -120,6 +138,15 @@ export const conversation: readonly ChatMessage[] = [
   {id: '7', sent: '2026-11-30T14:37', queued: 'steer', blocks: [paragraph('Also run the tests')]},
   {id: '8', sent: '2026-11-30T14:37', queued: 'steer', blocks: [paragraph('And the linter')]},
 ];
+
+/** The message's files, for its menu to find the one pressed. */
+export function filesOf(message: ChatMessage): FilePart[] {
+  return message.blocks.flatMap((block) =>
+    block.kind === 'paragraph'
+      ? block.parts.filter((part): part is FilePart => part.kind === 'file')
+      : [],
+  );
+}
 
 /** The message as plain text, for Copy message. */
 export function plainText(message: ChatMessage): string {
