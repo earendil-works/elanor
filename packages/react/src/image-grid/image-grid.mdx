@@ -32,23 +32,13 @@ ImageGrid shows the cells you give it. It doesn't limit how many, open a viewer 
 
 One picture takes the whole width at its own shape, from the Image's `width` and `height`. ImageGrid cuts a very tall picture to 4:5, and keeps a very wide one at least 96px tall, cut at the sides.
 
-<Demo example="./examples/shapes.tsx" />
+<Demo example="./examples/one-picture.tsx" />
 
 These grids are static: `render={<div />}` turns each Item into a `div`, without the shade on hover and press.
 
 ## Two pictures
 
-Two pictures are squares side by side. The grid lays out the pictures you pass, so a message needs nothing more:
-
-```tsx from="./examples/demo.tsx"
-  {
-    id: 'lake',
-    text: 'Two from the lake',
-    time: '09:20',
-    sent: '2026-11-30T09:20',
-    pictures: lake,
-  },
-```
+Two pictures are squares side by side, as in your first message in the example.
 
 ## Three pictures
 
@@ -64,11 +54,10 @@ const shown = message.pictures.slice(0, 4);
 const more = message.pictures.length - shown.length;
 ```
 
+When more pictures remain, the last Item shown gets `<ImageGrid.Overlay>+{more}</ImageGrid.Overlay>`:
+
 ```tsx from="./examples/hero/picture-message.tsx"
-    loading="lazy"
-  />
-  {last ? <ImageGrid.Overlay>+{more}</ImageGrid.Overlay> : null}
-</ImageGrid.Item>
+const last = index === shown.length - 1 && more > 0;
 ```
 
 The Overlay's text is part of the Item's name, after the `alt`. An `aria-label` replaces both, so add the count to it yourself, such as "Open image 4 of 6, 2 more". ImageGrid has no strings of its own: write the names in your reader's language.
@@ -96,7 +85,7 @@ ImageGrid opens nothing itself. Open the picture in a dialog of yours, one for a
 
 ### With a trigger
 
-Make each Item a `Modal.Trigger` of one handle from `Modal.createHandle()`, with a `payload` with the picture the viewer shows:
+Make each Item a `Modal.Trigger` of one handle from `Modal.createHandle()`, whose `payload` holds the picture the viewer shows:
 
 ```tsx from="./examples/hero/picture-message.tsx"
 <ImageGrid.Item
@@ -141,12 +130,16 @@ Render an Item as an `a` with an `href` when a press goes to a page of the pictu
 Give a grid one [Context menu](/components/context-menu/), with Root as its trigger, rather than one per thumbnail. As the menu opens, read which Item a person pressed from its event: each Item renders `data-image-grid-item`. Make the Items the viewer's triggers, and open it from the menu with `handle.open()` and the Item's `id`, so the focus goes back to the thumbnail.
 
 ```tsx
+// Ids of your own: the same picture can be in two grids.
+const id = useId();
+const thumbnailId = (index: number) => `${id}-${index}`;
+
 <ContextMenu.Root
   onOpenChange={(open, details) => {
     if (!open) return;
     const target = details.event.target;
     const item = target instanceof Element ? target.closest('[data-image-grid-item]') : null;
-    const index = pictures.findIndex((picture) => picture.id === item?.id);
+    const index = pictures.findIndex((_, at) => thumbnailId(at) === item?.id);
     // A press between the thumbnails opens no menu.
     if (index === -1) details.cancel();
     else setPressed(index);
@@ -156,7 +149,7 @@ Give a grid one [Context menu](/components/context-menu/), with Root as its trig
     {pictures.map((picture, index) => (
       <ImageGrid.Item
         key={picture.id}
-        id={picture.id}
+        id={thumbnailId(index)}
         aria-label={openLabel(picture, index, pictures.length)}
         render={<Modal.Trigger handle={viewer} payload={{pictures, index}} />}
       >
@@ -167,11 +160,11 @@ Give a grid one [Context menu](/components/context-menu/), with Root as its trig
   <ContextMenu.Portal>
     <ContextMenu.Positioner>
       <ContextMenu.Popup>
-        <ContextMenu.Item onClick={() => viewer.open(pictures[pressed].id)}>Open</ContextMenu.Item>
+        <ContextMenu.Item onClick={() => viewer.open(thumbnailId(pressed))}>Open</ContextMenu.Item>
       </ContextMenu.Popup>
     </ContextMenu.Positioner>
   </ContextMenu.Portal>
-</ContextMenu.Root>
+</ContextMenu.Root>;
 ```
 
 A right click or a long press opens the menu, and the press doesn't also open the viewer. Scrolling and swipes over the grid stay the page's: ImageGrid sets no `touch-action`. On iOS, a long press opens your menu, not the system's image menu, and the pictures aren't draggable unless you pass `draggable`.
@@ -203,5 +196,5 @@ Unlike the bubble, thumbnails don't grow when pressed: the same light shade as o
 - Name each Item: by the Image's `alt`, or with `aria-label`, such as "Open the build log". An Item with neither has no name.
 - A button Item is a Tab stop, and Enter or Space presses it. A link opens with Enter.
 - Item draws the focus ring inside the cell, in `semantic.color.focus.ring`, so the frame's corners don't cut it.
-- The light shade shows on hover, only where a pointer can hover, and while a person presses the Item with any input.
-- In forced colors mode, the focus ring is in the system's highlight color, and the Overlay sits on the page's background.
+- The light shade shows on hover, only where a pointer can hover, and while a pointer or a finger presses it.
+- In forced colors mode, the focus ring is in the system's highlight color, a failed cell gets an edge, and the Overlay sits on the page's background.

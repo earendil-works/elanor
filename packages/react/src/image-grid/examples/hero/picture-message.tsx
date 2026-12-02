@@ -79,6 +79,8 @@ export function PictureMessage({message, viewer, onAction}: PictureMessageProps)
                     width={picture.width}
                     height={picture.height}
                     alt=""
+                    // A long conversation has most of its grids off screen. Leave it out for
+                    // the newest messages, on screen as the page opens.
                     loading="lazy"
                   />
                   {last ? <ImageGrid.Overlay>+{more}</ImageGrid.Overlay> : null}

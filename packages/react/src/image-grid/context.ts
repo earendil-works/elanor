@@ -3,7 +3,7 @@ import {createContext, use} from 'react';
 /** Whether an Item's picture is loading, loaded or failed. */
 export type ImageGridStatus = 'loading' | 'loaded' | 'error';
 
-/** An Item's state setter, so it's stable. The Image passes `undefined` when it unmounts. */
+/** The Item's `useState` setter, which never changes. The Image passes `undefined` when it unmounts. */
 export type ImageGridSetStatus = (status: ImageGridStatus | undefined) => void;
 
 export const ImageGridItemContext = /* @__PURE__ */ createContext<ImageGridSetStatus | null>(null);
