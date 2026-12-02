@@ -4,7 +4,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import test from 'node:test';
 
-import {publish, resolveTarget} from '../preview-packages.mjs';
+import {installCommand, previewManifest, publish, resolveTarget} from '../preview-packages.mjs';
 import {previewPackages, tarballName} from '../release/packages.mjs';
 
 delete process.env.GITHUB_STEP_SUMMARY;
@@ -44,6 +44,35 @@ function github({tagSha = sha, status = 'behind'} = {}) {
     throw new Error(`Unexpected lookup: ${path}`);
   };
 }
+
+test('previewManifest pins Elanor dependencies to the commit and drops Elanor peers', () => {
+  const manifest = {
+    name: '@earendil-works/elanor-react',
+    dependencies: {'@base-ui/react': '1.8.0', '@earendil-works/elanor-icons-react': 'workspace:*'},
+    peerDependencies: {'@earendil-works/design-tokens': 'workspace:^', react: '^19.2.0'},
+    peerDependenciesMeta: {'@earendil-works/design-tokens': {optional: true}},
+  };
+  const preview = previewManifest(manifest, new Set(names), sha);
+  assert.deepEqual(preview.dependencies, {
+    '@base-ui/react': '1.8.0',
+    '@earendil-works/elanor-icons-react': `https://pkg.earendil.com/@earendil-works/elanor-icons-react@${sha}`,
+  });
+  assert.deepEqual(preview.peerDependencies, {react: '^19.2.0'});
+  assert.equal(preview.peerDependenciesMeta, undefined);
+  assert.equal(manifest.peerDependencies['@earendil-works/design-tokens'], 'workspace:^');
+});
+
+test('installCommand installs a commit by its preview version', () => {
+  const registry = 'npm i --save-exact --@earendil-works:registry=https://pkg.earendil.com \\';
+  assert.equal(
+    installCommand(sha, ['@earendil-works/elanor-react', '@earendil-works/design-tokens']),
+    [
+      registry,
+      `  @earendil-works/elanor-react@0.0.0-preview.g${sha} \\`,
+      `  @earendil-works/design-tokens@0.0.0-preview.g${sha}`,
+    ].join('\n'),
+  );
+});
 
 test('resolveTarget accepts main pushes, dispatched rebuilds and tag runs', async () => {
   assert.deepEqual(await resolveTarget(repo, env('push'), github()), {sha, tag: undefined});
@@ -95,6 +124,18 @@ test('publish moves main for main builds and releases tags without moving it', a
     await publish(artifacts(), target, 42, call, token);
     assert.deepEqual(calls, expected);
   }
+});
+
+test('publish uploads in dependency order, not file order', async () => {
+  const {call} = pkg();
+  const uploads = [];
+  const record = async (method, path, ...rest) => {
+    if (method === 'PUT') uploads.push(decodeURIComponent(path.split('/')[2].split('?')[0]));
+    return call(method, path, ...rest);
+  };
+  await publish(artifacts(), {sha}, 42, record, token);
+  assert.deepEqual(uploads, names);
+  assert.notDeepEqual([...names].sort(), names);
 });
 
 test('publish uploads tag builds that predate packages added to main', async () => {
