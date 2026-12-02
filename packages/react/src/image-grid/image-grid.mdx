@@ -23,7 +23,7 @@ import {ImageGrid} from '@earendil-works/elanor-react';
 
 - **Root** is the frame: `semantic.dimension.size.maxWidth.imageGrid` wide, narrower in a narrower container, with `semantic.dimension.radius.default` corners and the thumbnails `semantic.dimension.space.gap.xxSmall` apart. It lays out its Items by how many there are, in CSS, so it needs no count or data from you.
 - **Item** is one cell, a `button` by default. Give it a name: the Image's `alt` names it, or set `aria-label`, such as "Open the build log". Use `render` for a dialog trigger, a link, or a `div` when there's nothing to press.
-- **Image** is the `img`, cropped to fill its cell. Every `img` attribute passes through, such as `srcSet`, `sizes`, `loading` and `fetchPriority`. Pass `alt`: the type requires it. Set `width` and `height` to the picture's own size, so the cell has its shape before the picture loads.
+- **Image** is the `img`, cropped to fill its cell. Every `img` attribute passes through, such as `srcSet`, `sizes`, `loading` and `fetchPriority`. Pass `alt`: the type requires it. Set `width` and `height` to the picture's own size, so the cell has its shape before the picture loads. For other formats, put the Image in a `picture` with `source`s. A change to a `source` doesn't check the status again, so change the Image's `src` or `srcSet` with it.
 - **Overlay** is content over the whole cell on a dark scrim, such as "+2".
 
 ImageGrid shows the cells you give it. It doesn't limit how many, open a viewer or offer a menu: your code decides how many pictures to show, what a press does and which menu opens.

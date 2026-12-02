@@ -90,6 +90,11 @@
     object-fit: cover;
   }
 
+  /* An Image in a `picture` lays out as if the `picture` weren't there. */
+  .item > picture {
+    display: contents;
+  }
+
   .item:is([data-status='loading'], [data-status='error']) .image {
     opacity: var(--semantic-number-opacity-hidden);
   }
@@ -108,13 +113,11 @@
   /* One picture at its own shape, from the `img`'s `width` and `height` before it loads: at most
      4:5, and at least twice `size.xLarge` (96px) tall, also while it has no size. */
   .item:nth-child(1 of [data-image-grid-item]):nth-last-child(1 of [data-image-grid-item]),
-  .item:nth-child(1 of [data-image-grid-item]):nth-last-child(1 of [data-image-grid-item])
-    > .image {
+  .item:nth-child(1 of [data-image-grid-item]):nth-last-child(1 of [data-image-grid-item]) .image {
     min-block-size: calc(2 * var(--semantic-dimension-size-x-large));
   }
 
-  .item:nth-child(1 of [data-image-grid-item]):nth-last-child(1 of [data-image-grid-item])
-    > .image {
+  .item:nth-child(1 of [data-image-grid-item]):nth-last-child(1 of [data-image-grid-item]) .image {
     position: static;
     block-size: auto;
     /* 4:5: five quarters of the grid's width. */

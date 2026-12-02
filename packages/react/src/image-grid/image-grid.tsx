@@ -85,7 +85,8 @@ export interface ImageGridImageProps extends ImgHTMLAttributes<HTMLImageElement>
  * The picture, cropped to fill its cell. Renders an `img`, and reports to its Item whether the
  * picture is loading, loaded or failed. It decodes off the main thread and isn't draggable unless
  * you pass `decoding` or `draggable`. Pass `width` and `height`: one picture takes its shape from
- * them before it loads.
+ * them before it loads. It can sit in a `picture` with `source`s, but changes to a `source` don't
+ * check the status again: change the Image's `src`, `srcSet` or `sizes` with them.
  */
 export function ImageGridImage({ref, alt, ...props}: ImageGridImageProps) {
   const setStatus = useImageGridItemContext('ImageGrid.Image');
