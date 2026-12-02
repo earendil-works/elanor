@@ -62,7 +62,7 @@
     "lint:stylelint:prepare": "pnpm --filter @earendil-works/design-tokens run build:radius && pnpm --filter @earendil-works/stylelint-plugin-design-tokens run build"
   },
   "dependencies": {
-    "@base-ui/react": "1.8.0",
+    "@base-ui/react": "1.9.0",
     "@earendil-works/elanor-icons-react": "workspace:*"
   },
   "peerDependencies": {
