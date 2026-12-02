@@ -17,6 +17,7 @@ export * as KeyValue from './key-value/index.ts';
 export * as Layout from './layout/index.ts';
 export * as List from './list/index.ts';
 export * as Menu from './menu/index.ts';
+export * as Message from './message/index.ts';
 export * as Meter from './meter/index.ts';
 export * as Modal from './modal/index.ts';
 export * as NavigationMenu from './navigation-menu/index.ts';
@@ -336,6 +337,25 @@ export type {
   ContextMenuTriggerProps,
   ContextMenuTriggerState,
 } from './context-menu/context-menu.tsx';
+
+export type {
+  MessageActionsProps,
+  MessageAlign,
+  MessageBubbleProps,
+  MessageFooterProps,
+  MessageInfoProps,
+  MessagePendingIconProps,
+  MessageQuoteProps,
+  MessageRootProps,
+  MessageRootState,
+  MessageSenderColor,
+  MessageSenderProps,
+  MessageSenderState,
+  MessageSkeletonProps,
+  MessageTimeProps,
+} from './message/message.tsx';
+export type {MessageStatusProps} from './message/status.tsx';
+export type {MessageTextProps, MessageTextState} from './message/text.tsx';
 
 export type {
   MeterIndicatorProps,

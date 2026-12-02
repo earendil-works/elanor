@@ -45,7 +45,11 @@ export default createStrictConfig({
     '--composer-footer-inset',
     // Internal: Composer.Prompt's `maxRows` prop sets it on the prompt's scroll area.
     '--composer-prompt-max-rows',
-    // Internal: `useTouchPress` sets it on the pressed control.
+    // Internal: Message.Root's `time` as a CSS string and a status's width, for the text's room.
+    '--message-time',
+    '--message-status-room',
+    // Internal: `useTouchPress` sets them on the pressed control.
     '--touch-press-scale',
+    '--touch-press-scale-in',
   ],
 });

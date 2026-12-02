@@ -10,6 +10,7 @@ import {
   type IconButtonProps,
 } from '../icon-button/icon-button.tsx';
 import {classes, mergeClassName} from '../utils/class-names.ts';
+import {durationMs} from '../utils/css.ts';
 
 import styles from './copy-button.module.css';
 
@@ -87,9 +88,9 @@ export function CopyButton({
   }
 
   async function copy(button: HTMLElement): Promise<void> {
-    // Minified CSS may write the token in seconds.
-    const token = getComputedStyle(button).getPropertyValue('--semantic-duration-confirmation');
-    const duration = Number.parseFloat(token) * (token.trim().endsWith('ms') ? 1 : 1000) || 2000;
+    const duration = durationMs(
+      getComputedStyle(button).getPropertyValue('--semantic-duration-confirmation'),
+    );
     try {
       await navigator.clipboard.writeText(typeof value === 'function' ? value() : value);
     } catch (error) {
