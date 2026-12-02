@@ -1,6 +1,6 @@
 {
   "name": "@earendil-works/elanor-react",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Elanor React components built with Base UI and precompiled CSS.",
   "license": "MIT",
   "repository": {
