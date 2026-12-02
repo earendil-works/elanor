@@ -79,8 +79,9 @@ export interface MessageBubbleProps extends useRender.ComponentProps<'div'> {}
  * The message's frame: as wide as its content, at most 85% of the row and
  * `semantic.dimension.size.maxWidth.content.small`. Prose inside takes the UI typeface, and a
  * `Skeleton` inside shows on its fill. Renders a `div`; render it as a `ContextMenu.Trigger` for
- * the message's menu. On touch screens it gives
- * under a finger (`data-touch-press`) and grows while its menu is open (`data-popup-open`).
+ * the message's menu. On touch screens it gives under a finger (`data-touch-press`) and grows
+ * while its menu is open (`data-popup-open`). A press on a button or link inside it, such as a
+ * chip, a thumbnail or a link, is that control's: the bubble stays still.
  */
 export function MessageBubble({ref, render, ...props}: MessageBubbleProps) {
   const touchPress = useTouchPress({fill: 'root'});
