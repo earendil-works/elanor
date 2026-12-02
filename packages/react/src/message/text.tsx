@@ -58,22 +58,28 @@ function cutByHeights({body, clip}: Heights): boolean | undefined {
 const parts = new WeakMap<Element, {readonly measured: Measured; readonly part: keyof Heights}>();
 let observer: ResizeObserver | undefined;
 
-/** One observer for every Text, deciding once per Text and batch, from the entries' sizes. */
+/**
+ * Decides once per Text and batch, from the entries' sizes. At module level: created in observe(), it
+ * would share that call's closure context with the cleanup and keep the first Text's elements alive.
+ */
+function onResize(entries: readonly ResizeObserverEntry[]): void {
+  const changed = new Set<Measured>();
+  for (const entry of entries) {
+    const owner = parts.get(entry.target);
+    const size = entry.borderBoxSize[0]?.blockSize;
+    if (!owner || size === undefined) continue;
+    const {measured, part} = owner;
+    // Outside the band, a new width at the same heights changes nothing.
+    if (measured.heights[part] === size && cutByHeights(measured.heights) !== undefined) continue;
+    measured.heights[part] = size;
+    changed.add(measured);
+  }
+  for (const measured of changed) measured.decide();
+}
+
+/** One observer for every Text. */
 function observe(body: Element, clip: Element, measured: Measured): () => void {
-  observer ??= new ResizeObserver((entries) => {
-    const changed = new Set<Measured>();
-    for (const entry of entries) {
-      const owner = parts.get(entry.target);
-      const size = entry.borderBoxSize[0]?.blockSize;
-      if (!owner || size === undefined) continue;
-      const {measured, part} = owner;
-      // Outside the band, a new width at the same heights changes nothing.
-      if (measured.heights[part] === size && cutByHeights(measured.heights) !== undefined) continue;
-      measured.heights[part] = size;
-      changed.add(measured);
-    }
-    for (const measured of changed) measured.decide();
-  });
+  observer ??= new ResizeObserver(onResize);
   parts.set(body, {measured, part: 'body'});
   parts.set(clip, {measured, part: 'clip'});
   observer.observe(body);
