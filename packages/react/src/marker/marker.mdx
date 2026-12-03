@@ -1,0 +1,80 @@
+---
+category: content
+---
+
+# Marker
+
+A few quiet words with an icon where something happened to the conversation, not in it, such as "Context compacted". For what someone said, use a [Message](/components/message/).
+
+<Demo example="./examples/demo.tsx" />
+
+## Usage
+
+```tsx
+import {Marker} from '@earendil-works/elanor-react';
+
+<Marker.Root>
+  <Marker.Label />
+  <Marker.Action />
+</Marker.Root>;
+```
+
+- **Root** is a `div` without a role, so screen readers read its words as text among the messages. Screen readers skip its rules. Put it between messages, or use `render={<li />}` in a list of entries.
+- **Label** holds an icon, then the words, on one line. It ends in an ellipsis when it's too long.
+- **Action** is a button after the Label and a dot, such as Cancel while something goes on.
+
+Marker has no words of its own: you pass every word, the icon, and the action's text and name, in the person's language.
+
+Marker needs nothing from the person reading. It doesn't show errors or anything a person must act on: show those with a callout of your own.
+
+## Placement
+
+Without `placement`, the Label sits between two rules, for a change to the model's context or a branch. `placement="start"` puts it at the start edge without rules, for a change to a turn's course, such as "Stopped" or "Switched to Claude Opus 4". `placement="end"` puts it at the end edge, for which there's no case in a conversation yet.
+
+<Demo example="./examples/placement.tsx" />
+
+## Active
+
+Set `active` while what the Label says still goes on, such as "Compacting context…": the Label breathes with `semantic.transition.pulse`, and stands still when a person prefers reduced motion. When it's over, set `active` to `false` on the same marker and change its words, such as to "Context compacted". Keep one element for both, with the same `key`: nothing moves, and Marker announces the end.
+
+```tsx
+<Marker.Root key={compaction.id} active={compaction.running}>
+  <Marker.Label>{compaction.running ? 'Compacting context…' : 'Context compacted'}</Marker.Label>
+</Marker.Root>
+```
+
+Marker announces the Label's words politely, without a trailing "…", when it mounts active ("Compacting context") and when `active` changes ("Context compacted"). It says nothing when it mounts inactive, as a conversation's history does, or with a page rendered on the server as it opens. It says nothing either when only its words change, or when it unmounts. Don't make your transcript a live region, such as `role="log"`, or screen readers read new markers twice.
+
+Add an Action, such as Cancel, while it's active, and only for a person who may change the conversation. Give it a name that says what it stops, such as `aria-label="Cancel compaction"`. It doesn't breathe and never shrinks.
+
+<Demo example="./examples/active.tsx" />
+
+## A link to another conversation
+
+Name another conversation, such as at a branch, with a [Link](/components/link/) with `variant="inherit"`: it takes the marker's color and type and turns `semantic.color.text.primary` under the pointer. When the Label is too long, Marker cuts only the link short, so the words before it stay whole. Set `dir="auto"` on the link and wrap other names, such as a model's or a deleted conversation's, in `bdi`, so a name in another script doesn't reorder the words around it.
+
+<Demo example="./examples/branch.tsx" />
+
+## Long words
+
+In a narrow column, the rules shrink to `semantic.dimension.size.small` each, and the Label ends in an ellipsis. The Action keeps its size.
+
+<Demo example="./examples/narrow.tsx" />
+
+## Focus after canceling
+
+Pressing Cancel usually removes the marker, and Marker can't move focus once it's gone. Move it yourself, such as to your composer:
+
+```tsx
+<Marker.Action
+  aria-label="Cancel compaction"
+  onClick={() => {
+    cancelCompaction();
+    composer.current?.focus();
+  }}
+>
+  Cancel
+</Marker.Action>
+```
+
+Marker says nothing when it unmounts: the person pressed Cancel and knows. If what you cancel stops a run, render the marker that takes its place, such as "Stopped", inactive.

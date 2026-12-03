@@ -18,6 +18,7 @@ export * as ImageViewer from './image-viewer/index.ts';
 export * as KeyValue from './key-value/index.ts';
 export * as Layout from './layout/index.ts';
 export * as List from './list/index.ts';
+export * as Marker from './marker/index.ts';
 export * as Menu from './menu/index.ts';
 export * as Message from './message/index.ts';
 export * as Meter from './meter/index.ts';
@@ -339,6 +340,14 @@ export type {
   ContextMenuTriggerProps,
   ContextMenuTriggerState,
 } from './context-menu/context-menu.tsx';
+
+export type {
+  MarkerActionProps,
+  MarkerLabelProps,
+  MarkerPlacement,
+  MarkerRootProps,
+  MarkerRootState,
+} from './marker/marker.tsx';
 
 export type {
   MessageActionsProps,
