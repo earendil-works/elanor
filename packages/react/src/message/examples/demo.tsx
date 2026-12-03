@@ -13,6 +13,7 @@ import {
   Message,
   Prose,
   Text,
+  Tooltip,
 } from '@earendil-works/elanor-react';
 import {useState} from 'react';
 
@@ -20,8 +21,10 @@ import {
   conversation,
   plainText,
   senderColors,
+  filesOf,
   type Block,
   type ChatMessage,
+  type FilePart,
   type Inline,
 } from './hero/conversation.ts';
 import {MessageMenu} from './hero/message-menu.tsx';
@@ -36,22 +39,61 @@ const locale = 'en-GB';
 
 const colors = senderColors(conversation);
 
-function Part({part}: {readonly part: Inline}) {
+interface PartProps {
+  readonly part: Inline;
+  readonly onOpen: (file: FilePart) => void;
+}
+
+function Part({part, onOpen}: PartProps) {
   if (part.kind === 'text') return part.text;
   if (part.kind === 'mention') return <Mention>{part.name}</Mention>;
+  if (part.uploading) {
+    // Nothing to open until it's up: keep it a span.
+    return (
+      <Chip.Root variant="soft" density="compact">
+        <Chip.Icon>
+          <UploadIcon />
+        </Chip.Icon>
+        <Chip.Label>{part.place}</Chip.Label>
+        <Chip.Separator />
+        <Chip.Label>{part.name}</Chip.Label>
+        <Chip.Progress value={null} aria-label={`Uploading ${part.name}`} />
+      </Chip.Root>
+    );
+  }
   return (
-    <Chip.Root variant="soft" density="compact">
-      <Chip.Icon>{part.uploading ? <UploadIcon /> : <DnsIcon />}</Chip.Icon>
-      <Chip.Label>{part.place}</Chip.Label>
-      <Chip.Separator />
-      <Chip.Label>{part.name}</Chip.Label>
-      {part.uploading ? <Chip.Progress value={null} aria-label={`Uploading ${part.name}`} /> : null}
-    </Chip.Root>
+    <Tooltip.Root>
+      <Tooltip.Trigger
+        render={
+          <Chip.Root
+            variant="soft"
+            density="compact"
+            render={<button type="button" />}
+            // Not a Chip prop: the bubble's menu reads it to find the pressed file.
+            data-file={part.id}
+            aria-description={part.text}
+            onClick={() => onOpen(part)}
+          />
+        }
+      >
+        <Chip.Icon>
+          <DnsIcon />
+        </Chip.Icon>
+        <Chip.Label>{part.place}</Chip.Label>
+        <Chip.Separator />
+        <Chip.Label>{part.name}</Chip.Label>
+      </Tooltip.Trigger>
+      <Tooltip.Portal>
+        <Tooltip.Positioner>
+          <Tooltip.Popup>{part.text}</Tooltip.Popup>
+        </Tooltip.Positioner>
+      </Tooltip.Portal>
+    </Tooltip.Root>
   );
 }
 
 // Blocks and parts have no identity but their place.
-const content = (blocks: readonly Block[]) =>
+const content = (blocks: readonly Block[], onOpen: (file: FilePart) => void) =>
   blocks.map((block, index) => {
     if (block.kind === 'quote') return <Message.Quote key={index}>{block.text}</Message.Quote>;
     if (block.kind === 'list') {
@@ -66,7 +108,7 @@ const content = (blocks: readonly Block[]) =>
     return (
       <p key={index}>
         {block.parts.map((part, at) => (
-          <Part key={at} part={part} />
+          <Part key={at} part={part} onOpen={onOpen} />
         ))}
       </p>
     );
@@ -82,12 +124,13 @@ interface ChatRowProps {
 function ChatRow({message, note, onAction}: ChatRowProps) {
   const time = message.queued ? undefined : messageTime(new Date(message.sent), now, locale);
   const own = !message.sender;
+  const open = (file: FilePart) => onAction(`Opened ${file.name}.`);
 
   if (message.answer) {
     return (
       // No Sender shows its name: label it.
       <Message.Root aria-label={message.sender?.name} time={time}>
-        <Prose>{content(message.blocks)}</Prose>
+        <Prose>{content(message.blocks, open)}</Prose>
         <Message.Footer>
           <Message.Actions>
             <CopyButton value={plainText(message)} />
@@ -113,6 +156,9 @@ function ChatRow({message, note, onAction}: ChatRowProps) {
         text={plainText(message)}
         onQuote={(quote) => onAction(`Quoted: "${quote}"`)}
         onBranch={() => onAction('Branched from the message.')}
+        files={filesOf(message)}
+        onAddFile={(file) => onAction(`Added ${file.name} to your message.`)}
+        onOpenFile={open}
       >
         {message.sender ? (
           <Message.Sender color={colors.get(message.sender.id)}>
@@ -120,7 +166,7 @@ function ChatRow({message, note, onAction}: ChatRowProps) {
             {message.sender.name}
           </Message.Sender>
         ) : null}
-        <Message.Text>{content(message.blocks)}</Message.Text>
+        <Message.Text>{content(message.blocks, open)}</Message.Text>
         {time === undefined ? null : (
           <Message.Info>
             {message.unsent ? (

@@ -76,19 +76,36 @@ if (block.kind === 'quote') return <Message.Quote key={index}>{block.text}</Mess
 
 ## Files and mentions
 
-Files are [Chips](/components/chip/#in-text) in the text, `variant="soft"` and `density="compact"`, where the writer placed them. While a file uploads, add a `Chip.Progress` to its chip. People and agents named in the text are [Mentions](/components/mention/).
+Files are [Chips](/components/chip/#in-text) in the text, `variant="soft"` and `density="compact"`, where the writer placed them. While a file uploads, its chip is a `<span>` with a `Chip.Progress`, as scout's crash.log in the example. Once it's up, its chip is a [pressable chip](/components/chip/#pressable-chips) that opens the file, with where it is and its path in a tooltip and in `aria-description`, as scout's build.mjs. People and agents named in the text are [Mentions](/components/mention/).
 
 ```tsx from="./examples/demo.tsx"
-if (part.kind === 'mention') return <Mention>{part.name}</Mention>;
-return (
-  <Chip.Root variant="soft" density="compact">
-    <Chip.Icon>{part.uploading ? <UploadIcon /> : <DnsIcon />}</Chip.Icon>
+<Tooltip.Root>
+  <Tooltip.Trigger
+    render={
+      <Chip.Root
+        variant="soft"
+        density="compact"
+        render={<button type="button" />}
+        // Not a Chip prop: the bubble's menu reads it to find the pressed file.
+        data-file={part.id}
+        aria-description={part.text}
+        onClick={() => onOpen(part)}
+      />
+    }
+  >
+    <Chip.Icon>
+      <DnsIcon />
+    </Chip.Icon>
     <Chip.Label>{part.place}</Chip.Label>
     <Chip.Separator />
     <Chip.Label>{part.name}</Chip.Label>
-    {part.uploading ? <Chip.Progress value={null} aria-label={`Uploading ${part.name}`} /> : null}
-  </Chip.Root>
-);
+  </Tooltip.Trigger>
+  <Tooltip.Portal>
+    <Tooltip.Positioner>
+      <Tooltip.Popup>{part.text}</Tooltip.Popup>
+    </Tooltip.Positioner>
+  </Tooltip.Portal>
+</Tooltip.Root>
 ```
 
 ## Long messages
@@ -160,13 +177,17 @@ export function messageTime(sent: Date, now: Date, locale?: string): string {
 
 ## Context menu
 
-Open the message's menu with a [Context menu](/components/context-menu/) whose trigger renders the bubble. Read the selection as the menu opens: on a selection, offer Copy and Quote for it, and elsewhere Copy message, Quote and Branch. On a touch screen, add Select text, which hands over to the system's selection. A chip's own context menu inside the text takes its presses first.
+Open the message's menu with a [Context menu](/components/context-menu/) whose trigger renders the bubble. Read the press as the menu opens: on a file's chip, offer the file's Add to message and Open, as on build.mjs in the example. On a selection, offer Copy and Quote for it, and elsewhere Copy message, Quote and Branch. On a touch screen, add Select text, which hands over to the system's selection.
 
 ```tsx from="./examples/hero/message-menu.tsx"
 <ContextMenu.Root
-  // Read the selection as the menu opens: the items depend on it.
-  onOpenChange={(open) => {
-    if (open) setSelection(selectedText(bubble.current));
+  // Read the press and the selection as the menu opens: the items depend on them.
+  onOpenChange={(open, {event}) => {
+    if (!open) return;
+    const chip =
+      event.target instanceof Element ? event.target.closest<HTMLElement>('[data-file]') : null;
+    setFile(files.find(({id}) => id === chip?.dataset.file));
+    setSelection(selectedText(bubble.current));
   }}
 >
   <ContextMenu.Trigger render={<Message.Bubble ref={bubble} />}>{children}</ContextMenu.Trigger>
@@ -184,7 +205,7 @@ You can also offer the same actions in a visible place, as in [Visible actions](
 
 Virtualize long conversations, rendering only the messages near the screen: every message costs time to mount, its context menu included.
 
-On a device whose main input is touch, the bubble gives a little while a finger holds it, by `semantic.dimension.travel.press` at each side over `semantic.transition.movement.press`, and grows by as much while its menu is open, then settles back with `semantic.transition.movement.release`. It stays still when a person prefers reduced motion. Dimming the rest of the conversation and a haptic tick are your transcript's.
+On a device whose main input is touch, the bubble gives a little while a finger holds it, by `semantic.dimension.travel.press` at each side over `semantic.transition.movement.press`, and grows by as much while its menu is open, then settles back with `semantic.transition.movement.release`. It stays still when a person prefers reduced motion. A press on a button or link inside it, such as a chip, a thumbnail or a link, is that control's: the bubble stays still. Dimming the rest of the conversation and a haptic tick are your transcript's.
 
 ## Without a bubble
 
@@ -192,7 +213,7 @@ A Root without a Bubble holds the agent's answer, such as Markdown, with a Foote
 
 ```tsx from="./examples/demo.tsx"
 <Message.Root aria-label={message.sender?.name} time={time}>
-  <Prose>{content(message.blocks)}</Prose>
+  <Prose>{content(message.blocks, open)}</Prose>
   <Message.Footer>
     <Message.Actions>
       <CopyButton value={plainText(message)} />

@@ -2,7 +2,7 @@ import {useEffect, useRef, useState, type PointerEvent} from 'react';
 
 import {durationMs, lengthPx} from './css.ts';
 
-const BUTTON = 'button, [role="button"]';
+const PRESSABLE = 'button, a[href], [role="button"]';
 
 /** The box that draws the visible fill: the element itself, or its `::before`. */
 export type TouchPressFill = 'root' | '::before';
@@ -56,8 +56,10 @@ function scrollsWithin(target: Element, element: Element): boolean {
 /**
  * Whether a finger is on the element, for at least `semantic.duration.press` so a quick tap shows.
  * Spread `onPointerDown` on it. Ignores mouse and pen, presses React bubbles in from a portal,
- * presses on a nested button or on content that scrolls, and presses while text in the element
- * has the focus. Only the pressing finger ends a press; a new press replaces it.
+ * presses on a nested button or link or on content that scrolls, and presses while text in the
+ * element has the focus. A press on a nested button or link also clears the scales below, so the
+ * element doesn't grow while that control's menu is open. Only the pressing finger ends a press; a
+ * new press replaces it.
  *
  * Each press sets `--touch-press-scale`, which widens `fill` by `semantic.dimension.travel.press`
  * at each side, and `--touch-press-scale-in`, which narrows it by as much. Under
@@ -84,15 +86,18 @@ export function useTouchPress({fill}: TouchPressOptions) {
     // SAFETY: pointer events target elements, never text nodes.
     const target = event.target as Element;
     const element = event.currentTarget;
-    if (
-      event.pointerType !== 'touch' ||
-      !element.contains(target) ||
-      target.closest(BUTTON) !== element.closest(BUTTON) ||
-      holdsFocusedText(element) ||
-      scrollsWithin(target, element)
-    ) {
+    if (event.pointerType !== 'touch' || !element.contains(target)) return;
+    if (target.closest(PRESSABLE) !== element.closest(PRESSABLE)) {
+      // A nested control's press: clear the last press's scale, so a menu it opens here, such as a
+      // chip's items in the bubble's menu, doesn't grow the element.
+      stop.current?.();
+      stop.current = undefined;
+      setTouchPressed(false);
+      element.style.removeProperty('--touch-press-scale');
+      element.style.removeProperty('--touch-press-scale-in');
       return;
     }
+    if (holdsFocusedText(element) || scrollsWithin(target, element)) return;
     stop.current?.();
     const pointer = event.pointerId;
     const down = performance.now();
