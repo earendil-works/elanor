@@ -10,6 +10,7 @@ Earendil's design system. It provides UI building blocks. You supply routing, st
 | [Logos](./packages/logos/README.md)                                     | `@earendil-works/elanor-logos`, `@earendil-works/elanor-logos-react`                                                                                     | Brand artwork, SVG and React                                     |
 | [Design tokens](./packages/design-tokens/README.md)                     | `@earendil-works/design-tokens`                                                                                                                          | Shared and brand-specific tokens, CSS exports                    |
 | [Stylelint plugin](./packages/stylelint-plugin-design-tokens/README.md) | `@earendil-works/stylelint-plugin-design-tokens`                                                                                                         | Token usage rules                                                |
+| [Code themes](./packages/code-themes/README.md)                         | `@earendil-works/elanor-code-themes`                                                                                                                     | Shiki and Highlights themes in Elanor's code colors              |
 
 The [docs app](./apps/docs) runs on Astro.
 

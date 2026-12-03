@@ -22,6 +22,7 @@ export const packages = [
     'packages/stylelint-plugin-design-tokens',
     ['LICENSE'],
   ],
+  ['@earendil-works/elanor-code-themes', 'packages/code-themes', ['LICENSE']],
   ['@earendil-works/elanor-react', 'packages/react', ['LICENSE', 'THIRD-PARTY-NOTICES']],
 ];
 
@@ -31,7 +32,6 @@ export const previewPackages = [
   ['@earendil-works/elanor-icons', 'packages/icons/plain'],
   ['@earendil-works/elanor-icons-boiled', 'packages/icons/boiled'],
   ['@earendil-works/elanor-logos', 'packages/logos'],
-  ['@earendil-works/elanor-code-themes', 'packages/code-themes'],
 ];
 
 export function tarballName(name, version) {
