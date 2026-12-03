@@ -15,6 +15,8 @@ export const GET: APIRoute = async () => {
 - Import components and behaviors from \`@earendil-works/elanor-react\`, icons from \`@earendil-works/elanor-icons-react\`, and the stylesheets as in [Application setup](/application-setup.md).
 - Use only the components, parts, and props in each page's API section; the props differ from other libraries.
 - To change a part's element, pass \`render\` where its API lists it, as in Base UI; there's no \`asChild\`.
+- To give your own part a \`render\` prop, use \`useRender\` and \`mergeProps\` from \`@earendil-works/elanor-react\`.
+- Under a Content Security Policy that blocks inline \`<style>\` elements, wrap your root component in \`CSPProvider\` from \`@earendil-works/elanor-react\`, not \`@base-ui/react\` ([Content security policy](/application-setup.md#content-security-policy)).
 - Button has \`hierarchy\`, \`semantic\`, and \`pending\`, not \`variant\`, \`color\`, or \`loading\`. A select is [Dropdown](/components/dropdown.md); a dialog is [Modal](/components/modal.md).
 
 All endpoints serve static files. Start with an index, then fetch individual resources; bulk dumps are not available.
@@ -30,7 +32,7 @@ Tokens include light/dark CSS and DTCG values, CSS variables, descriptions, and 
 
 ## Components
 
-React components from \`@earendil-works/elanor-react\`. Each page has usage, example source, and props. Before using components, follow [Application setup](/application-setup.md): stylesheets, fonts, portals, RTL, and static pages.
+React components from \`@earendil-works/elanor-react\`. Each page has usage, example source, and props. Before using components, follow [Application setup](/application-setup.md): stylesheets, fonts, portals, RTL, Content Security Policy, and static pages.
 
 Full Base UI index: [base-ui.com/llms.txt](https://base-ui.com/llms.txt).
 
