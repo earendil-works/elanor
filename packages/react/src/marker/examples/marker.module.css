@@ -1,0 +1,21 @@
+/* Demo only: your transcript sets its own layout. */
+.transcript,
+.stack,
+.narrow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--semantic-dimension-space-gap-medium);
+  inline-size: 100%;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--semantic-dimension-space-gap-small);
+}
+
+/* Demo only: a narrow column, such as a pane beside others; leave it out in your code. */
+.narrow {
+  /* stylelint-disable-next-line design-tokens/no-hardcoded-token-values -- Demo frame size. */
+  max-inline-size: 15rem;
+}

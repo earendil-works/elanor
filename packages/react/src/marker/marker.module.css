@@ -1,0 +1,157 @@
+@layer elanor.components {
+  .root {
+    display: flex;
+    align-items: center;
+    gap: var(--semantic-dimension-space-gap-small);
+    min-inline-size: 0;
+    color: var(--semantic-color-text-secondary);
+    font: var(--semantic-typography-ui-tertiary);
+  }
+
+  .root[data-placement='center']::before,
+  .root[data-placement='center']::after {
+    flex: 1 1 0;
+    min-inline-size: var(--semantic-dimension-size-small);
+    block-size: var(--semantic-dimension-border-width-small);
+    background: var(--semantic-color-border-secondary);
+    content: '';
+  }
+
+  .root[data-placement='end'] {
+    justify-content: flex-end;
+  }
+
+  /* Not a flex row: `text-overflow` only cuts inline content. */
+  .label {
+    flex: 0 1 auto;
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .label > svg {
+    inline-size: var(--semantic-dimension-size-x-small);
+    block-size: var(--semantic-dimension-size-x-small);
+    margin-inline-end: var(--semantic-dimension-space-gap-x-small);
+    vertical-align: top;
+  }
+
+  /*
+   * With a link: a row, so only the link shrinks; `pre` keeps the space before it. The padding gives
+   * a focused link's halo room inside the sideways clip.
+   */
+  .label:has(> a) {
+    display: flex;
+    align-items: center;
+    /* stylelint-disable design-tokens/token-property-compatibility -- Room for a focused link's halo. */
+    padding-inline: calc(
+      var(--semantic-dimension-space-padding-xx-small) +
+        var(--semantic-dimension-border-width-focus-halo)
+    );
+    margin-inline: calc(
+      -1 *
+        (var(--semantic-dimension-space-padding-xx-small) +
+          var(--semantic-dimension-border-width-focus-halo))
+    );
+    /* stylelint-enable design-tokens/token-property-compatibility */
+    overflow: visible;
+    overflow-x: clip;
+    white-space: pre;
+  }
+
+  .label:has(> a) > svg {
+    flex: none;
+  }
+
+  .label > a {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .action {
+    position: relative;
+    flex: none;
+    padding: 0;
+    margin: 0;
+    margin-inline-start: var(--semantic-dimension-space-gap-x-small);
+    color: inherit;
+    font: inherit;
+    background: none;
+    border: 0;
+    border-radius: var(--semantic-dimension-radius-small);
+    cursor: pointer;
+    transition: color var(--semantic-transition-feedback);
+  }
+
+  /* In the gap, outside the button's focus halo; the empty alternative text keeps it unread. */
+  .action::before {
+    position: absolute;
+    inset-inline-end: 100%;
+    inline-size: calc(
+      var(--semantic-dimension-space-gap-small) + var(--semantic-dimension-space-gap-x-small)
+    );
+    color: var(--semantic-color-text-secondary);
+    text-align: center;
+    content: '·' / '';
+    pointer-events: none;
+  }
+
+  /* Extends the target beyond the line's height. */
+  .action::after {
+    position: absolute;
+    inset: calc(-1 * var(--semantic-dimension-space-gap-x-small));
+    content: '';
+  }
+
+  @media (hover: hover) {
+    .action:hover:not(:disabled) {
+      color: var(--semantic-color-text-primary);
+    }
+  }
+
+  .action:disabled {
+    cursor: default;
+  }
+
+  .action:focus-visible {
+    outline: var(--semantic-dimension-border-width-focus-halo) solid
+      var(--semantic-color-focus-halo);
+    outline-offset: 0;
+  }
+
+  .root[data-active] > .label {
+    animation: pulse var(--semantic-transition-pulse-duration)
+      var(--semantic-transition-pulse-timing-function) infinite alternate;
+  }
+
+  @keyframes pulse {
+    from {
+      opacity: var(--semantic-number-opacity-visible);
+    }
+
+    to {
+      opacity: var(--semantic-number-opacity-pulse);
+    }
+  }
+
+  /* `transition.pulse` keeps its timing under reduced motion: stop it here, at full opacity. */
+  @media (prefers-reduced-motion: reduce) {
+    .root[data-active] > .label {
+      animation: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .root[data-placement='center']::before,
+    .root[data-placement='center']::after {
+      forced-color-adjust: none;
+      background: CanvasText;
+    }
+
+    .root[data-active] > .label {
+      animation: none;
+    }
+  }
+}
