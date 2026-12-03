@@ -19,7 +19,7 @@ const conversation: readonly PictureMessageData[] = [
   },
   {
     id: 'lake',
-    text: 'Two from the lake',
+    text: 'Two from the lake:',
     time: '09:20',
     sent: '2026-11-30T09:20',
     pictures: lake,
