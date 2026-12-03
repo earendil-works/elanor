@@ -18,9 +18,18 @@ The [docs app](./apps/docs) runs on Astro.
 
 Each successful main build publishes its packages to [pkg.earendil.com](https://pkg.earendil.com), including raw SVG packages and the Shiki theme.
 
-`@main` points to the newest build. Builds expire after 30 days unless kept: versioned releases get a permanent `vX.Y.Z` label, and maintainers can keep a main build as `main-<first 12 SHA characters>` by running **Preview packages** with the commit SHA within 30 days.
+`main` points to the newest build. Builds expire after 30 days. Versioned releases get a permanent `vX.Y.Z` label, installable by URL (`https://pkg.earendil.com/<name>@vX.Y.Z`). Through the registry, npm would read `@vX.Y.Z` as a version. A dependent that needs a build for longer needs an npm release.
 
-Elanor dependencies use builds from the same commit. In lockfiles, pin a full SHA for short-term use, or a `main-…` or `vX.Y.Z` label for longer. Avoid `@main`: its contents change.
+Install through pkg's registry, with every Elanor package you use from the same build:
+
+```sh
+npm i --save-exact --@earendil-works:registry=https://pkg.earendil.com \
+  @earendil-works/elanor-react@main @earendil-works/design-tokens@main
+```
+
+npm saves each package as `0.0.0-preview.g<sha>` and locks that commit's tarball URL and checksum, so `npm ci` keeps installing the same build after `main` moves. Run the command again to move to a newer build, or name one commit with `@0.0.0-preview.g<full sha>`. The flag sends every `@earendil-works` package in that command to pkg, so install npm releases of Elanor packages in a separate command. Packages outside `@earendil-works` keep coming from npm. Elanor's packages on pkg need a login: run `npm login --registry=https://pkg.earendil.com` once. Its token lasts 30 days.
+
+Previews point their Elanor dependencies at the same commit and leave out peer dependencies on Elanor packages, which no preview version satisfies.
 
 To add a package, update `scripts/release/packages.mjs` and Elanor's entry in `earendil-works/pkg/src/config.ts`.
 
