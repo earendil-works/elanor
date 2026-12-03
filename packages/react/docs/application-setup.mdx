@@ -71,6 +71,32 @@ import {DirectionProvider} from '@earendil-works/elanor-react';
 
 The provider controls keyboard and positioning behavior. DOM direction controls CSS layout. For mixed-direction regions, set `dir` on portaled popups too.
 
+## Content security policy
+
+Under a Content Security Policy that blocks inline `<style>` elements, wrap your root component in `CSPProvider`. Scroll area and the components built on it (Sidebar, Composer, Search dialog) render one to hide native scrollbars, and so does Dropdown's popup. Import `CSPProvider` from Elanor, so it reaches the copy of Base UI that Elanor's components use.
+
+Pass the nonce that your server generates for each response and lists in `style-src`:
+
+```tsx
+import {CSPProvider} from '@earendil-works/elanor-react';
+
+<CSPProvider nonce={nonce}>
+  <App />
+</CSPProvider>;
+```
+
+If your HTML is static and can't carry a nonce per response, or your policy allows only stylesheets, such as `style-src 'self'`, set `disableStyleElements` instead. Elanor's stylesheet hides its components' native scrollbars itself. Style `.base-ui-disable-scrollbar` only for Base UI scroll areas or selects you render yourself.
+
+```tsx
+<CSPProvider disableStyleElements>
+  <App />
+</CSPProvider>
+```
+
+`Tabs.Indicator` with `renderBeforeHydration` renders an inline `<script>`. Pass a `nonce` that `script-src` lists too. `disableStyleElements` doesn't remove it.
+
+`CSPProvider` doesn't cover `style` attributes. Under `style-src 'self'`, the browser ignores them in server-rendered HTML, and hydration doesn't restore them: Scroll area's viewport loses its `overflow` and doesn't scroll. Allow them with `style-src-attr 'unsafe-inline'`, or render those components only in the browser. For other options, see [Base UI's CSP provider](https://base-ui.com/react/utils/csp-provider).
+
 ## Server components
 
 Elanor declares no client boundaries. With React Server Components, import interactive components from your own `'use client'` module.
