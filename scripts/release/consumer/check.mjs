@@ -109,6 +109,12 @@ assert.deepEqual(
   'announce must bundle alone',
 );
 
+// Neither highlighter is installed here: the themes must load without them.
+const {default: shikiTheme} = await import('@earendil-works/elanor-code-themes/shiki');
+const {default: highlightsTheme} = await import('@earendil-works/elanor-code-themes/highlights');
+assert.equal(shikiTheme.fg, 'var(--semantic-color-text-code)');
+assert.equal(highlightsTheme.cssVariables.prefix, '--semantic-color-text-code-');
+
 console.log(
-  'Packed consumer passed: types, React-free behaviors, production JS/CSS/fonts, and both icon variants.',
+  'Packed consumer passed: types, React-free behaviors, production JS/CSS/fonts, both icon variants and the code themes.',
 );
