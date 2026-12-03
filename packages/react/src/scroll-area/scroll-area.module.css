@@ -15,12 +15,19 @@
     border-radius: inherit;
   }
 
-  /* A static scroll area hides the native scrollbar once its behavior draws its own. */
-  .viewport[data-native-scrollbar-hidden] {
+  /*
+   * A static scroll area hides the native scrollbar once its behavior draws its own. Base UI's
+   * viewport carries this class; under `CSPProvider disableStyleElements` Base UI renders no
+   * `<style>` for it.
+   */
+  .viewport:is([data-native-scrollbar-hidden], :global(.base-ui-disable-scrollbar)) {
     scrollbar-width: none;
   }
 
-  .viewport[data-native-scrollbar-hidden]::-webkit-scrollbar {
+  .viewport:is(
+      [data-native-scrollbar-hidden],
+      :global(.base-ui-disable-scrollbar)
+    )::-webkit-scrollbar {
     display: none;
   }
 
