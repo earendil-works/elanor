@@ -1,17 +1,16 @@
-import {ContextMenu, ImageGrid, Modal, Stack, Text} from '@earendil-works/elanor-react';
+import {ContextMenu, ImageGrid, ImageViewer, Stack, Text} from '@earendil-works/elanor-react';
 import {useId, useState} from 'react';
 
-import {openLabel, trip} from './hero/pictures.ts';
-import {ViewerPopup, type ViewerPayload} from './hero/viewer.tsx';
+import {openLabel, trip, type Picture} from './hero/pictures.ts';
 
-const viewer = Modal.createHandle<ViewerPayload>();
+const viewer = ImageViewer.createHandle<Picture>();
 
 const shown = trip.slice(0, 4);
 
 export default function ImageGridTrigger() {
   const id = useId();
   const thumbnailId = (index: number) => `${id}-${index}`;
-  const [pressed, setPressed] = useState(0);
+  const [pressed, setPressed] = useState<{index: number; thumbnail: Element}>();
   const [action, setAction] = useState('No action yet.');
   return (
     <Stack gap="small">
@@ -22,8 +21,8 @@ export default function ImageGridTrigger() {
           const item = target instanceof Element ? target.closest('[data-image-grid-item]') : null;
           const index = shown.findIndex((_, at) => thumbnailId(at) === item?.id);
           // A press between the thumbnails opens no menu.
-          if (index === -1) details.cancel();
-          else setPressed(index);
+          if (!item || index === -1) details.cancel();
+          else setPressed({index, thumbnail: item});
         }}
       >
         <ContextMenu.Trigger render={<ImageGrid.Root />}>
@@ -32,7 +31,7 @@ export default function ImageGridTrigger() {
               key={picture.id}
               id={thumbnailId(index)}
               aria-label={openLabel(picture, index, shown.length)}
-              render={<Modal.Trigger handle={viewer} payload={{pictures: shown, index}} />}
+              render={<ImageViewer.Trigger handle={viewer} pictures={shown} index={index} />}
             >
               <ImageGrid.Image
                 src={picture.src}
@@ -46,20 +45,36 @@ export default function ImageGridTrigger() {
         <ContextMenu.Portal>
           <ContextMenu.Positioner>
             <ContextMenu.Popup>
-              {/* With the thumbnail's id, the focus goes back to it on close. */}
-              <ContextMenu.Item onClick={() => viewer.open(thumbnailId(pressed))}>
-                Open
-              </ContextMenu.Item>
-              <ContextMenu.Item onClick={() => setAction(`Downloading image ${pressed + 1}.`)}>
-                Download
-              </ContextMenu.Item>
+              {pressed ? (
+                <>
+                  {/* Passing the thumbnail: the picture grows from it, and focus returns to it. */}
+                  <ContextMenu.Item
+                    onClick={() =>
+                      viewer.open({pictures: shown, index: pressed.index}, pressed.thumbnail)
+                    }
+                  >
+                    Open
+                  </ContextMenu.Item>
+                  <ContextMenu.Item
+                    onClick={() => setAction(`Downloading image ${pressed.index + 1}.`)}
+                  >
+                    Download
+                  </ContextMenu.Item>
+                </>
+              ) : null}
             </ContextMenu.Popup>
           </ContextMenu.Positioner>
         </ContextMenu.Portal>
       </ContextMenu.Root>
-      <Modal.Root handle={viewer}>
-        {({payload}) => (payload ? <ViewerPopup {...payload} /> : null)}
-      </Modal.Root>
+      <ImageViewer.Root handle={viewer}>
+        <ImageViewer.Popup>
+          <ImageViewer.Picture />
+          <ImageViewer.Count />
+          <ImageViewer.Close />
+          <ImageViewer.Previous />
+          <ImageViewer.Next />
+        </ImageViewer.Popup>
+      </ImageViewer.Root>
       <Text role="status">{action}</Text>
     </Stack>
   );

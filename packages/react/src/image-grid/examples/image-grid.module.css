@@ -1,9 +1,3 @@
-/* Demo only: the picture fits the screen. Your viewer shows it full screen. */
-.picture {
-  max-block-size: 60dvh;
-  object-fit: contain;
-}
-
 .figure {
   display: flex;
   flex-direction: column;

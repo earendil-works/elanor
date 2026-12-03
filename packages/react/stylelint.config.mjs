@@ -51,5 +51,15 @@ export default createStrictConfig({
     // Internal: `useTouchPress` sets them on the pressed control.
     '--touch-press-scale',
     '--touch-press-scale-in',
+    // Internal: ImageViewer's picture size, slot offset, flight ends (flight.ts) and zoom (gestures.ts).
+    '--image-viewer-width',
+    '--image-viewer-height',
+    '--image-viewer-offset',
+    '--image-viewer-from-transform',
+    '--image-viewer-from-clip',
+    '--image-viewer-zoom',
+    // Internal: the controls' distance from the screen edges, outside the safe area.
+    '--image-viewer-edge-block',
+    '--image-viewer-edge-inline',
   ],
 });

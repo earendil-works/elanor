@@ -14,6 +14,7 @@ export * as Fieldset from './fieldset/index.ts';
 export * as FileTree from './file-tree/index.ts';
 export * as Grid from './grid/index.ts';
 export * as ImageGrid from './image-grid/index.ts';
+export * as ImageViewer from './image-viewer/index.ts';
 export * as KeyValue from './key-value/index.ts';
 export * as Layout from './layout/index.ts';
 export * as List from './list/index.ts';
@@ -490,6 +491,26 @@ export type {
   ImageGridRootProps,
 } from './image-grid/image-grid.tsx';
 export type {ImageGridStatus} from './image-grid/context.ts';
+
+export type {
+  ImageViewerCloseProps,
+  ImageViewerCountProps,
+  ImageViewerPictureProps,
+  ImageViewerCurrent,
+  ImageViewerPopupProps,
+  ImageViewerRootChangeEventDetails,
+  ImageViewerRootChangeEventReason,
+  ImageViewerRootIndexChangeEventDetails,
+  ImageViewerRootIndexChangeEventReason,
+  ImageViewerRootProps,
+  ImageViewerStepProps,
+  ImageViewerTriggerProps,
+} from './image-viewer/image-viewer.tsx';
+export type {
+  ImageViewerHandle,
+  ImageViewerPayload,
+  ImageViewerItem,
+} from './image-viewer/handle.ts';
 
 export {InlineCode} from './inline-code/inline-code.tsx';
 export type {InlineCodeProps, InlineCodeVariant} from './inline-code/inline-code.tsx';

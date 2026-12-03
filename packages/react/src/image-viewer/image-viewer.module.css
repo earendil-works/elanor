@@ -1,0 +1,316 @@
+@layer elanor.components {
+  /* The stage. A swipe down fades it from script, so the transition is off while dragging. */
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    min-block-size: 100dvh;
+    background: var(--semantic-color-background-media);
+    transition: opacity var(--semantic-transition-fade);
+  }
+
+  @supports (-webkit-touch-callout: none) {
+    .backdrop {
+      position: absolute;
+    }
+  }
+
+  .backdrop[data-dragging] {
+    transition: none;
+  }
+
+  /* Base UI waits only for the Popup's own transitions before unmounting, so its fade lasts at
+     least as long as the flight. The edge variables keep the controls out of the safe area. */
+  .popup {
+    --image-viewer-edge-block: max(
+      var(--semantic-dimension-space-padding-large),
+      env(safe-area-inset-top)
+    );
+    --image-viewer-edge-inline: max(
+      var(--semantic-dimension-space-padding-large),
+      env(safe-area-inset-left),
+      env(safe-area-inset-right)
+    );
+
+    position: fixed;
+    inset: 0;
+    color: var(--semantic-color-text-on-media);
+    /* stylelint-disable design-tokens/transition-type-compatibility -- The fade, lasting as long as the flight. */
+    transition: opacity
+      max(
+        var(--semantic-transition-fade-duration),
+        var(--semantic-transition-movement-popup-duration)
+      )
+      var(--semantic-transition-fade-delay) var(--semantic-transition-fade-timing-function);
+    /* stylelint-enable design-tokens/transition-type-compatibility */
+    /* It fills the screen, so a ring would only frame the screen. */
+    outline: none;
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+
+  .backdrop[data-starting-style],
+  .backdrop[data-ending-style],
+  .popup[data-starting-style],
+  .popup[data-ending-style] {
+    opacity: var(--semantic-number-opacity-hidden);
+  }
+
+  .picture {
+    position: absolute;
+    inset: 0;
+    overflow: clip;
+    /* No browser scrolling or zooming under the gestures. */
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .track {
+    position: absolute;
+    inset: 0;
+  }
+
+  .slot {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: calc(
+      var(--image-viewer-offset) * (100% + var(--semantic-dimension-space-gap-x-large))
+    );
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    inline-size: 100%;
+    padding: var(--semantic-dimension-space-padding-x-large);
+    container-type: size;
+  }
+
+  /* Keep the picture clear of Previous and Next where they show. */
+  @media not all and (pointer: coarse) {
+    .popup:has(.step) .slot {
+      /* stylelint-disable design-tokens/token-property-compatibility -- The buttons' width and margins. */
+      padding-inline: calc(
+        var(--semantic-dimension-size-large) + 2 * var(--semantic-dimension-space-padding-large)
+      );
+      /* stylelint-enable design-tokens/token-property-compatibility */
+    }
+  }
+
+  /* gestures.ts writes the transform. It wraps the box, so the box's clip scales with the zoom. */
+  .zoom {
+    display: grid;
+    place-items: center;
+    grid-area: 1 / 1;
+    inline-size: 100%;
+    block-size: 100%;
+    transform: var(--image-viewer-zoom, none);
+  }
+
+  /* As large as the slot allows, never larger than the picture. At rest the clip is
+     `inset(0 round 0)`, not `none`, so it interpolates with flight.ts's far end. */
+  .flight {
+    position: relative;
+    /* stylelint-disable design-tokens/no-hardcoded-token-values -- The picture's width, a number, in CSS px. */
+    inline-size: min(
+      var(--image-viewer-width) * 1px,
+      100cqi,
+      100cqb * var(--image-viewer-width) / var(--image-viewer-height)
+    );
+    /* stylelint-enable design-tokens/no-hardcoded-token-values */
+    aspect-ratio: var(--image-viewer-width) / var(--image-viewer-height);
+    clip-path: inset(0 round 0);
+    transition:
+      transform var(--semantic-transition-movement-popup),
+      clip-path var(--semantic-transition-movement-popup);
+  }
+
+  /* With reduced motion only the fade runs. */
+  @media (prefers-reduced-motion: no-preference) {
+    .popup[data-starting-style] .slot[data-current] .flight,
+    .popup[data-ending-style] .slot[data-current] .flight {
+      clip-path: var(--image-viewer-from-clip, inset(0 round 0));
+      transform: var(--image-viewer-from-transform, scale(var(--semantic-number-scale-popup)));
+    }
+
+    /* Else the variables, set on mount, would transition themselves. */
+    .popup[data-starting-style] .flight {
+      transition: none;
+    }
+
+    /* Into a thumbnail, a dragged or zoomed picture returns with the flight. */
+    .popup[data-ending-style] .zoom:has(> .flight[data-landing]) {
+      transform: none;
+      transition: transform var(--semantic-transition-movement-popup);
+    }
+  }
+
+  .track[data-settling],
+  .zoom[data-settling] {
+    transition: transform var(--semantic-transition-movement-navigation);
+  }
+
+  .placeholder,
+  .image {
+    position: absolute;
+    inset: 0;
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+
+  .image {
+    opacity: var(--semantic-number-opacity-hidden);
+  }
+
+  .placeholder {
+    filter: blur(var(--semantic-dimension-blur-backdrop));
+  }
+
+  .slot[data-status='loaded'] .image {
+    opacity: var(--semantic-number-opacity-visible);
+    transition: opacity var(--semantic-transition-fade-content);
+  }
+
+  /* The placeholder hides only after the picture has faded in. */
+  .slot[data-status='loaded'] .placeholder {
+    visibility: hidden;
+    transition: visibility var(--semantic-transition-fade-content);
+  }
+
+  .slot[data-status='error'] .zoom {
+    visibility: hidden;
+  }
+
+  .broken {
+    position: absolute;
+    inset: 0;
+    inline-size: var(--semantic-dimension-size-icon);
+    block-size: var(--semantic-dimension-size-icon);
+    margin: auto;
+    color: var(--semantic-color-text-on-media);
+  }
+
+  .popup .control {
+    position: absolute;
+    inline-size: var(--semantic-dimension-size-large);
+    block-size: var(--semantic-dimension-size-large);
+    color: var(--semantic-color-text-on-media);
+    transition: opacity var(--semantic-transition-fade);
+  }
+
+  .popup .control::before {
+    inline-size: var(--semantic-dimension-size-large);
+    block-size: var(--semantic-dimension-size-large);
+    background: var(--semantic-color-background-scrim);
+  }
+
+  /* IconButton's hover and press shades replace its fill: layer them over the scrim instead, so a
+     button keeps its scrim over a light picture. */
+  @media (hover: hover) {
+    .popup .control[data-icon-button]:hover:not([data-disabled])::before {
+      background:
+        linear-gradient(
+          var(--semantic-color-background-fill-ghost-neutral-hover),
+          var(--semantic-color-background-fill-ghost-neutral-hover)
+        ),
+        var(--semantic-color-background-scrim);
+    }
+  }
+
+  .popup .control[data-icon-button]:active:not([data-disabled])::before {
+    background:
+      linear-gradient(
+        var(--semantic-color-background-fill-ghost-neutral-active),
+        var(--semantic-color-background-fill-ghost-neutral-active)
+      ),
+      var(--semantic-color-background-scrim);
+  }
+
+  .close {
+    inset-block-start: var(--image-viewer-edge-block);
+    inset-inline-end: var(--image-viewer-edge-inline);
+  }
+
+  .step {
+    inset-block: 0;
+    margin-block: auto;
+  }
+
+  .step[data-direction='previous'] {
+    inset-inline-start: var(--image-viewer-edge-inline);
+  }
+
+  .step[data-direction='next'] {
+    inset-inline-end: var(--image-viewer-edge-inline);
+  }
+
+  .step:dir(rtl) > svg {
+    /* stylelint-disable-next-line design-tokens/no-hardcoded-token-values -- A mirror, not a design value. */
+    scale: -1 1;
+  }
+
+  /* Vertically centred on Close, on the buttons' scrim: the picture can reach under it. */
+  .count {
+    position: absolute;
+    inset-block-start: var(--image-viewer-edge-block);
+    inset-inline-start: var(--image-viewer-edge-inline);
+    display: flex;
+    align-items: center;
+    block-size: var(--semantic-dimension-size-large);
+    padding-inline: var(--semantic-dimension-space-padding-medium);
+    border-radius: var(--semantic-dimension-radius-small);
+    background: var(--semantic-color-background-scrim);
+    color: var(--semantic-color-text-on-media);
+    font: var(--semantic-typography-ui-secondary);
+    pointer-events: none;
+    transition: opacity var(--semantic-transition-fade);
+  }
+
+  .popup[data-dragging] :is(.control, .count) {
+    opacity: var(--semantic-number-opacity-hidden);
+    pointer-events: none;
+  }
+
+  @media (pointer: coarse) {
+    /* 48px targets; the 40px fill stays in place. */
+    .popup .control {
+      inline-size: var(--semantic-dimension-size-x-large);
+      block-size: var(--semantic-dimension-size-x-large);
+    }
+
+    .close {
+      inset-block-start: calc(
+        var(--image-viewer-edge-block) -
+          (var(--semantic-dimension-size-x-large) - var(--semantic-dimension-size-large)) / 2
+      );
+      inset-inline-end: calc(
+        var(--image-viewer-edge-inline) -
+          (var(--semantic-dimension-size-x-large) - var(--semantic-dimension-size-large)) / 2
+      );
+    }
+
+    /* Visually hidden, kept for screen readers, whose swipes move their focus. */
+    .popup .step {
+      clip-path: inset(50%);
+      inline-size: var(--semantic-dimension-border-width-small);
+      block-size: var(--semantic-dimension-border-width-small);
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    /* Shown while focused from a keyboard. */
+    .popup .step:focus-visible {
+      clip-path: none;
+      inline-size: var(--semantic-dimension-size-x-large);
+      block-size: var(--semantic-dimension-size-x-large);
+      overflow: visible;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .count,
+    .broken {
+      color: CanvasText;
+    }
+  }
+}
