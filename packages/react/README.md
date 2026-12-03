@@ -1,6 +1,8 @@
 # `@earendil-works/elanor-react`
 
-React components built with Base UI and CSS Modules.
+The React components of [Elanor](https://elanor.earendil.com), Earendil's design system: forms, menus and dialogs, navigation, page layout, tables, and chat parts such as Composer and Message. They're built on [Base UI](https://base-ui.com), keyboard and screen reader accessible, and styled by Elanor's design tokens, so one set of components takes on each brand.
+
+**[Browse the components with live examples →](https://elanor.earendil.com/components/)**
 
 ## Install
 
@@ -8,21 +10,24 @@ React components built with Base UI and CSS Modules.
 npm install @earendil-works/elanor-react @earendil-works/elanor-fonts @earendil-works/design-tokens react react-dom
 ```
 
-Requires React 19.2 or later. The styles come precompiled. Your bundler doesn't need CSS Modules support.
+Requires React 19.2 or later. The styles come precompiled, so your bundler doesn't need CSS Modules support.
 
-## Usage
+## Set up
 
-Import the fonts, one brand's tokens, and the component stylesheet once:
+Import the fonts, your brand's tokens, and the component styles once, in your app's entry module:
 
-```tsx
+```ts
 import '@earendil-works/elanor-fonts/mallos-serif.css';
 import '@earendil-works/elanor-fonts/commit-mono.css';
-import '@earendil-works/design-tokens/radius.css';
+import '@earendil-works/design-tokens/radius.css'; // or pi, earendil, lefos, elanor
 import '@earendil-works/elanor-react/elanor.min.css';
-import {Button} from '@earendil-works/elanor-react';
-
-<Button>Continue</Button>;
 ```
 
-- [Components and examples](https://github.com/earendil-works/elanor/tree/main/packages/react/src)
-- [Application setup](https://elanor.earendil.com/application-setup.md)
+Popups, cascade layers, right-to-left text and server rendering need a little more: see [Application setup](https://elanor.earendil.com/application-setup/).
+
+## Documentation
+
+- [Components](https://elanor.earendil.com/components/): every component with live examples, its parts and props, and when to use it
+- [Application setup](https://elanor.earendil.com/application-setup/)
+- [Design tokens](https://elanor.earendil.com/tokens/) and [icons](https://elanor.earendil.com/icons/)
+- For AI agents: [llms.txt](https://elanor.earendil.com/llms.txt) indexes the same documentation as Markdown

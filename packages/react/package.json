@@ -8,7 +8,7 @@
     "url": "git+https://github.com/earendil-works/elanor.git",
     "directory": "packages/react"
   },
-  "homepage": "https://github.com/earendil-works/elanor/tree/main/packages/react#readme",
+  "homepage": "https://elanor.earendil.com",
   "bugs": {
     "url": "https://github.com/earendil-works/elanor/issues"
   },
