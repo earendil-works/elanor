@@ -15,6 +15,18 @@
     text-decoration-thickness: 10%;
   }
 
+  .root[data-variant='inherit'] {
+    color: inherit;
+    font: inherit;
+    transition: color var(--semantic-transition-feedback);
+  }
+
+  @media (hover: hover) {
+    .root[data-variant='inherit']:hover {
+      color: var(--semantic-color-text-primary);
+    }
+  }
+
   /* Room between the text and the halo, taken from the margin so the text doesn't move. */
   .root:focus-visible {
     border-radius: var(--semantic-dimension-radius-small);
