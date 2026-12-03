@@ -6,7 +6,7 @@ category: navigation
 
 Navigates to another page or location. Use [Button](/components/button/) for actions that don't navigate and [ButtonLink](/components/button/#links) for a link that looks like a button.
 
-Links use `semantic.typography.primary` like [Text](/components/text/), so they match the text around them in app UI and in long-form content (`data-text-context="prose"`).
+Links use `semantic.typography.primary` like [Text](/components/text/), so they match the text around them in app UI and in long-form content (`data-text-context="prose"`). In quieter text, use the [inherit variant](#inherit).
 
 <Demo example="./examples/demo.tsx" />
 
@@ -25,3 +25,11 @@ Write link text that makes sense out of context. Avoid "click here".
 Open a new tab only when leaving would interrupt a task. Say so in the link text and set `rel="noreferrer"`.
 
 <Demo example="./examples/external.tsx" />
+
+## Inherit
+
+Set `variant="inherit"` for a link in quieter text, such as metadata or a caption. It takes the color and type of the text around it and keeps its underline, so people can still tell it's a link. Under the pointer it turns `semantic.color.text.primary`.
+
+Use it on `semantic.color.background.canvas` or `semantic.color.background.surface`. On a dark or colored fill, such as a caption over a picture, `semantic.color.text.primary` may not show under the pointer, so use the default variant there.
+
+<Demo example="./examples/inherit.tsx" />
