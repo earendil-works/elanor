@@ -64,7 +64,7 @@ Say where an item is with a label before its name and a `Chip.Separator` between
 
 ## Progress
 
-Add a `Chip.Progress` while an item is on its way, such as a file uploading, and name it with `aria-label`, such as "Uploading crash.log". Set `value` from 0 to 100 as it goes, or `null` while you don't know how far it is. The bar then pulses. The name turns quieter while the bar shows. Chip doesn't upload anything. Remove `Chip.Progress` when your upload finishes, or set `semantic="negative"` when it fails.
+Add a `Chip.Progress` while an item is on its way, such as a file uploading, and name it with `aria-label`, such as "Uploading crash.log". Set `value` from 0 to 100 as it goes, or `null` while you don't know how far it is. The bar then pulses, except when a person prefers reduced motion. The name turns quieter while the bar shows. Chip doesn't upload anything. Remove `Chip.Progress` when your upload finishes, or set `semantic="negative"` when it fails.
 
 <Demo example="./examples/progress.tsx" />
 

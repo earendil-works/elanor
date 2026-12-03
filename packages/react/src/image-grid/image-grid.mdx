@@ -69,7 +69,7 @@ export function openLabel(picture: Picture, index: number, total: number, more =
 
 ## Loading and failed
 
-While a picture loads, its cell pulses on `semantic.color.background.skeleton`, then the picture fades in. A picture that's already there when the page runs shows without a fade, so thumbnails from the cache don't blink. A picture that failed shows a broken-image icon on the same fill. Its Item stays pressable, so a person can still open it.
+While a picture loads, its cell pulses on `semantic.color.background.skeleton` (it stays still when a person prefers reduced motion), then the picture fades in. A picture that's already there when the page runs shows without a fade, so thumbnails from the cache don't blink. A picture that failed shows a broken-image icon on the same fill. Its Item stays pressable, so a person can still open it.
 
 <Demo example="./examples/status.tsx" />
 

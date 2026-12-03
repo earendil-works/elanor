@@ -175,14 +175,14 @@ semantic.color.text.code.type
 
 Transitions are DTCG `transition` composites. Each references one primitive duration, a `primitive.duration.0` delay (except `stale`), and one primitive easing, so a role is a single token. The type says what changes, which also decides what happens when the reader prefers reduced motion:
 
-| Type       | Use for                                                                | Reduced motion |
-| ---------- | ---------------------------------------------------------------------- | -------------- |
-| `feedback` | Color, background, border, and shadow changes, such as hover and press | Unchanged      |
-| `fade`     | Opacity when something appears or disappears                           | Unchanged      |
-| `movement` | Position, size, scale, rotation, and height                            | Instant        |
-| `pulse`    | A repeating opacity pulse while content loads, such as a skeleton      | Unchanged      |
-| `spin`     | A turn repeated without end while something waits, such as a clock     | Stopped        |
-| `stale`    | Dimming content while its replacement loads, after a delay             | Unchanged      |
+| Type       | Use for                                                                | Reduced motion           |
+| ---------- | ---------------------------------------------------------------------- | ------------------------ |
+| `feedback` | Color, background, border, and shadow changes, such as hover and press | Unchanged                |
+| `fade`     | Opacity when something appears or disappears                           | Unchanged                |
+| `movement` | Position, size, scale, rotation, and height                            | Instant                  |
+| `pulse`    | A repeating opacity pulse while content loads, such as a skeleton      | Stopped                  |
+| `spin`     | A turn repeated without end while something waits, such as a clock     | Stopped by the component |
+| `stale`    | Dimming content while its replacement loads, after a delay             | Unchanged                |
 
 ```text
 semantic.transition.feedback

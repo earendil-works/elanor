@@ -5,7 +5,10 @@ import path from 'node:path';
 
 import {isJsonObject, isToken, parseJson} from '../generation/src/dtcg';
 import type {JsonObject, JsonValue} from '../generation/src/types';
-import {PRESSED_TRAVEL_TOKEN_PATTERNS} from '../terrazzo.shared.config';
+import {
+  PRESSED_TRAVEL_TOKEN_PATTERNS,
+  PULSE_TRANSITION_TOKEN_PATTERNS,
+} from '../terrazzo.shared.config';
 
 const ROOT_DIRECTORY = path.join(__dirname, '..');
 const SEMANTIC_DIRECTORY = path.join(ROOT_DIRECTORY, 'tokens', 'shared', 'semantic');
@@ -55,34 +58,38 @@ async function readTransitions(file: string): Promise<Map<string, JsonObject>> {
 }
 
 /**
- * Checks that the reduced-motion files restate exactly the movement
+ * Checks that the reduced-motion files restate exactly the movement and pulse
  * transitions, each instant and otherwise unchanged, and set only the
  * pressed travel, to none.
  */
 async function main(): Promise<void> {
   const defaults = await readTransitions(DEFAULT_FILE);
   const reduced = await readTransitions(REDUCED_FILE);
-  const movement = [...defaults.keys()].filter((tokenPath) =>
-    tokenPath.startsWith('semantic.transition.movement.'),
+  const instant = [...defaults.keys()].filter(
+    (tokenPath) =>
+      tokenPath.startsWith('semantic.transition.movement.') ||
+      PULSE_TRANSITION_TOKEN_PATTERNS.includes(tokenPath),
   );
   const problems: string[] = [];
 
-  for (const tokenPath of movement) {
+  for (const tokenPath of instant) {
     const base = defaults.get(tokenPath)!;
-    const instant = reduced.get(tokenPath);
-    if (!instant) {
+    const reducedValue = reduced.get(tokenPath);
+    if (!reducedValue) {
       problems.push(`${tokenPath} is missing from the reduced-motion file.`);
       continue;
     }
-    if (instant.duration !== INSTANT_DURATION)
+    if (reducedValue.duration !== INSTANT_DURATION)
       problems.push(`${tokenPath} must have duration ${INSTANT_DURATION} when motion is reduced.`);
     for (const part of ['delay', 'timingFunction'])
-      if (JSON.stringify(instant[part]) !== JSON.stringify(base[part]))
+      if (JSON.stringify(reducedValue[part]) !== JSON.stringify(base[part]))
         problems.push(`${tokenPath} must keep its ${part} when motion is reduced.`);
   }
   for (const tokenPath of reduced.keys())
-    if (!movement.includes(tokenPath))
-      problems.push(`${tokenPath} in the reduced-motion file is not a movement transition.`);
+    if (!instant.includes(tokenPath))
+      problems.push(
+        `${tokenPath} in the reduced-motion file is not a movement or pulse transition.`,
+      );
 
   const travel = await readTokens(REDUCED_DIMENSION_FILE, 'dimension');
   for (const tokenPath of PRESSED_TRAVEL_TOKEN_PATTERNS)
@@ -94,7 +101,7 @@ async function main(): Promise<void> {
 
   if (problems.length > 0) throw new Error(problems.join('\n'));
   console.log(
-    `Checked ${movement.length} reduced-motion transitions and ${travel.size} pressed travel.`,
+    `Checked ${instant.length} reduced-motion transitions and ${travel.size} pressed travel.`,
   );
 }
 

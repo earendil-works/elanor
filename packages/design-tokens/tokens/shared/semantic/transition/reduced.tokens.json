@@ -3,6 +3,14 @@
   "semantic": {
     "transition": {
       "$type": "transition",
+      "pulse": {
+        "$value": {
+          "duration": "{primitive.duration.0}",
+          "delay": "{primitive.duration.0}",
+          "timingFunction": "{primitive.cubicBezier.easeInOut.cubic}"
+        },
+        "$description": "Still when the reader prefers reduced motion. Use for one half of a repeating opacity pulse that shows content is loading or work is going on, such as a skeleton or the label of a running step, between `opacity.visible` and `opacity.pulse`. Do not use for elements appearing or disappearing; use `fade`."
+      },
       "movement": {
         "popup": {
           "$value": {
