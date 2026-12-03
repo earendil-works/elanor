@@ -67,15 +67,17 @@ render={
 
 The picture grows from the thumbnail, and shrinks back into the thumbnail of the picture showing when the viewer closes, if it's on screen. Focus goes back to that thumbnail, if it's in the page.
 
-For anything else that opens a picture, such as a menu's Open or a button with the picture's name, call `open()` on the handle with the element:
+For anything else that opens a picture, such as a menu's Open or a [pressable chip](/components/chip/#pressable-chips) with the picture's name, call `open()` on the handle with the element. In the example, lake.png and shore.png are such chips:
 
 ```tsx from="./examples/hero/picture-message.tsx"
-onClick={(event) =>
-  viewer.open({pictures: message.pictures, index}, event.currentTarget)
-}
+<PictureChip
+  picture={picture}
+  // No picture to grow from: the viewer fades in from the chip.
+  onOpen={(chip) => viewer.open({pictures: message.pictures, index}, chip)}
+/>
 ```
 
-The picture grows from an element that shows it. From one that doesn't, such as that button, it fades in from a little smaller.
+The picture grows from an element that shows it. From one that doesn't, such as a chip, it fades in from a little smaller. Focus goes back to the thumbnail of the picture showing, if it's in the page, else to the element.
 
 ### Controlled
 

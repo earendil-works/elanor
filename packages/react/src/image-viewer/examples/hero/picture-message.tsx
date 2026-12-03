@@ -1,12 +1,13 @@
-import {ImageIcon} from '@earendil-works/elanor-icons-react';
+import {UploadIcon} from '@earendil-works/elanor-icons-react';
 import {
-  Button,
+  Chip,
   ImageGrid,
   ImageViewer,
   Message,
-  Stack,
+  Tooltip,
   type ImageViewerHandle,
 } from '@earendil-works/elanor-react';
+import {Fragment} from 'react';
 
 import {openLabel, type Picture} from './pictures.ts';
 
@@ -18,13 +19,51 @@ export interface PictureMessageData {
   readonly time: string;
   readonly sent: string;
   readonly pictures: readonly Picture[];
-  /** Shown as buttons with their names, rather than as thumbnails. */
+  /** Shown as chips in the text, rather than as thumbnails. */
   readonly chips?: boolean;
 }
 
 interface PictureMessageProps {
   readonly message: PictureMessageData;
   readonly viewer: ImageViewerHandle<Picture>;
+}
+
+interface PictureChipProps {
+  readonly picture: Picture;
+  readonly onOpen: (chip: HTMLButtonElement) => void;
+}
+
+/** An uploaded picture's chip; its path shows in a tooltip. */
+function PictureChip({picture, onOpen}: PictureChipProps) {
+  const path = `@uploads:${picture.name}`;
+  return (
+    <Tooltip.Root>
+      <Tooltip.Trigger
+        render={
+          <Chip.Root
+            variant="soft"
+            density="compact"
+            render={<button type="button" />}
+            aria-haspopup="dialog"
+            aria-description={path}
+            onClick={(event) => onOpen(event.currentTarget)}
+          />
+        }
+      >
+        <Chip.Icon>
+          <UploadIcon />
+        </Chip.Icon>
+        <Chip.Label>Upload</Chip.Label>
+        <Chip.Separator />
+        <Chip.Label>{picture.name}</Chip.Label>
+      </Tooltip.Trigger>
+      <Tooltip.Portal>
+        <Tooltip.Positioner>
+          <Tooltip.Popup>{path}</Tooltip.Popup>
+        </Tooltip.Positioner>
+      </Tooltip.Portal>
+    </Tooltip.Root>
+  );
 }
 
 export function PictureMessage({message, viewer}: PictureMessageProps) {
@@ -69,26 +108,21 @@ export function PictureMessage({message, viewer}: PictureMessageProps) {
           </ImageGrid.Root>
         )}
         <Message.Text>
-          <p>{message.text}</p>
-          {message.chips ? (
-            <Stack direction="row" gap="small">
-              {message.pictures.map((picture, index) => (
-                <Button
-                  key={picture.id}
-                  hierarchy="secondary"
-                  density="compact"
-                  iconStart={<ImageIcon />}
-                  aria-haspopup="dialog"
-                  // Opened from code. This button shows no picture, so the viewer fades in.
-                  onClick={(event) =>
-                    viewer.open({pictures: message.pictures, index}, event.currentTarget)
-                  }
-                >
-                  {picture.name}
-                </Button>
-              ))}
-            </Stack>
-          ) : null}
+          <p>
+            {message.text}
+            {message.chips
+              ? message.pictures.map((picture, index) => (
+                  <Fragment key={picture.id}>
+                    {' '}
+                    <PictureChip
+                      picture={picture}
+                      // No picture to grow from: the viewer fades in from the chip.
+                      onOpen={(chip) => viewer.open({pictures: message.pictures, index}, chip)}
+                    />
+                  </Fragment>
+                ))
+              : null}
+          </p>
         </Message.Text>
         <Message.Info>
           {own ? <Message.Status /> : null}
