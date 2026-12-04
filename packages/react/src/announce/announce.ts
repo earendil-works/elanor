@@ -1,5 +1,13 @@
 export type AnnouncePriority = 'polite' | 'assertive';
 
+/** `text` as a status says it: trimmed, without a trailing "…" or "...". */
+export function announcedWords(text: string): string {
+  return text
+    .trim()
+    .replace(/(?:…|\.\.\.)$/u, '')
+    .trimEnd();
+}
+
 const pending = new WeakMap<Element, ReturnType<typeof setTimeout>>();
 
 /**
