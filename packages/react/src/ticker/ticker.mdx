@@ -1,0 +1,150 @@
+---
+category: content
+---
+
+# Ticker
+
+A one-line display of a value that changes: each new item rolls in from below, its neighbors fade at the edges, and people can turn it back. For every item at once, use a [List](/components/list/).
+
+<Demo example="./examples/agent-activity.tsx" />
+
+The example is an agent's activity: "Working…" until the first step, a step per tool call, the agent's thought below, and a summary once the run is over. Ticker knows no agent: you build this from it. Press the line, turn it back, fail a step and finish the run.
+
+## Usage
+
+```tsx
+import {Ticker} from '@earendil-works/elanor-react';
+
+<Ticker.Root active={working}>
+  <Ticker.Line>
+    <Ticker.Viewport>
+      {steps.map((step) => (
+        <Ticker.Item key={step.id} value={step.id}>
+          {step.icon}
+          {step.words}
+        </Ticker.Item>
+      ))}
+    </Ticker.Viewport>
+    <Ticker.End aria-hidden>{elapsed}</Ticker.End>
+  </Ticker.Line>
+  <Ticker.Detail>{thought}</Ticker.Detail>
+</Ticker.Root>;
+```
+
+- **Root** holds `active`, `live` and `onValueChange`. It's a grid of two rows: the Line, then the Detail.
+- **Line** is the row a person turns, `semantic.dimension.size.large` tall. Render it as your button to make it pressable and focusable. Its fill and focus halo reach `semantic.dimension.space.padding.large` past each end: leave that room around it.
+- **Viewport** shows the item in front and fades the ones before and after. Put it directly in the Line: the Line reads the items from it.
+- **Item** is one item: an optional icon, then words, on one line that ends in an ellipsis. List them oldest first: the last is the newest.
+- **End** holds small things at the line's end, such as the time and a chevron.
+- **Detail** shows a few lines below the line, such as an agent's newest thought.
+
+Give each Item a `value` that's unique in its Ticker, such as your step's ID. Ticker identifies items by `value`, not by their React `key`.
+
+Ticker has no words of its own: you pass every word and icon, in the person's language. In the example, a step's verb is in `semantic.font.weight.ui.selected`, a command in `InlineCode` with `variant="plain"`, and other names in `bdi`.
+
+## Adding and replacing items
+
+Add an item at the end and it rolls in from below in about 0.4 seconds. Two at once roll in slower, as a flick does. More than two at once, or items removed, take their place at once: Ticker doesn't spin through a catch-up.
+
+When the newest item's `value` changes and you no longer render the old one, the new one rolls in over the old one. Once it has settled, the old one leaves without a visible move, so a person can't turn back to it. Use this for a placeholder, such as "Working…" before the first step.
+
+```tsx from="./examples/agent-activity.tsx"
+<Ticker.Viewport>
+  {run.steps.length === 0 ? (
+    <Ticker.Item key="waiting" value="waiting">
+      <BuildIcon />
+      Working…
+    </Ticker.Item>
+  ) : null}
+```
+
+## Active
+
+Set `active` while the newest item still goes on, such as a step an agent runs: the newest item breathes with `semantic.transition.pulse`, and stands still when a person prefers reduced motion. Render a failed step with `semantic="negative"`: it doesn't breathe. An inactive Ticker turns `semantic.color.text.secondary`.
+
+Ticker announces the newest item's words politely, without a trailing "…", when it mounts active and when `active` changes. It says nothing when it mounts inactive, as a conversation's history does, or with a page rendered on the server as it opens. It says nothing either when only its items change, or when it unmounts: the Line's name says the item in front for whoever looks.
+
+Keep one element for a whole run, with the same `key`, and render its last item, such as a summary, in the same update that sets `active` to `false`. Then the end announces that item. Don't put a Ticker in a live region, such as `role="log"`, or screen readers read it twice.
+
+```tsx
+<Ticker.Root key={run.id} active={!run.done}>
+  <Ticker.Line>
+    <Ticker.Viewport>
+      {run.steps.map((step) => (
+        <Ticker.Item key={step.id} value={step.id}>
+          {step.words}
+        </Ticker.Item>
+      ))}
+      {run.done ? <Ticker.Item value="summary">{run.summary}</Ticker.Item> : null}
+    </Ticker.Viewport>
+  </Ticker.Line>
+</Ticker.Root>
+```
+
+## Live and history
+
+Ticker moves only for what happens while the person watches. It never rolls on mount, while the page isn't visible, or when a person prefers reduced motion: new items take their place at once. Set `live` from whether an item reached the page while the person watched: `live={false}` when items only reach the page, such as a conversation opened again or earlier messages loading. Rolling and breathing show a status as it changes, which WCAG 2.2.2 counts as essential, so Ticker has no pause control.
+
+A Ticker that mounts inactive renders only its newest item until a person points at, presses or focuses the line, so a long history costs little. Then it renders them all.
+
+## Turning it back
+
+A person turns a Ticker of more than one item back and on:
+
+- **Drag** the line: it follows the pointer, carries on after a flick and settles on an item. Past the ends it gives less and less.
+- **Wheel:** a notch is one item, and a trackpad turns it by 48px an item. A turn that began elsewhere, such as the page scrolling, stays the page's. At the ends a turn stays the Ticker's. A Ticker of one item leaves the wheel to the page.
+- **Touch:** a swipe that starts on the line turns it, and the page doesn't scroll with it. On a Ticker of one item, the swipe scrolls the page.
+- **Keys:** ↑ and ↓ move one item when the line has focus. Only a line you render as a button can take focus: a `div` line turns only with a pointer. Where turning back matters, render the line as a button that opens every item, such as your steps view: see [Pressable](#pressable).
+
+Finish a run in the example and turn the finished ticker back.
+
+While a person turns it, and for four seconds after, new items wait. Then it rolls on to the newest if new ones came.
+
+Ticker calls `onValueChange(value, {reason})` when the item in front changes: `drag`, `wheel` or `keyboard` for a person's turn, `new-item` for a roll. It isn't called on mount or when new items take their place at once. Use the reason for haptics in a native app:
+
+```tsx
+<Ticker.Root
+  onValueChange={(_, {reason}) => haptic(reason === 'new-item' ? 'light' : 'selection')}
+>
+```
+
+Ticker keeps the item in front itself: there's no `value` prop to set it.
+
+## Pressable
+
+Ticker has no `onOpen` or `open`. To make the line pressable, render your `button` with `render` and a function: its second argument is the Line's state, whose `value` is the item in front. Set `aria-expanded` while what it opens shows: the line keeps its pressed fill. The line drops the click that ends a drag, so your `onClick` runs only for a press.
+
+```tsx from="./examples/agent-activity.tsx"
+<Ticker.Line
+  render={(props, {value}) => (
+    <button
+      {...props}
+      type="button"
+      aria-expanded={shown !== undefined}
+      onClick={() => setShown(shown === undefined ? value : undefined)}
+    />
+  )}
+>
+```
+
+The item in front names the button. Screen readers read only that item and skip the others. The example's line is pressable.
+
+## End content
+
+Put small things at the line's end in `Ticker.End`, such as the time and a chevron: `semantic.typography.ui.tertiary`, `semantic.color.text.secondary`, with tabular figures. Ticker doesn't format time. Write it in `Ticker.End`, and set `aria-hidden` on it when the item names the line, so the name doesn't change every second. Keep the time out of React state: in the example, one interval writes every running clock's text.
+
+## Detail
+
+`Ticker.Detail` shows a few lines below the line, such as an agent's newest thought. It grows a line at a time up to five, then scrolls, its last line fading while there's more. The page doesn't scroll on at its ends. It keeps your line breaks and breaks long words anywhere. Screen readers skip it.
+
+It fades in when it appears after the Ticker mounted. Ticker doesn't write a thought in letter by letter: do that in your code, as the example does. Ticker doesn't reserve room either: in a transcript, your scroll container keeps the reader's place when the Detail shrinks or goes.
+
+## Long items
+
+In a narrow column, an item ends in an ellipsis `semantic.dimension.space.gap.medium` before the End, which keeps its size, as the example's long search does.
+
+## API notes
+
+- Put `Ticker.Viewport` directly in `Ticker.Line`. The Line reads the items' values from it in the same render, so a component of yours around the Viewport leaves the Line without a `value` and without turning on touch. In development, Ticker warns about it.
+- The Line renders `data-value`, `data-active` and `data-turnable`. Its `render` and `className` functions get the same state.
+- The newest Item renders `data-current`, and each Item `data-semantic`.
