@@ -306,7 +306,12 @@ function readPart(checker: ts.TypeChecker, name: string, exported: ts.Symbol): A
       element = refElement(checker, prop);
     }
     attributes ||= declarations.some(isHtmlAttribute);
-    if (omittedProps.has(prop.name)) continue;
+    // List `className` only where Elanor declares and documents it, such as Ticker.Line's state function.
+    const ownClassName =
+      prop.name === 'className' &&
+      declarations.some(isOwn) &&
+      prop.getDocumentationComment(checker).length > 0;
+    if (omittedProps.has(prop.name) && !ownClassName) continue;
     const own = declarations.find(isOwn);
     if (own) {
       props.push(readProp(checker, prop, own, defaults.get(prop.name)));

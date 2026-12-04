@@ -61,5 +61,7 @@ export default createStrictConfig({
     // Internal: the controls' distance from the screen edges, outside the safe area.
     '--image-viewer-edge-block',
     '--image-viewer-edge-inline',
+    // Base UI's ScrollArea.Viewport: the distance (px) to the end of its content; Ticker.Detail's fade.
+    '--scroll-area-overflow-y-end',
   ],
 });

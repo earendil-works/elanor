@@ -15,3 +15,11 @@ export function mergeClassName<State>(
   }
   return classes(componentClassName, className) || undefined;
 }
+
+/** `className` for `state`, as Base UI resolves a stateful class name. */
+export function resolveClassName<State>(
+  className: StatefulClassName<State> | undefined,
+  state: State,
+): string | undefined {
+  return typeof className === 'function' ? className(state) : className;
+}
