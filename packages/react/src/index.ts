@@ -40,6 +40,7 @@ export * as Switch from './switch/index.ts';
 export * as Table from './table/index.ts';
 export * as TableOfContents from './table-of-contents/index.ts';
 export * as Tabs from './tabs/index.ts';
+export * as Ticker from './ticker/index.ts';
 export * as Tooltip from './tooltip/index.ts';
 export * as TopNavigation from './top-navigation/index.ts';
 
@@ -843,6 +844,20 @@ export type {
   TabsTabProps,
   TabsTabState,
 } from './tabs/tabs.tsx';
+
+export type {
+  TickerDetailProps,
+  TickerEndProps,
+  TickerItemProps,
+  TickerItemSemantic,
+  TickerLineProps,
+  TickerLineState,
+  TickerRootProps,
+  TickerRootState,
+  TickerValueChangeDetails,
+  TickerValueChangeReason,
+  TickerViewportProps,
+} from './ticker/ticker.tsx';
 
 export type {
   TooltipHandle,

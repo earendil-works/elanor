@@ -1,0 +1,62 @@
+.verb {
+  font-weight: var(--semantic-font-weight-ui-selected);
+}
+
+/* A dot before each extra; screen readers skip it and read the hidden comma instead. */
+.extra::before {
+  content: ' · ' / '';
+}
+
+.visuallyHidden {
+  position: absolute;
+  inline-size: var(--semantic-dimension-border-width-small);
+  block-size: var(--semantic-dimension-border-width-small);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.extra[data-semantic='negative'] {
+  color: var(--semantic-color-text-negative);
+}
+
+.chevron:dir(rtl) {
+  rotate: 180deg;
+}
+
+/* Demo only: your app lays out its toolbar and transcript. */
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--semantic-dimension-space-gap-medium);
+  inline-size: 100%;
+}
+
+.toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--semantic-dimension-space-gap-small);
+}
+
+/*
+ * Demo only: a narrow transcript, so long steps are cut short, tall enough for the line and five
+ * lines of Detail, so nothing else moves as the thought grows or goes.
+ */
+.transcript {
+  /* stylelint-disable-next-line design-tokens/no-hardcoded-token-values -- Demo frame size. */
+  max-inline-size: 28rem;
+  block-size: calc(var(--semantic-dimension-size-large) + 5lh);
+  font: var(--semantic-typography-ui-secondary);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--semantic-dimension-space-gap-small);
+}
+
+.steps {
+  margin: 0;
+  color: var(--semantic-color-text-secondary);
+  font: var(--semantic-typography-ui-tertiary);
+}
