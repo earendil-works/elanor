@@ -4,7 +4,7 @@ import {Marked, type MarkedToken, type Token, type Tokens} from 'marked';
 import markedCjkFriendly from 'marked-cjk-friendly';
 
 import {cjkAutolinks} from './cjk.ts';
-import {inlineTag, inlineTagNode, type InlineTagName} from './inline-tags.ts';
+import {inlineTag, inlineTagNode, type InlineTagName, isBreakTag} from './inline-tags.ts';
 import {type BlockMathToken, type InlineMathToken, mathExtensions} from './math.ts';
 import type {
   BlockNode,
@@ -141,9 +141,9 @@ function inlineNodes(token: ElanorToken): InlineNode[] {
       return [{type: 'text', value: decodeReferences(token.raw)}];
     case 'escape':
       return [{type: 'text', value: token.text}];
-    // Raw HTML shows as written, except the allowed tags `inline` pairs.
+    // Raw HTML shows as written, except `<br>` and the allowed tags `inline` pairs.
     case 'html':
-      return [{type: 'text', value: token.text}];
+      return [isBreakTag(token.text) ? {type: 'break'} : {type: 'text', value: token.text}];
     case 'strong':
       return [{type: 'strong', children: inline(token.tokens)}];
     case 'em':
@@ -294,10 +294,17 @@ function blockNodes(token: ElanorToken, tasks: TaskCounter): BlockNode[] {
     }
     case 'table':
       return [{type: 'table', head: tableRow(token.header), body: token.rows.map(tableRow)}];
-    // Raw HTML shows as written.
+    // Raw HTML shows as written; `<br>` on a line of its own is a line break.
     case 'html':
       return [
-        {type: 'paragraph', children: [{type: 'text', value: token.text.replace(/\n+$/, '')}]},
+        {
+          type: 'paragraph',
+          children: [
+            isBreakTag(token.text)
+              ? {type: 'break'}
+              : {type: 'text', value: token.text.replace(/\n+$/, '')},
+          ],
+        },
       ];
     case 'list_item':
     case 'escape':
