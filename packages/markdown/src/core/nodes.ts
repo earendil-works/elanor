@@ -174,12 +174,29 @@ export interface InlineCodeNode {
   readonly code: string;
 }
 
-/** A link to a web or mail address. A link to anything else stays text. */
+/** A link to a web or mail address, or to something local. A link to anything else stays text. */
 export interface LinkNode {
   readonly type: 'link';
-  readonly href: SafeHref;
+  readonly target: LinkTarget;
   readonly title: string | null;
   readonly children: readonly InlineNode[];
+}
+
+/**
+ * Where a link goes. `web`: a web or mail address, which a link opens. `local`: a relative or
+ * absolute path, a `#fragment`, a `?query` or a Windows path, as written; Elanor shows its label as
+ * text and never uses it as an address, but the app may draw it, as a file chip for instance.
+ */
+export type LinkTarget = WebLinkTarget | LocalLinkTarget;
+
+export interface WebLinkTarget {
+  readonly kind: 'web';
+  readonly href: SafeHref;
+}
+
+export interface LocalLinkTarget {
+  readonly kind: 'local';
+  readonly raw: string;
 }
 
 /** `alt`: the picture's description, as plain text. */

@@ -120,7 +120,7 @@ test('inline formatting, a link and escaped text', () => {
       text(' '),
       {
         type: 'link',
-        href: href('https://example.com/?a=1&b=2'),
+        target: {kind: 'web', href: href('https://example.com/?a=1&b=2')},
         title: null,
         children: [text('docs')],
       },

@@ -129,7 +129,9 @@ const safeAddress = /^(?:https?:|mailto:)/i;
 
 function shownSyntax(node: InlineNode): string | null {
   if (node.type === 'text' && syntax.test(node.value)) return `text ${JSON.stringify(node.value)}`;
-  if (node.type === 'link' && !safeAddress.test(node.href)) return `a link to ${node.href}`;
+  if (node.type === 'link' && node.target.kind === 'web' && !safeAddress.test(node.target.href)) {
+    return `a link to ${node.target.href}`;
+  }
   if (node.type === 'image' && !safeAddress.test(node.src)) return `a picture from ${node.src}`;
   return null;
 }

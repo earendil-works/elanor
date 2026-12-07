@@ -16,7 +16,7 @@ import type {
   TableRowNode,
 } from './nodes.ts';
 import {decodeReferences} from './references.ts';
-import {safeHref} from './safety.ts';
+import {linkTarget, safeHref} from './safety.ts';
 
 export interface ParseOptions {
   /** A single line break in a paragraph breaks the line, as people expect in chat. Else it's a space. */
@@ -161,8 +161,12 @@ function inlineNodes(token: ElanorToken): InlineNode[] {
     case 'link': {
       const children = inline(token.tokens);
       // An autolink's address is literal; a written one may hold character references.
-      const href = safeHref(token.autolink === true ? token.href : decodeReferences(token.href));
-      return href === null ? children : [{type: 'link', href, title: title(token.title), children}];
+      const target = linkTarget(
+        token.autolink === true ? token.href : decodeReferences(token.href),
+      );
+      return target === null
+        ? children
+        : [{type: 'link', target, title: title(token.title), children}];
     }
     case 'image': {
       const alt = plainText(inline(token.tokens));
