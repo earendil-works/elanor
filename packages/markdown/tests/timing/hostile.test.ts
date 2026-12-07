@@ -8,7 +8,7 @@ import {parse, repairOpenEnd} from '../../src/core/index.ts';
 import {growth, maxGrowth} from './growth.ts';
 
 const parsed = (markdown: string) => {
-  parse(markdown, {breaks: false, taskOffset: 0});
+  parse(markdown);
 };
 
 const repeated = (unit: string) => (count: number) => unit.repeat(count);

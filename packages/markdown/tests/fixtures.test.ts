@@ -16,6 +16,6 @@ const names = readdirSync(directory)
   .map((file) => file.slice(0, -'.md'.length));
 
 test.each(names)('%s', (name) => {
-  const nodes = parse(read(`${name}.md`), {breaks: name.endsWith('.breaks'), taskOffset: 0});
+  const nodes = parse(read(`${name}.md`), {breaks: name.endsWith('.breaks')});
   expect(toHtml(nodes)).toBe(read(`${name}.html`));
 });

@@ -14,7 +14,7 @@ import {toHtml} from '../support/to-html.ts';
 
 export interface Streaming {
   readonly createBlocks: () => {update(text: string): MarkdownBlocksUpdate};
-  readonly parse: (text: string, options: ParseOptions) => readonly BlockNode[];
+  readonly parse: (text: string, options?: ParseOptions) => readonly BlockNode[];
   readonly repairOpenEnd: (source: string) => RepairedEnd;
 }
 
@@ -29,7 +29,7 @@ function* stream(text: string): Generator<{text: string; writing: boolean}> {
 const at = (prefix: string) => `after ${JSON.stringify(prefix.slice(-24))} (${prefix.length})`;
 
 const parseBlock = (streaming: Streaming, {source, taskOffset}: MarkdownBlock) =>
-  streaming.parse(source, {breaks: false, taskOffset});
+  streaming.parse(source, {taskOffset});
 
 /** The block where a text being written grows, as it shows: as `repairOpenEnd` repairs it. */
 const repaired = (streaming: Streaming, block: MarkdownBlock): MarkdownBlock => ({
@@ -107,7 +107,7 @@ export function streamingEndsAsWhole(streaming: Streaming, text: string): void {
     open = update.open;
   }
   const streamed = [...parsed.flat(), ...open.flatMap((block) => parseBlock(streaming, block))];
-  const whole = streaming.parse(text, {breaks: false, taskOffset: 0});
+  const whole = streaming.parse(text);
   if (JSON.stringify(streamed) !== JSON.stringify(whole)) {
     throw new Error(
       `Streamed:\n${toHtml(streamed)}\ndiffers from the whole text parsed once:\n${toHtml(whole)}`,
@@ -258,7 +258,7 @@ export function repairIsIdempotent(streaming: Streaming, text: string): void {
  * its end); and the repair leaves the complete text as it is.
  */
 export function wholeTextShowsAsWritten(streaming: Streaming, text: string): void {
-  const whole = toHtml(streaming.parse(text, {breaks: false, taskOffset: 0}));
+  const whole = toHtml(streaming.parse(text));
   const writing = toHtml(shown(streaming, streaming.createBlocks().update(text), true));
   if (writing !== whole) {
     throw new Error(`Written to its end, shows:\n${writing}\nnot the whole text:\n${whole}`);
@@ -318,7 +318,7 @@ function shownParts(nodes: readonly BlockNode[]): Shown & {readonly emptyItems: 
  * Headings and code grow as they're written: what shows is the start of what the whole text has.
  */
 export function noPrefixShowsWhatTheEndHasNot(streaming: Streaming, text: string): void {
-  const end = shownParts(streaming.parse(text, {breaks: false, taskOffset: 0}));
+  const end = shownParts(streaming.parse(text));
   const blocks = streaming.createBlocks();
   for (const prefix of stream(text)) {
     const now = shownParts(shown(streaming, blocks.update(prefix.text), prefix.writing));
@@ -350,7 +350,7 @@ export function flickeringWritingEndsAsWhole(streaming: Streaming, text: string)
     const update = blocks.update(prefix.text);
     if (writing) continue;
     const showing = toHtml(shown(streaming, update, false));
-    const whole = toHtml(streaming.parse(prefix.text, {breaks: false, taskOffset: 0}));
+    const whole = toHtml(streaming.parse(prefix.text));
     if (showing !== whole) {
       throw new Error(`Shows:\n${showing}\nnot the text so far:\n${whole}\n${at(prefix.text)}`);
     }

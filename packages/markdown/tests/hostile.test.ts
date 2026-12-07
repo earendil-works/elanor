@@ -42,11 +42,11 @@ test.each([
     Array.from({length: 300}, (_, level) => `${'  '.repeat(level)}- x`).join('\n'),
   ],
 ])('%s nested 10,000 deep stop nesting at the limit, the rest as written', (_, markdown) => {
-  expect(depth(parse(markdown, {breaks: false, taskOffset: 0}))).toBe(maxNesting);
+  expect(depth(parse(markdown))).toBe(maxNesting);
 });
 
 test('past the nesting limit, the rest of a quote is text as written', () => {
-  const html = toHtml(parse(`${'> '.repeat(maxNesting + 2)}x`, {breaks: false, taskOffset: 0}));
+  const html = toHtml(parse(`${'> '.repeat(maxNesting + 2)}x`));
   expect(html).toBe(
     `${'<blockquote>\n'.repeat(maxNesting)}<p>&gt; &gt; x</p>\n${'</blockquote>\n'.repeat(maxNesting)}`,
   );
@@ -56,7 +56,7 @@ const inlineDepth = (nodes: readonly InlineNode[]): number =>
   Math.max(0, ...nodes.map((node) => ('children' in node ? 1 + inlineDepth(node.children) : 0)));
 
 const paragraphChildren = (markdown: string): readonly InlineNode[] => {
-  const [first] = parse(markdown, {breaks: false, taskOffset: 0});
+  const [first] = parse(markdown);
   return first?.type === 'paragraph' ? first.children : [];
 };
 
@@ -72,7 +72,7 @@ test.each([
 test('allowed tags nest 8 deep; deeper tags are text', () => {
   const nested = (count: number) => `${'<b>'.repeat(count)}x${'</b>'.repeat(count)}`;
   expect(inlineDepth(paragraphChildren(nested(10_000)))).toBe(maxTagNesting);
-  expect(toHtml(parse(nested(maxTagNesting + 2), {breaks: false, taskOffset: 0}))).toBe(
+  expect(toHtml(parse(nested(maxTagNesting + 2)))).toBe(
     `<p>${'<strong>'.repeat(maxTagNesting)}&lt;b&gt;&lt;b&gt;x&lt;/b&gt;&lt;/b&gt;${'</strong>'.repeat(maxTagNesting)}</p>\n`,
   );
 });
@@ -84,7 +84,7 @@ test('a paragraph longer than the limit is text as written', () => {
 });
 
 test('a quote longer than the limit goes on as another quote', () => {
-  const html = toHtml(parse('> quote line\n'.repeat(1_000), {breaks: false, taskOffset: 0}));
+  const html = toHtml(parse('> quote line\n'.repeat(1_000)));
   expect(html.match(/<blockquote>/g)).toHaveLength(Math.ceil(13_000 / maxQuoteLength));
   expect(html.match(/quote line/g)).toHaveLength(1_000);
 });
@@ -106,8 +106,7 @@ test('struck text longer than the limit keeps its `~~` as text', () => {
 });
 
 test('an email address with more than 64 characters before its `@` is text', () => {
-  const html = (local: number) =>
-    toHtml(parse(`Write to ${'a'.repeat(local)}@example.com`, {breaks: false, taskOffset: 0}));
+  const html = (local: number) => toHtml(parse(`Write to ${'a'.repeat(local)}@example.com`));
   expect(html(maxEmailLocalLength)).toContain(
     `<a href="mailto:${'a'.repeat(maxEmailLocalLength)}@`,
   );
@@ -147,18 +146,16 @@ const table = (columns: number, rows: number) =>
   `${'|a'.repeat(columns)}|\n${'|-'.repeat(columns)}|\n${'|b\n'.repeat(rows)}`;
 
 test('a table of more than 64 columns is text as written', () => {
-  expect(parse(table(maxTableColumns, 1), {breaks: false, taskOffset: 0})[0]?.type).toBe('table');
+  expect(parse(table(maxTableColumns, 1))[0]?.type).toBe('table');
   const wide = table(maxTableColumns + 1, 1);
-  expect(parse(wide, {breaks: false, taskOffset: 0})).toEqual([
-    {type: 'paragraph', children: expect.any(Array)},
-  ]);
+  expect(parse(wide)).toEqual([{type: 'paragraph', children: expect.any(Array)}]);
 });
 
 test.each([
   ['64 columns', maxTableColumns],
   ['one column', 1],
 ])('a table of %s stops at 20,000 cells, the rows past them text', (_, columns) => {
-  const [first, ...rest] = parse(table(columns, 30_000), {breaks: false, taskOffset: 0});
+  const [first, ...rest] = parse(table(columns, 30_000));
   if (first?.type !== 'table') throw new Error('Not a table');
   const cells = columns * (first.body.length + 1);
   expect(cells).toBeLessThanOrEqual(maxTableCells);
