@@ -12,6 +12,7 @@ import {
   maxInlineNesting,
   maxNesting,
   maxQuoteLength,
+  maxStrikethroughLength,
   maxTagNesting,
 } from '../src/core/limits.ts';
 import {toHtml} from './support/to-html.ts';
@@ -31,6 +32,7 @@ test.each([
   ['emphasis', '*a '.repeat(30_000)],
   ['strong emphasis', '**a '.repeat(22_000)],
   ['underscores', '_a '.repeat(30_000)],
+  ['single tildes', '~~a~ '.repeat(20_000)],
   ['dollars', '$a '.repeat(30_000)],
   ['a run of dollars', '$'.repeat(100_000)],
   ['unclosed \\(', '\\( x '.repeat(20_000)],
@@ -132,5 +134,13 @@ test('a web address longer than the limit is text', () => {
   expect(paragraphChildren(address(maxAddressLength))[0]?.type).toBe('link');
   expect(paragraphChildren(address(maxAddressLength + 1))).toEqual([
     {type: 'text', value: address(maxAddressLength + 1)},
+  ]);
+});
+
+test('struck text longer than the limit keeps its `~~` as text', () => {
+  const struck = (length: number) => `~~${'a'.repeat(length)}~~`;
+  expect(paragraphChildren(struck(maxStrikethroughLength))[0]?.type).toBe('strikethrough');
+  expect(paragraphChildren(struck(maxStrikethroughLength + 1))).toEqual([
+    {type: 'text', value: struck(maxStrikethroughLength + 1)},
   ]);
 });
