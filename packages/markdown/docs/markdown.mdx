@@ -67,7 +67,9 @@ What an engine draws comes from the text, which may come from anyone:
 - Mermaid draws at its strict security level: labels as text without HTML, and no click callbacks. A diagram's own settings, such as an `%%{init: …}%%` directive, can't change that. Its links go only to web and mail addresses.
 - `Diagram` checks each drawing before it shows it. A drawing with a script, an event handler, `foreignObject`, a style that loads something or styles more than the drawing, or a link that isn't to a web or mail address shows its source instead. It gives the drawing's ids a prefix of their own, so a drawing can't name the page's elements.
 
-`Formula` and `Diagram` insert what an engine drew through one guard, which checks each drawing again as it goes in. A formula is its renderer's: KaTeX draws with no trusted command. On a page that enforces Trusted Types, the guard is a policy named `elanor-markdown`: list it in the page's CSP, `trusted-types elanor-markdown`. Add `'allow-duplicates'` in development only, where a hot reload makes the policy again.
+`Diagram` checks each drawing again as it goes into the page. A formula is its renderer's: KaTeX draws with no trusted command.
+
+On a page that enforces Trusted Types, give the engines a policy of your own as `trustedTypesPolicy`, such as `katexMath(load, {trustedTypesPolicy: policy})`, or use a `default` policy. Markdown's text never needs one: only a diagram's SVG and a formula's HTML go in as markup.
 
 Each engine keeps what it made, not the module: make one for each app, or one for each request on a server. A highlighter or diagram engine keeps the last 256 finished blocks or drawings, or as many as its `size` option says. A math engine keeps its renderer and draws each formula again, as that's fast. What an engine has shows at once on mount. Otherwise the source shows until it answers, and for what it can't draw. A failed engine keeps the source and reports the error.
 

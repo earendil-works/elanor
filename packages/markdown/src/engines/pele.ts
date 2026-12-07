@@ -1,5 +1,4 @@
-import {diagramEngine, type DiagramEngine} from './diagram.ts';
-import type {EngineOptions} from './kept.ts';
+import {diagramEngine, type DiagramEngine, type DiagramEngineOptions} from './diagram.ts';
 import {loadedOnce} from './once.ts';
 import {inDevelopment, warnIfUntested} from './untested.ts';
 
@@ -40,7 +39,10 @@ async function versionOf(pele: Pele): Promise<string | undefined> {
  * Pele can't draw stays as written; any other error is reported. Pele's CSS variables
  * (`--pele-fg`, …) color the drawing.
  */
-export function peleDiagrams(load: () => Promise<Pele>, kept?: EngineOptions): DiagramEngine {
+export function peleDiagrams(
+  load: () => Promise<Pele>,
+  kept?: DiagramEngineOptions,
+): DiagramEngine {
   const library = loadedOnce(async () => {
     const pele = await load();
     if (inDevelopment()) {

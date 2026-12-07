@@ -94,7 +94,23 @@ Each engine keeps what it made in itself, not in the module: make one for each a
 
 A drawn diagram is a picture (`role="img"`), named by its drawing's title, such as Mermaid's `accTitle`, or by `Diagram`'s `label`, "Diagram" by default: pass one in the page's language. It paints nothing outside its box: the figure contains its paint, set on the element itself and in `markdown.css`, so a drawing positioned `fixed`, transformed or overflowing stays in it, as does one the page's own CSS styles, also without `markdown.css`. A drawing's class names keep no prefix, so the page's rules for them reach it, within that box only.
 
-`Formula` and `Diagram` insert what an engine drew through one guard. It checks a drawing as `Diagram` does, again as it goes in, and fails one that could run or load something. A formula is the renderer's: KaTeX's adapter draws with no trusted command, so no `\href`, `\url`, `\includegraphics` or `\html…`, and a renderer of your own answers for its HTML. On a page that enforces Trusted Types (`require-trusted-types-for 'script'`), the guard is a policy named `elanor-markdown`: list it in the page's CSP, `trusted-types elanor-markdown`. Add `'allow-duplicates'` in development only, where a hot reload makes the policy again. A page that refuses the policy gets the error once, and formulas and diagrams fail to show.
+`Diagram` checks a drawing again as it writes it into the page, and shows its source for one that could run or load something. A formula is the renderer's: KaTeX's adapter draws with no trusted command, so no `\href`, `\url`, `\includegraphics` or `\html…`, and a renderer of your own answers for its HTML.
+
+### Trusted types
+
+Markdown's text never needs Trusted Types: it renders as React elements. Only a diagram's SVG and a formula's HTML go into the page as markup. On a page that enforces Trusted Types (`require-trusted-types-for 'script'`), give their engines a policy of your own as `trustedTypesPolicy`. `Diagram` passes it a drawing only once checked, and `Formula` the renderer's HTML:
+
+```ts
+// `trustedTypes` and its types come from `@types/trusted-types`: TypeScript's DOM types lack them.
+const policy = globalThis.trustedTypes?.createPolicy('my-app#markdown', {
+  createHTML: (html: string) => html,
+});
+
+const diagrams = peleDiagrams(loadPele, {trustedTypesPolicy: policy});
+const formulas = katexMath(loadKatex, {trustedTypesPolicy: policy});
+```
+
+`diagramEngine` and `mathEngine` take it too. An engine for diagrams and one for formulas can take policies of their own, and on a server, where there's no `trustedTypes`, none. A page's `default` policy works as well, without `trustedTypesPolicy`.
 
 ### Reveal
 

@@ -1,5 +1,6 @@
 import type {MathLayout} from '../core/nodes.ts';
 import {loadedOnce} from './once.ts';
+import type {TrustedTypesOptions, TrustedTypesPolicy} from './trusted-types.ts';
 
 /**
  * Draws TeX as a formula's HTML, or returns `null` for TeX it can't draw, which then shows as
@@ -13,6 +14,8 @@ export interface MathEngine {
   readonly draw: (tex: string, layout: MathLayout) => Promise<string | null>;
   /** The formula's HTML, drawn at once, or `null`; `undefined` until the renderer has loaded. */
   readonly peek: (tex: string, layout: MathLayout) => string | null | undefined;
+  /** Makes a formula's HTML insertable on a page with Trusted Types. */
+  readonly trustedTypesPolicy?: TrustedTypesPolicy | undefined;
 }
 
 /**
@@ -21,10 +24,14 @@ export interface MathEngine {
  * that failed is tried again by the next formula. It keeps no drawings: drawing again costs less
  * than keeping them.
  */
-export function mathEngine(load: () => Promise<MathRenderer>): MathEngine {
+export function mathEngine(
+  load: () => Promise<MathRenderer>,
+  options?: TrustedTypesOptions,
+): MathEngine {
   const renderer = loadedOnce(load);
   return {
     draw: async (tex, layout) => (await renderer.get())(tex, layout),
     peek: (tex, layout) => renderer.now()?.(tex, layout),
+    trustedTypesPolicy: options?.trustedTypesPolicy,
   };
 }

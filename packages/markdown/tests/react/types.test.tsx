@@ -5,7 +5,12 @@ import type {ComponentType, ReactNode} from 'react';
 import {expectTypeOf, test} from 'vitest';
 
 import type {HeadingDepth, LinkTarget} from '../../src/core/index.ts';
-import {highlighterEngine, mathEngine} from '../../src/engines/index.ts';
+import {
+  diagramEngine,
+  highlighterEngine,
+  mathEngine,
+  type TrustedTypesPolicy,
+} from '../../src/engines/index.ts';
 import {
   CodeBlock,
   Formula,
@@ -31,7 +36,26 @@ function ChatHeading({depth, children}: MarkdownHeadingProps) {
   return <DefaultHeading depth={chatDepth[depth]}>{children}</DefaultHeading>;
 }
 
-const engine = mathEngine(async () => (tex) => tex);
+/**
+ * A policy as `trustedTypes.createPolicy` makes it, by Trusted Types' IDL: TypeScript's DOM types
+ * don't have one yet.
+ */
+interface PagePolicy {
+  readonly name: string;
+  createHTML(input: string, ...more: string[]): TrustedHTML;
+  createScript(input: string, ...more: string[]): {readonly toJSON: () => string};
+}
+const pagePolicy: PagePolicy = {
+  name: 'app#markdown',
+  createHTML: (input) => input,
+  createScript: (input) => ({toJSON: () => input}),
+};
+
+// The page's own policy is an engine's `trustedTypesPolicy`, and so is a stub.
+const engine = mathEngine(async () => (tex) => tex, {trustedTypesPolicy: pagePolicy});
+const diagrams = diagramEngine(async () => null, {
+  trustedTypesPolicy: {createHTML: (html) => html},
+});
 // Elanor's highlighter function makes an engine `CodeBlock` takes.
 const codeHighlighter: CodeHighlighter = async () => null;
 const highlighter = highlighterEngine(codeHighlighter);
@@ -78,4 +102,9 @@ test('props are Elanor’s own', () => {
   // Only a numbered list has a start.
   expectTypeOf<Extract<MarkdownListProps, {ordered: false}>>().not.toHaveProperty('start');
   expectTypeOf<Extract<MarkdownListProps, {ordered: true}>['start']>().toEqualTypeOf<number>();
+});
+
+test('an engine keeps the Trusted Types policy it was given', () => {
+  expectTypeOf(diagrams.trustedTypesPolicy).toEqualTypeOf<TrustedTypesPolicy | undefined>();
+  expectTypeOf(engine.trustedTypesPolicy).toEqualTypeOf<TrustedTypesPolicy | undefined>();
 });

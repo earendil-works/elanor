@@ -1,4 +1,5 @@
 import {mathEngine, type MathEngine} from './math.ts';
+import type {TrustedTypesOptions} from './trusted-types.ts';
 import {warnIfUntested} from './untested.ts';
 
 /** The KaTeX version `katexMath` is tested with; another warns in development. */
@@ -46,7 +47,7 @@ export interface Katex {
  * written, as does a formula with a command that reaches outside it, such as `\href`; any other
  * error is reported. Load KaTeX's CSS on the page: `katex/dist/katex.min.css`.
  */
-export function katexMath(load: () => Promise<Katex>): MathEngine {
+export function katexMath(load: () => Promise<Katex>, options?: TrustedTypesOptions): MathEngine {
   return mathEngine(async () => {
     const katex = await load();
     warnIfUntested('KaTeX', katex.version, testedKatex);
@@ -73,5 +74,5 @@ export function katexMath(load: () => Promise<Katex>): MathEngine {
         throw error;
       }
     };
-  });
+  }, options);
 }

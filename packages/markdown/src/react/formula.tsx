@@ -3,7 +3,7 @@ import {InlineCode} from '@earendil-works/elanor-react';
 import type {MathEngine} from '../engines/index.ts';
 import type {MarkdownMathProps} from './components.ts';
 import {useDrawing} from './drawing.ts';
-import {trustedFormula} from './trusted-html.ts';
+import {useInserted} from './inserted.ts';
 
 import styles from './markdown.module.css';
 
@@ -15,6 +15,9 @@ export interface FormulaProps extends MarkdownMathProps {
    */
   readonly engine?: MathEngine | undefined;
 }
+
+/** A formula's HTML is its renderer's: nothing to check as it goes in. */
+const asDrawn = () => {};
 
 /**
  * A formula, drawn by `engine`. Until the engine has drawn it, and when it can't, its TeX shows as
@@ -28,16 +31,25 @@ export function Formula({tex, layout, engine}: FormulaProps) {
     (drawer) => drawer.peek(tex, layout),
     (drawer) => drawer.draw(tex, layout),
   );
+  // The engine's Trusted Types policy makes it insertable. Should it refuse the formula, its TeX
+  // shows, and the refusal is reported once.
+  const inserted = useInserted(
+    drawing.state === 'drawn' ? drawing.result : null,
+    engine?.trustedTypesPolicy,
+    asDrawn,
+    'The page refused a formula’s HTML, so it shows as its TeX.',
+  );
+  const shown = inserted !== null && inserted.refusal === null ? inserted.html : null;
   const delimiter = layout === 'inline' ? '$' : '$$';
   const attributes = {
     className: layout === 'display' ? styles.display : undefined,
     'data-tex': `${delimiter}${tex}${delimiter}`,
-    'data-state': drawing.state,
+    'data-state': shown === null && drawing.state === 'drawn' ? 'source' : drawing.state,
     'data-reveal': 'whole',
   };
   // A span also for a formula on its own: one in a line of text is inside a paragraph.
-  return drawing.state === 'drawn' ? (
-    <span {...attributes} dangerouslySetInnerHTML={{__html: trustedFormula(drawing.result)}} />
+  return shown !== null ? (
+    <span {...attributes} dangerouslySetInnerHTML={{__html: shown}} />
   ) : (
     <span {...attributes}>
       <InlineCode>{tex}</InlineCode>

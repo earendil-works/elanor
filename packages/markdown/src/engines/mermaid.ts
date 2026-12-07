@@ -1,5 +1,5 @@
-import type {DiagramEngine} from './diagram.ts';
-import {kept, type EngineOptions} from './kept.ts';
+import type {DiagramEngine, DiagramEngineOptions} from './diagram.ts';
+import {kept} from './kept.ts';
 import {withoutRejected} from './mermaid-markup.ts';
 import {elanorTheme, type MermaidScheme, type MermaidThemeVariables} from './mermaid-theme.ts';
 import {loadedOnce} from './once.ts';
@@ -101,11 +101,11 @@ export interface MermaidDiagrams {
   readonly dark: DiagramEngine;
 }
 
-export interface MermaidOptions extends EngineOptions {
+export interface MermaidOptions extends DiagramEngineOptions {
   /**
    * Mermaid's theme in a scheme: by default, Elanor's tokens in it, read from the page's styles as
-   * each diagram draws. `null` when it can't be read yet: the diagram draws in Mermaid's own colors,
-   * and the engine doesn't keep it.
+   * each diagram draws. `null` when it can't be read yet: the diagram draws in Mermaid's own
+   * colors, and the engine doesn't keep it.
    */
   readonly theme?: ((scheme: MermaidScheme) => Promise<MermaidThemeVariables | null>) | undefined;
 }
@@ -116,9 +116,9 @@ export interface MermaidOptions extends EngineOptions {
  * one for the scheme the page shows to `Diagram`. `load` loads Mermaid when a diagram first needs
  * it, such as `() => import('mermaid').then((module) => module.default)`.
  *
- * Mermaid measures text in the page, so the engines draw in a browser only: elsewhere, such as on a
- * server, a diagram stays as written, and Mermaid isn't loaded. A source Mermaid can't parse or draw
- * stays as written too; any other error is reported.
+ * Mermaid measures text in the page, so the engines draw in a browser only: elsewhere, such as on
+ * a server, a diagram stays as written, and Mermaid isn't loaded. A source Mermaid can't parse or
+ * draw stays as written too; any other error is reported.
  *
  * Each engine reads Elanor's tokens in its scheme as each diagram draws, in a hidden frame with the
  * page's styles, whichever scheme the page shows. Mermaid keeps one configuration for the page, so
@@ -128,7 +128,7 @@ export interface MermaidOptions extends EngineOptions {
  */
 export function mermaidDiagrams(
   load: () => Promise<Mermaid>,
-  {theme = elanorTheme, size}: MermaidOptions = {},
+  {theme = elanorTheme, size, trustedTypesPolicy}: MermaidOptions = {},
 ): MermaidDiagrams {
   // Mermaid draws in the page, under the drawing's id: unique on the page, the engines' own start
   // and then the drawing's number. `Diagram` gives the drawing's ids a prefix of its own.
@@ -212,6 +212,7 @@ export function mermaidDiagrams(
         );
       },
       peek: (source) => drawings.peek(source),
+      trustedTypesPolicy,
     };
   };
 
