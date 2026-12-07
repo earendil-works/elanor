@@ -43,8 +43,7 @@
   .picture:only-of-type > img {
     inline-size: auto;
     max-inline-size: 100cqi;
-    /* stylelint-disable-next-line design-tokens/no-hardcoded-token-values -- The markdown spec's limit; there's no token for a picture's height in text yet. */
-    max-block-size: 480px;
+    max-block-size: var(--semantic-dimension-size-max-height-markdown-image);
   }
 
   /* A formula on its own: centred on its line, scrolling sideways when wider than the text. */
