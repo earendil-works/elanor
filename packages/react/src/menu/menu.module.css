@@ -40,12 +40,6 @@
     touch-action: manipulation;
   }
 
-  @media (hover: hover) {
-    .item:hover:not([data-disabled]) {
-      background: var(--semantic-color-background-fill-secondary-hover);
-    }
-  }
-
   .item[data-highlighted] {
     background: var(--semantic-color-background-fill-secondary-hover);
   }
