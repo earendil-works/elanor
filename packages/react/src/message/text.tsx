@@ -1,8 +1,8 @@
 import {mergeProps} from '@base-ui/react/merge-props';
 import {useRender} from '@base-ui/react/use-render';
-import {useId, useLayoutEffect, useRef, useState} from 'react';
+import {useId, useLayoutEffect, useRef, useState, type FocusEvent} from 'react';
 
-import {useDisclosure} from '../utils/disclosure.ts';
+import {revealFocusPastCut, useDisclosure} from '../utils/disclosure.ts';
 import {observeSize} from '../utils/observe-size.ts';
 
 import styles from './message.module.css';
@@ -78,7 +78,8 @@ function lastLineOverflow(
 /**
  * Any content: text, Chips, Mentions, `Message.Quote`. Past 12 lines it shows 12, the last fading
  * out, with Show more below. Only the height is limited, so find in page, copying and assistive
- * technology get the whole text. Renders a `div` with `data-truncated` and `data-expanded`,
+ * technology get the whole text. When the focus moves to a link or a control past the cut, the
+ * whole text shows, as with Show more. Renders a `div` with `data-truncated` and `data-expanded`,
  * followed by the button.
  */
 export function MessageText({
@@ -160,6 +161,10 @@ export function MessageText({
     setExpanded(!expanded);
   };
 
+  const onFocus = (event: FocusEvent<HTMLDivElement>) => {
+    if (truncated && !expanded) revealFocusPastCut(event, () => setExpanded(true));
+  };
+
   const element = useRender({
     defaultTagName: 'div',
     render,
@@ -169,6 +174,7 @@ export function MessageText({
       {
         className: styles.text,
         id: textId,
+        onFocus,
         children: (
           <>
             <span ref={clipRef} className={styles.clip} aria-hidden />
