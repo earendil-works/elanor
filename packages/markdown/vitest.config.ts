@@ -1,5 +1,11 @@
 import {playwright} from '@vitest/browser-playwright';
 import {defineConfig} from 'vitest/config';
+import type {BrowserCommand} from 'vitest/node';
+
+/** Holds the page's requests to addresses matching `pattern`: they never answer. */
+const holdRequests: BrowserCommand<[pattern: string]> = async ({page}, pattern) => {
+  await page.route(pattern, () => {});
+};
 
 export default defineConfig({
   // Elanor's components from their source, as the docs read them in development.
@@ -30,6 +36,7 @@ export default defineConfig({
             headless: true,
             screenshotFailures: false,
             instances: [{browser: 'chromium'}],
+            commands: {holdRequests},
           },
         },
       },
