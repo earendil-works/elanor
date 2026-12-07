@@ -1,0 +1,22 @@
+/* Markdown's own layer comes after Elanor's components and Prose, so its rules for the components it
+   arranges win regardless of specificity, and an app's unlayered CSS still overrides them all. */
+@layer elanor.components, elanor.prose, elanor.markdown;
+
+@layer elanor.markdown {
+  /* A formula on its own: centred on its line, scrolling sideways when wider than the text. */
+  .display {
+    display: block;
+    overflow-x: auto;
+    text-align: center;
+  }
+
+  .diagram {
+    margin: 0;
+    overflow-x: auto;
+  }
+
+  .diagram > svg {
+    max-inline-size: 100%;
+    block-size: auto;
+  }
+}
