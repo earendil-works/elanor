@@ -268,9 +268,11 @@ function scan(source: string, start: number, end: number, emphasisFrom: number):
         continue;
       }
       // Surely a formula's opening, which no formula follows yet: `$$`, `$` before a backslash or a
-      // letter. `$5` is a price.
+      // letter. `$5` is a price. A refinement of the reveal spec's rule: `$` before a word in capitals
+      // (`$HOME`, `$NODE_ENV`) is a shell variable.
       const after = source[index + 1] ?? '';
-      if (after === '$' || after === '\\' || letter.test(after)) {
+      const shellVariable = /^\$[A-Z][A-Z0-9_]+(?![\p{L}\p{N}])/u.test(rest);
+      if (after === '$' || after === '\\' || (letter.test(after) && !shellVariable)) {
         return {hold: index, plainFrom, code: undefined, openers};
       }
       index += 1;
@@ -315,7 +317,6 @@ function scan(source: string, start: number, end: number, emphasisFrom: number):
     ) {
       // Up to a space, a tag or code; the sentence's punctuation and markers after it aren't its.
       index += /^[^\s<`]+?(?=[*_~)\].,:;!?'"]*(?:[\s<`]|$))/.exec(rest)?.[0].length ?? 1;
-      plainFrom = index;
       continue;
     }
     if (character === '*' || character === '_' || character === '~') {
@@ -457,8 +458,8 @@ function repairOnce(source: string): RepairedEnd {
 }
 
 /**
- * Where a mention or file reference being typed, an unfinished tag, or a backslash escaping what
- * hasn't arrived yet, at the end is held from.
+ * Where a mention or file reference being typed, a web or email address being typed, an unfinished
+ * tag, or a backslash escaping what hasn't arrived yet, at the end is held from.
  */
 function endHold(source: string, start: number, cut: number): number {
   const block = source.slice(start, cut);
@@ -476,6 +477,10 @@ function endHold(source: string, start: number, cut: number): number {
   if (reference >= 0 && /^@[\p{L}\p{N}_.-]*(?::[^\s<>`]*)?$/u.test(word.slice(reference))) {
     return cut - word.length + reference;
   }
+  // A web or email address being typed, until a space ends it: half of one isn't a link, and a dot
+  // or a colon may go on (`https://example.`, `name@example.`).
+  const address = word.search(/(?:https?:\/\/|www\.)\S*$|[A-Za-z0-9._+-]+@[A-Za-z0-9.,-]*$/i);
+  if (address >= 0) return cut - word.length + address;
   const tag = /<\/?(?:[A-Za-z][^<>\n]*)?$/.exec(block);
   return tag === null ? cut : start + tag.index;
 }
