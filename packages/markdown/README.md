@@ -89,6 +89,8 @@ Each engine keeps what it made in itself, not in the module: make one for each a
 
 A drawn diagram is a picture (`role="img"`), named by its drawing's title, such as Mermaid's `accTitle`, or by `Diagram`'s `label`, "Diagram" by default: pass one in the page's language. It paints nothing outside its box.
 
+On a page that enforces Trusted Types (`require-trusted-types-for 'script'`), `Formula` and `Diagram` insert what an engine drew through a policy named `elanor-markdown`, which passes it on as it is. List the name in the page's CSP, `trusted-types elanor-markdown`, with `'allow-duplicates'` when more than one copy of the package loads, such as after a hot reload. A page that refuses the policy gets the error once, and formulas and diagrams fail to show.
+
 ### Reveal
 
 The default components mark what a text reveal needs as attributes, so your CSS or script can bring the text in as it streams:

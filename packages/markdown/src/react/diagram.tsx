@@ -5,6 +5,7 @@ import {CodeBlock} from './code-block.tsx';
 import type {MarkdownDiagramProps} from './components.ts';
 import {useDrawing} from './drawing.ts';
 import {checkedSvg} from './svg-check.ts';
+import {trustedHtml} from './trusted-html.ts';
 
 import styles from './markdown.module.css';
 
@@ -59,7 +60,7 @@ export function Diagram({source, engine, label = 'Diagram'}: DiagramProps) {
       aria-describedby={checked.describedBy ?? undefined}
       data-state="drawn"
       data-reveal="whole"
-      dangerouslySetInnerHTML={{__html: checked.svg}}
+      dangerouslySetInnerHTML={{__html: trustedHtml(checked.svg)}}
     />
   ) : (
     <CodeBlock
