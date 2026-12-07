@@ -7,6 +7,12 @@ const holdRequests: BrowserCommand<[pattern: string]> = async ({page}, pattern) 
   await page.route(pattern, () => {});
 };
 
+/**
+ * How the browser tests resolve packages: as a bundler for browsers does, each package's
+ * `browser` build, and Elanor's components from their source.
+ */
+const browserConditions = ['source', 'module', 'browser', 'development|production'];
+
 /** A browser for the browser tests: headless, with the commands above. */
 const inBrowser = (browser: 'chromium' | 'firefox') => ({
   enabled: true,
@@ -36,6 +42,7 @@ export default defineConfig({
         extends: true,
         // Mermaid, Pele and what they load for each kind of diagram, bundled before the tests run.
         optimizeDeps: {include: ['mermaid', 'pele/lazy']},
+        resolve: {conditions: browserConditions},
         test: {
           name: 'browser',
           include: ['tests/browser/**/*.test.ts'],
@@ -47,6 +54,7 @@ export default defineConfig({
         // Where Firefox loads, or fails, a style sheet otherwise than Chromium: Mermaid's theme.
         extends: true,
         optimizeDeps: {include: ['mermaid']},
+        resolve: {conditions: browserConditions},
         test: {
           name: 'firefox',
           include: ['tests/browser/mermaid-theme.test.ts'],

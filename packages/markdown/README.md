@@ -112,6 +112,10 @@ const formulas = katexMath(loadKatex, {trustedTypesPolicy: policy});
 
 `diagramEngine` and `mathEngine` take it too. An engine for diagrams and one for formulas can take policies of their own, and on a server, where there's no `trustedTypes`, none. A page's `default` policy works as well, without `trustedTypesPolicy`.
 
+As of Mermaid 12.4, Mermaid writes HTML into the page itself as it draws, such as the drawing's `style`, which no engine's policy reaches: on a page that enforces Trusted Types, `mermaidDiagrams` draws only with a `default` policy. Mermaid 13, in beta, makes its SVG as a string, without writing HTML, but Markdown isn't tested with it yet.
+
+On a page that enforces Trusted Types without either policy, formulas and diagrams show their source, and each reports why once. The rest of the text renders. A part whose policy throws, or gives a string where the page takes none, shows its source too.
+
 ### Reveal
 
 The default components mark what a text reveal needs as attributes, so your CSS or script can bring the text in as it streams:
