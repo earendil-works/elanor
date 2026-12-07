@@ -201,23 +201,14 @@ const lineStyle = (line: number): CSSProperties & {'--markdown-column-line': num
 function MarkdownTableCell({head, align, column, columnWidth, children}: MarkdownTableCellProps) {
   const line = column === 0 ? firstColumnLine : otherColumnLine;
   const fits = columnWidth <= line;
-  const content = fits ? (
-    children
-  ) : (
-    <span className={styles.wrapping} style={lineStyle(line)}>
-      {children}
-    </span>
-  );
-  const fit = fits ? 'line' : 'wrap';
-  return head ? (
-    <Table.HeaderCell scope="col" align={align ?? 'start'} className={styles.cell} data-fit={fit}>
-      {content}
-    </Table.HeaderCell>
-  ) : (
-    <Table.Cell align={align ?? 'start'} className={styles.cell} data-fit={fit}>
-      {content}
-    </Table.Cell>
-  );
+  const cell = {
+    align: align ?? 'start',
+    className: styles.cell,
+    'data-fit': fits ? 'line' : 'wrap',
+    style: fits ? undefined : lineStyle(line),
+    children,
+  } as const;
+  return head ? <Table.HeaderCell scope="col" {...cell} /> : <Table.Cell {...cell} />;
 }
 
 /**
