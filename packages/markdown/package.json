@@ -39,7 +39,8 @@
       "types": "./dist/engines/index.d.ts",
       "import": "./dist/engines/index.js",
       "default": "./dist/engines/index.js"
-    }
+    },
+    "./markdown.css": "./dist/markdown.css"
   },
   "scripts": {
     "clean": "rm -rf dist",
