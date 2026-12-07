@@ -4,6 +4,8 @@ Press <kbd>Ctrl</kbd>+<kbd>C</kbd> to stop it; H<sub>2</sub>O and x<sup>2</sup> 
 
 Names like `snake__case` and user__id stay as written, as do M*A*S*H and 20~25 degrees.
 
+Set $HOME and $NODE_ENV first. Docs are at https://example.com/docs, or mail team@example.com.
+
 Prices: $5 and $6, and the formula \(a^2 + b^2\) with $\alpha$ in a line.
 
 - > 25: rich

@@ -151,8 +151,9 @@ export function noPrefixShowsSyntax(streaming: Streaming, text: string): void {
 }
 
 // An opening that is surely a formula's (the Text reveal spec): `$$`, `\(`, `\[`, or `$` before a
-// backslash or a letter. A `$` before a digit is a price.
-const formulaOpening = /\$\$|\\\(|\\\[|\$[\\\p{L}]/u;
+// backslash or a letter. A `$` before a digit is a price, one before a word in capitals a shell
+// variable.
+const formulaOpening = /\$\$|\\\(|\\\[|\$(?:\\|(?![A-Z][A-Z0-9_]+(?![\p{L}\p{N}]))\p{L})/u;
 
 function halfFormulaOrDiagram(node: BlockNode): string | null {
   if (node.type === 'codeBlock' && node.open && /^(?:math|mermaid)$/.test(node.language ?? '')) {
@@ -284,14 +285,16 @@ function shownParts(nodes: readonly BlockNode[]): Shown & {readonly emptyItems: 
       ? [`@${node.name}`]
       : node.type === 'fileReference'
         ? [`@${node.place}:${node.path}`]
-        : [],
+        : node.type === 'link' && node.target.kind === 'web'
+          ? [node.target.href]
+          : [],
   );
   return {headings, references, code, emptyItems};
 }
 
 /**
  * No prefix shows what the whole text won't have: a heading that turns out to be text (`Title`,
- * then a `-` that starts a list), a mention or file reference half typed, a code block's language
+ * then a `-` that starts a list), a mention, file reference or link's address half typed, a code block's language
  * half typed or a closing fence half typed in its code, or a list item without its first letter.
  * Headings and code grow as they're written: what shows is the start of what the whole text has.
  */
