@@ -18,8 +18,6 @@ export default defineConfig({
   test: {
     include: ['tests/**/*.test.{ts,tsx}'],
     setupFiles: ['tests/setup.ts'],
-    // Remove with the first test file, so a missing one fails.
-    passWithNoTests: true,
     // The files share one browser; under load a check can exceed the 1 s default.
     expect: {poll: {timeout: 10_000}},
     browser: {
