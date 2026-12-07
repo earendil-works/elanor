@@ -7,6 +7,7 @@ import {expect, test} from 'vitest';
 import {parse} from '../src/core/index.ts';
 import type {BlockNode, InlineNode} from '../src/core/index.ts';
 import {
+  maxAddressLength,
   maxInlineLength,
   maxInlineNesting,
   maxNesting,
@@ -120,4 +121,16 @@ test('a quote longer than the limit goes on as another quote', () => {
   const html = toHtml(parse('> quote line\n'.repeat(1_000), {breaks: false, taskOffset: 0}));
   expect(html.match(/<blockquote>/g)).toHaveLength(Math.ceil(13_000 / maxQuoteLength));
   expect(html.match(/quote line/g)).toHaveLength(1_000);
+});
+
+test('a web address ending in a run of punctuation parses in time', () => {
+  expect(parseTimed(`https://example.com/${')'.repeat(99_000)}`)).toBeLessThan(budget);
+});
+
+test('a web address longer than the limit is text', () => {
+  const address = (length: number) => `https://example.com/${'a'.repeat(length - 20)}`;
+  expect(paragraphChildren(address(maxAddressLength))[0]?.type).toBe('link');
+  expect(paragraphChildren(address(maxAddressLength + 1))).toEqual([
+    {type: 'text', value: address(maxAddressLength + 1)},
+  ]);
 });
