@@ -44,7 +44,7 @@
   },
   "scripts": {
     "clean": "rm -rf dist",
-    "build": "pnpm run clean && tsc -p tsconfig.build.json && rollup --config && tsc -p tsconfig.react.json --emitDeclarationOnly",
+    "build": "pnpm run clean && tsc -p tsconfig.build.json && rollup --config && tsc -p tsconfig.react.json --emitDeclarationOnly && node scripts/check-dist.mjs",
     "check": "pnpm run lint && pnpm run check:types",
     "check:types": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.build.json --noEmit && tsc -p tsconfig.react.json --noEmit",
     "lint": "pnpm run lint:oxlint && pnpm run lint:stylelint",

@@ -1,3 +1,5 @@
+// The package's source condition, which the tests and the docs read; scripts/check-dist.mjs checks
+// what the build makes.
 import {existsSync, readFileSync} from 'node:fs';
 
 import {expect, test} from 'vitest';
@@ -5,9 +7,7 @@ import {expect, test} from 'vitest';
 type Subpath = './core' | './react' | './engines';
 
 interface Manifest {
-  readonly exports: Readonly<Record<Subpath, {readonly source: string}>> & {
-    readonly './markdown.css': string;
-  };
+  readonly exports: Readonly<Record<Subpath, {readonly source: string}>>;
 }
 
 const manifest: Manifest = JSON.parse(
@@ -22,10 +22,3 @@ test.each<Subpath>(['./core', './react', './engines'])(
     );
   },
 );
-
-test('./markdown.css is the stylesheet the build extracts', () => {
-  expect(manifest.exports['./markdown.css']).toBe('./dist/markdown.css');
-  expect(readFileSync(new URL('../rollup.config.mjs', import.meta.url), 'utf8')).toContain(
-    "extract: 'markdown.css'",
-  );
-});
