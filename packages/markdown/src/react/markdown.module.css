@@ -108,7 +108,8 @@
 
     margin: 0;
     overflow-x: auto;
-    /* Whatever its markup says, a drawing paints nothing outside its box. */
+    /* Whatever its markup says, a drawing paints nothing outside its box: a drawing positioned
+       `fixed` has this box as its containing block, and is clipped to it. */
     contain: paint;
   }
 
