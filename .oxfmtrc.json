@@ -31,6 +31,7 @@
     "packages/icons/plain/provenance.json",
     "packages/icons/boiled/provenance.json",
     "packages/markdown/tests/fixtures/*.{md,html}",
+    "packages/markdown/tests/corpus/*.md",
     ".vale/styles/Google/**",
     ".vale/styles/Prompts/**",
     ".vale/styles/ai-tells/**"

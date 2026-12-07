@@ -1,0 +1,108 @@
+// The streaming properties against stand-ins, to show each fails where it should and passes where
+// nothing is wrong. "1. a\n\n2. b" is one list: a splitter that settles `1. a` at its blank line
+// breaks one property or another.
+import {describe, expect, test} from 'vitest';
+
+import type {BlockNode, MarkdownBlocksUpdate, SafeHref} from '../../src/core/index.ts';
+import {
+  noPrefixShowsSyntax,
+  settledBlocksNeverChange,
+  streamingEndsAsWhole,
+  type Streaming,
+} from './properties.ts';
+
+const orderedItem = /^\d+\. /;
+
+/** Settles every block but the last, cutting at blank lines. */
+function settleAtBlankLines(text: string, writing: boolean): MarkdownBlocksUpdate {
+  const blocks = text.split(/(?<=\n\n)/);
+  const open = writing ? (blocks.pop() ?? '') : '';
+  return {settled: blocks, open};
+}
+
+/** As `settleAtBlankLines`, but joins numbered items into one block, as a lexer does. */
+function settleEagerly(text: string, writing: boolean): MarkdownBlocksUpdate {
+  const blocks: string[] = [];
+  for (const chunk of text.split(/(?<=\n\n)/)) {
+    const last = blocks.length - 1;
+    if (last >= 0 && orderedItem.test(chunk) && orderedItem.test(blocks[last] ?? '')) {
+      blocks[last] += chunk;
+    } else blocks.push(chunk);
+  }
+  const open = writing ? (blocks.pop() ?? '') : '';
+  return {settled: blocks, open};
+}
+
+/** Each paragraph's text as written, with no Markdown read. */
+const paragraphs = (text: string): readonly BlockNode[] =>
+  text
+    .split(/\n{2,}/)
+    .filter((paragraph) => paragraph.trim() !== '')
+    .map((paragraph) => ({type: 'paragraph', children: [{type: 'text', value: paragraph.trim()}]}));
+
+const standIn: Streaming = {
+  createBlocks: () => ({update: settleAtBlankLines}),
+  parse: paragraphs,
+  repairOpenEnd: (source) => ({text: source, held: ''}),
+};
+
+describe('settled blocks never change', () => {
+  test('fails when a block settles before the list it belongs to is complete', () => {
+    const eager: Streaming = {...standIn, createBlocks: () => ({update: settleEagerly})};
+    expect(() => settledBlocksNeverChange(eager, '1. a\n\n2. b\n')).toThrow(
+      'Settled block 0 changed after "1. a\\n\\n2. " (9): "1. a\\n\\n" is open again',
+    );
+  });
+
+  test('passes for blocks cut at blank lines', () => {
+    expect(() => settledBlocksNeverChange(standIn, '1. a\n\n2. b\n')).not.toThrow();
+  });
+});
+
+describe('streaming ends as the whole text parsed once', () => {
+  test('fails when a list is cut into blocks at its blank lines', () => {
+    const listsAcrossBlankLines: Streaming = {
+      ...standIn,
+      parse: (text) => paragraphs(text.replaceAll(/\n\n(?=\d+\. )/g, '\n')),
+    };
+    expect(() => streamingEndsAsWhole(listsAcrossBlankLines, '1. a\n\n2. b\n')).toThrow(
+      'Streamed:\n<p>1. a</p>\n<p>2. b</p>\n\ndiffers from the whole text parsed once:\n<p>1. a\n2. b</p>\n',
+    );
+  });
+
+  test('passes for paragraphs', () => {
+    expect(() => streamingEndsAsWhole(standIn, 'One.\n\nTwo.\n')).not.toThrow();
+  });
+});
+
+describe('no prefix shows syntax or an unsafe link', () => {
+  test('fails when an open marker shows', () => {
+    expect(() => noPrefixShowsSyntax(standIn, 'Some **bold** words.')).toThrow(
+      'Shows text "Some **" after "Some **" (7)',
+    );
+  });
+
+  test('fails when half a link shows', () => {
+    expect(() => noPrefixShowsSyntax(standIn, 'See [docs](https://example.com).')).toThrow(
+      'Shows text "See [" after "See [" (5)',
+    );
+  });
+
+  test('fails when a link goes to something other than a web or mail address', () => {
+    // SAFETY: deliberately not safe, a parser's mistake the property has to catch.
+    const href = 'javascript:alert(1)' as SafeHref;
+    const linksAnything: Streaming = {
+      ...standIn,
+      parse: () => [
+        {type: 'paragraph', children: [{type: 'link', href, title: null, children: []}]},
+      ],
+    };
+    expect(() => noPrefixShowsSyntax(linksAnything, 'a')).toThrow(
+      'Shows a link to javascript:alert(1) after "a" (1)',
+    );
+  });
+
+  test('passes for plain text', () => {
+    expect(() => noPrefixShowsSyntax(standIn, 'Plain words.\n\nMore words.\n')).not.toThrow();
+  });
+});
