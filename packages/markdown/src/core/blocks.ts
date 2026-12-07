@@ -1,3 +1,7 @@
+import type {Token} from 'marked';
+
+import {known, lexBlocks} from './lexer.ts';
+
 /**
  * A part of a text: its source, and how many task items come before it, which `parse` takes as
  * `taskOffset`.
@@ -16,18 +20,95 @@ export interface MarkdownBlocksUpdate {
   readonly open: MarkdownBlock;
 }
 
+/** A top-level block's source, the blank lines after it included, and its task items. */
+interface LexedBlock {
+  readonly source: string;
+  readonly tasks: number;
+}
+
+function countTasks(tokens: readonly Token[]): number {
+  let tasks = 0;
+  for (const token of tokens.map(known)) {
+    if (token.type === 'blockquote') tasks += countTasks(token.tokens);
+    if (token.type === 'list') {
+      for (const item of token.items) tasks += (item.task ? 1 : 0) + countTasks(item.tokens);
+    }
+  }
+  return tasks;
+}
+
+/**
+ * `text`'s top-level blocks as marked's block pass cuts it, each with the blank lines after it (and
+ * before it, at the start), so their sources add up to `text`; or `null` when they don't (marked
+ * reads `\r` as a line break, for one).
+ */
+function lexedBlocks(text: string): LexedBlock[] | null {
+  const blocks: {source: string; tasks: number}[] = [];
+  let blankBefore = '';
+  for (const token of lexBlocks(text)) {
+    const last = blocks.at(-1);
+    if (token.type !== 'space') {
+      blocks.push({source: blankBefore + token.raw, tasks: countTasks([token])});
+      blankBefore = '';
+    } else if (last === undefined) blankBefore += token.raw;
+    else last.source += token.raw;
+  }
+  if (blankBefore !== '') blocks.push({source: blankBefore, tasks: 0});
+  return blocks.map((block) => block.source).join('') === text ? blocks : null;
+}
+
+const endsInBlankLine = /\n[ \t]*\n\s*$/;
+
+/**
+ * How many of `blocks`, from the first, have settled: each ends in a blank line and two blocks follow
+ * it. Until then, what arrives can still make it part of a list (`1. a`, then `2. b`), a heading
+ * (`Title`, then `===`) or a table.
+ */
+function settledCount(blocks: readonly LexedBlock[]): number {
+  let count = 0;
+  while (count < blocks.length - 2 && endsInBlankLine.test(blocks[count]?.source ?? '')) count++;
+  return count;
+}
+
 /**
  * Splits a text that grows (an answer being written) into settled blocks and an open rest, so each
  * block is parsed and drawn once. A block settles once it ends in a blank line and two blocks follow
- * it: until then, more text can still make it part of a list or a table.
+ * it: until then, more text can still make it part of a list or a table. Only the open rest is read
+ * again as text arrives.
  */
 export class MarkdownBlocks {
+  #text = '';
+  #settled: readonly MarkdownBlock[] = [];
+  /** How much of the text the settled blocks hold. */
+  #settledLength = 0;
+  /** The task items in the settled blocks. */
+  #settledTasks = 0;
+
   /**
    * `text`'s blocks, `text` being the last update's text and what arrived since. `writing`: more text
    * may follow; once it's `false`, every block settles. A text that doesn't continue the last one
    * starts over.
    */
   update(text: string, writing: boolean): MarkdownBlocksUpdate {
-    throw new Error(`not implemented: update(${text.length} characters, writing: ${writing})`);
+    if (!text.startsWith(this.#text)) {
+      this.#settled = [];
+      this.#settledLength = 0;
+      this.#settledTasks = 0;
+    }
+    this.#text = text;
+    const rest = text.slice(this.#settledLength);
+    const blocks = lexedBlocks(rest) ?? [{source: rest, tasks: countTasks(lexBlocks(rest))}];
+    const settling = writing ? settledCount(blocks) : blocks.length;
+    const settled = [...this.#settled];
+    for (const {source, tasks} of blocks.slice(0, settling)) {
+      settled.push({source, taskOffset: this.#settledTasks});
+      this.#settledLength += source.length;
+      this.#settledTasks += tasks;
+    }
+    this.#settled = settled;
+    return {
+      settled,
+      open: {source: text.slice(this.#settledLength), taskOffset: this.#settledTasks},
+    };
   }
 }
