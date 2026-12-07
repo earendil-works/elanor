@@ -6,6 +6,7 @@ import {inlineTag, inlineTagNode, type InlineTagName, isBreakTag} from './inline
 import {lex} from './lexer.ts';
 import {maxTagNesting} from './limits.ts';
 import type {BlockMathToken, InlineMathToken} from './math.ts';
+import type {FileReferenceToken, MentionToken} from './mentions.ts';
 import type {
   BlockNode,
   HeadingDepth,
@@ -29,7 +30,12 @@ export interface ParseOptions {
 }
 
 /** The tokens `lex` makes. */
-type ElanorToken = MarkedToken | BlockMathToken | InlineMathToken;
+type ElanorToken =
+  | MarkedToken
+  | BlockMathToken
+  | InlineMathToken
+  | MentionToken
+  | FileReferenceToken;
 
 function known(token: Token): ElanorToken {
   // SAFETY: marked types tokens as its own or any extension's; `lex` has only the extensions whose
@@ -122,6 +128,10 @@ function plainText(nodes: readonly InlineNode[]): string {
           return node.code;
         case 'math':
           return node.tex;
+        case 'mention':
+          return `@${node.name}`;
+        case 'fileReference':
+          return `@${node.place}:${node.path}`;
         case 'image':
           return node.alt;
         case 'break':
@@ -158,6 +168,10 @@ function inlineNodes(token: ElanorToken): InlineNode[] {
       return [{type: 'break'}];
     case 'inlineMath':
       return [{type: 'math', tex: token.tex, layout: token.layout}];
+    case 'mention':
+      return [{type: 'mention', name: token.name}];
+    case 'fileReference':
+      return [{type: 'fileReference', place: token.place, path: token.path}];
     case 'link': {
       const children = inline(token.tokens);
       // An autolink's address is literal; a written one may hold character references.
@@ -326,6 +340,8 @@ function blockNodes(token: ElanorToken, tasks: TaskCounter): BlockNode[] {
     case 'link':
     case 'image':
     case 'inlineMath':
+    case 'mention':
+    case 'fileReference':
       throw new Error(`marked made the token "${token.type}" a block`);
     default:
       return token satisfies never;

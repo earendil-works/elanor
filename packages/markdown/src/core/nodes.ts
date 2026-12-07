@@ -29,7 +29,9 @@ export type InlineNode =
   | SuperscriptNode
   | UnderlineNode
   | HighlightNode
-  | SmallNode;
+  | SmallNode
+  | MentionNode
+  | FileReferenceNode;
 
 export interface ParagraphNode {
   readonly type: 'paragraph';
@@ -252,4 +254,24 @@ export interface HighlightNode {
 export interface SmallNode {
   readonly type: 'small';
   readonly children: readonly InlineNode[];
+}
+
+/**
+ * `@name`: a person or an agent the text names. Syntax only: the app knows who it is, and draws it
+ * as a mention or as the text it was written as.
+ */
+export interface MentionNode {
+  readonly type: 'mention';
+  readonly name: string;
+}
+
+/**
+ * `@place:path`: a file the text names, on a machine (`@devbox:scripts/build.mjs`,
+ * `@MacBook:~/Downloads/report.pdf`) or uploaded (`@uploads:screenshot.png`). Syntax only: the app
+ * knows the file, and draws it as a chip or as the text it was written as.
+ */
+export interface FileReferenceNode {
+  readonly type: 'fileReference';
+  readonly place: string;
+  readonly path: string;
 }

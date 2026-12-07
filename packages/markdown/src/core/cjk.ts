@@ -8,11 +8,11 @@ import markedCjkFriendly from 'marked-cjk-friendly';
 import {maxEmphasisLength} from './limits.ts';
 import {canSearch, spendSearch} from './search-budget.ts';
 
-const cjk =
+export const cjk =
   /[\p{Script_Extensions=Han}\p{Script_Extensions=Hiragana}\p{Script_Extensions=Katakana}\p{Script_Extensions=Hangul}\p{Script_Extensions=Bopomofo}]/u;
 
 // CJK letters stay part of an address; punctuation in a CJK script, or full-width, ends it.
-const cjkPunctuation = new RegExp(
+export const cjkPunctuation = new RegExp(
   `(?:(?=\\p{Punctuation})${cjk.source}|[，．：；！？（）［］｛｝“”‘’…—])`,
   'u',
 );
