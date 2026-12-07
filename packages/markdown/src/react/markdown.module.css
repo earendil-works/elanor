@@ -63,10 +63,9 @@
     white-space: nowrap;
   }
 
-  /* One that wraps is at least as wide as the text that would fit, which a block in the cell sets:
-     browsers differ on a cell's own minimum. */
-  .wrapping {
-    display: block;
+  /* One that wraps is at least as wide as the text that would fit. Chromium, Firefox and WebKit
+     each keep a table cell's own minimum. */
+  .cell[data-fit='wrap'] {
     /* stylelint-disable-next-line design-tokens/no-non-token-custom-properties -- Internal: the table cell sets it, in characters (defaults.tsx). */
     min-inline-size: calc(var(--markdown-column-line) * 1ch);
   }
