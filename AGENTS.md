@@ -1,6 +1,13 @@
 ## Validation
 
-- Before finishing code changes, run `pnpm check`.
+- Before finishing code changes, run `pnpm check`, and `pnpm test` for the tests.
+
+## Tests
+
+- A new input for a behavior that has a test is a row in that test's table, not a new test.
+- Keep a test for a review finding only if it failed before the fix, checks something a user or a caller can see, and no other test catches the same break.
+- Use a browser only for real parsing, layout, CSS or a CSP. Test the rest in Node or happy-dom, and never run the same cases in both.
+- Never compute an expected value with the code under test, its constants included: write it out.
 
 ## Pull requests
 
