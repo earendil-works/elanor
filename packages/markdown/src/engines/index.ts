@@ -1,5 +1,5 @@
 export {diagramEngine} from './diagram.ts';
-export type {DiagramDrawer, DiagramEngine} from './diagram.ts';
+export type {DiagramDrawer, DiagramEngine, DiagramEngineOptions} from './diagram.ts';
 export {highlighterEngine} from './highlighter.ts';
 export type {Highlighter, HighlighterEngine} from './highlighter.ts';
 export {katexMath} from './katex.ts';
@@ -12,3 +12,4 @@ export type {MermaidScheme, MermaidThemeVariables} from './mermaid-theme.ts';
 export type {MathEngine, MathRenderer} from './math.ts';
 export {peleDiagrams} from './pele.ts';
 export type {Pele, PeleOptions} from './pele.ts';
+export type {TrustedMarkup, TrustedTypesOptions, TrustedTypesPolicy} from './trusted-types.ts';

@@ -1,11 +1,11 @@
-import {useEffect, useId, useMemo, useRef} from 'react';
+import {useId, useMemo} from 'react';
 
 import type {DiagramEngine} from '../engines/index.ts';
 import {CodeBlock} from './code-block.tsx';
 import type {MarkdownDiagramProps} from './components.ts';
 import {useDrawing} from './drawing.ts';
-import {checkedSvg} from './svg-check.ts';
-import {trustedDrawing} from './trusted-html.ts';
+import {useInserted} from './inserted.ts';
+import {checkedSvg, svgRisk} from './svg-check.ts';
 
 import styles from './markdown.module.css';
 
@@ -23,18 +23,24 @@ export interface DiagramProps extends MarkdownDiagramProps {
   readonly label?: string | undefined;
 }
 
+/** The check again, on a drawing as it wrote it: a `TypeError` for what it missed in writing. */
+function checkedAgain(svg: string) {
+  const risk = svgRisk(svg);
+  if (risk !== null) throw new TypeError(`A diagram's drawing as written again has ${risk}.`);
+}
+
+/** A diagram's box: nothing the drawing paints shows outside it. */
+const contained = {contain: 'paint'} as const;
+
 /**
  * A Mermaid diagram, drawn by `engine`. Until the engine has drawn it, and when it can't, its
  * source shows as a `CodeBlock`. So does a drawing that could run or load something, such as one
  * with a script, an event handler, `foreignObject`, a link that isn't to a web or mail address, or
  * a style for more than the drawing: the engine draws what a text says, and the text may come from
- * anyone. The drawing's ids get a
- * prefix of their own, so they name nothing outside it, and its links `rel="noopener noreferrer"`.
- * Renders `data-state` (`loading`, `drawn` or `source`) and, drawn, `data-reveal="whole"`.
+ * anyone. The drawing's ids get a prefix of their own, so they name nothing outside it, and its
+ * links `rel="noopener noreferrer"`. Renders `data-state` (`loading`, `drawn` or `source`) and,
+ * drawn, `data-reveal="whole"`.
  */
-/** A diagram's box: nothing the drawing paints shows outside it. */
-const contained = {contain: 'paint'} as const;
-
 export function Diagram({source, engine, label = 'Diagram'}: DiagramProps) {
   // The drawing's ids, its own on the page: React's id, such as `_r_1_`, after a letter, so that
   // each id and a selector of it starts as CSS has it.
@@ -55,33 +61,19 @@ export function Diagram({source, engine, label = 'Diagram'}: DiagramProps) {
   // Checked once for each drawing, not each time the engine gives it at once. A drawing that fails
   // was reported when it was drawn.
   const checked = useMemo(() => (svg === null ? null : checkedSvg(svg, prefix)), [svg, prefix]);
-  // The guard at the page checks it again, as it goes in. Should it refuse the drawing, the source
-  // shows, and the refusal is reported once.
-  const inserted = useMemo(() => {
-    if (checked?.risk !== null) return null;
-    try {
-      return {html: trustedDrawing(checked.svg)};
-    } catch (thrown) {
-      // Whatever the page's policy throws, an error that says so.
-      return {
-        refusal:
-          thrown instanceof Error
-            ? thrown
-            : new Error('The page refused a diagram’s drawing, so it shows as its source.', {
-                cause: thrown,
-              }),
-      };
-    }
-  }, [checked]);
-  const refusal = inserted !== null && 'refusal' in inserted ? inserted.refusal : null;
-  // Reported once, also where StrictMode runs the effect twice as the diagram mounts.
-  const reported = useRef<Error | null>(null);
-  useEffect(() => {
-    if (refusal === null || reported.current === refusal) return;
-    reported.current = refusal;
-    reportError(refusal);
-  }, [refusal]);
-  return checked !== null && checked.risk === null && inserted !== null && 'html' in inserted ? (
+  // As it goes in, the check runs again on what it wrote, so that nothing it missed in writing
+  // reaches the page; then the engine's Trusted Types policy makes it insertable. Should either
+  // refuse it, the source shows, and the refusal is reported once.
+  const inserted = useInserted(
+    checked?.risk === null ? checked.svg : null,
+    engine?.trustedTypesPolicy,
+    checkedAgain,
+    'The page refused a diagram’s drawing, so it shows as its source.',
+  );
+  return checked !== null &&
+    checked.risk === null &&
+    inserted !== null &&
+    inserted.refusal === null ? (
     // A picture: its name and description are the drawing's own, its title's and its `desc`'s.
     <figure
       className={styles.diagram}
