@@ -119,6 +119,8 @@ Someone may write text to make a parser slow or crash. `./core` reads it within 
 | Struck or emphasized text of 2,000 characters                                      | Its `~~`, `*` or `_` as text                        |
 | A paragraph's search budget, 10 characters for each of its characters plus 100,000 | Its remaining `~~`, `*` and `_` as text             |
 | 64 characters before an email address's `@`                                        | The address as text                                 |
+| A table of 64 columns                                                              | The table as text                                   |
+| A table of 20,000 cells, its header's included                                     | The rows past it as text                            |
 
 `src/core/limits.ts` gives the reason for each.
 

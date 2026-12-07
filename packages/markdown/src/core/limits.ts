@@ -80,3 +80,15 @@ export const maxEmailLocalLength = 64;
  * longer than this is no file's.
  */
 export const maxReferenceLength = 1_024;
+
+/**
+ * The most columns of a table. A header and delimiter row with more are text as written. A row of a
+ * table makes as many cells as the header has, so a short row stands for many cells.
+ */
+export const maxTableColumns = 64;
+
+/**
+ * The most cells of a table, its header's included. The rows past it are text as written: a table
+ * of 64 columns has at most 311 rows below its header.
+ */
+export const maxTableCells = 20_000;

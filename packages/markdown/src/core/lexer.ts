@@ -17,12 +17,17 @@ import {
   maxInlineNesting,
   maxNesting,
   maxQuoteLength,
+  maxTableCells,
+  maxTableColumns,
 } from './limits.ts';
 import {type BlockMathToken, type InlineMathToken, mathRules} from './math.ts';
 import {type FileReferenceToken, type MentionToken, referenceRules} from './mentions.ts';
 import {startSearchBudget} from './search-budget.ts';
 import {strictStrikethrough} from './strikethrough.ts';
 import {textRule} from './text-rule.ts';
+
+/** A table's delimiter row, such as `| :-- | --: |`. */
+const delimiterRow = /^ {0,3}\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/;
 
 const webAddressStart = /^(?:https?:\/\/|ftp:\/\/|www\.|mailto:|xmpp:)/i;
 
@@ -36,6 +41,25 @@ const boundedRules: MarkedExtension = {
         this,
         source.slice(0, lineBreak < 0 ? maxQuoteLength : lineBreak),
       );
+    },
+    // A table's rows each make as many cells as its header has: at most `maxTableColumns` columns and
+    // `maxTableCells` cells, the rows past them text as written.
+    table(source) {
+      const headerEnd = source.indexOf('\n');
+      if (headerEnd < 0) return false;
+      const delimiterEnd = source.indexOf('\n', headerEnd + 1);
+      const delimiter = source.slice(headerEnd + 1, delimiterEnd < 0 ? undefined : delimiterEnd);
+      if (!delimiterRow.test(delimiter)) return false;
+      // In a delimiter row, each column is a run of dashes.
+      const columns = delimiter.match(/-+/g)?.length ?? 0;
+      if (columns > maxTableColumns) return undefined;
+      // The end of the last row within `maxTableCells`, or of the table, should it end first.
+      let end = delimiterEnd;
+      for (let row = 1; row < Math.floor(maxTableCells / columns); row++) {
+        if (end < 0 || source.charCodeAt(end + 1) === 10) return false;
+        end = source.indexOf('\n', end + 1);
+      }
+      return end < 0 ? false : Tokenizer.prototype.table.call(this, source.slice(0, end + 1));
     },
     // Text up to where the changed text rule ends it.
     inlineText(source) {
