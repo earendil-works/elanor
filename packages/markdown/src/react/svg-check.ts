@@ -186,6 +186,7 @@ function withinDrawing(selector: string, scope: string): boolean {
   return open.length === 0;
 }
 
+// A string ends at a line break: `\n`, as `checkedStyle` reads every one of CSS's.
 const cssString = /"[^"\n]*"|'[^'\n]*'/g;
 const cssRule = /([^{}]*)(\{[^{}]*\})/y;
 const idSelector = /#(?=[\w-])/g;
@@ -193,8 +194,9 @@ const idSelector = /#(?=[\w-])/g;
 /**
  * A `style` element's CSS written again with `prefix` before each id it names, as text in the
  * markup; or why it could load something or reach past the drawing, its root's id `scope`. It reads
- * only plain rules: no at-rules, comments, escapes or nested rules, strings closed on their line,
- * and each selector within the drawing.
+ * only plain rules: no at-rules, comments, escapes, nested rules or control characters, strings
+ * closed on their line, and each selector within the drawing. Within these, CSS's tokens are
+ * unambiguous, so it reads the rules as the page does.
  */
 function checkedStyle(
   css: string,
@@ -202,8 +204,12 @@ function checkedStyle(
   prefix: string,
 ): {readonly css: string; readonly risk: null} | {readonly css: null; readonly risk: string} {
   const fail = (risk: string) => ({css: null, risk}) as const;
-  const read = decoded(css);
-  if (read === undefined) return fail('a character reference in a style');
+  const references = decoded(css);
+  if (references === undefined) return fail('a character reference in a style');
+  // CSS reads a carriage return, CR LF and a form feed each as a line break, which ends a string:
+  // read and written as one. No other control character reaches the page's CSS.
+  const read = references.replaceAll(/\r\n?|\f/g, '\n');
+  if (/(?![\t\n])\p{Cc}/u.test(read)) return fail('a control character in a style');
   if (scope === undefined || !/^[A-Za-z][\w-]*$/.test(scope)) {
     return fail('a style in a drawing without an id');
   }

@@ -210,10 +210,30 @@ const hostileStyles = [
   '<svg id="m" id="page"><style>#page .a{display:none}</style></svg>',
   '<svg ID="m" id="page"><style>#page .a{display:none}</style></svg>',
   '<svg id="m"></style></svg>',
+  // A form feed or a carriage return ends a CSS string as a line feed does.
+  '<svg id="r"><style>#r x{fill:"a\f} body{background-color:red} y{"}</style></svg>',
+  '<svg id="r"><style>#r x{fill:"a\r} body{background-color:red} y{"}</style></svg>',
+  '<svg id="r"><style>#r x{fill:"a&#12;} body{background-color:red} y{"}</style></svg>',
+  '<svg id="r"><style>#r x{fill:"a&#13;} body{background-color:red} y{"}</style></svg>',
+  '<svg id="r"><style>#r x{fill:\'a\r\n} body{background-color:red} y{\'}</style></svg>',
+  // Other control characters, which CSS reads as names or drops.
+  '<svg id="r"><style>#r x{fill:red}\v</style></svg>',
+  '<svg id="r"><style>#r x{fill:red}&#0;</style></svg>',
 ];
 
 test.each(hostileStyles)('%s fails the check', (svg) => {
   expect(svgRisk(svg)).not.toBeNull();
+});
+
+test('a style’s line breaks read as CSS reads them, each a line feed', () => {
+  expect(
+    checkedSvg(
+      '<svg id="r"><style>#r a{fill:red}\r\n#r b{fill:blue}\f#r c{x:y}</style></svg>',
+      'p-',
+    ),
+  ).toMatchObject({
+    svg: '<svg id="p-r"><style>#p-r a{fill:red}\n#p-r b{fill:blue}\n#p-r c{x:y}</style></svg>',
+  });
 });
 
 test('a style for the drawing alone, which loads nothing, passes the check', () => {
