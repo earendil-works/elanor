@@ -1,9 +1,9 @@
 import {Combobox as BaseCombobox} from '@base-ui/react/combobox';
 import {KeyboardArrowDownIcon, SearchIcon} from '@earendil-works/elanor-icons-react';
-import {createContext, useContext, type PointerEventHandler, type Ref} from 'react';
+import type {PointerEventHandler, ReactNode, Ref} from 'react';
 
 import {classes, mergeClassName} from '../utils/class-names.ts';
-import {useMergedRef} from '../utils/refs.ts';
+import {useMergedRef, useStableRef} from '../utils/refs.ts';
 import {
   ClearContext,
   useClearableValue,
@@ -13,6 +13,7 @@ import {
   type DropdownControlProps,
   type DropdownValueCountProps,
 } from './dropdown-control.tsx';
+import {defaultCheck, listStyles, POPUP_SIDE_OFFSET} from './dropdown-list.tsx';
 import type {DropdownTriggerDensity, DropdownTriggerVariant} from './dropdown.tsx';
 
 import styles from './searchable-dropdown.module.css';
@@ -30,7 +31,6 @@ export type {
   ComboboxValueProps as SearchableDropdownValueProps,
   ComboboxPortalProps as SearchableDropdownPortalProps,
   ComboboxPositionerState as SearchableDropdownPositionerState,
-  ComboboxGroupProps as SearchableDropdownGroupProps,
   ComboboxRootState as SearchableDropdownRootState,
   ComboboxRootActions as SearchableDropdownRootActions,
   ComboboxRootChangeEventReason as SearchableDropdownRootChangeEventReason,
@@ -90,13 +90,22 @@ export type SearchableDropdownPopupProps = BaseCombobox.Popup.Props;
 export type SearchableDropdownInputGroupProps = BaseCombobox.InputGroup.Props;
 const inputTypes = ['text', 'search'] as const;
 
-export interface SearchableDropdownInputProps extends Omit<BaseCombobox.Input.Props, 'type'> {
+export interface SearchableDropdownInputProps extends Omit<
+  BaseCombobox.Input.Props,
+  'type' | 'placeholder'
+> {
   readonly type?: (typeof inputTypes)[number];
+  /** Shown after the search icon until the first character, such as "Search models". */
+  readonly placeholder: string;
 }
 
 export type SearchableDropdownListProps = BaseCombobox.List.Props;
 export type SearchableDropdownItemProps = BaseCombobox.Item.Props;
-export type SearchableDropdownItemIndicatorProps = BaseCombobox.ItemIndicator.Props;
+export interface SearchableDropdownItemIndicatorProps extends BaseCombobox.ItemIndicator.Props {
+  /** The check by default. `null` renders nothing; the item keeps its room. */
+  readonly children?: ReactNode;
+}
+export type SearchableDropdownGroupProps = BaseCombobox.Group.Props;
 export type SearchableDropdownGroupLabelProps = BaseCombobox.GroupLabel.Props;
 export interface SearchableDropdownSeparatorProps extends Omit<
   BaseCombobox.Separator.Props,
@@ -106,8 +115,6 @@ export interface SearchableDropdownSeparatorProps extends Omit<
   readonly orientation?: 'horizontal';
 }
 export type SearchableDropdownEmptyProps = BaseCombobox.Empty.Props;
-
-const MultipleContext = /* @__PURE__ */ createContext(false);
 
 export function SearchableDropdownRoot<
   Value,
@@ -135,14 +142,12 @@ export function SearchableDropdownRoot<
 
   return (
     <ClearContext value={context}>
-      <MultipleContext.Provider value={multiple}>
-        <BaseCombobox.Root<Value, Multiple, Item>
-          {...props}
-          value={value}
-          onValueChange={changeValue}
-          grid={false}
-        />
-      </MultipleContext.Provider>
+      <BaseCombobox.Root<Value, Multiple, Item>
+        {...props}
+        value={value}
+        onValueChange={changeValue}
+        grid={false}
+      />
     </ClearContext>
   );
 }
@@ -220,16 +225,60 @@ export function SearchableDropdownIcon({
 export function SearchableDropdownPositioner({
   ref,
   align = 'start',
+  sideOffset = POPUP_SIDE_OFFSET,
   ...props
 }: SearchableDropdownPositionerProps) {
-  return <BaseCombobox.Positioner {...props} ref={ref} align={align} />;
+  return <BaseCombobox.Positioner {...props} ref={ref} align={align} sideOffset={sideOffset} />;
 }
 
+const OPENED_SIZE = {
+  blockSize: '--searchable-dropdown-popup-block-size',
+  inlineSize: '--searchable-dropdown-popup-inline-size',
+} as const;
+const DIMENSIONS = ['blockSize', 'inlineSize'] as const;
+
+/**
+ * Holds the popup at the largest size it has had while open. Otherwise a popup above its trigger,
+ * as above a phone's keyboard, shrinks toward the trigger and moves the search while filtering.
+ */
+function keepOpenedSize(popup: HTMLDivElement) {
+  const kept = {blockSize: 0, inlineSize: 0};
+  const forget = () => {
+    for (const dimension of DIMENSIONS) {
+      kept[dimension] = 0;
+      popup.style.removeProperty(OPENED_SIZE[dimension]);
+    }
+  };
+  const observer = new ResizeObserver((entries) => {
+    for (const entry of entries) {
+      for (const size of entry.borderBoxSize) {
+        if (size.blockSize === 0) {
+          forget();
+          continue;
+        }
+        for (const dimension of DIMENSIONS) {
+          if (size[dimension] <= kept[dimension]) continue;
+          kept[dimension] = size[dimension];
+          popup.style.setProperty(OPENED_SIZE[dimension], `${size[dimension]}px`);
+        }
+      }
+    }
+  });
+  observer.observe(popup);
+  return () => {
+    observer.disconnect();
+    forget();
+  };
+}
+
+/** Keeps its largest size while open, so it doesn't shrink as the search narrows the list. */
 export function SearchableDropdownPopup({ref, className, ...props}: SearchableDropdownPopupProps) {
+  // Stable, so an inline ref callback doesn't re-observe the popup and reset its kept size.
+  const mergedRef = useMergedRef(useStableRef(ref), keepOpenedSize);
   return (
     <BaseCombobox.Popup
       {...props}
-      ref={ref}
+      ref={mergedRef}
       className={mergeClassName<BaseCombobox.Popup.State>(styles.popup, className)}
     />
   );
@@ -238,7 +287,6 @@ export function SearchableDropdownPopup({ref, className, ...props}: SearchableDr
 export function SearchableDropdownInputGroup({
   ref,
   className,
-  children,
   ...props
 }: SearchableDropdownInputGroupProps) {
   return (
@@ -246,19 +294,19 @@ export function SearchableDropdownInputGroup({
       {...props}
       ref={ref}
       className={mergeClassName<BaseCombobox.InputGroup.State>(styles.inputGroup, className)}
-    >
-      <span className={styles.searchIcon} aria-hidden="true">
-        <SearchIcon />
-      </span>
-      {children}
-    </BaseCombobox.InputGroup>
+    />
   );
 }
 
+/**
+ * The icon and placeholder overlay the input's start, so typed text lines up with the items. Put it
+ * directly inside `InputGroup`, which lays the overlay over it.
+ */
 export function SearchableDropdownInput({
   ref,
   className,
   type = 'text',
+  placeholder,
   ...props
 }: SearchableDropdownInputProps) {
   if (!inputTypes.includes(type)) {
@@ -268,12 +316,23 @@ export function SearchableDropdownInput({
   }
 
   return (
-    <BaseCombobox.Input
-      {...props}
-      ref={ref}
-      type={type}
-      className={mergeClassName<BaseCombobox.Input.State>(styles.input, className)}
-    />
+    <>
+      {/* Before the input so the caret paints above it. The native placeholder stays, transparent,
+          for assistive technology. */}
+      <span className={styles.placeholder} aria-hidden="true">
+        <span className={styles.searchIcon}>
+          <SearchIcon />
+        </span>
+        <span className={styles.placeholderText}>{placeholder}</span>
+      </span>
+      <BaseCombobox.Input
+        {...props}
+        ref={ref}
+        type={type}
+        placeholder={placeholder}
+        className={mergeClassName<BaseCombobox.Input.State>(styles.input, className)}
+      />
+    </>
   );
 }
 
@@ -282,7 +341,10 @@ export function SearchableDropdownList({ref, className, ...props}: SearchableDro
     <BaseCombobox.List
       {...props}
       ref={ref}
-      className={mergeClassName<BaseCombobox.List.State>(styles.list, className)}
+      className={mergeClassName<BaseCombobox.List.State>(
+        classes(listStyles.list, listStyles.capped, styles.list),
+        className,
+      )}
     />
   );
 }
@@ -292,32 +354,41 @@ export function SearchableDropdownItem({ref, className, ...props}: SearchableDro
     <BaseCombobox.Item
       {...props}
       ref={ref}
-      className={mergeClassName<BaseCombobox.Item.State>(styles.item, className)}
+      className={mergeClassName<BaseCombobox.Item.State>(listStyles.item, className)}
     />
   );
 }
 
+/** A check at the end of the selected item. */
 export function SearchableDropdownItemIndicator({
   ref,
   className,
-  children = null,
+  children = defaultCheck,
   ...props
 }: SearchableDropdownItemIndicatorProps) {
-  const multiple = useContext(MultipleContext);
-
   return (
-    <span className={classes(styles.indicatorFrame, multiple && styles.indicatorFrameMultiple)}>
+    <span className={listStyles.check}>
       <BaseCombobox.ItemIndicator
         {...props}
         ref={ref}
         className={mergeClassName<BaseCombobox.ItemIndicator.State>(
-          styles.itemIndicator,
+          listStyles.itemIndicator,
           className,
         )}
       >
         {children}
       </BaseCombobox.ItemIndicator>
     </span>
+  );
+}
+
+export function SearchableDropdownGroup({ref, className, ...props}: SearchableDropdownGroupProps) {
+  return (
+    <BaseCombobox.Group
+      {...props}
+      ref={ref}
+      className={mergeClassName<BaseCombobox.Group.State>(listStyles.group, className)}
+    />
   );
 }
 
@@ -330,7 +401,7 @@ export function SearchableDropdownGroupLabel({
     <BaseCombobox.GroupLabel
       {...props}
       ref={ref}
-      className={mergeClassName<BaseCombobox.GroupLabel.State>(styles.groupLabel, className)}
+      className={mergeClassName<BaseCombobox.GroupLabel.State>(listStyles.groupLabel, className)}
     />
   );
 }
@@ -345,7 +416,7 @@ export function SearchableDropdownSeparator({
       {...props}
       ref={ref}
       orientation="horizontal"
-      className={mergeClassName<BaseCombobox.Separator.State>(styles.separator, className)}
+      className={mergeClassName<BaseCombobox.Separator.State>(listStyles.separator, className)}
     />
   );
 }
