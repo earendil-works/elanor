@@ -376,6 +376,52 @@
                 "$description": "Use while an informational ghost filled interactive element is actively pressed."
               }
             },
+            "warning": {
+              "hover": {
+                "$value": {
+                  "colorSpace": {
+                    "$ref": "#/primitive/color/creamYellow/600/$value/colorSpace"
+                  },
+                  "components": [
+                    {
+                      "$ref": "#/primitive/color/creamYellow/600/$value/components/0"
+                    },
+                    {
+                      "$ref": "#/primitive/color/creamYellow/600/$value/components/1"
+                    },
+                    {
+                      "$ref": "#/primitive/color/creamYellow/600/$value/components/2"
+                    }
+                  ],
+                  "alpha": {
+                    "$ref": "#/primitive/number/opacity/80/$value"
+                  }
+                },
+                "$description": "Use when the pointer is over a warning ghost filled interactive element."
+              },
+              "active": {
+                "$value": {
+                  "colorSpace": {
+                    "$ref": "#/primitive/color/creamYellow/600/$value/colorSpace"
+                  },
+                  "components": [
+                    {
+                      "$ref": "#/primitive/color/creamYellow/600/$value/components/0"
+                    },
+                    {
+                      "$ref": "#/primitive/color/creamYellow/600/$value/components/1"
+                    },
+                    {
+                      "$ref": "#/primitive/color/creamYellow/600/$value/components/2"
+                    }
+                  ],
+                  "alpha": {
+                    "$ref": "#/primitive/number/opacity/140/$value"
+                  }
+                },
+                "$description": "Use while a warning ghost filled interactive element is actively pressed."
+              }
+            },
             "negative": {
               "$root": {
                 "$value": "{primitive.color.transparent}",
@@ -534,6 +580,28 @@
               "$description": "Use for the tenth data series in charts. Do not use to signal status."
             }
           }
+        },
+        "activity": {
+          "$value": {
+            "colorSpace": {
+              "$ref": "#/primitive/color/black/$value/colorSpace"
+            },
+            "components": [
+              {
+                "$ref": "#/primitive/color/black/$value/components/0"
+              },
+              {
+                "$ref": "#/primitive/color/black/$value/components/1"
+              },
+              {
+                "$ref": "#/primitive/color/black/$value/components/2"
+              }
+            ],
+            "alpha": {
+              "$ref": "#/primitive/number/opacity/40/$value"
+            }
+          },
+          "$description": "Use for a faint shade over a fill that shows that work is going on, such as the progress and the glint of a notice. Do not use for the completed part of a slider track. Use `slider.progress` for it."
         },
         "slider": {
           "progress": {

@@ -84,6 +84,12 @@
           "dropdown": {
             "$value": "{primitive.dimension.4800}",
             "$description": "Component token for the minimum inline size of a dropdown's popup, so a list of short options next to a narrow trigger isn't cramped."
+          },
+          "notice": {
+            "title": {
+              "$value": "{primitive.dimension.4000}",
+              "$description": "Component token for the minimum inline size of the title of a notice next to its actions. Below it, the actions move to a row under the title."
+            }
           }
         },
         "maxWidth": {

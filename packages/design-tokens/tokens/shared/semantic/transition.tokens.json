@@ -3,7 +3,7 @@
   "semantic": {
     "transition": {
       "$type": "transition",
-      "$description": "Choose a transition by what changes. `feedback`, `fade`, `pulse`, and `stale` keep their timing when the reader prefers reduced motion; `movement` becomes instant; `spin` is stopped by the component. Only `stale` has a delay.",
+      "$description": "Choose a transition by what changes. `feedback`, `fade`, `pulse`, and `stale` keep their timing when the reader prefers reduced motion; `movement` becomes instant; `spin` and `sweep` are stopped by the component. Only `stale` has a delay.",
       "feedback": {
         "$value": {
           "duration": "{primitive.duration.150}",
@@ -52,6 +52,14 @@
           "timingFunction": "{primitive.cubicBezier.linear}"
         },
         "$description": "Use for one turn of something that turns without end to show it is waiting, such as the hand of a message's clock while it is not sent. Stop it where the reader prefers reduced motion. Do not use for loading content; use `pulse`."
+      },
+      "sweep": {
+        "$value": {
+          "duration": "{primitive.duration.2400}",
+          "delay": "{primitive.duration.0}",
+          "timingFunction": "{primitive.cubicBezier.easeInOut.cubic}"
+        },
+        "$description": "Use for one pass of a soft highlight that moves across a fill to show that work is going on, such as an active notice. Pause between passes for `duration.sweep.rest`, and stop it where the reader prefers reduced motion. Do not use for content that loads. Use `pulse` for it."
       },
       "stale": {
         "$value": {

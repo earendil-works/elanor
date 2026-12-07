@@ -151,6 +151,14 @@
             }
           }
         },
+        "40": {
+          "$value": 0.04,
+          "$extensions": {
+            "com.earendil-works.generation": {
+              "source": "recipes/shared/primitive/opacity.json"
+            }
+          }
+        },
         "80": {
           "$value": 0.08,
           "$extensions": {

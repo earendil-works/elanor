@@ -26,6 +26,12 @@
             "$description": "Component token for the furthest streamed text in a transcript may fall behind what has arrived. Further behind, the reveal speeds up from `number.transcript.reveal.pace` so that what arrived shows within this time."
           }
         }
+      },
+      "sweep": {
+        "rest": {
+          "$value": "{primitive.duration.1200}",
+          "$description": "Use for the pause between two passes of `transition.sweep`."
+        }
       }
     }
   }
