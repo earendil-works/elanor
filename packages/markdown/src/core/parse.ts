@@ -29,8 +29,8 @@ export interface ParseOptions {
   readonly taskOffset: number;
 }
 
-// CJK-friendly emphasis (`**重要。**然后`): marked-cjk-friendly's rules. It also brings its own
-// strikethrough rule; the strict one after it takes its place.
+// GFM with Elanor's rules: formulas, CJK-friendly emphasis (marked-cjk-friendly, whose own
+// strikethrough rule the strict one after it replaces), and web addresses that end at CJK punctuation.
 const markdown = new Marked(
   {gfm: true},
   {extensions: mathExtensions},
@@ -264,11 +264,13 @@ function listItem(item: Tokens.ListItem, tasks: TaskCounter): ListItemNode {
 
 function blockNodes(token: ElanorToken, tasks: TaskCounter): BlockNode[] {
   switch (token.type) {
-    // Link reference definitions: marked has resolved the links.
+    // `def`: a link reference definition, whose links marked has resolved. `checkbox`: a task item's
+    // box, which its list item has.
     case 'space':
     case 'def':
     case 'checkbox':
       return [];
+    // `text`: a tight list item's paragraph.
     case 'paragraph':
     case 'text':
       return [paragraph(token.tokens ?? [])];
