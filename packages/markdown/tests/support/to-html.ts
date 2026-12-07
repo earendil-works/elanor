@@ -12,6 +12,20 @@ import type {
   TableAlign,
   TableRowNode,
 } from '../../src/core/index.ts';
+import type {InertMarkup} from './attacks.ts';
+
+/** What `toHtml` writes, and nothing else. */
+export const toHtmlMarkup: InertMarkup = {
+  tags: new Set(
+    'p h1 h2 h3 h4 h5 h6 hr blockquote ul ol li pre code em strong del a img br table thead tbody tr th td input kbd sub sup u mark small span div'.split(
+      ' ',
+    ),
+  ),
+  attributes: (name) =>
+    'href src alt title align class start type checked disabled data-math data-diagram data-open data-local data-mention data-place data-path'
+      .split(' ')
+      .includes(name),
+};
 
 const escapeHtml = (text: string): string =>
   text
