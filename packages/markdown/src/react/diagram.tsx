@@ -26,8 +26,9 @@ export interface DiagramProps extends MarkdownDiagramProps {
 /**
  * A Mermaid diagram, drawn by `engine`. Until the engine has drawn it, and when it can't, its
  * source shows as a `CodeBlock`. So does a drawing that could run or load something, such as one
- * with a script, an event handler, `foreignObject` or a link that isn't to a web or mail address:
- * the engine draws what a text says, and the text may come from anyone. The drawing's ids get a
+ * with a script, an event handler, `foreignObject`, a link that isn't to a web or mail address, or
+ * a style for more than the drawing: the engine draws what a text says, and the text may come from
+ * anyone. The drawing's ids get a
  * prefix of their own, so they name nothing outside it, and its links `rel="noopener noreferrer"`.
  * Renders `data-state` (`loading`, `drawn` or `source`) and, drawn, `data-reveal="whole"`.
  */

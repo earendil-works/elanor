@@ -176,6 +176,54 @@ const hostileDrawings = [
   '<svg><iframe srcdoc="<script>alert(1)</script>"></iframe></svg>',
 ];
 
+/** Styles an engine could give: only rules for the drawing, which load nothing, pass. */
+const hostileStyles = [
+  '<svg><style>.node{fill:red}</style></svg>',
+  '<svg id="m"><style>body{display:none}</style></svg>',
+  '<svg id="m"><style>#m .a,body{display:none}</style></svg>',
+  '<svg id="m"><style>#other .a{display:none}</style></svg>',
+  '<svg id="m"><style>#m-x .a{display:none}</style></svg>',
+  '<svg id="m"><style>#m~p{display:none}</style></svg>',
+  '<svg id="m"><style>#m + p{display:none}</style></svg>',
+  '<svg id="m"><style>#m ~ p{display:none}</style></svg>',
+  '<svg id="m"><style>#m:is(*) ~ p{display:none}</style></svg>',
+  '<svg id="m"><style>#m:is(.a .b) ~ p{display:none}</style></svg>',
+  '<svg id="m"><style>#m:is(x,#m a) ~ p{display:none}</style></svg>',
+  '<svg id="m"><style>#m .a{display:none}</style></svg>',
+  '<svg id="m"><style>#m .a{x:y}}body{display:none}</style></svg>',
+  '<svg id="m"><style>#m .a{content:"}"} body{display:none}</style></svg>',
+  '<svg id="m"><style>#m .a{content:"x} body{display:none}</style></svg>',
+  '<svg id="m"><style>#m .a{x:(}body{display:none})}</style></svg>',
+  '<svg id="m"><style>#m .a{x:y}/* */body{display:none}</style></svg>',
+  '<svg id="m"><style>#m .a{x:y}@media all{body{display:none}}</style></svg>',
+  '<svg id="m"><style>@import "https://example.com/x.css";</style></svg>',
+  '<svg id="m"><style>@font-face{font-family:x;src:url(https://example.com/x)}</style></svg>',
+  '<svg id="m"><style>#m .a{fill:url(https://example.com/x)}</style></svg>',
+  '<svg id="m"><style>#m .a{background:image-set("https://example.com/x" 1x)}</style></svg>',
+  '<svg id="m"><style>#m .a{background:\\75rl(https://example.com/x)}</style></svg>',
+  '<svg id="m"><style>#m .a{background:&#117;rl(https://example.com/x)}</style></svg>',
+  '<svg id="m"><style>#m .a{x:y}&lt;/style&gt;</style></svg>',
+  '<svg id="m"><style>#m .a{x:y}<rect/></style></svg>',
+  '<svg id="m"><style>#m .a{x:y}</svg>',
+  '<svg id="m"><g><svg id="n"><style>#n .a{x:y}</style></svg></g></svg>',
+  '<svg id="1m"><style>#1m .a{x:y}</style></svg>',
+  '<svg id="m" id="page"><style>#page .a{display:none}</style></svg>',
+  '<svg ID="m" id="page"><style>#page .a{display:none}</style></svg>',
+  '<svg id="m"></style></svg>',
+];
+
+test.each(hostileStyles)('%s fails the check', (svg) => {
+  expect(svgRisk(svg)).not.toBeNull();
+});
+
+test('a style for the drawing alone, which loads nothing, passes the check', () => {
+  expect(
+    svgRisk(
+      '<svg id="mermaid-x1-2" xmlns="http://www.w3.org/2000/svg"><style>#mermaid-x1-2{font-family:"Inter Variable",sans-serif;fill:#333;}#mermaid-x1-2 .node rect,#mermaid-x1-2 [data-look="neo"].node:not(.a) > path{stroke:url(#mermaid-x1-2-gradient);}#mermaid-x1-2>g .a ~ .b{fill:hsl(1, 2%, 3%);}#mermaid-x1-2 .label{content:"{,}"}</style><g class="node"><rect/></g></svg>',
+    ),
+  ).toBeNull();
+});
+
 test.each(hostileDrawings)('%s fails the check', (svg) => {
   expect(svgRisk(svg)).not.toBeNull();
 });
@@ -217,6 +265,17 @@ test('a drawing it passes, it writes again with its ids prefixed and its links w
     describedBy: null,
     risk: null,
   });
+});
+
+test('a style it passes, it writes again with the ids it names prefixed', () => {
+  expect(
+    checkedSvg(
+      '<svg id="m" ID="other"><style>#m .a[data-x="#b{,}"],#m > #b{fill:#333;stroke:url("#g");content:"#b &amp; &lt;"}</style><linearGradient id="g"/></svg>',
+      'p-',
+    ).svg,
+  ).toBe(
+    '<svg id="p-m" ID="p-other"><style>#p-m .a[data-x="#b{,}"],#p-m > #p-b{fill:#333;stroke:url("#p-g");content:"#b &amp; &lt;"}</style><linearGradient id="p-g"/></svg>',
+  );
 });
 
 test('a diagram is a picture, named by its drawing’s title or by its label', async () => {
