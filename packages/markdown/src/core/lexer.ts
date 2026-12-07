@@ -3,7 +3,7 @@ import {Lexer, Marked, type Token, type TokensList} from 'marked';
 import markedCjkFriendly from 'marked-cjk-friendly';
 
 import {cjkAutolinks} from './cjk.ts';
-import {maxNesting} from './limits.ts';
+import {maxInlineLength, maxInlineNesting, maxNesting} from './limits.ts';
 import {mathExtensions} from './math.ts';
 import {strictStrikethrough} from './strikethrough.ts';
 
@@ -17,17 +17,23 @@ const markdown = new Marked(
   cjkAutolinks,
 );
 
+const textAsWritten = (source: string): Token => ({type: 'text', raw: source, text: source});
+
 /** `source` as a paragraph of text as written, without reading its Markdown. */
 const asWritten = (source: string): Token => ({
   type: 'paragraph',
   raw: source,
   text: source,
-  tokens: [{type: 'text', raw: source, text: source}],
+  tokens: [textAsWritten(source)],
 });
 
-/** marked's lexer, reading quotes and lists only `maxNesting` deep. */
+/**
+ * marked's lexer, reading quotes and lists only `maxNesting` deep, emphasis and links only
+ * `maxInlineNesting` deep, and no more than `maxInlineLength` characters of a paragraph.
+ */
 class BoundedLexer extends Lexer {
   #nesting = 0;
+  #inlineNesting = 0;
 
   override blockTokens(src: string, tokens?: Token[], lastParagraphClipped?: boolean): Token[];
   override blockTokens(
@@ -49,6 +55,19 @@ class BoundedLexer extends Lexer {
       return super.blockTokens(src, tokens, lastParagraphClipped);
     } finally {
       this.#nesting--;
+    }
+  }
+
+  override inlineTokens(src: string, tokens: Token[] = []): Token[] {
+    if (src.length > maxInlineLength || this.#inlineNesting >= maxInlineNesting) {
+      tokens.push(textAsWritten(src));
+      return tokens;
+    }
+    this.#inlineNesting++;
+    try {
+      return super.inlineTokens(src, tokens);
+    } finally {
+      this.#inlineNesting--;
     }
   }
 }

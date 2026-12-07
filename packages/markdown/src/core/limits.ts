@@ -7,3 +7,15 @@
  * recursion overflows the stack at about a thousand.
  */
 export const maxNesting = 32;
+
+/** How deep emphasis, links and strikethrough nest in one another. Past it, the rest is text. */
+export const maxInlineNesting = 32;
+
+/**
+ * The most characters of one paragraph, heading or table cell read for emphasis, links and the
+ * rest. A longer one is text as written: no answer has a paragraph this long.
+ */
+export const maxInlineLength = 100_000;
+
+/** How deep the allowed HTML tags (`<b>`, `<kbd>`, …) nest. Deeper tags are text. */
+export const maxTagNesting = 8;
