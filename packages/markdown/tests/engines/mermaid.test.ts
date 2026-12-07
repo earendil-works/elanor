@@ -249,9 +249,10 @@ test('once a theme couldn’t be read, the diagrams waiting with it don’t read
   const read = vi.fn<(scheme: MermaidScheme) => Promise<null>>(async () => null);
   const {light, dark} = mermaidDiagrams(async () => mermaid, {theme: read});
   await Promise.all([light.draw('a'), dark.draw('b'), light.draw('c')]);
-  // Once for Mermaid's version, in development, and once for the three diagrams.
-  expect(read).toHaveBeenCalledTimes(2);
+  // Once for the three diagrams: Mermaid's version, which it draws first in development, needs no
+  // theme.
+  expect(read).toHaveBeenCalledOnce();
   // A diagram after them reads it again.
   await light.draw('d');
-  expect(read).toHaveBeenCalledTimes(3);
+  expect(read).toHaveBeenCalledTimes(2);
 });
