@@ -48,23 +48,10 @@ export function PaginationLink({
       href={disabled ? undefined : href}
       role={disabled ? 'link' : props.role}
       aria-disabled={disabled || undefined}
-      tabIndex={disabled ? -1 : tabIndex}
-      onClick={(event) => {
-        if (disabled) {
-          event.preventDefault();
-          event.stopPropagation();
-          return;
-        }
-        onClick?.(event);
-      }}
-      onAuxClick={(event) => {
-        if (disabled) {
-          event.preventDefault();
-          event.stopPropagation();
-          return;
-        }
-        onAuxClick?.(event);
-      }}
+      // Without `href`, the link has no default action and no tab stop.
+      tabIndex={disabled ? undefined : tabIndex}
+      onClick={disabled ? undefined : onClick}
+      onAuxClick={disabled ? undefined : onAuxClick}
       className={classes(styles.link, className)}
     >
       {children}
