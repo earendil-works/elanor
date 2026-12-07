@@ -38,3 +38,10 @@ export const maxParagraphLookahead = 4_000;
  * continue it.
  */
 export const maxQuoteLength = 10_000;
+
+/**
+ * The longest web address found in text (GFM's autolinks) that becomes a link; a longer one is
+ * text. marked trims an address's trailing punctuation one character at a time, each time searching
+ * the whole address.
+ */
+export const maxAddressLength = 2_048;

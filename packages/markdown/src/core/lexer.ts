@@ -3,7 +3,13 @@ import {Lexer, Marked, type MarkedExtension, type Token, type TokensList, Tokeni
 import markedCjkFriendly from 'marked-cjk-friendly';
 
 import {cjkAutolinks} from './cjk.ts';
-import {maxInlineLength, maxInlineNesting, maxNesting, maxQuoteLength} from './limits.ts';
+import {
+  maxAddressLength,
+  maxInlineLength,
+  maxInlineNesting,
+  maxNesting,
+  maxQuoteLength,
+} from './limits.ts';
 import {mathRules} from './math.ts';
 import {strictStrikethrough} from './strikethrough.ts';
 
@@ -17,6 +23,10 @@ const boundedRules: MarkedExtension = {
         this,
         source.slice(0, lineBreak < 0 ? maxQuoteLength : lineBreak),
       );
+    },
+    url(source) {
+      const address = this.rules.inline.url.exec(source)?.[0];
+      return address !== undefined && address.length > maxAddressLength ? undefined : false;
     },
   },
 };
