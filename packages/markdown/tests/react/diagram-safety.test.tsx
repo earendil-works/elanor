@@ -313,6 +313,15 @@ test('a drawing takes no focus of its own: no autofocus, and a tab stop only on 
   );
 });
 
+test('a drawing’s name and description are its first, as the page keeps the first attribute', () => {
+  expect(
+    checkedSvg(
+      '<svg id="m" aria-labelledby="a" aria-labelledby="b" aria-describedby="c" aria-describedby="d"/>',
+      'p-',
+    ),
+  ).toMatchObject({labelledBy: 'p-a', describedBy: 'p-c'});
+});
+
 test('a prefix that wouldn’t start an id is a mistake', () => {
   for (const prefix of ['_r_1_-', '1-', '-a-', 'a b-']) {
     expect(() => checkedSvg('<svg id="m"/>', prefix)).toThrow(RangeError);

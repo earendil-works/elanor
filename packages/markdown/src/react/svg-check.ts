@@ -346,9 +346,9 @@ export function checkedSvg(svg: string, prefix: string): CheckedSvg {
       const lower = name.toLowerCase();
       if (root && lower === 'id') scope ??= decoded(value);
       if (root && lower === 'aria-labelledby')
-        labelledBy = prefixedIds(decoded(value) ?? '', prefix);
+        labelledBy ??= prefixedIds(decoded(value) ?? '', prefix);
       if (root && lower === 'aria-describedby')
-        describedBy = prefixedIds(decoded(value) ?? '', prefix);
+        describedBy ??= prefixedIds(decoded(value) ?? '', prefix);
     }
     if (element === 'a') written.push(' rel="noopener noreferrer"');
     const tagEnded = matchAt(tagEnd);
