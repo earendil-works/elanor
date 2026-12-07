@@ -1,27 +1,32 @@
 // `mermaidDiagrams` with a Mermaid of its own: what it gives Mermaid, what stays as written, which
 // errors it reports, and what it changes in Mermaid's SVG. tests/browser/mermaid.test.ts draws with
-// Mermaid itself.
+// Mermaid itself, and reads Elanor's tokens from a page.
 import {afterEach, expect, test, vi} from 'vitest';
 
-import {mermaidDiagrams, type Mermaid, type MermaidConfig} from '../../src/engines/index.ts';
+import {
+  mermaidDiagrams,
+  type Mermaid,
+  type MermaidConfig,
+  type MermaidScheme,
+} from '../../src/engines/index.ts';
 import {withoutRejected} from '../../src/engines/mermaid-markup.ts';
+
+/** Elanor's tokens in each scheme, as a page has them: a text color of each. */
+const theme = async (scheme: MermaidScheme) => ({
+  textColor: scheme === 'light' ? '#1a334d' : '#e6e6e6',
+  darkMode: scheme === 'dark',
+  fontFamily: '"Inter Variable", sans-serif',
+  fontSize: '14px' as const,
+});
 
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
-/** A page whose text color token is `color(srgb 0.1 0.2 0.3)`, without Elanor's other tokens. */
+/** A page: the engines draw only in one. */
 function stubPage() {
-  const probe = {style: {color: '', fontFamily: ''}, remove: vi.fn<() => void>()};
-  vi.stubGlobal('document', {createElement: () => probe, body: {append: () => {}}});
-  vi.stubGlobal('getComputedStyle', (element: typeof probe) => ({
-    color: element.style.color.includes('--semantic-color-text-primary,')
-      ? 'color(srgb 0.1 0.2 0.3)'
-      : 'color(srgb 0 0 0 / 0)',
-    fontFamily: element.style.fontFamily === '' ? 'serif' : '"Inter Variable", sans-serif',
-  }));
-  return probe;
+  vi.stubGlobal('document', {});
 }
 
 /** A Mermaid that draws each source as an SVG of it, and records what it's given. */
@@ -51,14 +56,14 @@ function fakeMermaid({
 
 test('without a page, a diagram stays as written and Mermaid isn’t loaded', async () => {
   const load = vi.fn<() => Promise<Mermaid>>(async () => fakeMermaid().mermaid);
-  expect(await mermaidDiagrams(load).draw('flowchart LR\n  A --> B')).toBeNull();
+  expect(await mermaidDiagrams(load, {theme}).light.draw('flowchart LR\n  A --> B')).toBeNull();
   expect(load).not.toHaveBeenCalled();
 });
 
-test('Mermaid draws safely, in Elanor’s tokens as the page has them', async () => {
+test('Mermaid draws safely, in Elanor’s tokens in the engine’s scheme', async () => {
   stubPage();
   const {mermaid, configs} = fakeMermaid();
-  const engine = mermaidDiagrams(async () => mermaid);
+  const engine = mermaidDiagrams(async () => mermaid, {theme}).light;
   expect(await engine.draw('flowchart LR\n  A --> B')).toMatch(/^<svg id="mermaid-/);
   const config = configs.at(-1);
   expect(config).toMatchObject({
@@ -75,15 +80,13 @@ test('Mermaid draws safely, in Elanor’s tokens as the page has them', async ()
   expect(config?.secure).toEqual(
     expect.arrayContaining(['securityLevel', 'htmlLabels', 'themeCSS', 'themeVariables', 'look']),
   );
-  // A token the page has, as hexadecimal; Mermaid's own color for one it hasn't.
   expect(config?.themeVariables).toMatchObject({textColor: '#1a334d', darkMode: false});
-  expect(config?.themeVariables).not.toHaveProperty('background');
 });
 
 test('the engine configures Mermaid before each diagram, as another may have', async () => {
   stubPage();
   const {mermaid, calls} = fakeMermaid();
-  const engine = mermaidDiagrams(async () => mermaid);
+  const engine = mermaidDiagrams(async () => mermaid, {theme}).light;
   await engine.draw('a');
   await engine.draw('b');
   // In development, loading Mermaid draws its version.
@@ -93,7 +96,9 @@ test('the engine configures Mermaid before each diagram, as another may have', a
 test('a source Mermaid can’t parse or draw stays as written; other errors are reported', async () => {
   stubPage();
   const unparsed = fakeMermaid({parse: async () => false});
-  expect(await mermaidDiagrams(async () => unparsed.mermaid).draw('nonsense')).toBeNull();
+  expect(
+    await mermaidDiagrams(async () => unparsed.mermaid, {theme}).light.draw('nonsense'),
+  ).toBeNull();
   expect(unparsed.mermaid.render).not.toHaveBeenCalledWith(expect.anything(), 'nonsense');
 
   const undrawn = fakeMermaid({
@@ -102,7 +107,9 @@ test('a source Mermaid can’t parse or draw stays as written; other errors are 
       throw new Error('Mermaid can’t lay this out');
     },
   });
-  expect(await mermaidDiagrams(async () => undrawn.mermaid).draw('graph TD')).toBeNull();
+  expect(
+    await mermaidDiagrams(async () => undrawn.mermaid, {theme}).light.draw('graph TD'),
+  ).toBeNull();
 
   const failure = new Error('broken');
   const broken = fakeMermaid({
@@ -110,7 +117,9 @@ test('a source Mermaid can’t parse or draw stays as written; other errors are 
       throw failure;
     },
   });
-  await expect(mermaidDiagrams(async () => broken.mermaid).draw('graph TD')).rejects.toBe(failure);
+  await expect(
+    mermaidDiagrams(async () => broken.mermaid, {theme}).light.draw('graph TD'),
+  ).rejects.toBe(failure);
 });
 
 test('a load that failed loads again for the next diagram', async () => {
@@ -121,7 +130,7 @@ test('a load that failed loads again for the next diagram', async () => {
     .fn<() => Promise<Mermaid>>()
     .mockRejectedValueOnce(failure)
     .mockResolvedValue(mermaid);
-  const engine = mermaidDiagrams(load);
+  const engine = mermaidDiagrams(load, {theme}).light;
   await expect(engine.draw('a')).rejects.toBe(failure);
   expect(await engine.draw('a')).not.toBeNull();
   expect(load).toHaveBeenCalledTimes(2);
@@ -130,18 +139,20 @@ test('a load that failed loads again for the next diagram', async () => {
 test('a source longer than Mermaid draws stays as written', async () => {
   stubPage();
   const {mermaid} = fakeMermaid();
-  expect(await mermaidDiagrams(async () => mermaid).draw('a'.repeat(50_001))).toBeNull();
+  expect(
+    await mermaidDiagrams(async () => mermaid, {theme}).dark.draw('a'.repeat(50_001)),
+  ).toBeNull();
   expect(mermaid.parse).not.toHaveBeenCalled();
 });
 
-test('each drawing has its own id, and each engine its own start', async () => {
+test('each drawing has its own id, and each pair of engines its own start', async () => {
   stubPage();
   const {mermaid} = fakeMermaid();
-  const one = mermaidDiagrams(async () => mermaid);
-  const other = mermaidDiagrams(async () => mermaid);
-  await one.draw('a');
-  await one.draw('b');
-  await other.draw('a');
+  const one = mermaidDiagrams(async () => mermaid, {theme});
+  const other = mermaidDiagrams(async () => mermaid, {theme});
+  await one.light.draw('a');
+  await one.dark.draw('a');
+  await other.light.draw('a');
   const ids = mermaid.render.mock.calls.map(([id]) => id);
   expect(new Set(ids).size).toBe(ids.length);
   expect(ids.every((id) => /^mermaid-[a-z\d]+-\d+$/.test(id))).toBe(true);
@@ -156,10 +167,39 @@ test('in development, another Mermaid version warns once', async () => {
       svg: source === 'info' ? '<svg>v11.2.0</svg>' : `<svg id="${id}"/>`,
     }),
   });
-  const engine = mermaidDiagrams(async () => mermaid);
-  await Promise.all([engine.draw('a'), engine.draw('b')]);
+  const {light, dark} = mermaidDiagrams(async () => mermaid, {theme});
+  await Promise.all([light.draw('a'), dark.draw('b')]);
   expect(warn).toHaveBeenCalledOnce();
   expect(warn.mock.calls[0]?.[0]).toContain('Mermaid 12, not 11.2.0');
+});
+
+test('the two engines draw one diagram at a time, each in its own colors', async () => {
+  stubPage();
+  // Mermaid's configuration is the page's: a drawing has the colors configured last, and parsing
+  // takes a while, as it loads what the kind of diagram needs.
+  let configured: MermaidConfig | undefined;
+  const {mermaid} = fakeMermaid({
+    initialize: (config) => {
+      configured = config;
+    },
+    parse: async () => {
+      await new Promise((done) => setTimeout(done, 5));
+      return {diagramType: 'flowchart'};
+    },
+    render: async (id, source) => ({
+      svg:
+        source === 'info'
+          ? '<svg>v12.4.0</svg>'
+          : `<svg id="${id}"><text fill="${configured?.themeVariables.textColor}">${source}</text></svg>`,
+    }),
+  });
+  const {light, dark} = mermaidDiagrams(async () => mermaid, {theme});
+  const drawn = await Promise.all([light.draw('a'), dark.draw('b'), light.draw('c')]);
+  expect(drawn.map((svg) => /fill="([^"]*)"/.exec(svg ?? '')?.[1])).toEqual([
+    '#1a334d',
+    '#e6e6e6',
+    '#1a334d',
+  ]);
 });
 
 test('links go to web and mail addresses only; anything else is text', () => {

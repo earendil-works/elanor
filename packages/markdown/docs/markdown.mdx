@@ -81,11 +81,11 @@ Both draw Mermaid's syntax. Pele is a smaller drawer of its own. Mermaid is the 
 | Colors                         | Elanor's tokens as CSS variables: it follows the scheme | Elanor's tokens as the page has them when it draws: a drawing keeps them        |
 | Draws                          | Anywhere, also on a server                              | In a browser only, as it measures text in the page. Elsewhere, the source shows |
 
-Mermaid computes shades from its colors, so it can't take CSS variables. To follow a change of scheme, keep an engine for each scheme, as here: each keeps its drawings in its colors.
+Mermaid computes shades from its colors, so it can't take CSS variables. `mermaidDiagrams` makes an engine for each scheme, `light` and `dark`: each draws in its scheme's colors, whichever scheme the page shows, and keeps its drawings. Pass the one for the page's scheme, as here.
 
 <Demo example="./examples/mermaid.tsx" />
 
-Mermaid keeps one configuration for the page, and `mermaidDiagrams` sets it before each diagram. Don't use the same Mermaid for drawings of your own with other settings.
+Mermaid keeps one configuration for the page. The two engines draw one diagram at a time and set it before each. Make one pair for the page, and don't use the same Mermaid for drawings of your own with other settings.
 
 ## Tables
 
