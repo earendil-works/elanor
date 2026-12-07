@@ -5,9 +5,9 @@
 // One starts only at a word's start: not after a letter, a digit or a character of an email address
 // (`name@example.com` is an address), except after CJK letters, which don't put spaces between
 // words. A name ends where its letters end; a path at a space or CJK punctuation, without the
-// sentence's punctuation after it, as a web address in text. `@devbox:` alone is the start of a file
-// reference, never a mention: it's text. Code, links and web addresses have none: marked reads them
-// before the text around them.
+// sentence's punctuation after it, as a web address in text. `@pi:` before a space or the text's end
+// is a mention and a colon; `@devbox:,` is text. Code, links and web addresses have none: marked
+// reads them before the text around them.
 import type {TokenizerExtension} from 'marked';
 
 import {cjk, cjkPunctuation} from './cjk.ts';
@@ -64,12 +64,14 @@ function reference(source: string): MentionToken | FileReferenceToken | undefine
   const name = nameAt(window);
   if (name === '') return undefined;
   const after = window.slice(name.length);
-  if (after.startsWith(':')) {
+  const afterColon = source.charAt(name.length + 2);
+  if (after.startsWith(':') && afterColon !== '' && !/\s/.test(afterColon)) {
     const path = pathAt(after.slice(1));
     const raw = `@${name}:${path}`;
     if (path === '' || raw.length >= maxReferenceLength) return undefined;
     return {type: 'fileReference', raw, place: name, path};
   }
+  // A colon with nothing after it, as in `@pi: can you…`, is the sentence's.
   const raw = `@${name}`;
   if (after.startsWith('@') || raw.length >= maxReferenceLength) return undefined;
   return {type: 'mention', raw, name};
