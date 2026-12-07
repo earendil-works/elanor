@@ -18,8 +18,8 @@ export default function DropdownItemIndicator() {
             <Dropdown.List>
               {projects.map((project) => (
                 <Dropdown.Item key={project} value={project}>
-                  <Dropdown.ItemIndicator />
                   <Dropdown.ItemText>{project}</Dropdown.ItemText>
+                  <Dropdown.ItemIndicator />
                 </Dropdown.Item>
               ))}
             </Dropdown.List>

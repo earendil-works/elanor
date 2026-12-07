@@ -18,7 +18,8 @@ export default function DropdownDemo() {
             <Dropdown.List>
               {projects.map((project) => (
                 <Dropdown.Item key={project} value={project}>
-                  {project}
+                  <Dropdown.ItemText>{project}</Dropdown.ItemText>
+                  <Dropdown.ItemIndicator />
                 </Dropdown.Item>
               ))}
             </Dropdown.List>

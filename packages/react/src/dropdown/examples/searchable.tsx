@@ -28,8 +28,8 @@ export default function DropdownSearchable() {
             <SearchableDropdown.List>
               {(item: string) => (
                 <SearchableDropdown.Item key={item} value={item}>
-                  <SearchableDropdown.ItemIndicator />
                   {item}
+                  <SearchableDropdown.ItemIndicator />
                 </SearchableDropdown.Item>
               )}
             </SearchableDropdown.List>

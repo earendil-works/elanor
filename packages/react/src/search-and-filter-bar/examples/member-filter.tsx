@@ -25,8 +25,8 @@ export function MemberFilter({label, value, options, onChange}: MemberFilterProp
             <Dropdown.List>
               {options.map((option) => (
                 <Dropdown.Item key={option} value={option}>
-                  <Dropdown.ItemIndicator />
                   <Dropdown.ItemText>{option}</Dropdown.ItemText>
+                  <Dropdown.ItemIndicator />
                 </Dropdown.Item>
               ))}
             </Dropdown.List>

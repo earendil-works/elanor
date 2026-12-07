@@ -24,8 +24,8 @@ export default function DropdownGhost() {
                 <Dropdown.List>
                   {sortOrders.map((order) => (
                     <Dropdown.Item key={order.value} value={order.value}>
-                      <Dropdown.ItemIndicator />
                       <Dropdown.ItemText>{order.label}</Dropdown.ItemText>
+                      <Dropdown.ItemIndicator />
                     </Dropdown.Item>
                   ))}
                 </Dropdown.List>

@@ -1,0 +1,144 @@
+@layer elanor.components {
+  /*
+   * About ten items. Outside a popup `--available-height` is unset, which invalidates the
+   * declaration and leaves the list uncapped.
+   */
+  .capped {
+    max-block-size: min(
+      var(--available-height),
+      calc(
+        10 * (1lh + 2 * var(--semantic-dimension-space-control-padding-block-small)) + 9 *
+          var(--semantic-dimension-space-gap-xx-small) + 2 *
+          var(--semantic-dimension-space-padding-x-small)
+      )
+    );
+  }
+
+  .list,
+  .group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--semantic-dimension-space-gap-xx-small);
+  }
+
+  /*
+   * An item the keyboard reaches scrolls into view clear of the edge. The arrow keys scroll the
+   * list too, so a thin scrollbar is enough. Base UI hides it when the popup has scroll arrows,
+   * unless it opened by touch.
+   */
+  .list {
+    box-sizing: border-box;
+    flex: 0 1 auto;
+    min-block-size: 0;
+    padding: var(--semantic-dimension-space-padding-x-small);
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: var(--semantic-dimension-space-padding-x-small);
+    outline: 0;
+    scrollbar-color: var(--semantic-color-border-primary) transparent;
+    scrollbar-width: thin;
+  }
+
+  .list[data-empty] {
+    padding: 0;
+  }
+
+  .item {
+    box-sizing: border-box;
+    display: flex;
+    flex: none;
+    min-inline-size: 0;
+    align-items: center;
+    gap: var(--semantic-dimension-space-control-gap-small);
+    padding-block: var(--semantic-dimension-space-control-padding-block-small);
+    padding-inline: var(--semantic-dimension-space-control-padding-inline-small);
+    border-radius: var(--semantic-dimension-radius-small);
+    outline: 0;
+    cursor: default;
+    overflow-wrap: anywhere;
+  }
+
+  .item:has(> .check) {
+    gap: var(--semantic-dimension-space-control-gap-large);
+  }
+
+  .item[data-highlighted] {
+    background: var(--semantic-color-background-fill-secondary-hover);
+  }
+
+  .item[data-selected] {
+    background: var(--semantic-color-background-fill-secondary-active);
+  }
+
+  .item[data-disabled] {
+    opacity: var(--semantic-number-opacity-disabled);
+  }
+
+  /* At the item's end regardless of DOM order. Unselected items keep the space, so text doesn't
+     shift when the selection changes. */
+  .check {
+    display: inline-flex;
+    flex: none;
+    order: 1;
+    align-self: flex-start;
+    inline-size: var(--semantic-dimension-size-icon);
+    block-size: var(--semantic-dimension-size-icon);
+    margin-block: calc((1lh - var(--semantic-dimension-size-icon)) / 2);
+    margin-inline-start: auto;
+    color: var(--semantic-color-icon-primary);
+  }
+
+  .itemIndicator {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    inline-size: 100%;
+    block-size: 100%;
+    color: inherit;
+  }
+
+  .itemIndicator > svg,
+  .itemIndicator > img {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  .itemIndicator:not([data-selected]) {
+    visibility: hidden;
+    opacity: var(--semantic-number-opacity-hidden);
+  }
+
+  .groupLabel {
+    box-sizing: border-box;
+    padding-block: var(--semantic-dimension-space-padding-medium)
+      var(--semantic-dimension-space-padding-xx-small);
+    padding-inline: var(--semantic-dimension-space-padding-medium);
+    color: var(--semantic-color-text-secondary);
+    font: var(--semantic-typography-ui-label);
+  }
+
+  /* Scrolled to from the keyboard, a group's first item brings its label into view. */
+  .groupLabel + .item {
+    scroll-margin-block-start: calc(
+      var(--semantic-dimension-space-padding-medium) + 1lh +
+        var(--semantic-dimension-space-padding-xx-small) +
+        var(--semantic-dimension-space-gap-xx-small)
+    );
+  }
+
+  .separator {
+    flex: none;
+    block-size: var(--semantic-dimension-border-width-small);
+    margin-block: var(--semantic-dimension-space-gap-x-small);
+    background: var(--semantic-color-border-secondary);
+  }
+
+  @media (forced-colors: active) {
+    .item[data-highlighted] {
+      outline: var(--semantic-dimension-border-width-default) solid Highlight;
+      outline-offset: calc(-1 * var(--semantic-dimension-border-width-default));
+    }
+  }
+}

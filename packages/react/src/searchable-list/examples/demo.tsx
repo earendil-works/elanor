@@ -24,8 +24,8 @@ export default function SearchableListDemo() {
         <SearchableDropdown.List aria-label="Projects">
           {(item: string) => (
             <SearchableDropdown.Item key={item} value={item}>
-              <SearchableDropdown.ItemIndicator />
               {item}
+              <SearchableDropdown.ItemIndicator />
             </SearchableDropdown.Item>
           )}
         </SearchableDropdown.List>

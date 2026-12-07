@@ -27,8 +27,8 @@ export default function GridStart() {
                 <Dropdown.List>
                   {ranges.map((range) => (
                     <Dropdown.Item key={range.value} value={range.value}>
-                      <Dropdown.ItemIndicator />
                       <Dropdown.ItemText>{range.label}</Dropdown.ItemText>
+                      <Dropdown.ItemIndicator />
                     </Dropdown.Item>
                   ))}
                 </Dropdown.List>

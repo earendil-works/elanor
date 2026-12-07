@@ -23,7 +23,10 @@ import {Dropdown} from '@earendil-works/elanor-react';
     <Dropdown.Positioner>
       <Dropdown.Popup>
         <Dropdown.List>
-          <Dropdown.Item />
+          <Dropdown.Item>
+            <Dropdown.ItemText />
+            <Dropdown.ItemIndicator />
+          </Dropdown.Item>
         </Dropdown.List>
       </Dropdown.Popup>
     </Dropdown.Positioner>
@@ -37,7 +40,7 @@ The trigger stays on one line and truncates long values. Wrap its text in `Value
 
 Name the dropdown with `Label`, or with [`Prefix`](#prefix) inside the trigger. Without either, set `aria-label` on the trigger and include the value.
 
-The popup opens below the trigger, aligned to its start edge, and repositions when space runs short. Set `alignItemWithTrigger` on Positioner to overlap the trigger with the selected item instead.
+The popup opens just below the trigger, aligned to its start edge, and repositions when space runs short. Set `alignItemWithTrigger` on Positioner to overlap the trigger with the selected item instead. The popup is at least as wide as the trigger and `semantic.dimension.size.minWidth.dropdown`. Its list scrolls once it's taller than about ten items. With `alignItemWithTrigger`, the popup isn't capped at ten items: Base UI sizes it to the window.
 
 ## Density
 
@@ -91,13 +94,13 @@ For a filter that starts at a value, such as API keys that show only active ones
 
 ## Item indicator
 
-`ItemIndicator` marks the selected item. Put the label next to it in `ItemText`.
+`ItemIndicator` marks the selected item with a check at the item's end. Put the label before it in `ItemText`. Every item keeps the check's room, so the label doesn't move when the selection changes.
 
 <Demo example="./examples/item-indicator.tsx" />
 
 ## Multiple selection
 
-With `multiple`, the value is an array and `ItemIndicator` shows a checkbox.
+With `multiple`, the value is an array, and `ItemIndicator` marks each selected item with the same check at its end.
 
 <Demo example="./examples/multiple.tsx" />
 
@@ -107,9 +110,17 @@ With `multiple`, the value is an array and `ItemIndicator` shows a checkbox.
 
 <Demo example="./examples/groups.tsx" />
 
+## Scroll arrows
+
+Put `ScrollUpArrow` before `List` and `ScrollDownArrow` after it in long lists. Each shows while there's more to scroll that way, and scrolls the list while hovered. For a mouse, they replace the list's scrollbar. They don't show for touch, and screen readers skip them.
+
+<Demo example="./examples/scroll-arrows.tsx" />
+
 ## Searchable
 
 `SearchableDropdown` adds a filter input to the popup, aligned like Dropdown's. Keep `Status` outside the popup so screen readers announce the selection after it closes. For a list that is always visible, see [Searchable list](/components/searchable-list/).
+
+`Input` needs a `placeholder`, such as "Search models", and goes directly inside `InputGroup`. The search icon and the placeholder lie over the start of the input and go with the first character, so the caret and the typed text start where the items' text does. While a person types, the popup keeps its largest size, so the input doesn't move as the list narrows, even in a popup that opens upward, as it often does on a phone with the keyboard up. `Empty` shows where the first item would be.
 
 <Demo example="./examples/searchable.tsx" />
 

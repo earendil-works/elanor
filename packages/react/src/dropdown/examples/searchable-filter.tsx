@@ -41,8 +41,8 @@ export default function DropdownSearchableFilter() {
                 <SearchableDropdown.List>
                   {(group: string) => (
                     <SearchableDropdown.Item key={group} value={group}>
-                      <SearchableDropdown.ItemIndicator />
                       {group}
+                      <SearchableDropdown.ItemIndicator />
                     </SearchableDropdown.Item>
                   )}
                 </SearchableDropdown.List>

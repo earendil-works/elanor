@@ -13,6 +13,7 @@ export {
   SearchableDropdownList as List,
   SearchableDropdownItem as Item,
   SearchableDropdownItemIndicator as ItemIndicator,
+  SearchableDropdownGroup as Group,
   SearchableDropdownGroupLabel as GroupLabel,
   SearchableDropdownSeparator as Separator,
   SearchableDropdownEmpty as Empty,
@@ -26,7 +27,6 @@ export {
 
 export const Value = BaseCombobox.Value;
 export const Portal = BaseCombobox.Portal;
-export const Group = BaseCombobox.Group;
 export const Collection = BaseCombobox.Collection;
 export const useFilter = BaseCombobox.useFilter;
 export const useFilteredItems = BaseCombobox.useFilteredItems;

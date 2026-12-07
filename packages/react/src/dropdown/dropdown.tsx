@@ -1,12 +1,6 @@
 import {Select as BaseSelect} from '@base-ui/react/select';
-import {KeyboardArrowDownIcon} from '@earendil-works/elanor-icons-react';
-import {
-  createContext,
-  useContext,
-  type ComponentPropsWithRef,
-  type PointerEventHandler,
-  type Ref,
-} from 'react';
+import {KeyboardArrowDownIcon, KeyboardArrowUpIcon} from '@earendil-works/elanor-icons-react';
+import type {ComponentPropsWithRef, PointerEventHandler, ReactNode, Ref} from 'react';
 
 import {classes, mergeClassName} from '../utils/class-names.ts';
 import {useMergedRef} from '../utils/refs.ts';
@@ -17,6 +11,7 @@ import {
   type DropdownRootChangedValue,
   type DropdownClearPressDetails,
 } from './dropdown-control.tsx';
+import {defaultCheck, listStyles, POPUP_SIDE_OFFSET} from './dropdown-list.tsx';
 
 import styles from './dropdown.module.css';
 
@@ -33,9 +28,11 @@ export type {
   SelectItemState as DropdownItemState,
   SelectItemIndicatorState as DropdownItemIndicatorState,
   SelectItemTextProps as DropdownItemTextProps,
-  SelectGroupProps as DropdownGroupProps,
   SelectSeparatorState as DropdownSeparatorState,
 } from '@base-ui/react/select';
+
+const defaultUpArrow = <KeyboardArrowUpIcon />;
+const defaultDownArrow = <KeyboardArrowDownIcon />;
 
 export type DropdownRootChangeEventReason = BaseSelect.Root.ChangeEventReason | 'clear-press';
 export type DropdownRootChangeEventDetails =
@@ -84,16 +81,26 @@ export interface DropdownTriggerProps extends BaseSelect.Trigger.Props {
 export type DropdownIconProps = BaseSelect.Icon.Props;
 export type DropdownPositionerProps = BaseSelect.Positioner.Props;
 export type DropdownPopupProps = BaseSelect.Popup.Props;
+export interface DropdownScrollUpArrowProps extends BaseSelect.ScrollUpArrow.Props {
+  /** The chevron by default. */
+  readonly children?: ReactNode;
+}
+export interface DropdownScrollDownArrowProps extends BaseSelect.ScrollDownArrow.Props {
+  /** The chevron by default. */
+  readonly children?: ReactNode;
+}
 export type DropdownListProps = BaseSelect.List.Props;
 export type DropdownItemProps = ComponentPropsWithRef<typeof BaseSelect.Item>;
-export type DropdownItemIndicatorProps = BaseSelect.ItemIndicator.Props;
+export interface DropdownItemIndicatorProps extends BaseSelect.ItemIndicator.Props {
+  /** The check by default. `null` renders nothing; the item keeps its room. */
+  readonly children?: ReactNode;
+}
+export type DropdownGroupProps = BaseSelect.Group.Props;
 export type DropdownGroupLabelProps = BaseSelect.GroupLabel.Props;
 export interface DropdownSeparatorProps extends Omit<BaseSelect.Separator.Props, 'orientation'> {
   /** Only horizontal is supported. */
   readonly orientation?: 'horizontal';
 }
-
-const MultipleContext = /* @__PURE__ */ createContext(false);
 
 export function DropdownRoot<Value, Multiple extends boolean | undefined = false>({
   value: valueProp,
@@ -117,9 +124,7 @@ export function DropdownRoot<Value, Multiple extends boolean | undefined = false
 
   return (
     <ClearContext value={context}>
-      <MultipleContext.Provider value={multiple}>
-        <BaseSelect.Root<Value, Multiple> {...props} value={value} onValueChange={changeValue} />
-      </MultipleContext.Provider>
+      <BaseSelect.Root<Value, Multiple> {...props} value={value} onValueChange={changeValue} />
     </ClearContext>
   );
 }
@@ -179,7 +184,7 @@ export function DropdownIcon({ref, className, children, ...props}: DropdownIconP
       ref={ref}
       className={mergeClassName<BaseSelect.Icon.State>(styles.icon, className)}
     >
-      {children ?? <KeyboardArrowDownIcon />}
+      {children ?? defaultDownArrow}
     </BaseSelect.Icon>
   );
 }
@@ -188,6 +193,7 @@ export function DropdownPositioner({
   ref,
   alignItemWithTrigger = false,
   align = 'start',
+  sideOffset = POPUP_SIDE_OFFSET,
   ...props
 }: DropdownPositionerProps) {
   return (
@@ -196,6 +202,7 @@ export function DropdownPositioner({
       ref={ref}
       align={align}
       alignItemWithTrigger={alignItemWithTrigger}
+      sideOffset={sideOffset}
     />
   );
 }
@@ -205,8 +212,47 @@ export function DropdownPopup({ref, className, ...props}: DropdownPopupProps) {
     <BaseSelect.Popup
       {...props}
       ref={ref}
-      className={mergeClassName<BaseSelect.Popup.State>(styles.popup, className)}
+      className={mergeClassName<BaseSelect.Popup.State>(
+        classes(styles.popup, listStyles.capped),
+        className,
+      )}
     />
+  );
+}
+
+/** Shows while there's more to scroll up, and scrolls the list up while hovered. Not for touch. */
+export function DropdownScrollUpArrow({
+  ref,
+  className,
+  children = defaultUpArrow,
+  ...props
+}: DropdownScrollUpArrowProps) {
+  return (
+    <BaseSelect.ScrollUpArrow
+      {...props}
+      ref={ref}
+      className={mergeClassName<BaseSelect.ScrollUpArrow.State>(styles.scrollArrow, className)}
+    >
+      {children}
+    </BaseSelect.ScrollUpArrow>
+  );
+}
+
+/** Shows while there's more to scroll down, and scrolls the list down while hovered. Not for touch. */
+export function DropdownScrollDownArrow({
+  ref,
+  className,
+  children = defaultDownArrow,
+  ...props
+}: DropdownScrollDownArrowProps) {
+  return (
+    <BaseSelect.ScrollDownArrow
+      {...props}
+      ref={ref}
+      className={mergeClassName<BaseSelect.ScrollDownArrow.State>(styles.scrollArrow, className)}
+    >
+      {children}
+    </BaseSelect.ScrollDownArrow>
   );
 }
 
@@ -215,7 +261,10 @@ export function DropdownList({ref, className, ...props}: DropdownListProps) {
     <BaseSelect.List
       {...props}
       ref={ref}
-      className={mergeClassName<BaseSelect.List.State>(styles.list, className)}
+      className={mergeClassName<BaseSelect.List.State>(
+        classes(listStyles.list, styles.list),
+        className,
+      )}
     />
   );
 }
@@ -225,29 +274,41 @@ export function DropdownItem({ref, className, ...props}: DropdownItemProps) {
     <BaseSelect.Item
       {...props}
       ref={ref}
-      className={mergeClassName<BaseSelect.Item.State>(styles.item, className)}
+      className={mergeClassName<BaseSelect.Item.State>(listStyles.item, className)}
     />
   );
 }
 
+/** A check at the end of the selected item. */
 export function DropdownItemIndicator({
   ref,
   className,
-  children = null,
+  children = defaultCheck,
   ...props
 }: DropdownItemIndicatorProps) {
-  const multiple = useContext(MultipleContext);
-
   return (
-    <span className={classes(styles.indicatorFrame, multiple && styles.indicatorFrameMultiple)}>
+    <span className={listStyles.check}>
       <BaseSelect.ItemIndicator
         {...props}
         ref={ref}
-        className={mergeClassName<BaseSelect.ItemIndicator.State>(styles.itemIndicator, className)}
+        className={mergeClassName<BaseSelect.ItemIndicator.State>(
+          listStyles.itemIndicator,
+          className,
+        )}
       >
         {children}
       </BaseSelect.ItemIndicator>
     </span>
+  );
+}
+
+export function DropdownGroup({ref, className, ...props}: DropdownGroupProps) {
+  return (
+    <BaseSelect.Group
+      {...props}
+      ref={ref}
+      className={mergeClassName<BaseSelect.Group.State>(listStyles.group, className)}
+    />
   );
 }
 
@@ -256,7 +317,7 @@ export function DropdownGroupLabel({ref, className, ...props}: DropdownGroupLabe
     <BaseSelect.GroupLabel
       {...props}
       ref={ref}
-      className={mergeClassName<BaseSelect.GroupLabel.State>(styles.groupLabel, className)}
+      className={mergeClassName<BaseSelect.GroupLabel.State>(listStyles.groupLabel, className)}
     />
   );
 }
@@ -267,7 +328,7 @@ export function DropdownSeparator({ref, className, ...props}: DropdownSeparatorP
       {...props}
       ref={ref}
       orientation="horizontal"
-      className={mergeClassName<BaseSelect.Separator.State>(styles.separator, className)}
+      className={mergeClassName<BaseSelect.Separator.State>(listStyles.separator, className)}
     />
   );
 }

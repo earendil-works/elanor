@@ -63,5 +63,8 @@ export default createStrictConfig({
     '--image-viewer-edge-inline',
     // Base UI's ScrollArea.Viewport: the distance (px) to the end of its content; Ticker.Detail's fade.
     '--scroll-area-overflow-y-end',
+    // Internal: SearchableDropdown.Popup's kept size while filtering.
+    '--searchable-dropdown-popup-block-size',
+    '--searchable-dropdown-popup-inline-size',
   ],
 });

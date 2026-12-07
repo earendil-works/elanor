@@ -79,6 +79,13 @@
       },
       "size": {
         "$description": "Use for bounded element dimensions, including control sizes and content limits.",
+        "minWidth": {
+          "$description": "Minimum inline sizes: use in `min-inline-size`, or as the floor in `min-inline-size: max(token, …)`, and cap it with `min(…, available space)` so an element still fits narrower space.",
+          "dropdown": {
+            "$value": "{primitive.dimension.4800}",
+            "$description": "Component token for the minimum inline size of a dropdown's popup, so a list of short options next to a narrow trigger isn't cramped."
+          }
+        },
         "maxWidth": {
           "$description": "Maximum inline sizes: use in `max-inline-size`, or as the cap in `inline-size: min(token, …)` so an element shrinks to fit narrower space.",
           "content": {
