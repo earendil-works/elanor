@@ -1,5 +1,4 @@
 {
-  "commonmark-6": "marked: a tab after a block quote marker isn't expanded into the indented code it starts",
   "commonmark-21": "safety: only web and mail addresses become links and pictures",
   "commonmark-22": "safety: only web and mail addresses become links and pictures",
   "commonmark-23": "safety: only web and mail addresses become links and pictures",
