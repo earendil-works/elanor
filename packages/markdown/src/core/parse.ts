@@ -212,16 +212,33 @@ function headingDepth(depth: number): HeadingDepth {
   return depth as HeadingDepth;
 }
 
-const fence = /^ {0,3}(`{3,}|~{3,})/;
+const openingFence = /^ {0,3}(`{3,}|~{3,})/;
 const closingFence = /^ {0,3}(`{3,}|~{3,})[ \t]*$/;
 
-/** Whether a fenced code block lacks its closing fence. */
-function fenceOpen(token: Tokens.Code): boolean {
-  if (token.codeBlockStyle === 'indented') return false;
-  const opening = fence.exec(token.raw)?.[1] ?? '';
+/** A code block's text without the line break that ends it, and whether its closing fence is missing. */
+interface CodeContent {
+  readonly text: string;
+  readonly open: boolean;
+}
+
+function code(token: Tokens.Code): CodeContent {
+  // An indented block ends before its last line break and the blank lines after it.
+  if (token.codeBlockStyle === 'indented')
+    return {text: token.text.replace(/\n+$/, ''), open: false};
   const lines = token.raw.replace(/\n+$/, '').split('\n');
+  const opening = openingFence.exec(lines[0] ?? '')?.[1] ?? '';
   const closing = lines.length > 1 ? closingFence.exec(lines.at(-1) ?? '')?.[1] : undefined;
-  return !(closing !== undefined && closing[0] === opening[0] && closing.length >= opening.length);
+  const open = !(
+    closing !== undefined &&
+    closing[0] === opening[0] &&
+    closing.length >= opening.length
+  );
+  // The lines between the fences. marked keeps a line break after trailing blank lines.
+  const text = token.text
+    .split('\n')
+    .slice(0, lines.length - (open ? 1 : 2))
+    .join('\n');
+  return {text, open};
 }
 
 /**
@@ -231,16 +248,10 @@ function fenceOpen(token: Tokens.Code): boolean {
 function codeBlock(token: Tokens.Code): BlockNode {
   // The info string's first word, as CommonMark has it.
   const language = decodeReferences(token.lang?.trim().split(/\s/, 1)[0] ?? '');
-  const open = fenceOpen(token);
-  if (language === 'mermaid' && !open) return {type: 'diagram', source: token.text};
-  if (language === 'math' && !open) return {type: 'math', tex: token.text, layout: 'display'};
-  return {
-    type: 'codeBlock',
-    // An indented block ends before its last line break and the blank lines after it.
-    code: token.codeBlockStyle === 'indented' ? token.text.replace(/\n+$/, '') : token.text,
-    language: language === '' ? null : language,
-    open,
-  };
+  const {text, open} = code(token);
+  if (language === 'mermaid' && !open) return {type: 'diagram', source: text};
+  if (language === 'math' && !open) return {type: 'math', tex: text, layout: 'display'};
+  return {type: 'codeBlock', code: text, language: language === '' ? null : language, open};
 }
 
 const alignments = {left: 'start', center: 'center', right: 'end'} as const;
