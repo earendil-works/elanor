@@ -1,4 +1,4 @@
-import {useId, useMemo} from 'react';
+import {useEffect, useId, useMemo} from 'react';
 
 import type {DiagramEngine} from '../engines/index.ts';
 import {CodeBlock} from './code-block.tsx';
@@ -51,12 +51,21 @@ export function Diagram({source, engine, label = 'Diagram'}: DiagramProps) {
   // Checked once for each drawing, not each time the engine gives it at once. A drawing that fails
   // was reported when it was drawn.
   const checked = useMemo(() => (svg === null ? null : checkedSvg(svg, prefix)), [svg, prefix]);
-  // The guard at the page checks it again, as it goes in.
-  const inserted = useMemo(
-    () => (checked?.risk === null ? trustedDrawing(checked.svg) : null),
-    [checked],
-  );
-  return checked !== null && checked.risk === null && inserted !== null ? (
+  // The guard at the page checks it again, as it goes in. Should it refuse the drawing, the source
+  // shows, and the refusal is reported once.
+  const inserted = useMemo(() => {
+    if (checked?.risk !== null) return null;
+    try {
+      return {html: trustedDrawing(checked.svg)};
+    } catch (refusal) {
+      return {refusal};
+    }
+  }, [checked]);
+  const refusal = inserted !== null && 'refusal' in inserted ? inserted.refusal : undefined;
+  useEffect(() => {
+    if (refusal !== undefined) reportError(refusal);
+  }, [refusal]);
+  return checked !== null && checked.risk === null && inserted !== null && 'html' in inserted ? (
     // A picture: its name and description are the drawing's own, its title's and its `desc`'s.
     <figure
       className={styles.diagram}
@@ -66,7 +75,7 @@ export function Diagram({source, engine, label = 'Diagram'}: DiagramProps) {
       aria-describedby={checked.describedBy ?? undefined}
       data-state="drawn"
       data-reveal="whole"
-      dangerouslySetInnerHTML={{__html: inserted}}
+      dangerouslySetInnerHTML={{__html: inserted.html}}
     />
   ) : (
     <CodeBlock
