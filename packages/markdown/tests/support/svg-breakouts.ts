@@ -33,4 +33,7 @@ export const inertLookalikes: readonly string[] = [
   `<svg id="r"><a data-x="</style>${restyle}"><text>x</text></a></svg>`,
   `<svg id="r"><g data-x="</title>${script}"/><title>a &lt;b&gt;</title></svg>`,
   `<svg id="r"><style>#r a{fill:red}</style><a data-x="</svg>${script}"><text>x</text></a></svg>`,
+  // Quotes and ampersands as references, which stay in the value.
+  `<svg id="r"><g data-x="&quot; onload=&quot;window.${run}=1"/></svg>`,
+  `<svg id="r"><g data-x="&amp;quot; onload=&amp;quot;window.${run}=1"/></svg>`,
 ];
