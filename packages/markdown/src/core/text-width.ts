@@ -21,7 +21,7 @@ const wides = new RegExp(wide.source, 'gu');
  * linter doesn't read them as joined to their neighbors.
  */
 const joining =
-  /[\p{M}\r\u0600-\u0605\u06dd\u070f\u0890\u0891\u08e2\u0e33\u0eb3\u1100-\u11ff\u200c\ua960-\ua97f\ud7b0-\ud7ff\uff9e\uff9f\u{110bd}\u{110cd}\u{111c2}\u{111c3}\u{1f1e6}-\u{1f1ff}\u{e0020}-\u{e007f}]|\u200d|[\u{1f3fb}-\u{1f3ff}]/u;
+  /[\p{M}\r\u0600-\u0605\u06dd\u070f\u0890\u0891\u08e2\u0d4e\u0e33\u0eb3\u1100-\u11ff\u200c\ua960-\ua97f\ud7b0-\ud7ff\uff9e\uff9f\u{110bd}\u{110cd}\u{111c2}\u{111c3}\u{113d1}\u{1193f}\u{11941}\u{11a84}-\u{11a89}\u{11d46}\u{11f02}\u{16d63}\u{16d67}-\u{16d6a}\u{1f1e6}-\u{1f1ff}\u{e0020}-\u{e007f}]|\u200d|[\u{1f3fb}-\u{1f3ff}]/u;
 
 const astral = /[\ud800-\udbff][\udc00-\udfff]/g;
 
