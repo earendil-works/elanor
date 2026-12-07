@@ -16,7 +16,16 @@ export type {
 } from '@base-ui/react/scroll-area';
 
 export type ScrollAreaRootProps = BaseScrollArea.Root.Props;
-export type ScrollAreaViewportProps = BaseScrollArea.Viewport.Props;
+
+export interface ScrollAreaViewportProps extends BaseScrollArea.Viewport.Props {
+  /**
+   * Fades the content out at each edge with more to scroll to; a fade shrinks as a person scrolls
+   * to its edge. It adds to a visible Scrollbar, which doesn't fade. Root draws the focus ring.
+   * Renders `data-fade`.
+   */
+  readonly fade?: boolean | undefined;
+}
+
 export type ScrollAreaContentProps = BaseScrollArea.Content.Props;
 export type ScrollAreaScrollbarVisibility = 'always' | 'scrolling';
 
@@ -54,13 +63,14 @@ export function ScrollAreaRoot({ref, className, ...props}: ScrollAreaRootProps) 
   );
 }
 
-export function ScrollAreaViewport({ref, className, ...props}: ScrollAreaViewportProps) {
+export function ScrollAreaViewport({ref, fade, className, ...props}: ScrollAreaViewportProps) {
   const {setViewport} = useViewportContext();
   const mergedRef = useMergedRef(ref, setViewport);
   return (
     <BaseScrollArea.Viewport
       {...props}
       ref={mergedRef}
+      data-fade={fade ? '' : undefined}
       className={mergeClassName<BaseScrollArea.Viewport.State>(styles.viewport, className)}
     />
   );

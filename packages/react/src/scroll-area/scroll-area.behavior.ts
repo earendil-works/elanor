@@ -12,7 +12,7 @@ type Orientation = 'vertical' | 'horizontal';
 
 const orientations: readonly Orientation[] = ['vertical', 'horizontal'];
 
-// Base UI's distances (px) from the viewport to each end of its content.
+// Base UI's distances (px) from the viewport to each end of its content, which `fade` reads.
 const overflowVariables = {
   vertical: ['--scroll-area-overflow-y-start', '--scroll-area-overflow-y-end'],
   horizontal: ['--scroll-area-overflow-x-start', '--scroll-area-overflow-x-end'],
@@ -64,7 +64,7 @@ function partsOf(root: HTMLElement) {
 /**
  * Drives a server-rendered `ScrollArea.StaticRoot`'s scrollbars without React. Sets the React
  * parts' overflow attributes and, on the viewport, their `--scroll-area-overflow-*` distances, for
- * both axes whether or not they have a scrollbar.
+ * both axes whether or not they have a scrollbar, so `fade` works the same.
  */
 export function createScrollArea(root: HTMLElement): Behavior {
   const {viewport, axes, corner} = partsOf(root);

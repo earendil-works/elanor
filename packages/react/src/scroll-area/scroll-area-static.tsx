@@ -41,16 +41,23 @@ export function ScrollAreaStaticRoot({
   );
 }
 
+export interface ScrollAreaStaticViewportProps extends ScrollAreaStaticPartProps {
+  /** Fades the content out as `ScrollArea.Viewport`'s `fade` does, once `createScrollArea` runs. */
+  readonly fade?: boolean | undefined;
+}
+
 export function ScrollAreaStaticViewport({
   ref,
+  fade,
   className,
   style,
   ...props
-}: ScrollAreaStaticPartProps) {
+}: ScrollAreaStaticViewportProps) {
   return (
     <div
       {...props}
       ref={ref}
+      data-fade={fade ? '' : undefined}
       className={classes(styles.viewport, className)}
       style={{overflow: 'auto', ...style}}
     />

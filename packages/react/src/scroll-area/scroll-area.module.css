@@ -37,6 +37,97 @@
     outline-offset: calc(-1 * var(--semantic-dimension-border-width-focus-halo));
   }
 
+  /*
+   * `fade`: the content fades out at each edge with more to scroll to, by the fade size or, nearer
+   * that end, by the distance left (Base UI's `--scroll-area-overflow-*`, from the inline start in
+   * right-to-left too). Scrollbars are the viewport's siblings, so they don't fade.
+   */
+  .viewport[data-fade] {
+    /* Gradients have no logical directions. */
+    --scroll-area-fade-x-direction: right;
+  }
+
+  .viewport[data-fade]:dir(rtl) {
+    --scroll-area-fade-x-direction: left;
+  }
+
+  /* Content scrolled into view, such as when it's focused, stops clear of the fade. */
+  .viewport[data-fade][data-has-overflow-x] {
+    scroll-padding-inline: var(--semantic-dimension-size-scroll-area-fade);
+  }
+
+  .viewport[data-fade][data-has-overflow-y] {
+    scroll-padding-block: var(--semantic-dimension-size-scroll-area-fade);
+  }
+
+  /* Only while an edge fades: a mask makes a stacking context. Forced colors show content whole. */
+  @media (forced-colors: none) {
+    .viewport[data-fade]:is(
+        [data-overflow-x-start],
+        [data-overflow-x-end],
+        [data-overflow-y-start],
+        [data-overflow-y-end]
+      ) {
+      /* A mask uses only the alpha; the color is arbitrary. */
+      mask-image:
+        linear-gradient(
+          to var(--scroll-area-fade-x-direction),
+          transparent,
+          var(--semantic-color-background-canvas)
+            min(
+              var(--semantic-dimension-size-scroll-area-fade),
+              var(--scroll-area-overflow-x-start)
+            ),
+          var(--semantic-color-background-canvas)
+            calc(
+              100% -
+                min(
+                  var(--semantic-dimension-size-scroll-area-fade),
+                  var(--scroll-area-overflow-x-end)
+                )
+            ),
+          transparent
+        ),
+        linear-gradient(
+          transparent,
+          var(--semantic-color-background-canvas)
+            min(
+              var(--semantic-dimension-size-scroll-area-fade),
+              var(--scroll-area-overflow-y-start)
+            ),
+          var(--semantic-color-background-canvas)
+            calc(
+              100% -
+                min(
+                  var(--semantic-dimension-size-scroll-area-fade),
+                  var(--scroll-area-overflow-y-end)
+                )
+            ),
+          transparent
+        );
+      mask-composite: intersect;
+    }
+  }
+
+  /*
+   * The mask would clip a fading viewport's focus ring, and paints over the root's own outline, so
+   * the ring goes on a layer over both.
+   */
+  .viewport[data-fade]:focus-visible {
+    outline: none;
+  }
+
+  .root:has(> .viewport[data-fade]:focus-visible)::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    outline: var(--semantic-dimension-border-width-focus-halo) solid
+      var(--semantic-color-focus-halo);
+    outline-offset: calc(-1 * var(--semantic-dimension-border-width-focus-halo));
+    pointer-events: none;
+  }
+
   :where(.content) {
     box-sizing: border-box;
     padding: var(--semantic-dimension-space-padding-large);
@@ -64,7 +155,8 @@
   }
 
   @media (forced-colors: active) {
-    .viewport:focus-visible {
+    .viewport:focus-visible,
+    .root:has(> .viewport[data-fade]:focus-visible)::after {
       outline-color: Highlight;
     }
 

@@ -1,9 +1,11 @@
+import {DirectionProvider} from '@base-ui/react/direction-provider';
 import {renderToStaticMarkup} from 'react-dom/server';
-import {describe, expect, test} from 'vitest';
+import {describe, expect, test, vi} from 'vitest';
+import {page} from 'vitest/browser';
 
 import * as ScrollArea from '../src/scroll-area/index.ts';
 import {createScrollArea} from '../src/scroll-area/scroll-area.behavior.ts';
-import {renderHtml} from './render.tsx';
+import {render, renderHtml} from './render.tsx';
 
 const overflowVariables = [
   '--scroll-area-overflow-x-start',
@@ -125,5 +127,92 @@ describe('createScrollArea', () => {
       // @ts-expect-error The query makes Vite load another copy of the module; TypeScript knows none.
       await import('../src/scroll-area/scroll-area.behavior.ts?copy');
     expect(() => behavior.createScrollArea(mountStatic().root)).not.toThrow();
+  });
+});
+
+/**
+ * How a scroll area's black content shows 2 pixels inside its left and right edges, halfway down,
+ * in a screenshot: `solid` black, `faded` to the white page behind it, or how dark in between.
+ */
+async function edgeLooks(area: HTMLElement) {
+  const png = await page.screenshot({element: area, save: false});
+  const image = new Image();
+  image.src = `data:image/png;base64,${png}`;
+  await image.decode();
+  const canvas = document.createElement('canvas');
+  canvas.width = image.naturalWidth;
+  canvas.height = image.naturalHeight;
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('No canvas.');
+  context.drawImage(image, 0, 0);
+  const look = (x: number) => {
+    const [red = 0] = context.getImageData(x, canvas.height / 2, 1, 1).data;
+    const darkness = 1 - red / 255;
+    if (darkness > 0.9) return 'solid';
+    return darkness < 0.2 ? 'faded' : darkness;
+  };
+  return {left: look(2), right: look(canvas.width - 3)};
+}
+
+describe('fade', () => {
+  /** A scroll area 200 by 40 pixels on a white page, its content a black strip 600 wide. */
+  function FadingArea(props: {readonly dir: Direction; readonly fade: boolean}) {
+    return (
+      <div style={{background: 'white', inlineSize: 200}}>
+        <DirectionProvider direction={props.dir}>
+          <ScrollArea.Root dir={props.dir}>
+            <ScrollArea.Viewport fade={props.fade} style={{blockSize: 40}}>
+              <ScrollArea.Content style={{padding: 0}}>
+                <div style={{inlineSize: 600, blockSize: 40, background: 'black'}} />
+              </ScrollArea.Content>
+            </ScrollArea.Viewport>
+          </ScrollArea.Root>
+        </DirectionProvider>
+      </div>
+    );
+  }
+
+  test.each([
+    {dir: 'ltr', fade: true, scrolled: false, left: 'solid', right: 'faded'},
+    {dir: 'ltr', fade: true, scrolled: true, left: 'faded', right: 'solid'},
+    {dir: 'rtl', fade: true, scrolled: false, left: 'faded', right: 'solid'},
+    {dir: 'ltr', fade: false, scrolled: false, left: 'solid', right: 'solid'},
+  ] as const)(
+    'fades only an edge with more to scroll to ($dir, fade $fade, scrolled $scrolled)',
+    async ({dir, fade, scrolled, left, right}) => {
+      const {container} = render(<FadingArea dir={dir} fade={fade} />);
+      // The Root carries the overflow attributes too, before its Viewport.
+      const area = await vi.waitUntil(() =>
+        container.querySelector<HTMLElement>('[data-has-overflow-x]'),
+      );
+      const viewport = area.firstElementChild;
+      if (!(viewport instanceof HTMLElement)) throw new Error('No viewport.');
+      if (scrolled) {
+        viewport.scrollTo({left: viewport.scrollWidth});
+        await expect.poll(() => viewport.hasAttribute('data-overflow-x-end')).toBe(false);
+      }
+      await expect.poll(() => edgeLooks(area)).toEqual({left, right});
+    },
+  );
+
+  test('fades a static scroll area once its behavior runs', async () => {
+    const container = renderHtml(
+      renderToStaticMarkup(
+        <div style={{background: 'white', inlineSize: 200}}>
+          <ScrollArea.StaticRoot>
+            <ScrollArea.StaticViewport fade style={{blockSize: 40}}>
+              <ScrollArea.StaticContent style={{padding: 0}}>
+                <div style={{inlineSize: 600, blockSize: 40, background: 'black'}} />
+              </ScrollArea.StaticContent>
+            </ScrollArea.StaticViewport>
+          </ScrollArea.StaticRoot>
+        </div>,
+      ),
+    );
+    const area = container.querySelector<HTMLElement>('[data-elanor="scroll-area"]');
+    if (!area) throw new Error('No scroll area.');
+    await expect.poll(() => edgeLooks(area)).toEqual({left: 'solid', right: 'solid'});
+    createScrollArea(area);
+    await expect.poll(() => edgeLooks(area)).toEqual({left: 'solid', right: 'faded'});
   });
 });
