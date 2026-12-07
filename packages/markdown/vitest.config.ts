@@ -1,3 +1,4 @@
+import {playwright} from '@vitest/browser-playwright';
 import {defineConfig} from 'vitest/config';
 
 export default defineConfig({
@@ -10,8 +11,24 @@ export default defineConfig({
         test: {
           name: 'unit',
           include: ['tests/**/*.test.{ts,tsx}'],
-          exclude: ['tests/timing/**'],
+          exclude: ['tests/timing/**', 'tests/browser/**'],
           sequence: {groupOrder: 0},
+        },
+      },
+      {
+        // What needs a browser's layout, such as text measured in the page.
+        extends: true,
+        test: {
+          name: 'browser',
+          include: ['tests/browser/**/*.test.ts'],
+          sequence: {groupOrder: 0},
+          browser: {
+            enabled: true,
+            provider: playwright(),
+            headless: true,
+            screenshotFailures: false,
+            instances: [{browser: 'chromium'}],
+          },
         },
       },
       {
