@@ -107,12 +107,12 @@ test.each([
   expect(html(markdown)).toBe(expected);
 });
 
-// In a finished text, an opening without its closing delimiter is text as written, `\(` and `\[`
-// with their backslash.
+// In a finished text, an opening without its closing delimiter is text: `\(` and `\[` are then
+// CommonMark's escaped brackets.
 test.each([
   [String.raw`Streaming $\mathbb{C}^3`, '<p>Streaming $\\mathbb{C}^3</p>\n'],
-  [String.raw`Map \(\mathbb{C}^3`, '<p>Map \\(\\mathbb{C}^3</p>\n'],
-  ['\\[\nx^2', '<p>\\[\nx^2</p>\n'],
+  [String.raw`Map \(\mathbb{C}^3`, '<p>Map (\\mathbb{C}^3</p>\n'],
+  ['\\[\nx^2', '<p>[\nx^2</p>\n'],
   [
     `Intro\n\n$$\n\n${tableSource}\n\nAfter`,
     `<p>Intro</p>\n<p>$$</p>\n${table('A')}<p>After</p>\n`,
@@ -126,7 +126,7 @@ test.each([
     '$$\n\n| A |\n:---:\n| 1 |',
     '<p>$$</p>\n<table>\n<thead>\n<tr>\n<th align="center">A</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td align="center">1</td>\n</tr>\n</tbody>\n</table>\n',
   ],
-  [`\\[\nx^2\n\n${tableSource}`, `<p>\\[\nx^2</p>\n${table('A')}`],
+  [`\\[\nx^2\n\n${tableSource}`, `<p>[\nx^2</p>\n${table('A')}`],
   [
     '$$\nx^2\n\nValue\n| --- |\n1',
     '<p>$$\nx^2</p>\n<table>\n<thead>\n<tr>\n<th>Value</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>1</td>\n</tr>\n</tbody>\n</table>\n',

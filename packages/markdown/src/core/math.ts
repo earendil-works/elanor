@@ -2,7 +2,7 @@
 // line or on lines of their own. A ```math block is a code block `parse` reads as a formula. Ported
 // from pi's terminal Markdown (packages/tui/src/components/markdown.ts), without its pending
 // formulas: in a finished text, an opening without its closing delimiter is text.
-import type {TokenizerExtension, Tokens} from 'marked';
+import type {TokenizerExtension} from 'marked';
 
 import type {MathLayout} from './nodes.ts';
 
@@ -44,8 +44,15 @@ function notDollarMath(tex: string, after: string): boolean {
   );
 }
 
-/** The formula `source` starts with, if it's one. */
-function formula(source: string): InlineMathToken | undefined {
+// TeX has a letter, a digit or a command. Between `\(` and `\)` or `\[` and `\]`, anything else is
+// CommonMark's escaped brackets: `\[\\\]` is `[\]`.
+const texLike = /[\p{L}\p{N}]|\\[A-Za-z]/u;
+
+const looksLikeFormula = (opening: string, tex: string) =>
+  !opening.startsWith('\\') || texLike.test(tex);
+
+/** A formula in a line, if `source` starts with one. */
+function inlineMath(source: string): InlineMathToken | undefined {
   const delimiter = delimiters.find(({opening}) => source.startsWith(opening));
   if (delimiter === undefined) return undefined;
   const {opening, closing, layout} = delimiter;
@@ -55,18 +62,8 @@ function formula(source: string): InlineMathToken | undefined {
   // A formula in a line stays on that line.
   if (tex.trim() === '' || tex.includes('\n')) return undefined;
   if (opening === '$' && notDollarMath(tex, source.slice(end + 1))) return undefined;
+  if (!looksLikeFormula(opening, tex)) return undefined;
   return {type: 'inlineMath', raw: source.slice(0, end + closing.length), tex, layout};
-}
-
-/**
- * A formula in a line. `\(` and `\[` surely open one (the Text reveal spec): without a formula after
- * them they show as written, not as CommonMark's escaped brackets.
- */
-function inlineMath(source: string): InlineMathToken | Tokens.Text | undefined {
-  const token = formula(source);
-  if (token !== undefined || !/^\\[([]/.test(source)) return token;
-  const opening = source.slice(0, 2);
-  return {type: 'text', raw: opening, text: opening};
 }
 
 const tableDelimiterRow = /^ {0,3}\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/;
@@ -91,17 +88,16 @@ function hasTableStart(source: string): boolean {
 // an opening without its closing delimiter would pair with a later formula's and swallow what's
 // between.
 const blockFormulas = [
-  /^ {0,3}\$\$[ \t]*\n?((?:(?!\n[ \t]*\n)[\s\S])*?)\$\$[ \t]*(?:\n|$)/,
-  /^ {0,3}\\\[[ \t]*\n?((?:(?!\n[ \t]*\n)[\s\S])*?)\\\][ \t]*(?:\n|$)/,
+  {opening: '$$', pattern: /^ {0,3}\$\$[ \t]*\n?((?:(?!\n[ \t]*\n)[\s\S])*?)\$\$[ \t]*(?:\n|$)/},
+  {opening: '\\[', pattern: /^ {0,3}\\\[[ \t]*\n?((?:(?!\n[ \t]*\n)[\s\S])*?)\\\][ \t]*(?:\n|$)/},
 ];
 
 function blockMath(source: string): BlockMathToken | undefined {
-  for (const formula of blockFormulas) {
-    const match = formula.exec(source);
+  for (const {opening, pattern} of blockFormulas) {
+    const match = pattern.exec(source);
     const tex = match?.[1]?.trim();
-    if (match !== null && tex !== undefined && tex !== '' && !hasTableStart(tex)) {
-      return {type: 'blockMath', raw: match[0], tex};
-    }
+    if (match === null || tex === undefined || tex === '' || hasTableStart(tex)) continue;
+    if (looksLikeFormula(opening, tex)) return {type: 'blockMath', raw: match[0], tex};
   }
   return undefined;
 }
