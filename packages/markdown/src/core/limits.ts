@@ -19,3 +19,15 @@ export const maxInlineLength = 100_000;
 
 /** How deep the allowed HTML tags (`<b>`, `<kbd>`, …) nest. Deeper tags are text. */
 export const maxTagNesting = 8;
+
+/** The longest formula in a line, in characters between its delimiters. */
+export const maxInlineFormulaLength = 2_000;
+
+/** The longest formula on lines of its own, in characters with its delimiters. */
+export const maxDisplayFormulaLength = 4_000;
+
+/**
+ * How far ahead in a paragraph a line opening a display formula (`$$`, `\[`) is looked for to end
+ * it. Further on, the line stays in the paragraph.
+ */
+export const maxParagraphLookahead = 4_000;

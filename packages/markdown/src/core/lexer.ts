@@ -4,14 +4,14 @@ import markedCjkFriendly from 'marked-cjk-friendly';
 
 import {cjkAutolinks} from './cjk.ts';
 import {maxInlineLength, maxInlineNesting, maxNesting} from './limits.ts';
-import {mathExtensions} from './math.ts';
+import {mathRules} from './math.ts';
 import {strictStrikethrough} from './strikethrough.ts';
 
 // Formulas, CJK-friendly emphasis (marked-cjk-friendly, whose own strikethrough rule the strict one
 // after it replaces), and web addresses that end at CJK punctuation.
 const markdown = new Marked(
   {gfm: true},
-  {extensions: mathExtensions},
+  mathRules,
   markedCjkFriendly(),
   strictStrikethrough,
   cjkAutolinks,
