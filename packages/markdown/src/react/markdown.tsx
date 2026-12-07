@@ -12,6 +12,7 @@ import {
   type MarkdownBlock as Block,
   type MarkdownBlocksUpdate,
 } from '../core/index.ts';
+import {inDevelopment} from '../engines/untested.ts';
 import type {MarkdownComponents} from './components.ts';
 import {
   MarkdownBlocksContext,
@@ -35,7 +36,7 @@ function useIdentityWarning<Value>(
   useEffect(() => {
     const before = previous.current;
     previous.current = value;
-    if (process.env.NODE_ENV !== 'production' && before !== value && same(before, value)) {
+    if (inDevelopment() && before !== value && same(before, value)) {
       console.warn(message);
     }
   }, [value, same, message]);
