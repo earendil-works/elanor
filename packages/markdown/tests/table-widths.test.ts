@@ -29,6 +29,8 @@ test('a wide character or an emoji counts as two, a grapheme of several characte
   // Characters that join the one before: a voiced mark, conjoining jamo, an emoji modifier, a
   // variation selector.
   expect(widths(table('| ｶﾞ | \u1100\u1161 |', '| 👍🏽 | ☺\uFE0F |'))).toEqual([2, 2]);
+  // A prepended sign, which joins the letter after it: Malayalam's dot reph, Masaram Gondi's repha.
+  expect(widths(table('| \u0d4e\u0d15 | \u{11d46}\u{11d0c} |'))).toEqual([1, 1]);
   // Astral characters, wide and not: a CJK extension character, a mathematical letter.
   expect(widths(table('| 𠀋𠀋 | 𝐀𝐀 |'))).toEqual([4, 2]);
 });
