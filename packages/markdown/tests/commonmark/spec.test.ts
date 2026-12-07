@@ -1,7 +1,8 @@
 // The CommonMark and GFM specs' examples (examples.json, from scripts/import-spec-examples.mjs), as
 // a ratchet: every example in pass.json must pass, and every other example that passes must be added
-// to it, so the count only goes up. excluded.json gives each example Elanor differs on on purpose a
-// reason; those don't run.
+// to it. The pass count drops only through a deliberate exclusion: an entry in excluded.json with
+// the reason Elanor differs on purpose, starting with what decides it (`safety:`, `Elanor:`, `GFM:`
+// or `marked:`). Excluded examples don't run. Record the count in each commit that changes it.
 import {readFileSync} from 'node:fs';
 
 import {expect, test} from 'vitest';
@@ -50,4 +51,11 @@ test('pass.json and excluded.json name each example at most once, and not both',
   expect(passList.filter((id) => !ids.has(id) || excluded.has(id))).toEqual([]);
   expect([...excluded.keys()].filter((id) => !ids.has(id))).toEqual([]);
   expect(passing.size).toBe(passList.length);
+});
+
+test('each exclusion gives its reason', () => {
+  const unexplained = [...excluded].filter(
+    ([, reason]) => !/^(?:safety|Elanor|GFM|marked): \S/.test(reason),
+  );
+  expect(unexplained).toEqual([]);
 });
