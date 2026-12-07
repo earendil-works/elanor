@@ -1,1 +1,43 @@
-export type {MathLayout} from './nodes.ts';
+export {MarkdownBlocks} from './blocks.ts';
+export type {MarkdownBlocksUpdate} from './blocks.ts';
+export type {
+  BlockNode,
+  BlockquoteNode,
+  BreakNode,
+  BulletListNode,
+  CodeBlockNode,
+  DiagramNode,
+  EmphasisNode,
+  HeadingDepth,
+  HeadingNode,
+  HighlightNode,
+  ImageNode,
+  InlineCodeNode,
+  InlineNode,
+  KeyboardNode,
+  LinkNode,
+  ListItemNode,
+  ListItemTask,
+  ListNode,
+  MathLayout,
+  MathNode,
+  OrderedListNode,
+  ParagraphNode,
+  SmallNode,
+  StrikethroughNode,
+  StrongNode,
+  SubscriptNode,
+  SuperscriptNode,
+  TableAlign,
+  TableCellNode,
+  TableNode,
+  TableRowNode,
+  TextNode,
+  ThematicBreakNode,
+  UnderlineNode,
+} from './nodes.ts';
+export {parse} from './parse.ts';
+export type {ParseOptions} from './parse.ts';
+export {repairOpenEnd} from './repair.ts';
+export type {RepairedEnd} from './repair.ts';
+export type {SafeHref} from './safety.ts';
