@@ -1,0 +1,83 @@
+---
+category: content
+---
+
+# Markdown
+
+Text in Markdown, such as an agent's answer, shown with Elanor's components while it streams in and once it's complete. For text without markup, use [Text](/components/text/).
+
+<Demo example="./examples/demo.tsx" />
+
+## Usage
+
+```tsx
+import '@earendil-works/elanor-markdown/markdown.css';
+import {Markdown} from '@earendil-works/elanor-markdown/react';
+
+<Markdown text={answer.text} />;
+```
+
+Markdown comes from its own package, `@earendil-works/elanor-markdown`. Import its styles once, after Elanor's.
+
+It reads CommonMark with GitHub's tables, task lists, strikethrough and autolinks, plus formulas (`$…$`, `$$…$$`) and Mermaid diagrams. Each construct renders as an Elanor component inside [Prose](/components/prose/): a heading as [Heading](/components/heading/), a code block as [Code snippet](/components/code-snippet/), a table as [Table](/components/table/).
+
+- **Markdown** renders a whole text: `MarkdownRoot`, `useMarkdownBlocks` and a `MarkdownBlock` for each block.
+- **MarkdownRoot** holds what the blocks share and renders `Prose` around them.
+- **useMarkdownBlocks** cuts a text into blocks. Blocks that can't change anymore keep their identity.
+- **MarkdownBlock** renders one block, and renders it again only when it changes.
+
+Use the three parts yourself to put the blocks in a list of your own, such as a virtualized one.
+
+## Streaming
+
+Pass `writing` while the text arrives. Blocks that can't change anymore render once, and only the last one renders again. Its Markdown markers never show: an open `**` renders as bold, and a link, a formula or a table row waits until it's complete.
+
+<Demo example="./examples/streaming.tsx" />
+
+## Line breaks
+
+Markdown reads a single line break in a paragraph as a space. Pass `breaks` where people expect a line break, such as in chat messages.
+
+## Your components
+
+Pass `components` with a component of yours for any construct, by the node's type: `heading`, `link`, `codeBlock` and so on. Each one gets Elanor's props for its node, such as a heading's `depth`. Wrap a default from `markdownComponents` to change it. A heading's level and size are its depth by default, as in a document. In a conversation, put them below its title:
+
+<Demo example="./examples/chat-headings.tsx" />
+
+Define the object outside your component. A new object renders every block again, and Markdown warns about it in development.
+
+## Code, formulas and diagrams
+
+`CodeBlock`, `Formula` and `Diagram` render code blocks, formulas and diagrams. Without a highlighter or an engine, they show the source as written. Markdown bundles no highlighter or engine: give them yours in components of your own.
+
+```tsx
+import {Formula, type MarkdownMathProps} from '@earendil-works/elanor-markdown/react';
+
+function DrawnFormula(props: MarkdownMathProps) {
+  return <Formula {...props} engine={loadKatex} />;
+}
+```
+
+- `CodeBlock` takes a `highlighter`, as `useHighlightedCode` does. While the block is open, only its complete lines get colors.
+- `Formula` takes a `MathEngine`: a function that loads a renderer once. A copied formula gives its TeX with its delimiters.
+- `Diagram` takes a `DiagramEngine`: a function that draws a Mermaid source as SVG.
+
+The source shows until the engine answers, and for what it can't draw. A failed engine keeps the source and reports the error.
+
+## Task lists
+
+A task item gets a [Checkbox](/components/checkbox/) in its marker's place, named by the item's text. A person can tick it: the text keeps the tick while it shows, and stays as written. To keep ticks yourself, such as per reader, pass `tasks` with the ticks by each item's `index` and an `onChange`.
+
+## Pictures
+
+Pictures in a row show as one [Image grid](/components/image-grid/). A press opens the [Image viewer](/components/image-viewer/) with the text's other pictures. Pass `viewer` with one handle for a whole conversation, and its `ImageViewer.Root`. Without it, each text with pictures renders a viewer of its own.
+
+For a text whose pictures you don't load, pass `MarkdownImageLink` as `image`: each picture becomes a link named by its description.
+
+## What stays text
+
+The text may come from anyone. Raw HTML shows as written, except a few tags without attributes, such as `<kbd>` and `<sub>`. Only web and mail addresses become links, and they open in a new tab. A link to a local path shows its label as text: render it yourself, such as a file chip, with a `link` component of yours.
+
+## Reveal
+
+Markdown marks what a text reveal needs as attributes, so your CSS can bring the text in as it streams. `data-reveal="whole"` marks what comes in at once, such as links and table rows, and `data-reveal="with-next"` what comes in with the text after it, such as list markers. An empty `data-reveal="hold"` element marks where the text that waits starts. Pictures, formulas and diagrams render `data-state`: `loading`, `drawn` or `source`.
