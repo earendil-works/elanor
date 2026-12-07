@@ -2,6 +2,7 @@
 // nodes. marked's types end here.
 import {Marked, type MarkedToken, type Token, type Tokens} from 'marked';
 
+import {inlineTag, inlineTagNode, type InlineTagName} from './inline-tags.ts';
 import type {
   BlockNode,
   HeadingDepth,
@@ -53,9 +54,41 @@ function append(nodes: InlineNode[], node: InlineNode): void {
   }
 }
 
+/** The allowed tags' pairs among `tokens`: each opening tag's index, with its name and closing tag's. */
+function tagPairs(tokens: readonly Token[]): Map<number, {name: InlineTagName; close: number}> {
+  const pairs = new Map<number, {name: InlineTagName; close: number}>();
+  const opened: {name: InlineTagName; index: number}[] = [];
+  tokens.forEach((token, index) => {
+    const html = known(token);
+    const tag = html.type === 'html' ? inlineTag(html.text) : null;
+    if (tag === null) return;
+    const last = opened.at(-1);
+    if (!tag.closing) opened.push({name: tag.name, index});
+    else if (last?.name === tag.name) {
+      opened.pop();
+      pairs.set(last.index, {name: tag.name, close: index});
+    }
+  });
+  return pairs;
+}
+
 function inline(tokens: readonly Token[]): InlineNode[] {
   const nodes: InlineNode[] = [];
-  for (const token of tokens) for (const node of inlineNodes(known(token))) append(nodes, node);
+  const pairs = tagPairs(tokens);
+  // A paired tag's node holds the tokens up to its closing tag.
+  let closed = -1;
+  for (const [index, token] of tokens.entries()) {
+    const pair = pairs.get(index);
+    if (index <= closed) continue;
+    if (pair === undefined) {
+      for (const node of inlineNodes(known(token))) append(nodes, node);
+    } else {
+      const inner = tokens.slice(index + 1, pair.close);
+      const source = decodeReferences(inner.map((child) => child.raw).join(''));
+      append(nodes, inlineTagNode(pair.name, inline(inner), source));
+      closed = pair.close;
+    }
+  }
   // Spaces and tabs around a soft line break don't show.
   return nodes.map((node) =>
     node.type === 'text'
@@ -96,6 +129,7 @@ function inlineNodes(token: ElanorToken): InlineNode[] {
       return [{type: 'text', value: decodeReferences(token.raw)}];
     case 'escape':
       return [{type: 'text', value: token.text}];
+    // Raw HTML shows as written, except the allowed tags `inline` pairs.
     case 'html':
       return [{type: 'text', value: token.text}];
     case 'strong':
