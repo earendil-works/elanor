@@ -53,6 +53,10 @@ const components = {heading: ChatHeading};
 
 For a text whose pictures you don't load, spread `imageLinks` into your components, such as `{...imageLinks, heading: ChatHeading}`. Each picture becomes a link named by its description, in the line.
 
+### Tables
+
+`./core` measures each table column's widest text as it parses the table, in characters of a monospace font, a wide CJK character or an emoji as two: the table node's `columnWidths`. A `tableCell` component gets its column's as `columnWidth`, and its `column`. The default keeps a column on one line when its text has up to 24 characters, in the first column, or 16, in the others (`data-fit="line"`). A column with longer text wraps, at least that wide (`data-fit="wrap"`). A settled table parses once. The one still streaming in measures its rows again with each update, as it parses them.
+
 ### Code, formulas and diagrams
 
 `CodeBlock`, `Formula` and `Diagram` are the defaults for code blocks, formulas and diagrams. Without a highlighter or an engine they show the source as written. Give them yours in components of your own:

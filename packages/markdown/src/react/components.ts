@@ -53,10 +53,16 @@ export interface MarkdownTableRowProps extends MarkdownContentProps {
   readonly head: boolean;
 }
 
-/** `align`: the column's alignment, or `null` when the delimiter row sets none. */
+/**
+ * `align`: the column's alignment, or `null` when the delimiter row sets none. `column`: the cell's
+ * column, from 0. `columnWidth`: how wide the column's widest text sets, in characters of a
+ * monospace font, a wide CJK character or an emoji as two (the table node's `columnWidths`).
+ */
 export interface MarkdownTableCellProps extends MarkdownContentProps {
   readonly head: boolean;
   readonly align: TableAlign;
+  readonly column: number;
+  readonly columnWidth: number;
 }
 
 /**

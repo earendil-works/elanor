@@ -97,11 +97,16 @@ export interface ListItemTask {
 /** A column's alignment from the delimiter row (`:--`, `:-:`, `--:`), or `null` when it sets none. */
 export type TableAlign = 'start' | 'center' | 'end' | null;
 
-/** Every row has a cell for each of the head's columns. */
+/**
+ * Every row has a cell for each of the head's columns. `columnWidths`: for each column, how wide its
+ * widest cell's text sets, head included, in characters of a monospace font: a wide CJK character
+ * or an emoji counts as two. A cell's line breaks start new lines; markup counts as its text.
+ */
 export interface TableNode {
   readonly type: 'table';
   readonly head: TableRowNode;
   readonly body: readonly TableRowNode[];
+  readonly columnWidths: readonly number[];
 }
 
 export interface TableRowNode {

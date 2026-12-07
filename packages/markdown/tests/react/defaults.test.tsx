@@ -36,9 +36,28 @@ test('lists', () => {
 test('tables keep their alignment, inside the container that scrolls sideways', () => {
   expect(render('| a | b |\n|:-|-:|\n| 1 | 2 |')).toBe(
     prose(
-      '<div><table data-reveal="with-next"><thead><tr data-reveal="whole"><th scope="col" data-align="start">a</th><th scope="col" data-align="end">b</th></tr></thead><tbody><tr data-reveal="whole"><td data-align="start">1</td><td data-align="end">2</td></tr></tbody></table></div>',
+      '<div><table data-reveal="with-next"><thead><tr data-reveal="whole"><th scope="col" data-fit="line" data-align="start">a</th><th scope="col" data-fit="line" data-align="end">b</th></tr></thead><tbody><tr data-reveal="whole"><td data-fit="line" data-align="start">1</td><td data-fit="line" data-align="end">2</td></tr></tbody></table></div>',
     ),
   );
+});
+
+test('a table column stays on one line up to 24 characters in the first column, 16 in the others', () => {
+  const fits = (rows: string) =>
+    [
+      ...render(`| a | b |\n|-|-|\n${rows}`).matchAll(
+        /<td data-fit="(\w+)"[^>]*>(?:<span style="min-inline-size:(\w+)">)?/g,
+      ),
+    ].map(([, fit, least]) => `${fit}${least === undefined ? '' : `, at least ${least}`}`);
+  expect(fits(`| ${'x'.repeat(24)} | ${'y'.repeat(16)} |`)).toEqual(['line', 'line']);
+  expect(fits(`| ${'x'.repeat(25)} | ${'y'.repeat(17)} |`)).toEqual([
+    'wrap, at least 24ch',
+    'wrap, at least 16ch',
+  ]);
+  // A wide character counts as two.
+  expect(fits(`| ${'名'.repeat(12)} | ${'名'.repeat(9)} |`)).toEqual([
+    'line',
+    'wrap, at least 16ch',
+  ]);
 });
 
 test('quotes, rules and keys', () => {

@@ -187,13 +187,31 @@ function MarkdownTableRow({children}: MarkdownTableRowProps) {
   return <Table.Row data-reveal="whole">{children}</Table.Row>;
 }
 
-function MarkdownTableCell({head, align, children}: MarkdownTableCellProps) {
-  return head ? (
-    <Table.HeaderCell scope="col" align={align ?? 'start'}>
+/**
+ * How many characters of text a column fits on one line: 24 in the first column, which names the
+ * rows, and 16 in the others. A column with longer text wraps, at least that wide.
+ */
+const lineLength = (column: number) => (column === 0 ? 24 : 16);
+
+/** `data-fit`: `line` for a column that stays on one line, `wrap` for one that wraps. */
+function MarkdownTableCell({head, align, column, columnWidth, children}: MarkdownTableCellProps) {
+  const fits = columnWidth <= lineLength(column);
+  const content = fits ? (
+    children
+  ) : (
+    <span className={styles.wrapping} style={{minInlineSize: `${lineLength(column)}ch`}}>
       {children}
+    </span>
+  );
+  const fit = fits ? 'line' : 'wrap';
+  return head ? (
+    <Table.HeaderCell scope="col" align={align ?? 'start'} className={styles.cell} data-fit={fit}>
+      {content}
     </Table.HeaderCell>
   ) : (
-    <Table.Cell align={align ?? 'start'}>{children}</Table.Cell>
+    <Table.Cell align={align ?? 'start'} className={styles.cell} data-fit={fit}>
+      {content}
+    </Table.Cell>
   );
 }
 

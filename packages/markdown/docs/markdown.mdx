@@ -70,6 +70,10 @@ On a page that enforces Trusted Types, `Formula` and `Diagram` insert what an en
 
 Each engine keeps what it made, not the module: make one for each app, or one for each request on a server. A highlighter or diagram engine keeps the last 256 finished blocks or drawings, or as many as its `size` option says. A math engine keeps its renderer and draws each formula again, as that's fast. What an engine has shows at once on mount. Otherwise the source shows until it answers, and for what it can't draw. A failed engine keeps the source and reports the error.
 
+## Tables
+
+A column whose widest text has up to 24 characters, in the first column, or 16, in the others, stays on one line. A column with longer text wraps, at least that wide. A wide CJK character or an emoji counts as two. Markdown measures each column as it parses the table, and a `tableCell` component of yours gets its column's width as `columnWidth`.
+
 ## Task lists
 
 A task item gets a [Checkbox](/components/checkbox/) in its marker's place, named by the item's text. A person can tick it: the text keeps the tick while it shows, and stays as written. To keep ticks yourself, such as per reader, pass `tasks` with the ticks by each item's `index` and an `onChange`.

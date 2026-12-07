@@ -91,6 +91,7 @@ test('a table with aligned columns (GFM example 199)', () => {
           ],
         },
       ],
+      columnWidths: [3, 6],
     },
   ];
   expect(toHtml(nodes)).toBe(
