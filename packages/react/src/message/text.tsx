@@ -99,7 +99,9 @@ export function MessageText({
   const measuredRef = useRef<Measured>(undefined);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [truncated, setTruncated] = useState(false);
-  const [expanded, setExpanded] = useState(false);
+  // Kept when the text fits, so it applies again when the cut comes back.
+  const [opened, setOpened] = useState(false);
+  const expanded = truncated && opened;
 
   useLayoutEffect(() => {
     const body = bodyRef.current;
@@ -118,7 +120,6 @@ export function MessageText({
         const long =
           cutByHeights(measured.heights) ?? lastLineOverflow(body, clip, limit, line) > line / 2;
         setTruncated(long);
-        if (!long) setExpanded(false);
       },
     };
     measuredRef.current = measured;
@@ -158,11 +159,11 @@ export function MessageText({
   const onToggle = () => {
     const {body, clip} = measuredRef.current?.heights ?? {body: 0, clip: 0};
     startDisclosure(expanded ? body : clip, expanded ? clip : body);
-    setExpanded(!expanded);
+    setOpened(!expanded);
   };
 
   const onFocus = (event: FocusEvent<HTMLDivElement>) => {
-    if (truncated && !expanded) revealFocusPastCut(event, () => setExpanded(true));
+    if (truncated && !expanded) revealFocusPastCut(event, () => setOpened(true));
   };
 
   const element = useRender({
