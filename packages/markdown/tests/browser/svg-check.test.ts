@@ -1,6 +1,6 @@
-// The SVG check against Chromium's own reading of CSS: a style that would reach past its drawing in
-// the page fails the check, and every style the check passes selects, as the page reads it, only
-// within its drawing.
+// The SVG check against the browser's own reading, in Chromium and WebKit: a style that would reach
+// past its drawing in the page fails the check, every style the check passes selects, as the page
+// reads it, only within its drawing, and every drawing it passes parses as the check read it.
 import mermaid from 'mermaid';
 import {expect, test, vi} from 'vitest';
 
@@ -108,7 +108,7 @@ function attributeNames(markup: string) {
 }
 
 /**
- * The attributes Chromium gives each element of `page` that its input `svg` didn't have, other
+ * The attributes the browser gives each element of `page` that its input `svg` didn't have, other
  * than the `rel` a link gets: none, when the check wrote each value as one.
  */
 function addedAttributes(svg: string, page: Element) {
@@ -122,7 +122,7 @@ function addedAttributes(svg: string, page: Element) {
 }
 
 test.each(inertLookalikes)(
-  '%s, written again, runs nothing, and Chromium parses the elements the check read',
+  '%s, written again, runs nothing, and the browser parses the elements the check read',
   async (svg) => {
     const checked = checkedSvg(svg, 'p-').svg ?? '';
     const {ran, restyled, page} = await effects(checked);
@@ -204,7 +204,7 @@ function generated(next: () => number) {
   return `<svg id="r">${style}${element(0)}${element(1)}</svg>${after}`;
 }
 
-test('drawings the check passes, Chromium parses as the check reads them: SVG alone, inert', async () => {
+test('drawings the check passes, the browser parses as the check reads them: SVG alone, inert', async () => {
   const next = random(20_251_201);
   let passed = 0;
   for (let index = 0; index < 1_500; index++) {
