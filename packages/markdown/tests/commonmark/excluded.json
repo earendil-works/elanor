@@ -1,7 +1,5 @@
 {
   "commonmark-6": "marked: a tab after a block quote marker isn't expanded into the indented code it starts",
-  "commonmark-12": "Elanor: \\[…\\] is a display formula",
-  "commonmark-14": "Elanor: `\\[` opens a formula; without one it shows as written, backslash kept",
   "commonmark-21": "safety: only web and mail addresses become links and pictures",
   "commonmark-22": "safety: only web and mail addresses become links and pictures",
   "commonmark-23": "safety: only web and mail addresses become links and pictures",
@@ -150,7 +148,6 @@
   "commonmark-560": "safety: only web and mail addresses become links and pictures",
   "commonmark-561": "safety: only web and mail addresses become links and pictures",
   "commonmark-562": "safety: only web and mail addresses become links and pictures",
-  "commonmark-563": "Elanor: `\\[` opens a formula; without one it shows as written, backslash kept",
   "commonmark-564": "safety: only web and mail addresses become links and pictures",
   "commonmark-565": "safety: only web and mail addresses become links and pictures",
   "commonmark-566": "safety: only web and mail addresses become links and pictures",
@@ -178,7 +175,6 @@
   "commonmark-588": "safety: only web and mail addresses become links and pictures",
   "commonmark-589": "safety: only web and mail addresses become links and pictures",
   "commonmark-591": "safety: only web and mail addresses become links and pictures",
-  "commonmark-592": "Elanor: `\\[` opens a formula; without one it shows as written, backslash kept",
   "commonmark-593": "safety: only web and mail addresses become links and pictures",
   "commonmark-596": "safety: only web and mail addresses become links and pictures",
   "commonmark-598": "safety: only web and mail addresses become links and pictures",
