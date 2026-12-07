@@ -5,7 +5,7 @@ import {expect, test} from 'vitest';
 import {parse} from '../src/core/index.ts';
 import {toHtml} from './support/to-html.ts';
 
-const html = (markdown: string) => toHtml(parse(markdown, {breaks: false, taskOffset: 0}));
+const html = (markdown: string) => toHtml(parse(markdown));
 const inline = (tex: string) => `<span data-math="inline">${tex}</span>`;
 const display = (tex: string) => `<div data-math="display">${tex}</div>\n`;
 const table = (header: string, align = '') =>

@@ -4,7 +4,7 @@ import {expect, test} from 'vitest';
 import {parse} from '../src/core/index.ts';
 import {toHtml} from './support/to-html.ts';
 
-const html = (markdown: string) => toHtml(parse(markdown, {breaks: false, taskOffset: 0}));
+const html = (markdown: string) => toHtml(parse(markdown));
 const mention = (name: string) => `<span data-mention="${name}">@${name}</span>`;
 const file = (place: string, path: string) =>
   `<span data-place="${place}" data-path="${path}">@${place}:${path}</span>`;

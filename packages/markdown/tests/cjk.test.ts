@@ -4,7 +4,7 @@ import {describe, expect, test} from 'vitest';
 import {parse} from '../src/core/index.ts';
 import {toHtml} from './support/to-html.ts';
 
-const html = (markdown: string) => toHtml(parse(markdown, {breaks: false, taskOffset: 0}));
+const html = (markdown: string) => toHtml(parse(markdown));
 
 test.each([
   ['**这是测试。**后面', '<p><strong>这是测试。</strong>后面</p>\n'],

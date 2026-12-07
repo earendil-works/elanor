@@ -4,7 +4,7 @@ import {expect, test} from 'vitest';
 import {parse} from '../src/core/index.ts';
 import {toHtml} from './support/to-html.ts';
 
-const html = (markdown: string) => toHtml(parse(markdown, {breaks: false, taskOffset: 0}));
+const html = (markdown: string) => toHtml(parse(markdown));
 
 test.each([
   ['Use ~~strikethrough~~ here', '<p>Use <del>strikethrough</del> here</p>\n'],

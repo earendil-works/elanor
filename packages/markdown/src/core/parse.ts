@@ -24,13 +24,16 @@ import {decodeReferences} from './references.ts';
 import {linkTarget, safeHref} from './safety.ts';
 
 export interface ParseOptions {
-  /** A single line break in a paragraph breaks the line, as people expect in chat. Else it's a space. */
-  readonly breaks: boolean;
+  /**
+   * A single line break in a paragraph breaks the line, as people expect in chat. Else, as by
+   * default, it's a space.
+   */
+  readonly breaks?: boolean | undefined;
   /**
    * How many task items come before `text` in the whole text, when `text` is one of its blocks:
-   * `text`'s task items are numbered from there. 0 for a whole text.
+   * `text`'s task items are numbered from there. 0, the default, for a whole text.
    */
-  readonly taskOffset: number;
+  readonly taskOffset?: number | undefined;
 }
 
 /** The next task item's number, counted across the blocks of one `parse`. */
@@ -353,6 +356,7 @@ function blocks(tokens: readonly Token[], tasks: TaskCounter): BlockNode[] {
  * formulas and Mermaid diagrams. Raw HTML stays text, except a few inline tags, and only web and mail
  * addresses become links.
  */
-export function parse(text: string, options: ParseOptions): readonly BlockNode[] {
-  return blocks(lex(normalizeLineBreaks(text), options.breaks), {next: options.taskOffset});
+export function parse(text: string, options: ParseOptions = {}): readonly BlockNode[] {
+  const {breaks = false, taskOffset = 0} = options;
+  return blocks(lex(normalizeLineBreaks(text), breaks), {next: taskOffset});
 }

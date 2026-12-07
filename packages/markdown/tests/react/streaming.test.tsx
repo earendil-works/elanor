@@ -37,7 +37,7 @@ const text = [
 ].join('\n\n');
 
 const paragraphs = (source: string) =>
-  parse(source, {breaks: false, taskOffset: 0}).filter((node) => node.type === 'paragraph').length;
+  parse(source).filter((node) => node.type === 'paragraph').length;
 
 test('each block renders again only when it changes, and keeps its elements as it settles', async () => {
   const steps = Array.from({length: Math.ceil(text.length / 3)}, (_, step) =>
