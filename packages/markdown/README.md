@@ -89,7 +89,7 @@ The others make an engine from a function of yours:
 
 Each engine keeps what it made in itself, not in the module: make one for each app, or one for each request on a server. What an engine has shows on mount at once, such as a diagram drawn before. Otherwise the source shows until it answers, and for what it can't draw. A failure keeps the source and reports the error.
 
-`Diagram` checks each drawing before it shows it, as the drawing comes from a text that may come from anyone. A drawing with anything but still SVG shows its source instead: a script, an event handler, `foreignObject`, a style that loads something, or a link that isn't to a web or mail address. It gives the drawing's ids a prefix of their own, and every reference to them, so two diagrams keep their own labels and a drawing can't name the page's elements. Its links get `rel="noopener noreferrer"`.
+`Diagram` checks each drawing before it shows it, as the drawing comes from a text that may come from anyone. A drawing with anything but still SVG shows its source instead: a script, an event handler, `foreignObject`, a style that loads something or styles more than the drawing, or a link that isn't to a web or mail address. A `style` element passes only with plain rules, each selector starting with the id of the drawing's root. It gives the drawing's ids a prefix of their own, and every reference to them, also in its style, so two diagrams keep their own labels and a drawing can't name the page's elements. Its links get `rel="noopener noreferrer"`.
 
 A drawn diagram is a picture (`role="img"`), named by its drawing's title, such as Mermaid's `accTitle`, or by `Diagram`'s `label`, "Diagram" by default: pass one in the page's language. It paints nothing outside its box.
 

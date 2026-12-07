@@ -5,9 +5,10 @@
 //
 // A drawing it accepts it writes again with each id prefixed, and each reference to one, so that the
 // drawing's ids are its own: two drawings on a page keep their own labels and gradients, and a
-// drawing can't name the page's elements. Its links get `rel="noopener noreferrer"`.
+// drawing can't name the page's elements. Its links get `rel="noopener noreferrer"`. A `style`
+// passes with plain rules for the drawing alone, each selector starting with its root's id.
 
-/** Still SVG: no scripts, `foreignObject`, styles, pictures, filters or animations. */
+/** Still SVG: no scripts, `foreignObject`, pictures, filters or animations. Styles: `checkedStyle`. */
 const elements = new Set([
   'svg',
   'g',
@@ -162,6 +163,87 @@ function rewritten(element: string, name: string, value: string, prefix: string)
   return `${name}="${escaped(read.replaceAll(localUrl, (_, quote: string) => `url(${quote}#${prefix}`))}"`;
 }
 
+/** CSS's white space; other white space, such as a no-break space, is a part of a name. */
+const space = '[ \\t\\n\\r\\f]';
+
+/**
+ * Whether a style's selector selects only in the drawing: the root, its id `scope`, or what's in
+ * it.
+ */
+function withinDrawing(selector: string, scope: string): boolean {
+  // Past a descendant or child combinator, every compound selects in the root: a sibling of
+  // something in the root is in it too. Siblings of the root itself aren't.
+  const inRoot = new RegExp(
+    `^${space}*#${scope}(?:${space}*$|${space}*>${space}*(?=[^ \\t\\n\\r\\f~+>|])|${space}+(?=[^ \\t\\n\\r\\f~+>|]))`,
+  );
+  if (!inRoot.test(selector)) return false;
+  // Brackets closed within the selector, so that the page splits the list at the same commas.
+  const open: string[] = [];
+  for (const character of selector) {
+    if (character === '(' || character === '[') open.push(character === '(' ? ')' : ']');
+    else if ((character === ')' || character === ']') && open.pop() !== character) return false;
+  }
+  return open.length === 0;
+}
+
+const cssString = /"[^"\n]*"|'[^'\n]*'/g;
+const cssRule = /([^{}]*)(\{[^{}]*\})/y;
+const idSelector = /#(?=[\w-])/g;
+
+/**
+ * A `style` element's CSS written again with `prefix` before each id it names, as text in the
+ * markup; or why it could load something or reach past the drawing, its root's id `scope`. It reads
+ * only plain rules: no at-rules, comments, escapes or nested rules, strings closed on their line,
+ * and each selector within the drawing.
+ */
+function checkedStyle(
+  css: string,
+  scope: string | undefined,
+  prefix: string,
+): {readonly css: string; readonly risk: null} | {readonly css: null; readonly risk: string} {
+  const fail = (risk: string) => ({css: null, risk}) as const;
+  const read = decoded(css);
+  if (read === undefined) return fail('a character reference in a style');
+  if (scope === undefined || !/^[A-Za-z][\w-]*$/.test(scope)) {
+    return fail('a style in a drawing without an id');
+  }
+  if (/[@\\]|\/\*/.test(read)) return fail('an at-rule, a comment or an escape in a style');
+  if (loadingCss.test(read)) return fail('CSS that loads something in a style');
+  // Strings hold no structure: without their characters, every brace, comma and `#` is the page's
+  // too. Masked at the same length, so that what the check reads lines up with what it writes.
+  const plain = read.replaceAll(cssString, (string) => '-'.repeat(string.length));
+  if (/["']/.test(plain)) return fail('an unclosed string in a style');
+  const written: string[] = [];
+  cssRule.lastIndex = 0;
+  let end = 0;
+  for (let rule = cssRule.exec(plain); rule !== null; rule = cssRule.exec(plain)) {
+    const [, selectors = '', block = ''] = rule;
+    if (!selectors.split(',').every((selector) => withinDrawing(selector, scope))) {
+      return fail(`a style for more than the drawing: ${selectors}`);
+    }
+    // Ids in the selectors, outside strings; references in the block, also quoted.
+    const selectorsAt = rule.index;
+    let selectorsWritten = '';
+    let from = selectorsAt;
+    for (const id of selectors.matchAll(idSelector)) {
+      const at = selectorsAt + id.index + 1;
+      selectorsWritten += read.slice(from, at) + prefix;
+      from = at;
+    }
+    selectorsWritten += read.slice(from, selectorsAt + selectors.length);
+    localUrl.lastIndex = 0;
+    const blockWritten = read
+      .slice(cssRule.lastIndex - block.length, cssRule.lastIndex)
+      .replaceAll(localUrl, (_, quote: string) => `url(${quote}#${prefix}`);
+    written.push(selectorsWritten, blockWritten);
+    end = cssRule.lastIndex;
+  }
+  if (plain.slice(end).trim() !== '') return fail('a style the check can’t read');
+  return {css: written.join('').replaceAll('&', '&amp;').replaceAll('<', '&lt;'), risk: null};
+}
+
+const styleText = /([^<]*)(<\/style[ \t\n\r]*>)/iy;
+
 /**
  * A drawing that passed the check, written again, with the ids that name and describe it: its
  * root's `aria-labelledby` and `aria-describedby`, prefixed. Or why it failed.
@@ -179,7 +261,8 @@ export type CheckedSvg =
  * `svg` written again with `prefix` before each id and each reference to one, its links with
  * `rel="noopener noreferrer"`; or what in it could run or load something. It passes when it's still
  * markup alone: SVG elements from a list, no event handlers, links only to web and mail addresses,
- * references only within the drawing, and no CSS that loads anything. `prefix`: letters, digits,
+ * references only within the drawing, no CSS that loads anything, and styles only for the drawing,
+ * each selector starting with its root's id. `prefix`: letters, digits,
  * `_` and `-`, its own for each drawing on the page.
  */
 export function checkedSvg(svg: string, prefix: string): CheckedSvg {
@@ -187,6 +270,8 @@ export function checkedSvg(svg: string, prefix: string): CheckedSvg {
   const written: string[] = [];
   let labelledBy: string | null = null;
   let describedBy: string | null = null;
+  // The root's id, which a style's selectors start with: its first, as the page keeps it.
+  let scope: string | undefined;
   // Whether the root's start tag has passed.
   let started = false;
   let at = 0;
@@ -209,7 +294,7 @@ export function checkedSvg(svg: string, prefix: string): CheckedSvg {
     const start = matchAt(startTag);
     const element = start?.[1]?.toLowerCase();
     if (element === undefined) return fail(`the markup at ${at}`);
-    if (!elements.has(element)) return fail(`the element ${start?.[1]}`);
+    if (!elements.has(element) && element !== 'style') return fail(`the element ${start?.[1]}`);
     const root = !started && element === 'svg';
     started = true;
     written.push(start?.[0] ?? '');
@@ -220,6 +305,7 @@ export function checkedSvg(svg: string, prefix: string): CheckedSvg {
       const kept = rewritten(element, name, value, prefix);
       if (kept !== null) written.push(` ${kept}`);
       const lower = name.toLowerCase();
+      if (root && lower === 'id') scope ??= decoded(value);
       if (root && lower === 'aria-labelledby')
         labelledBy = prefixedIds(decoded(value) ?? '', prefix);
       if (root && lower === 'aria-describedby')
@@ -229,6 +315,13 @@ export function checkedSvg(svg: string, prefix: string): CheckedSvg {
     const end = matchAt(tagEnd);
     if (end === null) return fail(`the markup at ${at}`);
     written.push(end[0]);
+    if (element === 'style' && !end[0].includes('/')) {
+      const style = matchAt(styleText);
+      if (style === null) return fail(`the markup at ${at}`);
+      const checked = checkedStyle(style[1] ?? '', scope, prefix);
+      if (checked.risk !== null) return fail(checked.risk);
+      written.push(checked.css, style[2] ?? '');
+    }
   }
   return {svg: written.join(''), labelledBy, describedBy, risk: null};
 }
