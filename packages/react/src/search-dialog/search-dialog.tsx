@@ -128,9 +128,9 @@ export function SearchDialogPopup({
           mode="none"
           autoHighlight="always"
           keepHighlight
-          {...(value === undefined ? {} : {value})}
-          {...(defaultValue === undefined ? {} : {defaultValue})}
-          {...(onValueChange === undefined ? {} : {onValueChange})}
+          value={value}
+          defaultValue={defaultValue}
+          onValueChange={onValueChange}
         >
           {children}
         </BaseAutocomplete.Root>
