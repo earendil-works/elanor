@@ -1,11 +1,10 @@
 // Markdown to Elanor's nodes: marked's lexer reads the text, and this module turns its tokens into
 // nodes. marked's types end here.
-import {Marked, type MarkedToken, type Token, type Tokens} from 'marked';
-import markedCjkFriendly from 'marked-cjk-friendly';
+import type {MarkedToken, Token, Tokens} from 'marked';
 
-import {cjkAutolinks} from './cjk.ts';
 import {inlineTag, inlineTagNode, type InlineTagName, isBreakTag} from './inline-tags.ts';
-import {type BlockMathToken, type InlineMathToken, mathExtensions} from './math.ts';
+import {lex} from './lexer.ts';
+import type {BlockMathToken, InlineMathToken} from './math.ts';
 import type {
   BlockNode,
   HeadingDepth,
@@ -17,7 +16,6 @@ import type {
 } from './nodes.ts';
 import {decodeReferences} from './references.ts';
 import {safeHref} from './safety.ts';
-import {strictStrikethrough} from './strikethrough.ts';
 
 export interface ParseOptions {
   /** A single line break in a paragraph breaks the line, as people expect in chat. Else it's a space. */
@@ -29,22 +27,12 @@ export interface ParseOptions {
   readonly taskOffset: number;
 }
 
-// GFM with Elanor's rules: formulas, CJK-friendly emphasis (marked-cjk-friendly, whose own
-// strikethrough rule the strict one after it replaces), and web addresses that end at CJK punctuation.
-const markdown = new Marked(
-  {gfm: true},
-  {extensions: mathExtensions},
-  markedCjkFriendly(),
-  strictStrikethrough,
-  cjkAutolinks,
-);
-
-/** The tokens `markdown` makes. */
+/** The tokens `lex` makes. */
 type ElanorToken = MarkedToken | BlockMathToken | InlineMathToken;
 
 function known(token: Token): ElanorToken {
-  // SAFETY: marked types tokens as its own or any extension's; `markdown` has only the extensions
-  // whose tokens `ElanorToken` lists.
+  // SAFETY: marked types tokens as its own or any extension's; `lex` has only the extensions whose
+  // tokens `ElanorToken` lists, and makes only marked's own tokens itself.
   return token as ElanorToken;
 }
 
@@ -343,6 +331,5 @@ function blocks(tokens: readonly Token[], tasks: TaskCounter): BlockNode[] {
  * addresses become links.
  */
 export function parse(text: string, options: ParseOptions): readonly BlockNode[] {
-  const tokens = markdown.lexer(text, {...markdown.defaults, breaks: options.breaks});
-  return blocks(tokens, {next: options.taskOffset});
+  return blocks(lex(text, options.breaks), {next: options.taskOffset});
 }
