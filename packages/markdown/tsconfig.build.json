@@ -1,7 +1,7 @@
 {
   "extends": "../../tsconfig.base.json",
-  // Without the DOM's and Node's types, so core and engines can't use either. Once ./react has code, it
-  // gets its own build (Rollup, for its CSS) and this file builds core and engines alone.
+  // Core and engines alone, without the DOM's and Node's types, so they can't use either. The react
+  // subpath has its own build: Rollup for its code and CSS, tsconfig.react.json for its declarations.
   "compilerOptions": {
     "rootDir": "src",
     "outDir": "dist",
@@ -12,5 +12,5 @@
     "allowImportingTsExtensions": true,
     "rewriteRelativeImportExtensions": true
   },
-  "include": ["src"]
+  "include": ["src/core", "src/engines"]
 }

@@ -1,7 +1,13 @@
 {
   "$schema": "../../node_modules/oxlint/configuration_schema.json",
   "extends": ["../../.oxlintrc.json"],
+  "plugins": ["typescript", "oxc", "import", "react", "jsx-a11y"],
   "ignorePatterns": ["**/node_modules/**", "**/dist/**"],
+  "rules": {
+    "react/rules-of-hooks": "error",
+    // As in Elanor's components: native roles stay valid on composed components.
+    "jsx-a11y/prefer-tag-over-role": "off"
+  },
   "overrides": [
     {
       // Core and engines run anywhere: in a worker, on a server, in a page without React.
