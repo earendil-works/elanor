@@ -78,6 +78,9 @@ function settledCount(blocks: readonly LexedBlock[]): number {
  * block is parsed and drawn once. A block settles once it ends in a blank line and two blocks follow
  * it: until then, more text can still make it part of a list or a table. Only the open rest is read
  * again as text arrives.
+ *
+ * Each block is parsed alone: a reference link (`[docs][d]`) whose definition (`[d]: https://…`) is
+ * in another block stays text.
  */
 export class MarkdownBlocks {
   #text = '';

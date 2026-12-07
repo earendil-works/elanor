@@ -6,7 +6,7 @@ The package is in development and not published yet.
 
 ## Subpaths
 
-- `./core` parses Markdown into Elanor's node tree. It splits a text that streams in into settled blocks and an open rest, and repairs the open rest so its markers never show. It imports neither React nor the DOM.
+- `./core` parses Markdown into Elanor's node tree. It splits a text that streams in into settled blocks and an open rest, and repairs the open rest so its markers never show. It imports neither React nor the DOM. It parses each block alone, so a reference link whose definition is in another block stays text.
 - `./react` renders the nodes with Elanor's components. Each construct takes a component of your own in place of the default.
 - `./engines` holds the interfaces for drawing formulas and diagrams. Pass your own loader, such as one for KaTeX or Pele, so the package bundles neither.
 
