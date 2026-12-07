@@ -160,8 +160,9 @@ function rewritten(element: string, name: string, value: string, prefix: string)
   const lower = name.toLowerCase();
   // Its own replaces it.
   if (element === 'a' && lower === 'rel') return null;
-  // A drawing takes no focus of its own as it shows, and a tab stop only on a link.
-  if (lower === 'autofocus' || (lower === 'tabindex' && element !== 'a')) return null;
+  // A drawing takes no focus of its own as it shows, and sets no tab order: a link has its tab
+  // stop anyway, in the text's order.
+  if (lower === 'autofocus' || lower === 'tabindex') return null;
   const read = decoded(value) ?? '';
   if (lower === 'id') return escaped(prefix + read);
   if (idReferences.has(lower)) return escaped(prefixedIds(read, prefix));
