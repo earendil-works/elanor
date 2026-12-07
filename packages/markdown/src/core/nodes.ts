@@ -82,7 +82,10 @@ export interface ListItemNode {
   readonly children: readonly BlockNode[];
 }
 
-/** `index`: the task's place among the text's task items, from 0, so a tick can be kept for it. */
+/**
+ * `index`: the task's place among the whole text's task items, from 0, so a tick can be kept for it.
+ * A block parsed alone counts from `parse`'s `taskOffset`.
+ */
 export interface ListItemTask {
   readonly checked: boolean;
   readonly index: number;

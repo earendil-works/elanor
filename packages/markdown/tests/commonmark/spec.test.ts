@@ -23,7 +23,7 @@ const passList: readonly string[] = JSON.parse(read('pass.json'));
 const passing = new Set(passList);
 const excluded = new Map<string, string>(Object.entries(JSON.parse(read('excluded.json'))));
 
-const html = (example: Example) => toHtml(parse(example.markdown, {breaks: false}));
+const html = (example: Example) => toHtml(parse(example.markdown, {breaks: false, taskOffset: 0}));
 
 function passes(example: Example): boolean {
   try {
