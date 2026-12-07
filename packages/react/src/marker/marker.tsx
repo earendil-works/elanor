@@ -2,7 +2,7 @@ import {mergeProps} from '@base-ui/react/merge-props';
 import {useRender} from '@base-ui/react/use-render';
 import {useEffect, useRef, useSyncExternalStore} from 'react';
 
-import {announce} from '../announce/announce.ts';
+import {announce, announcedWords} from '../announce/announce.ts';
 
 import styles from './marker.module.css';
 
@@ -33,11 +33,7 @@ function subscribeToNothing(): () => void {
 }
 
 function labelWords(root: Element): string {
-  const label = root.querySelector(`.${styles.label}`);
-  return (label?.textContent ?? '')
-    .trim()
-    .replace(/(?:…|\.\.\.)$/u, '')
-    .trimEnd();
+  return announcedWords(root.querySelector(`.${styles.label}`)?.textContent ?? '');
 }
 
 /**
