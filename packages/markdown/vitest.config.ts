@@ -50,6 +50,9 @@ export default defineConfig({
           sequence: {groupOrder: 1},
           fileParallelism: false,
           maxWorkers: 1,
+          // A growth past the limit is measured up to three times: on a machine under load, a test
+          // may take several times as long as it does alone.
+          testTimeout: 30_000,
         },
       },
     ],
