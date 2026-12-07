@@ -1,12 +1,10 @@
 // Markdown to Elanor's nodes: marked's lexer reads the text, and this module turns its tokens into
 // nodes. marked's types end here.
-import type {MarkedToken, Token, Tokens} from 'marked';
+import type {Token, Tokens} from 'marked';
 
 import {inlineTag, inlineTagNode, type InlineTagName, isBreakTag} from './inline-tags.ts';
-import {lex} from './lexer.ts';
+import {type ElanorToken, known, lex} from './lexer.ts';
 import {maxTagNesting} from './limits.ts';
-import type {BlockMathToken, InlineMathToken} from './math.ts';
-import type {FileReferenceToken, MentionToken} from './mentions.ts';
 import type {
   BlockNode,
   HeadingDepth,
@@ -27,20 +25,6 @@ export interface ParseOptions {
    * `text`'s task items are numbered from there. 0 for a whole text.
    */
   readonly taskOffset: number;
-}
-
-/** The tokens `lex` makes. */
-type ElanorToken =
-  | MarkedToken
-  | BlockMathToken
-  | InlineMathToken
-  | MentionToken
-  | FileReferenceToken;
-
-function known(token: Token): ElanorToken {
-  // SAFETY: marked types tokens as its own or any extension's; `lex` has only the extensions whose
-  // tokens `ElanorToken` lists, and makes only marked's own tokens itself.
-  return token as ElanorToken;
 }
 
 /** The next task item's number, counted across the blocks of one `parse`. */

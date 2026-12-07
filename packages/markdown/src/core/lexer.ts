@@ -1,5 +1,13 @@
 // marked's lexer as Elanor reads Markdown: GFM with Elanor's rules, within the limits of limits.ts.
-import {Lexer, Marked, type MarkedExtension, type Token, type TokensList, Tokenizer} from 'marked';
+import {
+  Lexer,
+  Marked,
+  type MarkedExtension,
+  type MarkedToken,
+  type Token,
+  type TokensList,
+  Tokenizer,
+} from 'marked';
 
 import {cjkAutolinks, cjkEmphasis} from './cjk.ts';
 import {
@@ -10,8 +18,8 @@ import {
   maxNesting,
   maxQuoteLength,
 } from './limits.ts';
-import {mathRules} from './math.ts';
-import {referenceRules} from './mentions.ts';
+import {type BlockMathToken, type InlineMathToken, mathRules} from './math.ts';
+import {type FileReferenceToken, type MentionToken, referenceRules} from './mentions.ts';
 import {startSearchBudget} from './search-budget.ts';
 import {strictStrikethrough} from './strikethrough.ts';
 import {textRule} from './text-rule.ts';
@@ -120,4 +128,23 @@ class BoundedLexer extends Lexer {
 /** `text`'s tokens. `breaks`: a single line break in a paragraph breaks the line. */
 export function lex(text: string, breaks: boolean): Token[] {
   return new BoundedLexer({...markdown.defaults, breaks}).lex(text);
+}
+
+/** `text`'s top-level blocks' tokens, without reading their inline content. */
+export function lexBlocks(text: string): Token[] {
+  return new BoundedLexer(markdown.defaults).blockTokens(text, []);
+}
+
+/** The tokens `lex` and `lexBlocks` make. */
+export type ElanorToken =
+  | MarkedToken
+  | BlockMathToken
+  | InlineMathToken
+  | MentionToken
+  | FileReferenceToken;
+
+export function known(token: Token): ElanorToken {
+  // SAFETY: marked types tokens as its own or any extension's; the lexer has only the extensions
+  // whose tokens `ElanorToken` lists, and makes only marked's own tokens itself.
+  return token as ElanorToken;
 }
