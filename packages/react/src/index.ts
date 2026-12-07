@@ -404,6 +404,8 @@ export type {
   DropdownRootChangeEventDetails,
   DropdownRootChangeEventReason,
   DropdownRootProps,
+  DropdownScrollDownArrowProps,
+  DropdownScrollUpArrowProps,
   DropdownSeparatorProps,
   DropdownSeparatorState,
   DropdownTriggerDensity,

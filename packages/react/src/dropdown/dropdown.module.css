@@ -157,34 +157,112 @@
   }
 
   .popup {
+    position: relative;
     box-sizing: border-box;
-    min-inline-size: min(var(--anchor-width), var(--available-width));
+    display: flex;
+    flex-direction: column;
+    min-inline-size: min(
+      max(var(--anchor-width), var(--semantic-dimension-size-min-width-dropdown)),
+      var(--available-width)
+    );
     max-inline-size: var(--available-width);
-    max-block-size: var(--available-height);
     overflow: hidden;
     border: 0;
     border-radius: var(--semantic-dimension-radius-small);
-    /* stylelint-disable design-tokens/token-property-compatibility -- This inset outline is the panel's edge, not a focus ring. */
-    outline: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-edge);
-    /* stylelint-enable design-tokens/token-property-compatibility */
-    outline-offset: calc(-1 * var(--semantic-dimension-border-width-default));
     box-shadow: var(--semantic-shadow-popup);
     background: var(--semantic-color-background-surface);
     color: var(--semantic-color-text-primary);
     font: var(--semantic-typography-ui-primary);
   }
 
-  .list {
+  /* The edge, over the list and the arrows: a scrolling list paints over its parent's outline. */
+  .popup::after {
+    position: absolute;
+    inset: 0;
+    z-index: var(--semantic-number-layer-raised);
+    border: var(--semantic-dimension-border-width-default) solid
+      var(--semantic-color-border-secondary);
+    border-radius: inherit;
+    content: '';
+    pointer-events: none;
+  }
+
+  /* Aligned with the trigger, Base UI sizes the popup to the window; a cap would shift the
+     selected item off the trigger. */
+  .popup[data-side='none'] {
+    max-block-size: none;
+  }
+
+  /* Over the list's ends, which fade under them. Base UI sets `position: absolute` inline too. */
+  .scrollArrow {
+    position: absolute;
+    inset-inline: 0;
+    z-index: var(--semantic-number-layer-raised);
     box-sizing: border-box;
     display: flex;
-    flex-direction: column;
-    gap: 0;
-    min-block-size: 0;
-    max-block-size: var(--available-height);
-    overflow: auto;
-    overscroll-behavior: contain;
-    padding: 0;
-    outline: 0;
+    align-items: center;
+    justify-content: center;
+    block-size: calc(
+      var(--semantic-dimension-size-icon) + var(--semantic-dimension-border-width-default)
+    );
+    background: var(--semantic-color-background-surface);
+    color: var(--semantic-color-icon-secondary);
+    cursor: default;
+    transition: color var(--semantic-transition-feedback);
+  }
+
+  /* `keepMounted` arrows stay in the DOM while there's nothing to scroll. */
+  .scrollArrow:not([data-visible]) {
+    display: none;
+  }
+
+  .scrollArrow::after {
+    position: absolute;
+    inset-inline: 0;
+    block-size: var(--semantic-dimension-size-xx-small);
+    content: '';
+    pointer-events: none;
+  }
+
+  /* A transparent border under the popup's edge keeps the chevron clear of it. */
+  .scrollArrow[data-direction='up'] {
+    inset-block-start: 0;
+    border-block-start: var(--semantic-dimension-border-width-default) solid transparent;
+  }
+
+  .scrollArrow[data-direction='up']::after {
+    inset-block-start: 100%;
+    background: linear-gradient(var(--semantic-color-background-surface), transparent);
+  }
+
+  .scrollArrow[data-direction='down'] {
+    inset-block-end: 0;
+    border-block-end: var(--semantic-dimension-border-width-default) solid transparent;
+  }
+
+  .scrollArrow[data-direction='down']::after {
+    inset-block-end: 100%;
+    background: linear-gradient(transparent, var(--semantic-color-background-surface));
+  }
+
+  @media (hover: hover) {
+    .scrollArrow:hover {
+      color: var(--semantic-color-icon-primary);
+    }
+  }
+
+  .scrollArrow > svg {
+    display: block;
+    inline-size: var(--semantic-dimension-size-icon);
+    block-size: var(--semantic-dimension-size-icon);
+  }
+
+  /* The row the keyboard reaches stays clear of an arrow and its fade. */
+  .popup:has(> .scrollArrow) > .list {
+    scroll-padding-block: calc(
+      var(--semantic-dimension-size-icon) + var(--semantic-dimension-border-width-default) +
+        var(--semantic-dimension-size-xx-small)
+    );
   }
 
   /*
@@ -200,157 +278,9 @@
     display: none;
   }
 
-  .item {
-    box-sizing: border-box;
-    display: flex;
-    flex: none;
-    align-items: center;
-    gap: var(--semantic-dimension-space-control-gap-small);
-    padding-block: var(--semantic-dimension-space-control-padding-block-small);
-    padding-inline: var(--semantic-dimension-space-control-padding-inline-small);
-    border-radius: var(--semantic-dimension-radius-small);
-    outline: 0;
-    cursor: default;
-    overflow-wrap: anywhere;
-  }
-
-  .item:has(> .indicatorFrame) {
-    gap: var(--semantic-dimension-space-control-gap-large);
-  }
-
-  .item[data-highlighted] {
-    background: var(--semantic-color-background-fill-secondary-hover);
-  }
-
-  .item[data-selected] {
-    background: var(--semantic-color-background-fill-secondary-active);
-  }
-
-  .item[data-disabled] {
-    opacity: var(--semantic-number-opacity-disabled);
-  }
-
-  .indicatorFrame {
-    position: relative;
-    isolation: isolate;
-    display: inline-flex;
-    flex: none;
-    align-self: flex-start;
-    align-items: center;
-    justify-content: center;
-    inline-size: var(--semantic-dimension-size-x-small);
-    block-size: var(--semantic-dimension-size-x-small);
-    margin-block: calc((1lh - var(--semantic-dimension-size-x-small)) / 2);
-    border-radius: var(--semantic-dimension-radius-full);
-    color: var(--semantic-color-icon-radio-indicator);
-  }
-
-  .indicatorFrame::before {
-    position: absolute;
-    inset: calc(var(--semantic-dimension-border-width-default) / 2);
-    z-index: var(--semantic-number-layer-background);
-    box-sizing: border-box;
-    border: var(--semantic-dimension-border-width-default) solid
-      var(--semantic-color-border-primary);
-    border-radius: inherit;
-    background: var(--semantic-color-background-radio);
-    content: '';
-    pointer-events: none;
-  }
-
-  .indicatorFrame:has(> [data-selected])::before {
-    border-color: var(--semantic-color-background-radio-selected);
-    background: var(--semantic-color-background-radio-selected);
-  }
-
-  .indicatorFrameMultiple {
-    border-radius: var(--semantic-dimension-radius-small);
-    color: var(--semantic-color-icon-checkbox-indicator);
-  }
-
-  .indicatorFrameMultiple::before {
-    background: var(--semantic-color-background-checkbox);
-  }
-
-  .indicatorFrameMultiple:has(> [data-selected])::before {
-    border-color: var(--semantic-color-background-checkbox-selected);
-    background: var(--semantic-color-background-checkbox-selected);
-  }
-
-  .itemIndicator {
-    position: relative;
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    inline-size: var(--semantic-dimension-size-x-small);
-    block-size: var(--semantic-dimension-size-x-small);
-    color: inherit;
-  }
-
-  .itemIndicator:empty::after {
-    position: absolute;
-    inset: 0;
-    box-sizing: border-box;
-    inline-size: 37.5%;
-    block-size: 37.5%;
-    margin: auto;
-    border-radius: var(--semantic-dimension-radius-full);
-    background: currentcolor;
-    content: '';
-    pointer-events: none;
-  }
-
-  .indicatorFrameMultiple > .itemIndicator:empty::after {
-    block-size: 50%;
-    border-radius: 0;
-    background: transparent;
-    /* Physical edges keep the check nondirectional in both LTR and RTL. */
-    border-right: var(--semantic-dimension-border-width-medium) solid currentcolor;
-    border-bottom: var(--semantic-dimension-border-width-medium) solid currentcolor;
-    /* Center the rotated check optically: raise it by half its stroke. */
-    inset-block-end: var(--semantic-dimension-border-width-medium);
-    transform: rotate(45deg);
-  }
-
-  .itemIndicator:not([data-selected]) {
-    visibility: hidden;
-    opacity: var(--semantic-number-opacity-hidden);
-  }
-
-  .groupLabel {
-    box-sizing: border-box;
-    padding-block: var(--semantic-dimension-space-padding-medium)
-      var(--semantic-dimension-space-padding-xx-small);
-    padding-inline: var(--semantic-dimension-space-padding-medium);
-    color: var(--semantic-color-text-secondary);
-    font: var(--semantic-typography-ui-label);
-  }
-
-  .separator {
-    block-size: var(--semantic-dimension-border-width-small);
-    margin-block: var(--semantic-dimension-space-gap-x-small);
-    background: var(--semantic-color-border-secondary);
-  }
-
   @media (forced-colors: active) {
-    .indicatorFrame::before {
+    .popup::after {
       border-color: ButtonBorder;
-      background: Canvas;
-    }
-
-    .indicatorFrame:has(> [data-selected])::before {
-      border-color: Highlight;
-      background: Highlight;
-    }
-
-    .itemIndicator {
-      color: HighlightText;
-    }
-
-    .popup {
-      outline-color: ButtonBorder;
-      outline-offset: 0;
     }
 
     .trigger {
@@ -364,11 +294,6 @@
 
     .trigger:focus-visible {
       outline-color: Highlight;
-    }
-
-    .item[data-highlighted] {
-      outline: var(--semantic-dimension-border-width-default) solid Highlight;
-      outline-offset: calc(-1 * var(--semantic-dimension-border-width-default));
     }
   }
 

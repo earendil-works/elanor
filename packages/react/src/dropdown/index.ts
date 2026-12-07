@@ -8,9 +8,12 @@ export {
   DropdownIcon as Icon,
   DropdownPositioner as Positioner,
   DropdownPopup as Popup,
+  DropdownScrollUpArrow as ScrollUpArrow,
+  DropdownScrollDownArrow as ScrollDownArrow,
   DropdownList as List,
   DropdownItem as Item,
   DropdownItemIndicator as ItemIndicator,
+  DropdownGroup as Group,
   DropdownGroupLabel as GroupLabel,
   DropdownSeparator as Separator,
 } from './dropdown.tsx';
@@ -23,4 +26,3 @@ export {
 export const Value = BaseSelect.Value;
 export const Portal = BaseSelect.Portal;
 export const ItemText = BaseSelect.ItemText;
-export const Group = BaseSelect.Group;
