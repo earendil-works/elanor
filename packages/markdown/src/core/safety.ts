@@ -1,15 +1,17 @@
 // Which addresses become links and pictures: web and mail addresses only (the Markdown spec). This
-// module is the only one that makes a `SafeHref`.
+// module is the only one that makes a `SafeHref`. A link to something local, a path or a fragment,
+// keeps its destination for the app to draw, but never as an address.
 //
 // The check reads an address as a browser does (the URL Standard's basic URL parser): it drops the
 // spaces and C0 control characters around it and every tab and line break in it, then takes the
 // scheme, case-insensitively, up to the first `:`. A browser doesn't decode character references or
 // percent-encoding in a scheme: `parse` decodes the references Markdown has (`&#106;avascript:`) before
-// it asks, and an address whose scheme is percent-encoded has no scheme. Addresses without one
-// (relative paths, `#fragment`, `//host`) aren't web addresses written out, so they stay text too.
+// it asks, and an address whose scheme is percent-encoded has no scheme.
 //
 // What it returns starts with the scheme it checked, so whatever reads the address later finds that
 // scheme.
+
+import type {LinkTarget} from './nodes.ts';
 
 declare const safeHrefBrand: unique symbol;
 
@@ -50,4 +52,25 @@ export function safeHref(href: string): SafeHref | null {
   // SAFETY: the address's scheme is http, https or mailto, read as a browser reads it; encoding
   // changes no character of a scheme, so `normalized` starts with the same one.
   return normalized as SafeHref;
+}
+
+const driveLetter = /^[A-Za-z]:[\\/]/;
+const anotherHost = /^[\\/]{2}/;
+
+/**
+ * Where a link goes, `destination` being its address with character references decoded. A web or
+ * mail address; a local one: a relative or absolute path, a `#fragment`, a `?query`, a Windows path
+ * (`C:\\…`); or `null`, and the link stays text: any other scheme (`javascript:`, `data:`, `file:`,
+ * unknown ones), another host without a scheme (`//host`), or nothing. A colon before the first `/`,
+ * `?` or `#` reads as a scheme's (as RFC 3986 has it for relative references), so a scheme disguised
+ * (`%6Aavascript:`, `ｊavascript:`) is never local either.
+ */
+export function linkTarget(destination: string): LinkTarget | null {
+  const href = safeHref(destination);
+  if (href !== null) return {kind: 'web', href};
+  const address = browserAddress(destination);
+  if (address === '' || anotherHost.test(address)) return null;
+  const firstSegment = address.split(/[/?#]/, 1)[0] ?? '';
+  if (firstSegment.includes(':') && !driveLetter.test(address)) return null;
+  return {kind: 'local', raw: address};
 }

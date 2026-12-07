@@ -16,6 +16,8 @@ export type {
   InlineNode,
   KeyboardNode,
   LinkNode,
+  LinkTarget,
+  LocalLinkTarget,
   ListItemNode,
   ListItemTask,
   ListNode,
@@ -35,6 +37,7 @@ export type {
   TextNode,
   ThematicBreakNode,
   UnderlineNode,
+  WebLinkTarget,
 } from './nodes.ts';
 export {parse} from './parse.ts';
 export type {ParseOptions} from './parse.ts';

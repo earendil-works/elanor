@@ -1,7 +1,8 @@
 // Nodes as HTML, for tests only: written as the CommonMark and GFM specs write their expected HTML, so
 // their examples compare as they are. Elanor's own nodes, which the specs don't have, are written as:
-// formulas `<span data-math="inline">` or `<div data-math="display">` (a display formula in a line is a
-// span), diagrams `<div data-diagram>`, and code blocks without their closing fence `<pre data-open>`.
+// local links `<span data-local>`, formulas `<span data-math="inline">` or `<div data-math="display">`
+// (a display formula in a line is a span), diagrams `<div data-diagram>`, and code blocks without
+// their closing fence `<pre data-open>`.
 import type {
   BlockNode,
   InlineNode,
@@ -48,7 +49,9 @@ function inline(nodes: readonly InlineNode[]): string {
         case 'inlineCode':
           return `<code>${escapeHtml(node.code)}</code>`;
         case 'link':
-          return `<a href="${escapeHtml(node.href)}"${titleAttribute(node.title)}>${inline(node.children)}</a>`;
+          return node.target.kind === 'web'
+            ? `<a href="${escapeHtml(node.target.href)}"${titleAttribute(node.title)}>${inline(node.children)}</a>`
+            : `<span data-local="${escapeHtml(node.target.raw)}">${inline(node.children)}</span>`;
         case 'image':
           return `<img src="${escapeHtml(node.src)}" alt="${escapeHtml(node.alt)}"${titleAttribute(node.title)} />`;
         case 'break':

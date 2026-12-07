@@ -131,7 +131,10 @@ describe('no prefix shows syntax or an unsafe link', () => {
     const linksAnything: Streaming = {
       ...standIn,
       parse: () => [
-        {type: 'paragraph', children: [{type: 'link', href, title: null, children: []}]},
+        {
+          type: 'paragraph',
+          children: [{type: 'link', target: {kind: 'web', href}, title: null, children: []}],
+        },
       ],
     };
     expect(() => noPrefixShowsSyntax(linksAnything, 'a')).toThrow(

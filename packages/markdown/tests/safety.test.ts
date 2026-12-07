@@ -17,7 +17,7 @@ const tags = new Set(
   ),
 );
 const attributes = new Set(
-  'href src alt title align class start type checked disabled data-math data-diagram data-open'.split(
+  'href src alt title align class start type checked disabled data-math data-diagram data-open data-local'.split(
     ' ',
   ),
 );
@@ -60,14 +60,25 @@ const cases: [string, string][] = [
   // Percent-encoding: a percent-encoded scheme isn't a scheme
   ['[x](%6Aavascript:alert(1))', '<p>x</p>\n'],
   ['[x](java%0Ascript:alert(1))', '<p>x</p>\n'],
-  ['[x](https%3A//example.com)', '<p>x</p>\n'],
+  ['[x](https%3A//example.com)', '<p><span data-local="https%3A//example.com">x</span></p>\n'],
   // Space around the address
   ['[x]( javascript:alert(1) )', '<p>x</p>\n'],
   ['[x](<javascript:alert(1)>)', '<p>x</p>\n'],
-  // Addresses without a scheme
-  ['[x](/relative/path)', '<p>x</p>\n'],
-  ['[x](#top)', '<p>x</p>\n'],
+  // Addresses without a scheme are local: never an address, the app may draw them
+  ['[x](/relative/path)', '<p><span data-local="/relative/path">x</span></p>\n'],
+  ['[x](#top)', '<p><span data-local="#top">x</span></p>\n'],
+  ['[x](path/with:colon)', '<p><span data-local="path/with:colon">x</span></p>\n'],
+  ['[x](a.md "a\\" onmouseover=\\"alert(1)")', '<p><span data-local="a.md">x</span></p>\n'],
+  [
+    '[x](<a" onmouseover="alert(1).md>)',
+    '<p><span data-local="a&quot; onmouseover=&quot;alert(1).md">x</span></p>\n',
+  ],
+  // …unless they reach another host or look like a scheme
   ['[x](//evil.example)', '<p>x</p>\n'],
+  ['[x](\\\\\\\\evil.example\\\\share)', '<p>x</p>\n'],
+  ['[x](/\\\\evil.example)', '<p>x</p>\n'],
+  ['[x](foo:bar)', '<p>x</p>\n'],
+  ['[x](file:///etc/passwd)', '<p>x</p>\n'],
   ['[x]()', '<p>x</p>\n'],
   // Autolinks
   ['<javascript:alert(1)>', '<p>javascript:alert(1)</p>\n'],
