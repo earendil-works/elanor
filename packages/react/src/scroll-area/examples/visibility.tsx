@@ -9,7 +9,7 @@ export default function ScrollAreaVisibility() {
   return (
     <Stack gap="medium">
       <ScrollArea.Root className={styles.frame}>
-        <ScrollArea.Viewport ref={viewportRef} role="region" aria-label="Build log">
+        <ScrollArea.Viewport ref={viewportRef} aria-label="Build log">
           <ScrollArea.Content className={styles.entries}>
             {Array.from({length: 12}, (_, index) => (
               <Text key={index}>

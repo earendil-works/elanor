@@ -18,7 +18,7 @@ const regions = [
 export default function ScrollAreaFade() {
   return (
     <ScrollArea.Root className={styles.frame}>
-      <ScrollArea.Viewport fade role="region" aria-label="Deployment log">
+      <ScrollArea.Viewport fade aria-label="Deployment log">
         <ScrollArea.Content className={styles.entries}>
           {regions.map((region, index) => (
             <Text key={region} className={styles.line}>
