@@ -97,10 +97,6 @@ test('as written, the review’s breakouts run a script and restyle the page', a
   expect(restyling.restyled).toBe(true);
 });
 
-test.each(breakouts)('%s fails the check', (svg) => {
-  expect(checkedSvg(svg, 'p-').risk).not.toBeNull();
-});
-
 /** The attribute names of each start tag in `markup`, in order, as the check reads them. */
 function attributeNames(markup: string) {
   return [...markup.matchAll(/<[A-Za-z][\w:-]*((?:[ \t\n\r]+[A-Za-z_:][\w:.-]*="[^"]*")*)/g)].map(

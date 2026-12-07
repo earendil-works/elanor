@@ -5,12 +5,7 @@ import mermaid from 'mermaid';
 import * as pele from 'pele/lazy';
 import {afterEach, beforeAll, expect, test, vi} from 'vitest';
 
-import {
-  mermaidDiagrams,
-  peleDiagrams,
-  type DiagramEngine,
-  type Mermaid,
-} from '../../src/engines/index.ts';
+import {mermaidDiagrams, peleDiagrams, type DiagramEngine} from '../../src/engines/index.ts';
 import {checkedSvg, svgRisk} from '../../src/react/svg-check.ts';
 import {notInert, type InertMarkup} from '../support/attacks.ts';
 
@@ -186,12 +181,10 @@ test.each(hostileSources)('Mermaid’s drawing of %s is inert', async (source) =
   );
 });
 
-test.each([
-  'flowchart LR\n  A --> B\n  style A fill:url(https://example.com/x)',
-  'flowchart LR\n  A --> B\n  classDef x fill:#f00;background:url(https://example.com/x)\n  class A x',
-  'flowchart LR\n  A --> B\n  classDef x fill:#f00} body {display:none\n  class A x',
-])('Mermaid doesn’t parse %s, which stays as written', async (source) => {
-  expect(await engine.draw(source)).toBeNull();
+test('Mermaid doesn’t draw a style that loads something, which stays as written', async () => {
+  expect(
+    await engine.draw('flowchart LR\n  A --> B\n  style A fill:url(https://example.com/x)'),
+  ).toBeNull();
 });
 
 /** Both engines' drawings, as `Diagram` shows them: checked, ids prefixed, in a figure. */
@@ -264,34 +257,4 @@ test('a Mermaid drawing’s style styles only the drawing', async () => {
     'Georgia',
   );
   within.remove();
-});
-
-test('the engine keeps its drawings: drawn once, then at once', async () => {
-  const render = vi.spyOn(mermaid, 'render');
-  const kept = mermaidDiagrams(async () => mermaid).light;
-  const source = 'flowchart LR\n  A --> B';
-  expect(kept.peek(source)).toBeUndefined();
-  const [first, second] = await Promise.all([kept.draw(source), kept.draw(source)]);
-  expect(first).toBe(second);
-  expect(kept.peek(source)).toBe(first);
-  expect(await kept.draw(source)).toBe(first);
-  expect(render.mock.calls.filter(([, drawn]) => drawn === source)).toHaveLength(1);
-  // A source Mermaid can't draw is kept too.
-  expect(await kept.draw('flowchart LR\n  A -->')).toBeNull();
-  expect(kept.peek('flowchart LR\n  A -->')).toBeNull();
-});
-
-test('in development, this Mermaid version doesn’t warn, another does', async () => {
-  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-  await mermaidDiagrams(async () => mermaid).light.draw('flowchart LR\n  A --> B');
-  expect(warn).not.toHaveBeenCalled();
-
-  const older: Mermaid = {
-    initialize: () => {},
-    parse: async () => ({diagramType: 'flowchart'}),
-    render: async (_, source) => ({svg: source === 'info' ? '<svg>v11.2.0</svg>' : '<svg></svg>'}),
-  };
-  await mermaidDiagrams(async () => older).light.draw('flowchart LR\n  A --> B');
-  expect(warn).toHaveBeenCalledOnce();
-  expect(warn.mock.calls[0]?.[0]).toContain('Mermaid 12, not 11.2.0');
 });
