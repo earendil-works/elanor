@@ -1,0 +1,206 @@
+// @vitest-environment happy-dom
+// What a diagram engine draws from a text that may come from anyone: Pele's drawings pass the check
+// at the `Diagram` boundary and are inert; a drawing that could run or load something shows its
+// source instead.
+import * as pele from 'pele/lazy';
+import {afterEach, expect, test, vi} from 'vitest';
+
+import {diagramEngine, peleDiagrams} from '../../src/engines/index.ts';
+import {Diagram} from '../../src/react/index.ts';
+import {svgRisk} from '../../src/react/svg-check.ts';
+import {notInert, type InertMarkup} from '../support/attacks.ts';
+import {mount, settle} from './client.tsx';
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+const engine = peleDiagrams(async () => pele);
+
+/** Still SVG, its links only to web and mail addresses. */
+const svgMarkup: InertMarkup = {
+  tags: new Set(
+    'svg g a title desc path rect circle ellipse line polyline polygon text tspan'.split(' '),
+  ),
+  attributes: (name) => !name.startsWith('on') && !['src', 'srcdoc', 'xlink:href'].includes(name),
+};
+
+const diagrams = {
+  flowchart: `flowchart TD
+  A[Start] -->|yes| B(Round)
+  B --> C{Decide}
+  C -.-> D[(Store)]
+  classDef hot fill:#f96,stroke:#333,stroke-width:4px
+  class A hot
+  style B fill:#bbf,color:#fff
+  click A "https://example.com" "A tip"
+  subgraph S [Group]
+    F --> G
+  end`,
+  sequence: `sequenceDiagram
+  autonumber
+  actor B as Bob
+  participant A as Alice
+  A->>B: Hello
+  Note over A,B: A note
+  alt ok
+    A->>B: x
+  else not
+    B-->>A: y
+  end`,
+  class: `classDiagram
+  class Animal { +String name
+    +eat() void }
+  Animal <|-- Dog
+  link Dog "https://example.com"`,
+  state: `stateDiagram-v2
+  [*] --> Still
+  Still --> Moving
+  Moving --> [*]`,
+  entities: `erDiagram
+  CUSTOMER ||--o{ ORDER : places`,
+  gantt: `gantt
+  dateFormat YYYY-MM-DD
+  section A
+  Task :a1, 2024-01-01, 30d
+  click a1 href "https://example.com"`,
+  pie: `pie title Pets
+  "Dogs" : 386
+  "Cats" : 85`,
+  mindmap: `mindmap
+  root((Ideas))
+    One
+    Two`,
+  timeline: `timeline
+  2002 : One
+  2004 : Two`,
+  git: `gitGraph
+  commit
+  branch develop
+  commit
+  checkout main
+  merge develop`,
+  chart: `xychart-beta
+  x-axis [jan, feb]
+  bar [5000, 6000]`,
+  architecture: `architecture-beta
+  service db(database)[Database]
+  service server(server)[Server]
+  db:L -- R:server`,
+};
+
+test.each(Object.entries(diagrams))('Pele’s %s passes the check', async (_, source) => {
+  const svg = await engine.draw(source);
+  expect(svg).not.toBeNull();
+  expect(svgRisk(svg ?? '')).toBeNull();
+});
+
+/** Mermaid written to attack: links, markup in labels, styles and directives. */
+const hostileSources = [
+  'flowchart LR\n  A --> B\n  click A "javascript:alert(1)"',
+  'flowchart LR\n  A --> B\n  click A "JaVaScRiPt:alert(1)"',
+  'flowchart LR\n  A --> B\n  click A " javascript:alert(1)"',
+  'flowchart LR\n  A --> B\n  click A "java\tscript:alert(1)"',
+  'flowchart LR\n  A --> B\n  click A "&#106;avascript:alert(1)"',
+  'flowchart LR\n  A --> B\n  click A "data:text/html,<script>alert(1)</script>"',
+  'flowchart LR\n  A --> B\n  click A href "vbscript:x"',
+  'flowchart LR\n  A --> B\n  click A call alert(1)',
+  'flowchart LR\n  A["<script>alert(1)</script>"] --> B["<img src=x onerror=alert(1)>"]',
+  'flowchart LR\n  A["<foreignObject><body onload=alert(1)>"] --> B',
+  'flowchart LR\n  A["`**bold** <svg onload=alert(1)>`"] --> B',
+  'flowchart LR\n  A --> B\n  style A fill:url(https://example.com/x)',
+  'flowchart LR\n  A --> B\n  style A background:url(javascript:alert(1))',
+  'flowchart LR\n  A --> B\n  classDef x fill:#f00;behavior:url(x.htc);-moz-binding:url(x)\n  class A x',
+  'flowchart LR\n  A --> B\n  linkStyle 0 stroke:url("https://example.com/x")',
+  '%%{init: {"themeCSS": "* { background: url(https://example.com/x) }", "securityLevel": "loose"}}%%\nflowchart LR\n  A --> B',
+  '%%{init: {"flowchart": {"htmlLabels": true}}}%%\nflowchart LR\n  A["<a href=javascript:alert(1)>x</a>"] --> B',
+  'flowchart LR\n  A@{ img: "https://example.com/a.png", label: "x" }',
+  'flowchart LR\n  A@{ icon: "fa:user", label: "<img src=x onerror=alert(1)>" }',
+  'sequenceDiagram\n  A->>B: <script>alert(1)</script>\n  link A: Home @ javascript:alert(1)',
+  'sequenceDiagram\n  participant A\n  links A: {"x": "javascript:alert(1)"}',
+  'classDiagram\n  class A\n  click A href "javascript:alert(1)"',
+  'gantt\n  section A\n  T :a1, 2024-01-01, 1d\n  click a1 href "javascript:alert(1)"',
+  'mindmap\n  root(("<img src=x onerror=alert(1)>"))',
+  'flowchart LR\n  root --> location\n  click root "//example.com"',
+];
+
+test.each(hostileSources)('Pele’s drawing of %s is inert', async (source) => {
+  const svg = await engine.draw(source);
+  if (svg === null) return;
+  expect(svgRisk(svg)).toBeNull();
+  expect(notInert(svg, svgMarkup)).toBeNull();
+  expect(svg).not.toMatch(
+    /<script|<foreignObject|<image|javascript:|vbscript:|data:text|url\((?!#)/i,
+  );
+});
+
+/** Drawings an engine other than Pele, or a broken one, could give. */
+const hostileDrawings = [
+  '<svg><script>alert(1)</script></svg>',
+  '<svg><SCRIPT>alert(1)</SCRIPT></svg>',
+  '<svg onload="alert(1)"></svg>',
+  '<svg ONLOAD="alert(1)"></svg>',
+  '<svg/onload=alert(1)>',
+  '<svg><g onclick="alert(1)"></g></svg>',
+  '<svg><foreignObject><div onmouseover="alert(1)">x</div></foreignObject></svg>',
+  '<svg><foreignobject><iframe src="https://example.com"></iframe></foreignobject></svg>',
+  '<svg><a href="javascript:alert(1)"><text>x</text></a></svg>',
+  '<svg><a href=" javascript:alert(1)"><text>x</text></a></svg>',
+  '<svg><a href="java&#x09;script:alert(1)"><text>x</text></a></svg>',
+  '<svg><a href="jav&#x61;script:alert(1)"><text>x</text></a></svg>',
+  '<svg><a href="jav&Tab;ascript:alert(1)"><text>x</text></a></svg>',
+  '<svg><a href="&#106avascript:alert(1)"><text>x</text></a></svg>',
+  '<svg><a href="data:text/html,x"><text>x</text></a></svg>',
+  '<svg><a href="//example.com"><text>x</text></a></svg>',
+  '<svg><a xlink:href="javascript:alert(1)"><text>x</text></a></svg>',
+  '<svg><a XLINK:HREF="javascript:alert(1)"><text>x</text></a></svg>',
+  '<svg><a href="https://example.com" ping="https://example.com/track"><text>x</text></a></svg>',
+  '<svg><use href="https://example.com/sprite.svg#x"/></svg>',
+  '<svg><image href="https://example.com/a.png"/></svg>',
+  '<svg><animate attributeName="href" to="javascript:alert(1)"/></svg>',
+  '<svg><set attributeName="onmouseover" to="alert(1)"/></svg>',
+  '<svg><style>@import url(https://example.com/x.css)</style></svg>',
+  '<svg><rect style="fill:url(https://example.com/x)"/></svg>',
+  '<svg><rect fill="url(&quot;https://example.com/x&quot;)"/></svg>',
+  '<svg><rect style="background:image-set(&quot;https://example.com/x&quot; 1x)"/></svg>',
+  '<svg><rect style="background:u\\72l(https://example.com/x)"/></svg>',
+  '<svg><rect fill="url&#40;https://example.com/x)"/></svg>',
+  '<svg><filter><feImage href="https://example.com/a.png"/></filter></svg>',
+  '<svg><!-- x --><g></g></svg>',
+  '<svg><![CDATA[<img src=x onerror=alert(1)>]]></svg>',
+  "<svg><g class='x'></g></svg>",
+  '<svg><g class=x></g></svg>',
+  '<svg><title><img src=x onerror=alert(1)></title></svg>',
+  '<svg></p><img src=x onerror=alert(1)></svg>',
+  '<svg><a href="https://example.com" data-x="&#x110000;"><text>x</text></a></svg>',
+  '<svg><iframe srcdoc="<script>alert(1)</script>"></iframe></svg>',
+];
+
+test.each(hostileDrawings)('%s fails the check', (svg) => {
+  expect(svgRisk(svg)).not.toBeNull();
+});
+
+test('a drawing within itself and to web addresses passes the check', () => {
+  expect(
+    svgRisk(
+      '<svg xmlns="http://www.w3.org/2000/svg" style="max-width:100%;font-family:var(--pele-font, &quot;Inter&quot;)"><defs><linearGradient id="g"><stop offset="0"/></linearGradient></defs><a href="https://example.com/?a=1&amp;b=2" rel="noopener"><rect fill="url(#g)" aria-label="An image (left)"/></a><use href="#g"/><text>1 &lt; 2 &amp; 3 > 2</text></svg>',
+    ),
+  ).toBeNull();
+});
+
+test('a drawing that fails the check shows its source, and the failure is reported', async () => {
+  const reported = vi.fn<typeof reportError>();
+  vi.stubGlobal('reportError', reported);
+  const hostile = diagramEngine(async () => '<svg onload="alert(1)"></svg>');
+  const mounted = await mount(<Diagram source="graph TD" engine={hostile} />);
+  await settle();
+  expect(mounted.container.querySelector('pre')?.getAttribute('data-state')).toBe('source');
+  expect(mounted.container.querySelector('[onload]')).toBeNull();
+  expect(reported).toHaveBeenCalledOnce();
+  await mounted.unmount();
+
+  // The engine kept the drawing: on the next mount, the check rejects it at once.
+  const again = await mount(<Diagram source="graph TD" engine={hostile} />);
+  expect(again.container.querySelector('pre')?.getAttribute('data-state')).toBe('source');
+  await again.unmount();
+});
