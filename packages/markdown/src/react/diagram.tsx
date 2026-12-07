@@ -15,6 +15,11 @@ export interface DiagramProps extends MarkdownDiagramProps {
    * mount. Without it, the source shows as a code block.
    */
   readonly engine?: DiagramEngine | undefined;
+  /**
+   * The diagram's name for assistive technology when its drawing names itself nothing, such as a
+   * diagram without `accTitle`: `Diagram` by default.
+   */
+  readonly label?: string | undefined;
 }
 
 /**
@@ -25,7 +30,7 @@ export interface DiagramProps extends MarkdownDiagramProps {
  * prefix of their own, so they name nothing outside it, and its links `rel="noopener noreferrer"`.
  * Renders `data-state` (`loading`, `drawn` or `source`) and, drawn, `data-reveal="whole"`.
  */
-export function Diagram({source, engine}: DiagramProps) {
+export function Diagram({source, engine, label = 'Diagram'}: DiagramProps) {
   // The drawing's ids, its own on the page.
   const prefix = `${useId().replaceAll(/[^\w-]/g, '')}-`;
   const drawing = useDrawing(
@@ -43,13 +48,18 @@ export function Diagram({source, engine}: DiagramProps) {
   const svg = drawing.state === 'drawn' ? drawing.result : null;
   // Checked once for each drawing, not each time the engine gives it at once. A drawing that fails
   // was reported when it was drawn.
-  const checked = useMemo(() => (svg === null ? null : checkedSvg(svg, prefix).svg), [svg, prefix]);
-  return checked !== null ? (
+  const checked = useMemo(() => (svg === null ? null : checkedSvg(svg, prefix)), [svg, prefix]);
+  return checked !== null && checked.risk === null ? (
+    // A picture: its name and description are the drawing's own, its title's and its `desc`'s.
     <figure
       className={styles.diagram}
+      role="img"
+      aria-labelledby={checked.labelledBy ?? undefined}
+      aria-label={checked.labelledBy === null ? label : undefined}
+      aria-describedby={checked.describedBy ?? undefined}
       data-state="drawn"
       data-reveal="whole"
-      dangerouslySetInnerHTML={{__html: checked}}
+      dangerouslySetInnerHTML={{__html: checked.svg}}
     />
   ) : (
     <CodeBlock

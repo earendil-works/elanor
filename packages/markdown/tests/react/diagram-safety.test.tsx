@@ -213,8 +213,32 @@ test('a drawing it passes, it writes again with its ids prefixed and its links w
     ),
   ).toEqual({
     svg: '<svg aria-labelledby="p-t p-d" role="img"><title id="p-t">T</title><desc ID="p-d">D</desc><defs><linearGradient id="p-g"/></defs><rect fill="url(#p-g)" style="stroke:url(\'#p-g\')"/><use xlink:href="#p-g"/><a href="https://example.com" target="_blank" rel="noopener noreferrer"><text>x</text></a><a href="#p-t" rel="noopener noreferrer"><text>y</text></a></svg>',
+    labelledBy: 'p-t p-d',
+    describedBy: null,
     risk: null,
   });
+});
+
+test('a diagram is a picture, named by its drawing’s title or by its label', async () => {
+  const mounted = await mount(
+    <>
+      <Diagram source={'flowchart LR\n  accTitle: Steps\n  A --> B'} engine={engine} />
+      <Diagram source={'flowchart LR\n  A --> B'} engine={engine} />
+      <Diagram source={'flowchart LR\n  A --> B'} engine={engine} label="Schaubild" />
+    </>,
+  );
+  await settle();
+  const names = [...mounted.container.querySelectorAll('figure')].map((figure) => [
+    figure.getAttribute('role'),
+    figure.getAttribute('aria-label') ??
+      document.getElementById(figure.getAttribute('aria-labelledby') ?? '')?.textContent,
+  ]);
+  expect(names).toEqual([
+    ['img', 'Steps'],
+    ['img', 'Diagram'],
+    ['img', 'Schaubild'],
+  ]);
+  await mounted.unmount();
 });
 
 test('two drawings on a page keep their own labels', async () => {
@@ -227,13 +251,15 @@ test('two drawings on a page keep their own labels', async () => {
     </>,
   );
   await settle();
-  const labels = [...mounted.container.querySelectorAll('figure > svg')].map((svg) =>
+  const labels = [...mounted.container.querySelectorAll('figure, figure > svg')].map((element) =>
     ['aria-labelledby', 'aria-describedby'].map(
-      (name) => document.getElementById(svg.getAttribute(name) ?? '')?.textContent,
+      (name) => document.getElementById(element.getAttribute(name) ?? '')?.textContent,
     ),
   );
   expect(labels).toEqual([
     ['First', 'About First'],
+    ['First', 'About First'],
+    ['Second', 'About Second'],
     ['Second', 'About Second'],
   ]);
   await mounted.unmount();
