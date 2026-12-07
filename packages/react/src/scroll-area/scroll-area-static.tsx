@@ -46,15 +46,22 @@ export interface ScrollAreaStaticViewportProps extends ScrollAreaStaticPartProps
   readonly fade?: boolean | undefined;
 }
 
+/**
+ * Named with `aria-label` or `aria-labelledby`, it renders as a `region` landmark with that name;
+ * once `createScrollArea` runs, only while its content overflows, as `ScrollArea.Viewport`.
+ */
 export function ScrollAreaStaticViewport({
   ref,
   fade,
   className,
   style,
+  role,
   ...props
 }: ScrollAreaStaticViewportProps) {
+  const named = Boolean(props['aria-label'] || props['aria-labelledby']);
   return (
     <div
+      role={role ?? (named ? 'region' : undefined)}
       {...props}
       ref={ref}
       data-fade={fade ? '' : undefined}
