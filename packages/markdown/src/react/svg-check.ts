@@ -3,6 +3,11 @@
 // still SVG elements, double-quoted attributes and text, so that it reads the markup as the page's
 // parser does. It parses nothing else: anything else rejects the drawing, which shows its source.
 //
+// The page's parser reads SVG until it meets HTML: in a `title` or a `desc`, and after the root. So
+// the check keeps the open elements, as the parser does: each end tag closes the innermost one,
+// a `title` and a `desc` hold text alone, and nothing follows the root. It writes every attribute's
+// value escaped, so that none reads as markup.
+//
 // A drawing it accepts it writes again with each id prefixed, and each reference to one, so that the
 // drawing's ids are its own: two drawings on a page keep their own labels and gradients, and a
 // drawing can't name the page's elements. Its links get `rel="noopener noreferrer"`. A `style`
@@ -137,31 +142,36 @@ function prefixedIds(list: string, prefix: string): string {
     .join(' ');
 }
 
-/** `value` as a double-quoted attribute's value. */
+/** `value` as a double-quoted attribute's value, every character that could mean markup escaped. */
 function escaped(value: string): string {
-  return value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('"', '&quot;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;');
 }
 
 /**
- * The attribute as the drawing writes it again, with `prefix` before each id it names; or `null`
- * to drop it. `value` is as written, which `attributeRisk` accepted.
+ * The attribute's value as the drawing writes it again, with `prefix` before each id it names, or
+ * `null` to drop the attribute. `value` is as written, which `attributeRisk` accepted. Written
+ * escaped, so that it never reads as markup, whatever the page's parser does with the element.
  */
 function rewritten(element: string, name: string, value: string, prefix: string): string | null {
   const lower = name.toLowerCase();
-  if (lower === 'id') return `${name}="${prefix}${value}"`;
   // Its own replaces it.
   if (element === 'a' && lower === 'rel') return null;
   const read = decoded(value) ?? '';
-  if (idReferences.has(lower)) return `${name}="${escaped(prefixedIds(read, prefix))}"`;
+  if (lower === 'id') return escaped(prefix + read);
+  if (idReferences.has(lower)) return escaped(prefixedIds(read, prefix));
   if (lower.slice(lower.lastIndexOf(':') + 1) === 'href') {
-    return fragment.test(read)
-      ? `${name}="${escaped(read.replace(fragment, `#${prefix}`))}"`
-      : `${name}="${value}"`;
+    return escaped(fragment.test(read) ? read.replace(fragment, `#${prefix}`) : read);
   }
   localUrl.lastIndex = 0;
-  if (!localUrl.test(read)) return `${name}="${value}"`;
-  return `${name}="${escaped(read.replaceAll(localUrl, (_, quote: string) => `url(${quote}#${prefix}`))}"`;
+  return escaped(read.replaceAll(localUrl, (_, quote: string) => `url(${quote}#${prefix}`));
 }
+
+/** Elements whose content is text alone: in a page, the parser reads theirs as HTML. */
+const textOnly = new Set(['title', 'desc']);
 
 /** CSS's white space; other white space, such as a no-break space, is a part of a name. */
 const space = '[ \\t\\n\\r\\f]';
@@ -278,8 +288,10 @@ export function checkedSvg(svg: string, prefix: string): CheckedSvg {
   let describedBy: string | null = null;
   // The root's id, which a style's selectors start with: its first, as the page keeps it.
   let scope: string | undefined;
-  // Whether the root's start tag has passed.
-  let started = false;
+  // The open elements, the innermost last, as the page's parser keeps them; and whether the root
+  // has closed, after which nothing may follow.
+  const open: string[] = [];
+  let closed = false;
   let at = 0;
   const matchAt = (pattern: RegExp) => {
     pattern.lastIndex = at;
@@ -288,28 +300,40 @@ export function checkedSvg(svg: string, prefix: string): CheckedSvg {
     return match;
   };
   while (at < svg.length) {
-    const run = matchAt(text) ?? matchAt(endTag);
+    const parent = open.at(-1);
+    const run = matchAt(text);
     if (run !== null) {
-      const element = run[1];
-      if (element !== undefined && !elements.has(element.toLowerCase())) {
-        return fail(`the element ${element}`);
-      }
+      // Outside the root, text would be the page's: only white space may be there.
+      if (parent === undefined && run[0].trim() !== '') return fail('text outside the drawing');
       written.push(run[0]);
       continue;
     }
+    const end = matchAt(endTag);
+    if (end !== null) {
+      // An end tag closes the innermost element alone, as the page's parser reads it in SVG.
+      const element = end[1]?.toLowerCase();
+      if (element !== parent) return fail(`the end tag ${end[1]} in ${parent ?? 'nothing'}`);
+      open.pop();
+      closed = open.length === 0;
+      written.push(end[0]);
+      continue;
+    }
+    if (closed) return fail('markup after the drawing');
+    // In a page, a title's or a description's content is HTML: only text may be there.
+    if (parent !== undefined && textOnly.has(parent)) return fail(`markup in a ${parent}`);
     const start = matchAt(startTag);
     const element = start?.[1]?.toLowerCase();
     if (element === undefined) return fail(`the markup at ${at}`);
     if (!elements.has(element) && element !== 'style') return fail(`the element ${start?.[1]}`);
-    const root = !started && element === 'svg';
-    started = true;
+    const root = parent === undefined;
+    if (root && element !== 'svg') return fail(`a drawing whose root is ${start?.[1]}`);
     written.push(start?.[0] ?? '');
     for (let found = matchAt(attribute); found !== null; found = matchAt(attribute)) {
       const [, name = '', value = ''] = found;
       const risk = attributeRisk(element, name, value);
       if (risk !== null) return fail(risk);
       const kept = rewritten(element, name, value, prefix);
-      if (kept !== null) written.push(` ${kept}`);
+      if (kept !== null) written.push(` ${name}="${kept}"`);
       const lower = name.toLowerCase();
       if (root && lower === 'id') scope ??= decoded(value);
       if (root && lower === 'aria-labelledby')
@@ -318,17 +342,26 @@ export function checkedSvg(svg: string, prefix: string): CheckedSvg {
         describedBy = prefixedIds(decoded(value) ?? '', prefix);
     }
     if (element === 'a') written.push(' rel="noopener noreferrer"');
-    const end = matchAt(tagEnd);
-    if (end === null) return fail(`the markup at ${at}`);
-    written.push(end[0]);
-    if (element === 'style' && !end[0].includes('/')) {
+    const tagEnded = matchAt(tagEnd);
+    if (tagEnded === null) return fail(`the markup at ${at}`);
+    written.push(tagEnded[0]);
+    const empty = tagEnded[0].includes('/');
+    if (element === 'style') {
+      if (empty) continue;
+      // A style's text, to its end tag, which closes it.
       const style = matchAt(styleText);
       if (style === null) return fail(`the markup at ${at}`);
       const checked = checkedStyle(style[1] ?? '', scope, prefix);
       if (checked.risk !== null) return fail(checked.risk);
       written.push(checked.css, style[2] ?? '');
+    } else if (empty) {
+      closed = root;
+    } else {
+      open.push(element);
     }
   }
+  if (open.length > 0) return fail(`the element ${open.at(-1)} left open`);
+  if (!closed) return fail('no drawing');
   return {svg: written.join(''), labelledBy, describedBy, risk: null};
 }
 

@@ -9,6 +9,7 @@ import {diagramEngine, peleDiagrams} from '../../src/engines/index.ts';
 import {Diagram} from '../../src/react/index.ts';
 import {checkedSvg, svgRisk} from '../../src/react/svg-check.ts';
 import {notInert, type InertMarkup} from '../support/attacks.ts';
+import {breakouts, inertLookalikes} from '../support/svg-breakouts.ts';
 import {mount, settle} from './client.tsx';
 
 afterEach(() => {
@@ -222,6 +223,33 @@ const hostileStyles = [
   '<svg id="r"><style>#r x{fill:red}\v</style></svg>',
   '<svg id="r"><style>#r x{fill:red}&#0;</style></svg>',
 ];
+
+test.each(breakouts)('%s, which leaves SVG in a page, fails the check', (svg) => {
+  expect(svgRisk(svg)).not.toBeNull();
+});
+
+test.each([
+  '<title>x</title>',
+  '<g/>',
+  ' x <svg/>',
+  '<svg id="r"><title>x</title>',
+  '<svg id="r"><g></g>',
+  '<svg id="r"><title><title>x</title></title></svg>',
+  '<svg id="r"><title><a data-x="x"></a></title></svg>',
+  '<svg id="r"><g></G></svg></svg>',
+  '',
+])('%j isn’t one whole drawing in SVG alone, and fails the check', (svg) => {
+  expect(svgRisk(svg)).not.toBeNull();
+});
+
+test.each(inertLookalikes)('%s passes, its attributes written escaped', (svg) => {
+  const checked = checkedSvg(svg, 'p-');
+  expect(checked.risk).toBeNull();
+  // No `<` or `>` in an attribute's value, as the drawing writes it.
+  for (const [, value] of (checked.svg ?? '').matchAll(/="([^"]*)"/g)) {
+    expect(value).not.toMatch(/[<>]/);
+  }
+});
 
 test.each(hostileStyles)('%s fails the check', (svg) => {
   expect(svgRisk(svg)).not.toBeNull();
