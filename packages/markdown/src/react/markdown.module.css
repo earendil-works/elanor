@@ -3,6 +3,45 @@
 @layer elanor.components, elanor.prose, elanor.markdown;
 
 @layer elanor.markdown {
+  /* A task item: its checkbox is its marker. It sits in the list's marker column, centred on the
+     first line, so lines keep their height and a wrapped line starts under the text. */
+  .task {
+    position: relative;
+    list-style: none;
+  }
+
+  .task > .checkbox {
+    position: absolute;
+    inset-block-start: calc((1lh - var(--semantic-dimension-size-small)) / 2);
+    inset-inline-start: calc(
+      -1 * var(--semantic-dimension-size-small) - var(--semantic-dimension-space-gap-x-small)
+    );
+  }
+
+  .pictures {
+    border-radius: var(--semantic-dimension-radius-small);
+  }
+
+  /* One picture: at its own size, at most the text's width and 480px tall, its cell as large as
+     the picture. Several stay in the grid's two columns. */
+  .pictures:has(> .picture:only-of-type) {
+    inline-size: 100%;
+  }
+
+  .picture:only-of-type {
+    justify-self: start;
+    /* At least the grid's smallest picture, while it loads. */
+    min-inline-size: calc(2 * var(--semantic-dimension-size-x-large));
+    border-radius: var(--semantic-dimension-radius-small);
+  }
+
+  .picture:only-of-type > img {
+    inline-size: auto;
+    max-inline-size: 100cqi;
+    /* stylelint-disable-next-line design-tokens/no-hardcoded-token-values -- The markdown spec's limit; there's no token for a picture's height in text yet. */
+    max-block-size: 480px;
+  }
+
   /* A formula on its own: centred on its line, scrolling sideways when wider than the text. */
   .display {
     display: block;

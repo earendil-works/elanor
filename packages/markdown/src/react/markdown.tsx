@@ -1,0 +1,241 @@
+import {
+  ImageViewer,
+  type ImageViewerHandle,
+  type ImageViewerItem,
+} from '@earendil-works/elanor-react';
+import {memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode} from 'react';
+
+import {
+  MarkdownBlocks,
+  parse,
+  repairOpenEnd,
+  type MarkdownBlock as Block,
+  type MarkdownBlocksUpdate,
+} from '../core/index.ts';
+import type {MarkdownComponents} from './components.ts';
+import {
+  MarkdownBlocksContext,
+  MarkdownPicturesContext,
+  MarkdownTasksContext,
+  useMarkdownBlocksContext,
+  type MarkdownPictures,
+  type MarkdownTasks,
+} from './context.ts';
+import {copyFormulasAsTex} from './copy-tex.ts';
+import {markdownComponents} from './defaults.tsx';
+import {renderBlocks} from './render.tsx';
+
+/** Warns in development when `value` gets a new identity while `same` says nothing changed. */
+function useIdentityWarning<Value>(
+  value: Value,
+  same: (a: Value, b: Value) => boolean,
+  message: string,
+) {
+  const previous = useRef(value);
+  useEffect(() => {
+    const before = previous.current;
+    previous.current = value;
+    if (process.env.NODE_ENV !== 'production' && before !== value && same(before, value)) {
+      console.warn(message);
+    }
+  }, [value, same, message]);
+}
+
+const always = () => true;
+const sameTicks = (a: MarkdownTasks | undefined, b: MarkdownTasks | undefined) =>
+  a?.ticked === b?.ticked && a?.onChange === b?.onChange;
+
+const noTicks: ReadonlyMap<number, boolean> = new Map();
+
+/** The text's own ticks, for a text without `tasks`: kept while it's shown. */
+function useOwnTasks(): MarkdownTasks {
+  const [ticked, setTicked] = useState(noTicks);
+  return useMemo(
+    () => ({
+      ticked,
+      onChange: (index, checked) => setTicked((ticks) => new Map(ticks).set(index, checked)),
+    }),
+    [ticked],
+  );
+}
+
+/** The picture of each `img` the viewer shows, at the size it loaded at. */
+function viewerItem(image: HTMLImageElement): ImageViewerItem {
+  return {
+    src: image.currentSrc || image.src,
+    alt: image.alt,
+    width: image.naturalWidth || image.offsetWidth || 1,
+    height: image.naturalHeight || image.offsetHeight || 1,
+  };
+}
+
+/** `onRegister`: called as each picture shows. */
+function usePictures(viewer: ImageViewerHandle, onRegister: () => void): MarkdownPictures {
+  return useMemo(() => {
+    const images = new Set<HTMLImageElement>();
+    return {
+      register: (image) => {
+        images.add(image);
+        onRegister();
+        return () => images.delete(image);
+      },
+      open: (item) => {
+        const shown = [...images].sort((a, b) =>
+          a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
+        );
+        const index = shown.findIndex((image) => item.contains(image));
+        if (index < 0) return;
+        viewer.open({pictures: shown.map(viewerItem), index}, item);
+      },
+    };
+  }, [viewer, onRegister]);
+}
+
+/** A viewer for a text that isn't given one. */
+function OwnViewer({handle}: {readonly handle: ImageViewerHandle}) {
+  return (
+    <ImageViewer.Root handle={handle}>
+      <ImageViewer.Popup>
+        <ImageViewer.Picture />
+        <ImageViewer.Count />
+        <ImageViewer.Close />
+        <ImageViewer.Previous />
+        <ImageViewer.Next />
+      </ImageViewer.Popup>
+    </ImageViewer.Root>
+  );
+}
+
+export interface MarkdownRootProps {
+  /** The text's `MarkdownBlock`s. */
+  readonly children?: ReactNode;
+  /**
+   * A single line break in a paragraph breaks the line, as people expect in chat. Without it, it's
+   * a space, as Markdown has it.
+   */
+  readonly breaks?: boolean | undefined;
+  /**
+   * Components of yours in place of the defaults (`markdownComponents`), by construct. Define the
+   * object outside your component: a new one renders every block again.
+   */
+  readonly components?: Partial<MarkdownComponents> | undefined;
+  /**
+   * The ticks of the text's task items, if you keep them, such as per reader. Without it, the
+   * text keeps them while it's shown. Pass a new object only when a tick changes.
+   */
+  readonly tasks?: MarkdownTasks | undefined;
+  /**
+   * The viewer a press on a picture opens, from `ImageViewer.createHandle()`. Pass one for a whole
+   * conversation, with its `ImageViewer.Root`. Without it, the text renders a viewer of its own.
+   */
+  readonly viewer?: ImageViewerHandle | undefined;
+}
+
+/**
+ * A text in Markdown: holds what its blocks share (the components, the task items' ticks and the
+ * pictures) and renders the `root` component around them, `Prose` by default.
+ */
+export function MarkdownRoot({
+  breaks = false,
+  components,
+  tasks,
+  viewer,
+  children,
+}: MarkdownRootProps) {
+  useIdentityWarning(
+    components,
+    always,
+    'MarkdownRoot: `components` changed, so every block renders again. Define the object outside your component.',
+  );
+  useIdentityWarning(
+    tasks,
+    sameTicks,
+    'MarkdownRoot: `tasks` changed while its ticks did not, so every task item renders again. Pass a new object only when a tick changes.',
+  );
+  const blocks = useMemo(
+    () => ({components: {...markdownComponents, ...components}, breaks}),
+    [components, breaks],
+  );
+  const ownTasks = useOwnTasks();
+  const [ownViewer] = useState(ImageViewer.createHandle);
+  // Rendered once the text has a picture, so a text without any costs no viewer.
+  const [hasPictures, setHasPictures] = useState(false);
+  const pictures = usePictures(
+    viewer ?? ownViewer,
+    useCallback(() => setHasPictures(true), []),
+  );
+  const Root = blocks.components.root;
+  return (
+    <MarkdownBlocksContext value={blocks}>
+      <MarkdownTasksContext value={tasks ?? ownTasks}>
+        <MarkdownPicturesContext value={pictures}>
+          <Root onCopy={copyFormulasAsTex}>{children}</Root>
+          {viewer === undefined && hasPictures ? <OwnViewer handle={ownViewer} /> : null}
+        </MarkdownPicturesContext>
+      </MarkdownTasksContext>
+    </MarkdownBlocksContext>
+  );
+}
+
+/**
+ * A text's blocks as it grows (an answer being written): `settled` keep their identity in later
+ * updates, so a memoized `MarkdownBlock` renders each once. `writing`: more text may follow; once
+ * it's `false`, every block settles and `open` is empty. A text that doesn't continue the last one
+ * starts over.
+ */
+export function useMarkdownBlocks(text: string, writing: boolean): MarkdownBlocksUpdate {
+  const [blocks] = useState(() => new MarkdownBlocks());
+  return useMemo(() => blocks.update(text, writing), [blocks, text, writing]);
+}
+
+export interface MarkdownBlockProps {
+  /** A block from `useMarkdownBlocks`. */
+  readonly block: Block;
+  /**
+   * The block is the open rest of a text being written. Its end is repaired so Markdown's markers
+   * never show, and what can't show yet is held back, after a `data-reveal="hold"` marker.
+   */
+  readonly open?: boolean | undefined;
+}
+
+/**
+ * One block of a text, inside `MarkdownRoot`. Renders again only when it gets another block, so
+ * a settled block renders once.
+ */
+export const MarkdownBlock = memo(function MarkdownBlock({
+  block,
+  open = false,
+}: MarkdownBlockProps) {
+  const {components, breaks} = useMarkdownBlocksContext('MarkdownBlock');
+  const {text, held} = open ? repairOpenEnd(block.source) : {text: block.source, held: ''};
+  const nodes = parse(text, {breaks, taskOffset: block.taskOffset});
+  return renderBlocks(nodes, components, held !== '');
+});
+
+export interface MarkdownProps extends Omit<MarkdownRootProps, 'children'> {
+  /** The Markdown: CommonMark with GitHub's tables, task lists, strikethrough and autolinks. */
+  readonly text: string;
+  /**
+   * More text is on its way, as while an answer is written. Settled blocks then render once, and
+   * the last one is repaired as it grows.
+   */
+  readonly writing?: boolean | undefined;
+}
+
+/**
+ * Markdown text rendered with Elanor's components: `MarkdownRoot`, `useMarkdownBlocks` and a
+ * `MarkdownBlock` for each block. Raw HTML shows as text and only web and mail addresses become
+ * links, so the text may come from anyone.
+ */
+export function Markdown({text, writing = false, ...props}: MarkdownProps) {
+  const {settled, open} = useMarkdownBlocks(text, writing);
+  return (
+    <MarkdownRoot {...props}>
+      {settled.map((block, index) => (
+        // Settled blocks only grow at the end; a text that starts over has new blocks.
+        <MarkdownBlock key={index} block={block} />
+      ))}
+      {open.source === '' ? null : <MarkdownBlock key="open" block={open} open />}
+    </MarkdownRoot>
+  );
+}

@@ -1,0 +1,73 @@
+// Overrides type-check against Elanor's props, and wrong ones don't: `pnpm check:types` checks this
+// file; the tests only run it.
+import type {CodeHighlighter} from '@earendil-works/elanor-react';
+import type {ComponentType, ReactNode} from 'react';
+import {expectTypeOf, test} from 'vitest';
+
+import type {HeadingDepth, LinkTarget} from '../../src/core/index.ts';
+import type {MathEngine} from '../../src/engines/index.ts';
+import {
+  CodeBlock,
+  Formula,
+  markdownComponents,
+  type MarkdownCodeBlockProps,
+  type MarkdownComponents,
+  type MarkdownHeadingProps,
+  type MarkdownLinkProps,
+  type MarkdownListProps,
+  type MarkdownMathProps,
+} from '../../src/react/index.ts';
+
+/** In a chat, `#` is below the conversation's title. */
+const chatDepth = {1: 2, 2: 3, 3: 4, 4: 5, 5: 6, 6: 6} as const satisfies Record<
+  HeadingDepth,
+  HeadingDepth
+>;
+
+const DefaultHeading = markdownComponents.heading;
+
+function ChatHeading({depth, children}: MarkdownHeadingProps) {
+  return <DefaultHeading depth={chatDepth[depth]}>{children}</DefaultHeading>;
+}
+
+const engine: MathEngine = async () => (tex) => tex;
+const highlighter: CodeHighlighter = async () => null;
+
+function DrawnFormula(props: MarkdownMathProps) {
+  return <Formula {...props} engine={engine} />;
+}
+
+function HighlightedCodeBlock(props: MarkdownCodeBlockProps) {
+  return <CodeBlock {...props} highlighter={highlighter} />;
+}
+
+function LevelledHeading({level, children}: {level: number; children: ReactNode}) {
+  return <h2 aria-level={level}>{children}</h2>;
+}
+
+test('overrides type-check against Elanor’s props', () => {
+  expectTypeOf({
+    heading: ChatHeading,
+    math: DrawnFormula,
+    codeBlock: HighlightedCodeBlock,
+  }).toExtend<Partial<MarkdownComponents>>();
+  expectTypeOf(markdownComponents).toEqualTypeOf<MarkdownComponents>();
+  expectTypeOf(markdownComponents.heading).toEqualTypeOf<ComponentType<MarkdownHeadingProps>>();
+});
+
+test('wrong overrides don’t', () => {
+  // A component that needs a prop Markdown doesn't give.
+  expectTypeOf({heading: LevelledHeading}).not.toExtend<Partial<MarkdownComponents>>();
+  ({
+    // @ts-expect-error: no construct is called `title`.
+    title: ChatHeading,
+  }) satisfies Partial<MarkdownComponents>;
+});
+
+test('props are Elanor’s own', () => {
+  expectTypeOf<keyof MarkdownLinkProps>().toEqualTypeOf<'target' | 'title' | 'children'>();
+  expectTypeOf<MarkdownLinkProps['target']>().toEqualTypeOf<LinkTarget>();
+  // Only a numbered list has a start.
+  expectTypeOf<Extract<MarkdownListProps, {ordered: false}>>().not.toHaveProperty('start');
+  expectTypeOf<Extract<MarkdownListProps, {ordered: true}>['start']>().toEqualTypeOf<number>();
+});
