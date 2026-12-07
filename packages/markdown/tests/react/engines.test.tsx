@@ -1,11 +1,20 @@
 // @vitest-environment happy-dom
-// Formulas and diagrams drawn by engines: the source until the engine answers, then the drawing; a
-// drawing kept by the engine shows at once on the next mount.
+// Formulas, diagrams and code drawn by engines: the source until the engine answers, then the
+// drawing; what the engine has at once shows on the next mount without waiting.
+import type {HighlightedLines} from '@earendil-works/elanor-react';
 import {afterEach, expect, test, vi} from 'vitest';
 
-import type {DiagramEngine, MathEngine} from '../../src/engines/index.ts';
-import {Diagram, Formula} from '../../src/react/index.ts';
+import {
+  diagramEngine,
+  highlighterEngine,
+  mathEngine,
+  type DiagramDrawer,
+  type Highlighter,
+  type MathRenderer,
+} from '../../src/engines/index.ts';
+import {CodeBlock, Diagram, Formula} from '../../src/react/index.ts';
 import {mount, settle} from './client.tsx';
+import {html} from './support.tsx';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -14,10 +23,19 @@ afterEach(() => {
 const stateOf = (container: HTMLElement) =>
   container.querySelector('[data-state]')?.getAttribute('data-state');
 
-test('a formula shows its TeX until the engine draws it, and at once the next time', async () => {
-  const render = vi.fn<Awaited<ReturnType<MathEngine>>>((tex, layout) => `<b>${layout}:${tex}</b>`);
-  const load = vi.fn<MathEngine>(async () => render);
-  const engine: MathEngine = load;
+/** A promise and the function that resolves it, for an engine that answers when a test says. */
+function later<Value>() {
+  let resolve: (value: Value) => void = () => {};
+  const promise = new Promise<Value>((done) => {
+    resolve = done;
+  });
+  return {promise, resolve};
+}
+
+test('a formula shows its TeX until the renderer loads, and draws at once on the next mount', async () => {
+  const render = vi.fn<MathRenderer>((tex, layout) => `<b>${layout}:${tex}</b>`);
+  const load = vi.fn<() => Promise<MathRenderer>>(async () => render);
+  const engine = mathEngine(load);
 
   const first = await mount(<Formula tex="x^2" layout="inline" engine={engine} />);
   await settle();
@@ -26,31 +44,28 @@ test('a formula shows its TeX until the engine draws it, and at once the next ti
   );
   await first.unmount();
 
-  const second = await mount(<Formula tex="x^2" layout="inline" engine={engine} />);
-  expect(stateOf(second.container)).toBe('drawn');
-  await second.unmount();
+  // The first render of the next mount, before any effect, is already drawn.
+  expect(html(<Formula tex="y" layout="inline" engine={engine} />)).toBe(
+    '<span data-tex="$y$" data-state="drawn" data-reveal="whole"><b>inline:y</b></span>',
+  );
   expect(load).toHaveBeenCalledTimes(1);
-  expect(render).toHaveBeenCalledTimes(1);
 });
 
-test('while the engine loads, the TeX shows as inline code', async () => {
-  let resolve: (renderer: () => string) => void = () => {};
-  const engine: MathEngine = () =>
-    new Promise((done) => {
-      resolve = done;
-    });
+test('while the renderer loads, the TeX shows as inline code', async () => {
+  const renderer = later<MathRenderer>();
+  const engine = mathEngine(() => renderer.promise);
   const mounted = await mount(<Formula tex="y" layout="display" engine={engine} />);
   expect(mounted.container.innerHTML).toMatch(
     /^<span class="[^"]*" data-tex="\$\$y\$\$" data-state="loading" data-reveal="whole"><code[^>]*>y<\/code><\/span>$/,
   );
-  resolve(() => '<i>y</i>');
+  renderer.resolve(() => '<i>y</i>');
   await settle();
   expect(stateOf(mounted.container)).toBe('drawn');
   await mounted.unmount();
 });
 
-test('TeX the engine can’t draw stays as written', async () => {
-  const engine: MathEngine = async () => () => null;
+test('TeX the renderer can’t draw stays as written', async () => {
+  const engine = mathEngine(async () => () => null);
   const mounted = await mount(<Formula tex="\bad" layout="inline" engine={engine} />);
   await settle();
   expect(stateOf(mounted.container)).toBe('source');
@@ -58,27 +73,42 @@ test('TeX the engine can’t draw stays as written', async () => {
   await mounted.unmount();
 });
 
-test('a failed engine keeps the source and reports the error', async () => {
+test('a failed load or render keeps the source and reports the error once', async () => {
   const reported = vi.fn<typeof reportError>();
   vi.stubGlobal('reportError', reported);
-  const failure = new Error('offline');
-  const engine: MathEngine = () => Promise.reject(failure);
-  const mounted = await mount(<Formula tex="z" layout="inline" engine={engine} />);
+  const offline = new Error('offline');
+  const failed = await mount(
+    <Formula tex="z" layout="inline" engine={mathEngine(() => Promise.reject(offline))} />,
+  );
   await settle();
-  expect(stateOf(mounted.container)).toBe('source');
-  expect(reported).toHaveBeenCalledWith(failure);
-  await mounted.unmount();
+  expect(stateOf(failed.container)).toBe('source');
+  expect(reported).toHaveBeenCalledWith(offline);
+  await failed.unmount();
+
+  // A renderer that throws, also when drawing at once on mount, is reported and not rethrown.
+  const broken = new Error('broken');
+  const engine = mathEngine(async () => () => {
+    throw broken;
+  });
+  await engine.draw('w', 'inline').catch(() => null);
+  reported.mockClear();
+  const throwing = await mount(<Formula tex="w" layout="inline" engine={engine} />);
+  await settle();
+  expect(stateOf(throwing.container)).toBe('source');
+  expect(reported).toHaveBeenCalledExactlyOnceWith(broken);
+  await throwing.unmount();
 });
 
 test('a diagram shows its source as a code block until drawn, and when it can’t be', async () => {
-  const resolvers = new Map<string, (svg: string | null) => void>();
-  const engine: DiagramEngine = (source) =>
-    new Promise((resolve) => {
-      resolvers.set(source, resolve);
-    });
+  const drawings = new Map<string, ReturnType<typeof later<string | null>>>();
+  const engine = diagramEngine((source) => {
+    const drawing = later<string | null>();
+    drawings.set(source, drawing);
+    return drawing.promise;
+  });
   const drawn = await mount(<Diagram source="graph TD" engine={engine} />);
   expect(drawn.container.querySelector('pre')?.getAttribute('data-state')).toBe('loading');
-  resolvers.get('graph TD')?.('<svg></svg>');
+  drawings.get('graph TD')?.resolve('<svg></svg>');
   await settle();
   expect(drawn.container.innerHTML).toMatch(
     /^<figure class="[^"]*" data-state="drawn" data-reveal="whole"><svg><\/svg><\/figure>$/,
@@ -86,25 +116,71 @@ test('a diagram shows its source as a code block until drawn, and when it can’
   await drawn.unmount();
 
   const notDrawn = await mount(<Diagram source="nonsense" engine={engine} />);
-  resolvers.get('nonsense')?.(null);
+  await settle();
+  drawings.get('nonsense')?.resolve(null);
   await settle();
   expect(notDrawn.container.querySelector('pre')?.getAttribute('data-state')).toBe('source');
   expect(notDrawn.container.querySelector('code')?.textContent).toBe('nonsense');
   await notDrawn.unmount();
 });
 
+test('a diagram drawn before shows at once on mount, but only from its own engine', async () => {
+  const draw = vi.fn<DiagramDrawer>(async (source) => `<svg data-source="${source}"></svg>`);
+  const engine = diagramEngine(draw);
+  await engine.draw('a');
+
+  // The first render, before any effect.
+  expect(html(<Diagram source="a" engine={engine} />)).toBe(
+    '<figure data-state="drawn" data-reveal="whole"><svg data-source="a"></svg></figure>',
+  );
+  expect(html(<Diagram source="a" engine={diagramEngine(draw)} />)).toMatch(
+    /^<pre data-reveal="with-next" data-state="loading">/,
+  );
+  expect(draw).toHaveBeenCalledTimes(1);
+});
+
 test('a drawing that arrives after its source changed is dropped', async () => {
-  const resolvers = new Map<string, (svg: string) => void>();
-  const engine: DiagramEngine = (source) =>
-    new Promise((resolve) => {
-      resolvers.set(source, resolve);
-    });
+  const drawings = new Map<string, ReturnType<typeof later<string>>>();
+  const engine = diagramEngine((source) => {
+    const drawing = later<string>();
+    drawings.set(source, drawing);
+    return drawing.promise;
+  });
   const mounted = await mount(<Diagram source="a" engine={engine} />);
-  await mounted.render(<Diagram source="b" engine={engine} />);
-  resolvers.get('b')?.('<svg data-b=""></svg>');
   await settle();
-  resolvers.get('a')?.('<svg data-a=""></svg>');
+  await mounted.render(<Diagram source="b" engine={engine} />);
+  await settle();
+  drawings.get('b')?.resolve('<svg data-b=""></svg>');
+  await settle();
+  drawings.get('a')?.resolve('<svg data-a=""></svg>');
   await settle();
   expect(mounted.container.querySelector('svg')?.hasAttribute('data-b')).toBe(true);
   await mounted.unmount();
+});
+
+const colorsOf = (code: string): HighlightedLines =>
+  code.split('\n').map((line) => [{content: line, color: 'red'}]);
+
+test('a finished code block keeps its colors in the engine, an open one doesn’t', async () => {
+  const highlighter = vi.fn<Highlighter<HighlightedLines>>(async (code) => colorsOf(code));
+  const engine = highlighterEngine(highlighter);
+  const colored = (container: HTMLElement) => container.querySelectorAll('[style]').length;
+
+  const open = await mount(<CodeBlock code={'a\nb'} language="js" open highlighter={engine} />);
+  await settle();
+  // Only the complete line is colored, and the engine doesn't keep it.
+  expect(colored(open.container)).toBe(1);
+  expect(engine.peek('a', 'js')).toBeUndefined();
+
+  await open.render(<CodeBlock code={'a\nb'} language="js" open={false} highlighter={engine} />);
+  await settle();
+  expect(colored(open.container)).toBe(2);
+  await open.unmount();
+  expect(highlighter).toHaveBeenCalledTimes(2);
+
+  // The finished block shows its colors on the first render of the next mount, before any effect.
+  expect(html(<CodeBlock code={'a\nb'} language="js" open={false} highlighter={engine} />)).toMatch(
+    /^<pre data-reveal="with-next"><code><span><span style="color:red">a<\/span>\n<\/span>/,
+  );
+  expect(highlighter).toHaveBeenCalledTimes(2);
 });

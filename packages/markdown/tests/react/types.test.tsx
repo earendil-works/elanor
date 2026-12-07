@@ -5,7 +5,7 @@ import type {ComponentType, ReactNode} from 'react';
 import {expectTypeOf, test} from 'vitest';
 
 import type {HeadingDepth, LinkTarget} from '../../src/core/index.ts';
-import type {MathEngine} from '../../src/engines/index.ts';
+import {highlighterEngine, mathEngine} from '../../src/engines/index.ts';
 import {
   CodeBlock,
   Formula,
@@ -31,8 +31,10 @@ function ChatHeading({depth, children}: MarkdownHeadingProps) {
   return <DefaultHeading depth={chatDepth[depth]}>{children}</DefaultHeading>;
 }
 
-const engine: MathEngine = async () => (tex) => tex;
-const highlighter: CodeHighlighter = async () => null;
+const engine = mathEngine(async () => (tex) => tex);
+// Elanor's highlighter function makes an engine `CodeBlock` takes.
+const codeHighlighter: CodeHighlighter = async () => null;
+const highlighter = highlighterEngine(codeHighlighter);
 
 function DrawnFormula(props: MarkdownMathProps) {
   return <Formula {...props} engine={engine} />;
@@ -66,6 +68,8 @@ test('wrong overrides don’t', () => {
     // @ts-expect-error: no construct is called `title`.
     title: ChatHeading,
   }) satisfies Partial<MarkdownComponents>;
+  // @ts-expect-error: a code block takes an engine, which keeps the colors, not the bare function.
+  void (<CodeBlock code="" language="js" open={false} highlighter={codeHighlighter} />);
 });
 
 test('props are Elanor’s own', () => {

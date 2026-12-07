@@ -7,8 +7,9 @@ import styles from './markdown.module.css';
 
 export interface DiagramProps extends MarkdownDiagramProps {
   /**
-   * Draws a diagram's source as SVG, such as with Pele. Define it once, outside components: its
-   * drawings are kept by the function. Without it, the source shows as a code block.
+   * Draws the diagram's source as SVG, such as with Pele: make it with `diagramEngine`, once,
+   * outside components. It keeps its drawings, so a diagram drawn before shows at once, also on
+   * mount. Without it, the source shows as a code block.
    */
   readonly engine?: DiagramEngine | undefined;
 }
@@ -19,13 +20,18 @@ export interface DiagramProps extends MarkdownDiagramProps {
  * `data-reveal="whole"`.
  */
 export function Diagram({source, engine}: DiagramProps) {
-  const drawing = useDrawing(engine, source, (loaded) => loaded(source));
+  const drawing = useDrawing(
+    engine,
+    source,
+    (drawer) => drawer.peek(source),
+    (drawer) => drawer.draw(source),
+  );
   return drawing.state === 'drawn' ? (
     <figure
       className={styles.diagram}
       data-state="drawn"
       data-reveal="whole"
-      dangerouslySetInnerHTML={{__html: drawing.markup}}
+      dangerouslySetInnerHTML={{__html: drawing.result}}
     />
   ) : (
     <CodeBlock code={source} language="mermaid" open={false} data-state={drawing.state} />
