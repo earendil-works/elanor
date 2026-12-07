@@ -50,6 +50,13 @@ test.each<[string, (size: number) => string, number]>([
   ['allowed tags nested', (count) => `${'<b>'.repeat(count)}x${'</b>'.repeat(count)}`, 2_500],
   // marked's quote rule is quadratic in a quote's lines.
   ['a quote continued by lines without `>`', repeated('x\n> q\n'), 15_000],
+  // A row of a table makes as many cells as its header has.
+  [
+    'short rows under a wide header',
+    (count) => `${'|a'.repeat(64)}|\n${'|-'.repeat(64)}|\n${'|\n'.repeat(count)}`,
+    5_000,
+  ],
+  ['rows of a one-column table', (count) => `|a|\n|-|\n${'|b\n'.repeat(count)}`, 5_000],
   [
     'a web address ending in punctuation',
     (count) => `https://example.com/${')'.repeat(count)}`,

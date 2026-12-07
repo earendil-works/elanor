@@ -15,6 +15,8 @@ import {
   maxQuoteLength,
   maxReferenceLength,
   maxStrikethroughLength,
+  maxTableCells,
+  maxTableColumns,
   maxTagNesting,
 } from '../src/core/limits.ts';
 import {toHtml} from './support/to-html.ts';
@@ -139,4 +141,35 @@ test('a file reference as long as the limit is text', () => {
   expect(paragraphChildren(reference(maxReferenceLength))).toEqual([
     {type: 'text', value: reference(maxReferenceLength)},
   ]);
+});
+
+const table = (columns: number, rows: number) =>
+  `${'|a'.repeat(columns)}|\n${'|-'.repeat(columns)}|\n${'|b\n'.repeat(rows)}`;
+
+test('a table of more than 64 columns is text as written', () => {
+  expect(parse(table(maxTableColumns, 1), {breaks: false, taskOffset: 0})[0]?.type).toBe('table');
+  const wide = table(maxTableColumns + 1, 1);
+  expect(parse(wide, {breaks: false, taskOffset: 0})).toEqual([
+    {type: 'paragraph', children: expect.any(Array)},
+  ]);
+});
+
+test.each([
+  ['64 columns', maxTableColumns],
+  ['one column', 1],
+])('a table of %s stops at 20,000 cells, the rows past them text', (_, columns) => {
+  const [first, ...rest] = parse(table(columns, 30_000), {breaks: false, taskOffset: 0});
+  if (first?.type !== 'table') throw new Error('Not a table');
+  const cells = columns * (first.body.length + 1);
+  expect(cells).toBeLessThanOrEqual(maxTableCells);
+  expect(cells).toBeGreaterThan(maxTableCells - columns);
+  expect(rest.map((node) => node.type)).toEqual(['paragraph']);
+});
+
+test('a header 5,000 columns wide over 2,000 short rows makes no cells', () => {
+  const nodes = parse(`${'|a'.repeat(5_000)}|\n${'|-'.repeat(5_000)}|\n${'|\n'.repeat(2_000)}`, {
+    breaks: false,
+    taskOffset: 0,
+  });
+  expect(nodes.map((node) => node.type)).toEqual(['paragraph']);
 });
