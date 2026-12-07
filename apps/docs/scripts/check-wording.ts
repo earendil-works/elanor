@@ -7,7 +7,11 @@ import {join, relative} from 'node:path';
 import {descriptionProblem, exceptionProblems, wordingProblems} from '../src/lib/docs-wording.ts';
 
 const root = join(import.meta.dirname, '../../..');
-const source = join(root, 'packages/react/src');
+const sources = [
+  join(root, 'packages/react/src'),
+  join(root, 'packages/markdown/src/react'),
+  join(root, 'packages/markdown/docs'),
+];
 
 // Blanks all but the matching comments, keeping offsets so reported lines stay right.
 const keep = (code: string, comment: RegExp) =>
@@ -19,8 +23,10 @@ const jsdoc = /\/\*\*[\s\S]*?\*\//;
 const comments = /\/\*[\s\S]*?\*\/|\/\/[^\n]*/;
 
 const problems: string[] = [];
-const paths = readdirSync(source, {recursive: true, encoding: 'utf8'})
-  .map((path) => join(source, path))
+const paths = sources
+  .flatMap((source) =>
+    readdirSync(source, {recursive: true, encoding: 'utf8'}).map((path) => join(source, path)),
+  )
   .filter((path) => /\.(?:mdx|tsx?|css)$/.test(path) && !/\.test\./.test(path));
 for (const path of paths) {
   const text = readFileSync(path, 'utf8');

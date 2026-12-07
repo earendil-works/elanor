@@ -5,11 +5,13 @@ import {join} from 'node:path';
 import {assertDemos} from '../src/lib/demo-blocks.ts';
 
 const react = join(import.meta.dirname, '../../../packages/react');
+const markdown = join(import.meta.dirname, '../../../packages/markdown/docs');
 
 // The content collections' globs (`src/content.config.ts`).
 const pages = [
   ...globSync('*/*.mdx', {cwd: join(react, 'src')}).map((path) => join(react, 'src', path)),
   ...globSync('*.mdx', {cwd: join(react, 'docs')}).map((path) => join(react, 'docs', path)),
+  ...globSync('*.mdx', {cwd: markdown}).map((path) => join(markdown, path)),
 ];
 
 const problems: string[] = [];
