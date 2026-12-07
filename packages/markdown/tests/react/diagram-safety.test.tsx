@@ -286,6 +286,29 @@ test('a drawing within itself and to web addresses passes the check', () => {
   ).toBeNull();
 });
 
+test('a drawing with a style for itself shows, its ids prefixed from the page’s own id', async () => {
+  const styled = diagramEngine(
+    async () => '<svg id="m"><style>#m .a{fill:red}</style><g class="a"/></svg>',
+  );
+  const reported = vi.fn<typeof reportError>();
+  vi.stubGlobal('reportError', reported);
+  const mounted = await mount(<Diagram source="graph TD" engine={styled} />);
+  await settle();
+  const figure = mounted.container.querySelector('figure');
+  expect(figure?.getAttribute('data-state')).toBe('drawn');
+  const id = figure?.querySelector('svg')?.id ?? '';
+  expect(id).toMatch(/^[A-Za-z][\w-]*-m$/);
+  expect(reported).not.toHaveBeenCalled();
+  await mounted.unmount();
+});
+
+test('a prefix that wouldn’t start an id is a mistake', () => {
+  for (const prefix of ['_r_1_-', '1-', '-a-', 'a b-']) {
+    expect(() => checkedSvg('<svg id="m"/>', prefix)).toThrow(RangeError);
+  }
+  expect(checkedSvg('<svg id="m"/>', 'r1-').svg).toBe('<svg id="r1-m"/>');
+});
+
 test('a drawing that fails the check shows its source, and the failure is reported', async () => {
   const reported = vi.fn<typeof reportError>();
   vi.stubGlobal('reportError', reported);
