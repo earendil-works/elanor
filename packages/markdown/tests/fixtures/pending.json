@@ -1,6 +1,7 @@
 {
   "allowed-inline-tags": "safety rules",
   "blockquote-and-rule": "marked to nodes",
+  "br-tag-stays-text": "safety rules",
   "cjk-emphasis": "CJK emphasis",
   "code-block-open": "marked to nodes",
   "code-blocks": "marked to nodes",
@@ -8,7 +9,7 @@
   "diagram-unclosed-is-code": "diagrams",
   "dollars-stay-text": "math rules",
   "headings": "marked to nodes",
-  "html-comment-hidden": "safety rules",
+  "html-comment-stays-text": "safety rules",
   "images": "safety rules",
   "inline-formatting": "marked to nodes",
   "line-breaks": "marked to nodes",
