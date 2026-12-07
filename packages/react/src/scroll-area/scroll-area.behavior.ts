@@ -113,9 +113,7 @@ export function createScrollArea(root: HTMLElement): Behavior {
     return scrollbar ? [root, viewport, scrollbar] : [root, viewport];
   }
 
-  function updateOverflow(orientation: Orientation): void {
-    const max = maxScroll(orientation);
-    const fromStart = scrolled(orientation, max);
+  function updateOverflow(orientation: Orientation, max: number, fromStart: number): void {
     const [hasOverflow, overflowStart, overflowEnd] = overflowAttributes(orientation);
     const parts = overflowParts(orientation);
     toggle(hasOverflow, max > 0, parts);
@@ -127,10 +125,7 @@ export function createScrollArea(root: HTMLElement): Behavior {
   }
 
   // Expects the scrollbar shown and the corner sized, so it measures the track the thumb moves in.
-  function updateThumb(axis: Axis): void {
-    const max = maxScroll(axis.orientation);
-    if (max <= 0) return;
-    const fromStart = scrolled(axis.orientation, max);
+  function measureThumb(axis: Axis): void {
     const style = getComputedStyle(axis.scrollbar);
     const size = vertical(axis.orientation) ? viewport.clientHeight : viewport.clientWidth;
     const scrollSize = vertical(axis.orientation) ? viewport.scrollHeight : viewport.scrollWidth;
@@ -142,6 +137,9 @@ export function createScrollArea(root: HTMLElement): Behavior {
         Number.parseFloat(style.paddingLeft) -
         Number.parseFloat(style.paddingRight);
     axis.thumbSize = Math.max(minimumThumbSize, (axis.trackSize * size) / scrollSize);
+  }
+
+  function updateThumb(axis: Axis, max: number, fromStart: number, rightToLeft: boolean): void {
     const room = axis.trackSize - axis.thumbSize;
     const progress = fromStart / max;
     if (vertical(axis.orientation)) {
@@ -150,17 +148,25 @@ export function createScrollArea(root: HTMLElement): Behavior {
     } else {
       axis.scrollbar.style.setProperty('--scroll-area-thumb-width', `${axis.thumbSize}px`);
       // In right-to-left, the thumb already starts at the right and moves left.
-      const offset = rtl() ? -room * progress : room * progress;
+      const offset = rightToLeft ? -room * progress : room * progress;
       axis.thumb.style.transform = `translate3d(${offset}px, 0, 0)`;
     }
   }
 
+  // Reads before it writes where it can, so a scroll lays out and restyles the page once. Only the
+  // scrollbars' display and the corner's size come before measuring the tracks.
   function update(): void {
-    const shown = axes.map((axis) => maxScroll(axis.orientation) > 0);
-    for (const [index, axis] of axes.entries()) {
-      axis.scrollbar.style.display = shown[index] ? '' : 'none';
+    const max = {vertical: maxScroll('vertical'), horizontal: maxScroll('horizontal')};
+    const fromStart = {
+      vertical: scrolled('vertical', max.vertical),
+      horizontal: scrolled('horizontal', max.horizontal),
+    };
+    const rightToLeft = rtl();
+    const shownAxes = axes.filter((axis) => max[axis.orientation] > 0);
+    for (const axis of axes) {
+      axis.scrollbar.style.display = shownAxes.includes(axis) ? '' : 'none';
     }
-    const both = axes.length === 2 && shown.every(Boolean);
+    const both = axes.length === 2 && shownAxes.length === 2;
     const verticalBar = axes.find((axis) => vertical(axis.orientation))?.scrollbar;
     const horizontalBar = axes.find((axis) => !vertical(axis.orientation))?.scrollbar;
     root.style.setProperty(
@@ -171,10 +177,15 @@ export function createScrollArea(root: HTMLElement): Behavior {
       '--scroll-area-corner-height',
       `${both ? horizontalBar?.offsetHeight : 0}px`,
     );
+    for (const axis of shownAxes) measureThumb(axis);
     if (corner) corner.style.display = both ? '' : 'none';
-    for (const orientation of orientations) updateOverflow(orientation);
-    for (const axis of axes) updateThumb(axis);
-    viewport.tabIndex = orientations.some((orientation) => maxScroll(orientation) > 0) ? 0 : -1;
+    for (const orientation of orientations) {
+      updateOverflow(orientation, max[orientation], fromStart[orientation]);
+    }
+    for (const axis of shownAxes) {
+      updateThumb(axis, max[axis.orientation], fromStart[axis.orientation], rightToLeft);
+    }
+    viewport.tabIndex = max.vertical > 0 || max.horizontal > 0 ? 0 : -1;
   }
 
   function onReaderInput(): void {

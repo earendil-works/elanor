@@ -114,6 +114,31 @@ describe('createScrollArea', () => {
     });
   });
 
+  test.each<Direction>(['ltr', 'rtl'])(
+    'moves the horizontal thumb from the start of its track to the end (%s)',
+    async (dir) => {
+      const {root, room, scrollTo} = mountStatic({dir});
+      createScrollArea(root);
+      const scrollbar = root.querySelector<HTMLElement>('[data-orientation="horizontal"]');
+      const thumb = scrollbar?.firstElementChild;
+      if (!scrollbar || !thumb) throw new Error('No horizontal scrollbar.');
+      /** Where the thumb sits in its track: 0 at the left, 1 at the right. */
+      const position = () => {
+        const track = scrollbar.getBoundingClientRect();
+        const style = getComputedStyle(scrollbar);
+        const left = track.left + Number.parseFloat(style.paddingLeft);
+        const right = track.right - Number.parseFloat(style.paddingRight);
+        const box = thumb.getBoundingClientRect();
+        expect(box.width).toBeLessThan(right - left);
+        return Math.round(((box.left - left) / (right - left - box.width)) * 100) / 100;
+      };
+      const [start, end] = dir === 'ltr' ? [0, 1] : [1, 0];
+      expect(position()).toBe(start);
+      await scrollTo(dir === 'ltr' ? room().x : -room().x, 0);
+      await expect.poll(position).toBe(end);
+    },
+  );
+
   test('carries on when Base UI registered the overflow distances first', async () => {
     for (const name of overflowVariables) {
       try {
