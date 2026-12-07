@@ -1,0 +1,129 @@
+// Nodes as HTML, for tests only: written as the CommonMark and GFM specs write their expected HTML, so
+// their examples compare as they are. Elanor's own nodes, which the specs don't have, are written as:
+// formulas `<span data-math="inline">` or `<div data-math="display">` (a display formula in a line is a
+// span), diagrams `<div data-diagram>`, and `data-open` on whatever hasn't closed yet.
+import type {
+  BlockNode,
+  InlineNode,
+  ListItemNode,
+  ListNode,
+  TableAlign,
+  TableRowNode,
+} from '../../src/core/index.ts';
+
+const escapeHtml = (text: string): string =>
+  text
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+
+const openAttribute = (open: boolean): string => (open ? ' data-open' : '');
+
+const titleAttribute = (title: string | null): string =>
+  title === null ? '' : ` title="${escapeHtml(title)}"`;
+
+const alignAttribute = {
+  start: ' align="left"',
+  center: ' align="center"',
+  end: ' align="right"',
+} satisfies Record<NonNullable<TableAlign>, string>;
+
+const inlineTags = {
+  strong: 'strong',
+  emphasis: 'em',
+  strikethrough: 'del',
+  keyboard: 'kbd',
+  subscript: 'sub',
+  superscript: 'sup',
+  underline: 'u',
+  highlight: 'mark',
+  small: 'small',
+} as const;
+
+function inline(nodes: readonly InlineNode[]): string {
+  return nodes
+    .map((node) => {
+      switch (node.type) {
+        case 'text':
+          return escapeHtml(node.value);
+        case 'inlineCode':
+          return `<code>${escapeHtml(node.code)}</code>`;
+        case 'link':
+          return `<a href="${escapeHtml(node.href)}"${titleAttribute(node.title)}>${inline(node.children)}</a>`;
+        case 'image':
+          return `<img src="${escapeHtml(node.src)}" alt="${escapeHtml(node.alt)}"${titleAttribute(node.title)} />`;
+        case 'break':
+          return '<br />\n';
+        case 'math':
+          return `<span data-math="${node.layout}"${openAttribute(node.open)}>${escapeHtml(node.tex)}</span>`;
+        default: {
+          const tag = inlineTags[node.type];
+          return `<${tag}>${inline(node.children)}</${tag}>`;
+        }
+      }
+    })
+    .join('');
+}
+
+const row = (node: TableRowNode, cell: 'th' | 'td'): string =>
+  `<tr>\n${node.children
+    .map(
+      (child) =>
+        `<${cell}${child.align === null ? '' : alignAttribute[child.align]}>${inline(child.children)}</${cell}>\n`,
+    )
+    .join('')}</tr>\n`;
+
+/** In a tight list, a paragraph is its text alone, as in the specs. */
+function listItem(node: ListItemNode, loose: boolean): string {
+  const checkbox =
+    node.task === null
+      ? ''
+      : `<input${node.task.checked ? ' checked=""' : ''} disabled="" type="checkbox"> `;
+  let html = `<li>${checkbox}`;
+  for (const child of node.children) {
+    if (!loose && child.type === 'paragraph') html += inline(child.children);
+    else html += `${html.endsWith('\n') ? '' : '\n'}${block(child)}`;
+  }
+  return `${html}</li>\n`;
+}
+
+function list(node: ListNode): string {
+  const items = node.children.map((item) => listItem(item, node.loose)).join('');
+  if (!node.ordered) return `<ul>\n${items}</ul>\n`;
+  return `<ol${node.start === 1 ? '' : ` start="${node.start}"`}>\n${items}</ol>\n`;
+}
+
+function block(node: BlockNode): string {
+  switch (node.type) {
+    case 'paragraph':
+      return `<p>${inline(node.children)}</p>\n`;
+    case 'heading':
+      return `<h${node.depth}>${inline(node.children)}</h${node.depth}>\n`;
+    case 'thematicBreak':
+      return '<hr />\n';
+    case 'blockquote':
+      return `<blockquote>\n${toHtml(node.children)}</blockquote>\n`;
+    case 'list':
+      return list(node);
+    case 'table': {
+      const body = node.body.map((child) => row(child, 'td')).join('');
+      return `<table>\n<thead>\n${row(node.head, 'th')}</thead>\n${body === '' ? '' : `<tbody>\n${body}</tbody>\n`}</table>\n`;
+    }
+    case 'codeBlock': {
+      const language =
+        node.language === null ? '' : ` class="language-${escapeHtml(node.language)}"`;
+      // The specs end the code with a line break; `code` doesn't.
+      const code = node.code === '' ? '' : `${escapeHtml(node.code)}\n`;
+      return `<pre${openAttribute(node.open)}><code${language}>${code}</code></pre>\n`;
+    }
+    case 'math':
+      return `<div data-math="display"${openAttribute(node.open)}>${escapeHtml(node.tex)}</div>\n`;
+    case 'diagram':
+      return `<div data-diagram${openAttribute(node.open)}>${escapeHtml(node.source)}</div>\n`;
+  }
+}
+
+export function toHtml(nodes: readonly BlockNode[]): string {
+  return nodes.map(block).join('');
+}
