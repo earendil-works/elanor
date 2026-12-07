@@ -29,6 +29,8 @@ import {Markdown} from '@earendil-works/elanor-markdown/react';
 - `tasks`: the ticks of the text's task items, if you keep them. Without it, the text keeps them while it shows.
 - `viewer`: the `ImageViewer` handle a press on a picture opens. Pass one for a whole conversation. Without it, each text with pictures renders a viewer of its own.
 
+A complete paragraph that ends in text keeps its last two words on one line, so its last word never stands alone. An element holds them together, not a no-break space, so a copy stays as written.
+
 `Markdown` is `MarkdownRoot`, `useMarkdownBlocks` and a `MarkdownBlock` for each block. Use them yourself to render blocks in a list of your own, such as a virtualized one.
 
 ### Your components

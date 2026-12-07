@@ -17,6 +17,17 @@ import type {
 } from '../core/index.ts';
 import type {MarkdownComponents} from './components.ts';
 
+import styles from './markdown.module.css';
+
+/**
+ * How a block renders: with these components, and, once it's complete, with each paragraph's last
+ * two words together.
+ */
+export interface Rendering {
+  readonly components: MarkdownComponents;
+  readonly complete: boolean;
+}
+
 /**
  * Where the open rest's held tail starts: after what shows, inside the innermost last block, so a
  * reveal can place what stands for the text still to come.
@@ -41,12 +52,8 @@ function runEnd(nodes: readonly InlineNode[], start: number): number {
 }
 
 /** A run of pictures, a space between each two, as between words. */
-function renderImages(
-  nodes: readonly InlineNode[],
-  components: MarkdownComponents,
-  key: number,
-): ReactNode {
-  const {images: Images, image: Image} = components;
+function renderImages(nodes: readonly InlineNode[], rendering: Rendering, key: number): ReactNode {
+  const {images: Images, image: Image} = rendering.components;
   const pictures = nodes.filter((node): node is ImageNode => node.type === 'image');
   return (
     <Images key={key}>
@@ -61,7 +68,7 @@ function renderImages(
 /** `inLink`: a picture inside a link renders as its description, so nothing pressable nests. */
 function renderInline(
   nodes: readonly InlineNode[],
-  components: MarkdownComponents,
+  rendering: Rendering,
   inLink: boolean,
 ): ReactNode[] {
   const rendered: ReactNode[] = [];
@@ -71,11 +78,11 @@ function renderInline(
     if (node === undefined) break;
     if (node.type === 'image' && !inLink) {
       const end = runEnd(nodes, index);
-      rendered.push(renderImages(nodes.slice(index, end), components, index));
+      rendered.push(renderImages(nodes.slice(index, end), rendering, index));
       index = end;
       continue;
     }
-    rendered.push(renderInlineNode(node, components, inLink, index));
+    rendered.push(renderInlineNode(node, rendering, inLink, index));
     index++;
   }
   return rendered;
@@ -83,7 +90,7 @@ function renderInline(
 
 function renderInlineNode(
   node: InlineNode,
-  components: MarkdownComponents,
+  rendering: Rendering,
   inLink: boolean,
   key: number,
 ): ReactNode {
@@ -93,67 +100,104 @@ function renderInlineNode(
     case 'image':
       return node.alt;
     case 'break': {
-      const Break = components.break;
+      const Break = rendering.components.break;
       return <Break key={key} />;
     }
     case 'inlineCode': {
-      const InlineCode = components.inlineCode;
+      const InlineCode = rendering.components.inlineCode;
       return <InlineCode key={key} code={node.code} />;
     }
     case 'link': {
-      const Link = components.link;
+      const Link = rendering.components.link;
       return (
         <Link key={key} target={node.target} title={node.title}>
-          {renderInline(node.children, components, true)}
+          {renderInline(node.children, rendering, true)}
         </Link>
       );
     }
     case 'math': {
-      const Formula = components.math;
+      const Formula = rendering.components.math;
       return <Formula key={key} tex={node.tex} layout={node.layout} />;
     }
     case 'mention': {
-      const Mention = components.mention;
+      const Mention = rendering.components.mention;
       return <Mention key={key} name={node.name} />;
     }
     case 'fileReference': {
-      const FileReference = components.fileReference;
+      const FileReference = rendering.components.fileReference;
       return <FileReference key={key} place={node.place} path={node.path} />;
     }
     default: {
-      const Component = components[node.type];
-      return <Component key={key}>{renderInline(node.children, components, inLink)}</Component>;
+      const Component = rendering.components[node.type];
+      return <Component key={key}>{renderInline(node.children, rendering, inLink)}</Component>;
     }
   }
 }
 
+/** A last word up to this long isn't left alone on a line, when it and the word before are up to `pairLength`. */
+const lastWordLength = 12;
+const pairLength = 24;
+
+const isWhitespace = (text: string, index: number) => /\s/.test(text[index] ?? '');
+
+/**
+ * `text`, which ends a paragraph, with its last two words in an element that keeps them on one
+ * line, so the last word never stands alone. Not with a no-break space: a copy stays as written.
+ * Longer words fill a line well enough, and held together might not fit a narrow column.
+ */
+function lastWordsTogether(text: string): ReactNode {
+  let start = text.length;
+  while (start > 0 && !isWhitespace(text, start - 1)) start--;
+  const last = text.length - start;
+  while (start > 0 && isWhitespace(text, start - 1)) start--;
+  const gap = start;
+  while (start > 0 && !isWhitespace(text, start - 1)) start--;
+  if (last === 0 || last > lastWordLength || gap === start || start === 0) return text;
+  if (text.length - start > pairLength) return text;
+  return [
+    text.slice(0, start),
+    <span key="together" className={styles.together}>
+      {text.slice(start)}
+    </span>,
+  ];
+}
+
+/**
+ * A complete paragraph that ends in text keeps its last two words together; one that ends in
+ * code, a link, a formula or another element doesn't.
+ */
 function renderParagraph(
   nodes: readonly InlineNode[],
-  components: MarkdownComponents,
+  rendering: Rendering,
   hold: boolean,
   key: number,
   tight: boolean,
 ): ReactNode {
-  const content = [...renderInline(nodes, components, false), hold ? holdMarker : null];
+  const content = renderInline(nodes, rendering, false);
+  const last = nodes.at(-1);
+  if (rendering.complete && last?.type === 'text') {
+    content[content.length - 1] = lastWordsTogether(last.value);
+  }
+  if (hold) content.push(holdMarker);
   if (tight) return content;
-  const Paragraph = components.paragraph;
+  const Paragraph = rendering.components.paragraph;
   return <Paragraph key={key}>{content}</Paragraph>;
 }
 
 function renderRow(
   row: TableRowNode,
-  components: MarkdownComponents,
+  rendering: Rendering,
   head: boolean,
   hold: boolean,
   key: number,
 ): ReactNode {
-  const {tableRow: Row, tableCell: Cell} = components;
+  const {tableRow: Row, tableCell: Cell} = rendering.components;
   const last = row.children.length - 1;
   return (
     <Row key={key} head={head}>
       {row.children.map((cell, index) => (
         <Cell key={index} head={head} align={cell.align}>
-          {renderInline(cell.children, components, false)}
+          {renderInline(cell.children, rendering, false)}
           {hold && index === last ? holdMarker : null}
         </Cell>
       ))}
@@ -161,20 +205,15 @@ function renderRow(
   );
 }
 
-function renderTable(
-  node: TableNode,
-  components: MarkdownComponents,
-  hold: boolean,
-  key: number,
-): ReactNode {
-  const Table = components.table;
+function renderTable(node: TableNode, rendering: Rendering, hold: boolean, key: number): ReactNode {
+  const Table = rendering.components.table;
   const last = node.body.length - 1;
   return (
     <Table
       key={key}
-      head={renderRow(node.head, components, true, hold && last < 0, 0)}
+      head={renderRow(node.head, rendering, true, hold && last < 0, 0)}
       body={node.body.map((row, index) =>
-        renderRow(row, components, false, hold && index === last, index),
+        renderRow(row, rendering, false, hold && index === last, index),
       )}
     />
   );
@@ -182,16 +221,16 @@ function renderTable(
 
 function renderListItem(
   item: ListItemNode,
-  components: MarkdownComponents,
+  rendering: Rendering,
   loose: boolean,
   hold: boolean,
   key: number,
 ): ReactNode {
-  const ListItem = components.listItem;
+  const ListItem = rendering.components.listItem;
   const content =
     item.children.length === 0 && hold
       ? holdMarker
-      : renderBlocks(item.children, components, hold, !loose);
+      : renderBlocks(item.children, rendering, hold, !loose);
   return (
     <ListItem key={key} task={item.task}>
       {content}
@@ -199,16 +238,11 @@ function renderListItem(
   );
 }
 
-function renderList(
-  node: ListNode,
-  components: MarkdownComponents,
-  hold: boolean,
-  key: number,
-): ReactNode {
-  const List = components.list;
+function renderList(node: ListNode, rendering: Rendering, hold: boolean, key: number): ReactNode {
+  const List = rendering.components.list;
   const last = node.children.length - 1;
   const items = node.children.map((item, index) =>
-    renderListItem(item, components, node.loose, hold && index === last, index),
+    renderListItem(item, rendering, node.loose, hold && index === last, index),
   );
   return node.ordered ? (
     <List key={key} ordered loose={node.loose} start={node.start}>
@@ -223,37 +257,37 @@ function renderList(
 
 function renderBlock(
   node: BlockNode,
-  components: MarkdownComponents,
+  rendering: Rendering,
   hold: boolean,
   key: number,
   tight: boolean,
 ): ReactNode {
   switch (node.type) {
     case 'paragraph':
-      return renderParagraph(node.children, components, hold, key, tight);
+      return renderParagraph(node.children, rendering, hold, key, tight);
     case 'heading': {
-      const Heading = components.heading;
+      const Heading = rendering.components.heading;
       return (
         <Heading key={key} depth={node.depth}>
-          {renderInline(node.children, components, false)}
+          {renderInline(node.children, rendering, false)}
           {hold ? holdMarker : null}
         </Heading>
       );
     }
     case 'blockquote': {
-      const Blockquote = components.blockquote;
+      const Blockquote = rendering.components.blockquote;
       const content =
         node.children.length === 0 && hold
           ? holdMarker
-          : renderBlocks(node.children, components, hold, false);
+          : renderBlocks(node.children, rendering, hold, false);
       return <Blockquote key={key}>{content}</Blockquote>;
     }
     case 'list':
-      return renderList(node, components, hold, key);
+      return renderList(node, rendering, hold, key);
     case 'table':
-      return renderTable(node, components, hold, key);
+      return renderTable(node, rendering, hold, key);
     default:
-      return [renderLeaf(node, components, key), hold ? holdMarker : null];
+      return [renderLeaf(node, rendering, key), hold ? holdMarker : null];
   }
 }
 
@@ -265,26 +299,26 @@ type LeafBlockNode =
   | MathNode<'display'>
   | DiagramNode;
 
-function renderLeaf(node: LeafBlockNode, components: MarkdownComponents, key: number): ReactNode {
+function renderLeaf(node: LeafBlockNode, rendering: Rendering, key: number): ReactNode {
   switch (node.type) {
     case 'thematicBreak': {
-      const ThematicBreak = components.thematicBreak;
+      const ThematicBreak = rendering.components.thematicBreak;
       return <ThematicBreak key={key} />;
     }
     case 'break': {
-      const Break = components.break;
+      const Break = rendering.components.break;
       return <Break key={key} />;
     }
     case 'codeBlock': {
-      const CodeBlock = components.codeBlock;
+      const CodeBlock = rendering.components.codeBlock;
       return <CodeBlock key={key} code={node.code} language={node.language} open={node.open} />;
     }
     case 'math': {
-      const Formula = components.math;
+      const Formula = rendering.components.math;
       return <Formula key={key} tex={node.tex} layout={node.layout} />;
     }
     case 'diagram': {
-      const Diagram = components.diagram;
+      const Diagram = rendering.components.diagram;
       return <Diagram key={key} source={node.source} />;
     }
   }
@@ -296,12 +330,12 @@ function renderLeaf(node: LeafBlockNode, components: MarkdownComponents, key: nu
  */
 export function renderBlocks(
   nodes: readonly BlockNode[],
-  components: MarkdownComponents,
+  rendering: Rendering,
   hold: boolean,
   tight = false,
 ): ReactNode[] {
   const last = nodes.length - 1;
   return nodes.map((node, index) =>
-    renderBlock(node, components, hold && index === last, index, tight),
+    renderBlock(node, rendering, hold && index === last, index, tight),
   );
 }
