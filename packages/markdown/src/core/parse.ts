@@ -15,6 +15,7 @@ import type {
 } from './nodes.ts';
 import {decodeReferences} from './references.ts';
 import {safeHref} from './safety.ts';
+import {strictStrikethrough} from './strikethrough.ts';
 
 export interface ParseOptions {
   /** A single line break in a paragraph breaks the line, as people expect in chat. Else it's a space. */
@@ -26,7 +27,7 @@ export interface ParseOptions {
   readonly taskOffset: number;
 }
 
-const markdown = new Marked({gfm: true}, {extensions: mathExtensions});
+const markdown = new Marked({gfm: true}, {extensions: mathExtensions}, strictStrikethrough);
 
 /** The tokens `markdown` makes. */
 type ElanorToken = MarkedToken | BlockMathToken | InlineMathToken;
