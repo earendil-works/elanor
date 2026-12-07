@@ -1,5 +1,5 @@
 // Chinese, Japanese and Korean text, with cases from pi's terminal Markdown tests.
-import {expect, test} from 'vitest';
+import {describe, expect, test} from 'vitest';
 
 import {parse} from '../src/core/index.ts';
 import {toHtml} from './support/to-html.ts';
@@ -19,4 +19,46 @@ test.each([
 
 test('CommonMark flanking rules stay for other text', () => {
   expect(html('**end.**Then next')).toBe('<p>**end.**Then next</p>\n');
+});
+
+const link = (address: string, href = address) => `<a href="${encodeURI(href)}">${address}</a>`;
+
+describe('a web address in text ends at CJK punctuation', () => {
+  const punctuation = [...'。，；：！？、“”‘’（）【】《》「」『』…—·・〈〉［］｛｝．｡｢｣､･'];
+  const addresses = [
+    'https://example.com',
+    'https://example.com/中文?q=搜索#片段',
+    'www.example.com',
+  ];
+  test.each(punctuation.flatMap((mark) => addresses.map((address) => [address, mark])))(
+    '%s%s',
+    (address, mark) => {
+      const href = address.startsWith('www.') ? `http://${address}` : address;
+      expect(html(`${address}${mark}后面的中文`)).toBe(
+        `<p>${link(address, href)}${mark}后面的中文</p>\n`,
+      );
+    },
+  );
+
+  test.each([
+    'https://example.com紧接着中文',
+    'https://example.com/中文?q=搜索#片段',
+    'https://example.com/テストー한글',
+  ])('CJK letters stay in it: %s', (address) => {
+    expect(html(address)).toBe(`<p>${link(address)}</p>\n`);
+  });
+
+  test('English punctuation before CJK punctuation is left out too', () => {
+    expect(html('https://example.com.，后面的中文')).toBe(
+      `<p>${link('https://example.com')}.，后面的中文</p>\n`,
+    );
+  });
+});
+
+test.each([
+  '[文档](https://example.com/中文，路径·テスト・한글…—。)',
+  '<https://example.com/中文，路径·テスト・한글…—。>',
+])('links written as such keep CJK punctuation: %s', (markdown) => {
+  const href = encodeURI('https://example.com/中文，路径·テスト・한글…—。');
+  expect(html(markdown)).toContain(`<a href="${href}">`);
 });

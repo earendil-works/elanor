@@ -3,6 +3,7 @@
 import {Marked, type MarkedToken, type Token, type Tokens} from 'marked';
 import markedCjkFriendly from 'marked-cjk-friendly';
 
+import {cjkAutolinks} from './cjk.ts';
 import {inlineTag, inlineTagNode, type InlineTagName} from './inline-tags.ts';
 import {type BlockMathToken, type InlineMathToken, mathExtensions} from './math.ts';
 import type {
@@ -35,6 +36,7 @@ const markdown = new Marked(
   {extensions: mathExtensions},
   markedCjkFriendly(),
   strictStrikethrough,
+  cjkAutolinks,
 );
 
 /** The tokens `markdown` makes. */
