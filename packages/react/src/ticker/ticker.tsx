@@ -9,7 +9,6 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
   type ReactElement,
   type ReactNode,
 } from 'react';
@@ -19,6 +18,7 @@ import * as ScrollArea from '../scroll-area/index.ts';
 import type {ScrollAreaRootProps} from '../scroll-area/scroll-area.tsx';
 import {classes, mergeClassName, resolveClassName} from '../utils/class-names.ts';
 import {useMergedRef} from '../utils/refs.ts';
+import {useHydrating} from '../utils/use-hydrating.ts';
 import {
   TickerContext,
   TickerItemsContext,
@@ -42,10 +42,6 @@ export interface TickerValueChangeDetails {
 }
 
 export type TickerItemSemantic = 'neutral' | 'negative';
-
-function subscribeToNothing(): () => void {
-  return () => {};
-}
 
 type ItemElement = ReactElement<TickerItemProps>;
 
@@ -115,12 +111,7 @@ export function TickerRoot({
   // in over its steps.
   const [reached, setReached] = useState(active);
   if (active && !reached) setReached(true);
-  // True while hydrating (the server snapshot): a page that opens on a running ticker stays silent.
-  const hydrating = useSyncExternalStore(
-    subscribeToNothing,
-    () => false,
-    () => true,
-  );
+  const hydrating = useHydrating();
   // Not memoized: consumers re-render with the Root anyway; the drum reaches `turn` and `pin`
   // through effect events.
   const context: TickerContextValue = {

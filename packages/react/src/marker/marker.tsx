@@ -1,8 +1,9 @@
 import {mergeProps} from '@base-ui/react/merge-props';
 import {useRender} from '@base-ui/react/use-render';
-import {useEffect, useRef, useSyncExternalStore} from 'react';
+import {useEffect, useRef} from 'react';
 
 import {announce, announcedWords} from '../announce/announce.ts';
+import {useHydrating} from '../utils/use-hydrating.ts';
 
 import styles from './marker.module.css';
 
@@ -28,10 +29,6 @@ export interface MarkerRootProps extends useRender.ComponentProps<'div', MarkerR
   readonly active?: boolean | undefined;
 }
 
-function subscribeToNothing(): () => void {
-  return () => {};
-}
-
 function labelWords(root: Element): string {
   return announcedWords(root.querySelector(`.${styles.label}`)?.textContent ?? '');
 }
@@ -55,12 +52,7 @@ export function MarkerRoot({
   ...props
 }: MarkerRootProps) {
   const root = useRef<HTMLDivElement>(null);
-  // True while hydrating (the server snapshot): a page that opens on a running marker stays silent.
-  const hydrating = useSyncExternalStore(
-    subscribeToNothing,
-    () => false,
-    () => true,
-  );
+  const hydrating = useHydrating();
   const wasActive = useRef<boolean>(undefined);
 
   useEffect(() => {
