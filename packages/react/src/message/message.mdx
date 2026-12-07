@@ -110,7 +110,7 @@ Files are [Chips](/components/chip/#in-text) in the text, `variant="soft"` and `
 
 ## Long messages
 
-A text longer than 12 lines, such as your list in the example, shows its first 12, the last fading out, with Show more below it at its start, on the time's line. Show more opens it to its whole height over `semantic.transition.movement.disclosure`, at once with reduced motion. Show less closes it again and stays where it was on screen. Message limits only the height: find in page, copying and screen readers get the whole text. When the focus moves to a link or a control past the cut, the whole text shows, as with Show more. Name the buttons with `showMoreLabel` and `showLessLabel`. Text checks the cut again when its height or its children change. A child that updates its own text in place, at the same height, gets checked at the next resize.
+A text longer than 12 lines, such as your list in the example, shows its first 12, the last fading out, with Show more below it at its start, on the time's line. Show more opens it to its whole height over `semantic.transition.movement.disclosure`, at once with reduced motion. Show less closes it again and stays where it was on screen. If the cut goes away and comes back, such as when a person resizes the window, the text keeps the person's choice. Message limits only the height: find in page, copying and screen readers get the whole text. When the focus moves to a link or a control past the cut, the whole text shows, as with Show more. Name the buttons with `showMoreLabel` and `showLessLabel`. Text checks the cut again when its height or its children change. A child that updates its own text in place, at the same height, gets checked at the next resize.
 
 ## Pending
 
