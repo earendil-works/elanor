@@ -4,7 +4,6 @@ import katex from 'katex';
 import {afterEach, expect, test, vi} from 'vitest';
 
 import {katexMath, type Katex} from '../../src/engines/index.ts';
-import {katexMaxSize} from '../../src/engines/katex.ts';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -40,7 +39,7 @@ test('a size larger than the cap shrinks to it', async () => {
     ...markup.matchAll(/(?:width|height|border-right-width|border-top-width):\s*([\d.]+)em/g),
   ].map(([, size]) => Number(size));
   expect(sizes.length).toBeGreaterThan(0);
-  expect(Math.max(...sizes)).toBeLessThanOrEqual(katexMaxSize);
+  expect(Math.max(...sizes)).toBeLessThanOrEqual(20);
 });
 
 test.each([
