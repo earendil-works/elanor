@@ -21,6 +21,10 @@ import {shikiHighlighter} from '@earendil-works/elanor-code-themes/shiki';
 const highlighter = shikiHighlighter(() => import('shiki/bundle/web'), ['tsx', 'css', 'json']);
 ```
 
+A highlighter colors a language only by a name you list, as the code block names it: list each name the code may use, such as both `ts` and `typescript`.
+
+Code that goes on from code the Shiki highlighter colored lately, such as a block an answer is still writing, colors from where that code ended: only its new lines tokenize. Highlights is fast enough to color all of it again.
+
 ## Highlights
 
 ```ts
