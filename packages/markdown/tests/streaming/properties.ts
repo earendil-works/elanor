@@ -9,6 +9,7 @@ import type {
   ParseOptions,
   RepairedEnd,
 } from '../../src/core/index.ts';
+import {taskItems} from '../support/tasks.ts';
 import {toHtml} from '../support/to-html.ts';
 
 export interface Streaming {
@@ -19,8 +20,6 @@ export interface Streaming {
 
 export const core: Streaming = {createBlocks: () => new MarkdownBlocks(), parse, repairOpenEnd};
 
-const options: ParseOptions = {breaks: false};
-
 /** Each prefix of `text` while it's written, then `text` once it's complete. */
 function* stream(text: string): Generator<{text: string; writing: boolean}> {
   for (let end = 1; end <= text.length; end++) yield {text: text.slice(0, end), writing: true};
@@ -28,6 +27,16 @@ function* stream(text: string): Generator<{text: string; writing: boolean}> {
 }
 
 const at = (prefix: string) => `after ${JSON.stringify(prefix.slice(-24))} (${prefix.length})`;
+
+/** Parses blocks in order, each numbering its task items after those of the blocks before it. */
+function parseInOrder(streaming: Streaming, sources: readonly string[]): BlockNode[][] {
+  let taskOffset = 0;
+  return sources.map((source) => {
+    const nodes = [...streaming.parse(source, {breaks: false, taskOffset})];
+    taskOffset += taskItems(nodes).filter((task) => task !== null).length;
+    return nodes;
+  });
+}
 
 /** A block, once settled, keeps its source; the blocks add up to the text; a complete text has no open rest. */
 export function settledBlocksNeverChange(streaming: Streaming, text: string): void {
@@ -52,19 +61,32 @@ export function settledBlocksNeverChange(streaming: Streaming, text: string): vo
   }
 }
 
-/** Parsing each block once as it settles ends with what parsing the whole text once gives. */
+/**
+ * Parsing each block once, as it settles, ends with the nodes parsing the whole text once gives,
+ * task numbers included.
+ */
 export function streamingEndsAsWhole(streaming: Streaming, text: string): void {
   const blocks = streaming.createBlocks();
-  const parsed: (readonly BlockNode[])[] = [];
+  const parsed: BlockNode[][] = [];
   for (const prefix of stream(text)) {
     const {settled} = blocks.update(prefix.text, prefix.writing);
-    for (const source of settled.slice(parsed.length))
-      parsed.push(streaming.parse(source, options));
+    // Blocks parsed once stay as they were parsed, even if they changed after settling.
+    parsed.push(...parseInOrder(streaming, settled).slice(parsed.length));
   }
-  const streamed = toHtml(parsed.flat());
-  const whole = toHtml(streaming.parse(text, options));
-  if (streamed !== whole) {
-    throw new Error(`Streamed:\n${streamed}\ndiffers from the whole text parsed once:\n${whole}`);
+  const streamed = parsed.flat();
+  const whole = streaming.parse(text, {breaks: false, taskOffset: 0});
+  if (JSON.stringify(streamed) !== JSON.stringify(whole)) {
+    throw new Error(
+      `Streamed:\n${toHtml(streamed)}\ndiffers from the whole text parsed once:\n${toHtml(whole)}`,
+    );
+  }
+}
+
+function* blockNodes(nodes: readonly BlockNode[]): Generator<BlockNode> {
+  for (const node of nodes) {
+    yield node;
+    if (node.type === 'blockquote') yield* blockNodes(node.children);
+    if (node.type === 'list') for (const item of node.children) yield* blockNodes(item.children);
   }
 }
 
@@ -75,23 +97,12 @@ function* inlineNodes(nodes: readonly BlockNode[]): Generator<InlineNode> {
       if ('children' in node) yield* inline(node.children);
     }
   }
-  for (const node of nodes) {
-    switch (node.type) {
-      case 'paragraph':
-      case 'heading':
-        yield* inline(node.children);
-        break;
-      case 'blockquote':
-        yield* inlineNodes(node.children);
-        break;
-      case 'list':
-        for (const item of node.children) yield* inlineNodes(item.children);
-        break;
-      case 'table':
-        for (const row of [node.head, ...node.body]) {
-          for (const cell of row.children) yield* inline(cell.children);
-        }
-        break;
+  for (const node of blockNodes(nodes)) {
+    if (node.type === 'paragraph' || node.type === 'heading') yield* inline(node.children);
+    if (node.type === 'table') {
+      for (const row of [node.head, ...node.body]) {
+        for (const cell of row.children) yield* inline(cell.children);
+      }
     }
   }
 }
@@ -113,10 +124,7 @@ export function noPrefixShowsSyntax(streaming: Streaming, text: string): void {
   const blocks = streaming.createBlocks();
   for (const prefix of stream(text)) {
     const {settled, open} = blocks.update(prefix.text, prefix.writing);
-    const shown = [
-      ...settled.flatMap((source) => streaming.parse(source, options)),
-      ...streaming.parse(streaming.repairOpenEnd(open).text, options),
-    ];
+    const shown = parseInOrder(streaming, [...settled, streaming.repairOpenEnd(open).text]).flat();
     for (const node of inlineNodes(shown)) {
       const shows = shownSyntax(node);
       if (shows !== null) throw new Error(`Shows ${shows} ${at(prefix.text)}`);

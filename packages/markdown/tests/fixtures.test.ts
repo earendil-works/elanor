@@ -19,7 +19,7 @@ const names = readdirSync(directory)
 const pending = new Map<string, string>(Object.entries(JSON.parse(read('pending.json'))));
 
 const html = (name: string) =>
-  toHtml(parse(read(`${name}.md`), {breaks: name.endsWith('.breaks')}));
+  toHtml(parse(read(`${name}.md`), {breaks: name.endsWith('.breaks'), taskOffset: 0}));
 const cases = names.map((name) => ({name, reason: pending.get(name)}));
 
 test.each(cases.filter(({reason}) => reason === undefined))('$name', ({name}) => {
