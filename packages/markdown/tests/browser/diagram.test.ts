@@ -44,9 +44,35 @@ test('a Mermaid diagram draws through Diagram, its style and all', async () => {
 const covering = [
   '<svg id="a" width="40" height="20"><style>#a{position:fixed;inset:0;inline-size:100vw;block-size:100vh;z-index:2147483647;fill:red}</style><a href="https://evil.example/login"><rect width="40" height="20"/></a></svg>',
   '<svg width="40" height="20" style="position:fixed;inset:0;inline-size:100vw;block-size:100vh;z-index:2147483647"><a href="https://evil.example/login"><rect width="40" height="20"/></a></svg>',
+  '<svg width="40" height="20" style="transform:scale(100);overflow:visible"><a href="https://evil.example/login"><rect width="40" height="20"/></a></svg>',
+  '<svg width="40" height="20" overflow="visible"><a href="https://evil.example/login"><rect x="-4000" y="-4000" width="8000" height="8000"/></a></svg>',
+  '<svg id="a" width="40" height="20"><style>#a{position:absolute;inset:-2000px;z-index:2147483647}</style><a href="https://evil.example/login"><rect width="4000" height="4000"/></a></svg>',
 ];
 
-test.each(covering)('%s stays within its diagram’s box', async (svg) => {
+/** The page's styles for a diagram: Markdown's; none, as without markdown.css; or a rule against. */
+const pageStyles = {
+  'with markdown.css': () => () => {},
+  'without any style sheet': () => {
+    const sheets = [...document.styleSheets].filter((sheet) => !sheet.disabled);
+    for (const sheet of sheets) sheet.disabled = true;
+    return () => {
+      for (const sheet of sheets) sheet.disabled = false;
+    };
+  },
+  'with the page’s figure{contain:none}': () => {
+    const rule = document.createElement('style');
+    rule.textContent = 'figure{contain:none}';
+    document.head.append(rule);
+    return () => rule.remove();
+  },
+};
+
+test.each(
+  Object.entries(pageStyles).flatMap(([styles, apply]) =>
+    covering.map((svg) => [styles, svg, apply] as const),
+  ),
+)('%s, %s stays within its diagram’s box', async (_, svg, apply) => {
+  const restore = apply();
   const page = document.createElement('div');
   page.style.cssText = 'margin:200px;inline-size:300px';
   document.body.append(page);
@@ -56,21 +82,17 @@ test.each(covering)('%s stays within its diagram’s box', async (svg) => {
     root.render(createElement(Diagram, {source: 'graph TD', engine}));
   });
   await vi.waitFor(() => expect(page.querySelector('figure')).not.toBeNull());
-  const figure = page.querySelector('figure');
-  const box = figure?.getBoundingClientRect();
-  // The page's corner, outside the diagram, is the page's, not the drawing's link.
-  expect(document.elementFromPoint(5, 5)?.closest('figure')).toBeNull();
-  for (const element of figure?.querySelectorAll('svg, a, rect') ?? []) {
-    const shown = element.getBoundingClientRect();
-    const visible = {
-      left: Math.max(shown.left, box?.left ?? 0),
-      right: Math.min(shown.right, box?.right ?? 0),
-    };
-    expect(visible.right - visible.left).toBeLessThanOrEqual(box?.width ?? 0);
-  }
+  const box = page.querySelector('figure')?.getBoundingClientRect();
+  // Points outside the diagram, the page's corner and beside it, are the page's.
+  const outside = [
+    [5, 5],
+    [(box?.left ?? 0) - 10, (box?.top ?? 0) + 5],
+    [(box?.right ?? 0) + 10, (box?.bottom ?? 0) + 10],
+  ];
   expect(
-    document.elementFromPoint((box?.left ?? 0) - 10, (box?.top ?? 0) + 5)?.closest('figure'),
-  ).toBeNull();
+    outside.map(([x = 0, y = 0]) => document.elementFromPoint(x, y)?.closest('figure') ?? null),
+  ).toEqual([null, null, null]);
   root.unmount();
   page.remove();
+  restore();
 });
