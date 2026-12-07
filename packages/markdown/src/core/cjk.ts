@@ -1,7 +1,12 @@
-// A web address written in CJK text ends at CJK punctuation: in `https://example.com。后面`, the
-// address is `https://example.com`. GFM ends it only at a space. Ported from pi's terminal Markdown
+// Chinese, Japanese and Korean text: emphasis next to CJK punctuation (`**重要。**然后` is bold), and a
+// web address that ends at CJK punctuation (in `https://example.com。后面`, the address is
+// `https://example.com`; GFM ends it only at a space). Ported from pi's terminal Markdown
 // (packages/tui/src/components/markdown.ts and src/utils.ts).
 import {type MarkedExtension, Tokenizer} from 'marked';
+import markedCjkFriendly from 'marked-cjk-friendly';
+
+import {maxEmphasisLength} from './limits.ts';
+import {canSearch, spendSearch} from './search-budget.ts';
 
 const cjk =
   /[\p{Script_Extensions=Han}\p{Script_Extensions=Hiragana}\p{Script_Extensions=Katakana}\p{Script_Extensions=Hangul}\p{Script_Extensions=Bopomofo}]/u;
@@ -21,6 +26,36 @@ export const cjkAutolinks: MarkedExtension = {
       return token === undefined || end < 0
         ? token
         : Tokenizer.prototype.url.call(this, token.raw.slice(0, end));
+    },
+  },
+};
+
+// marked-cjk-friendly's emphasis rule alone: its strikethrough rule would strike single tildes.
+const cjkEmStrong = markedCjkFriendly().tokenizer?.emStrong;
+if (cjkEmStrong === undefined) throw new Error('marked-cjk-friendly has no emphasis rule');
+
+/**
+ * Emphasis next to CJK punctuation (`**重要。**然后`), as marked-cjk-friendly reads it, within
+ * `maxEmphasisLength` characters.
+ */
+export const cjkEmphasis: MarkedExtension = {
+  tokenizer: {
+    // `maskedSource` is the paragraph, `source` its end from here: both are cut at the same place.
+    // Only a delimiter run followed by something can open emphasis, and search the budget.
+    emStrong(source, maskedSource, previousCharacter) {
+      const opening = this.rules.inline.emStrongLDelim.exec(source);
+      if (!opening?.slice(1).some(Boolean) || !canSearch(this.lexer)) return undefined;
+      const end = Math.min(source.length, maxEmphasisLength);
+      const maskedEnd = maskedSource.length - source.length + end;
+      const token =
+        cjkEmStrong.call(
+          this,
+          source.slice(0, end),
+          maskedSource.slice(0, maskedEnd),
+          previousCharacter,
+        ) || undefined;
+      spendSearch(this.lexer, token?.raw.length ?? end);
+      return token;
     },
   },
 };

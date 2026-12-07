@@ -9,6 +9,7 @@ import type {BlockNode, InlineNode} from '../src/core/index.ts';
 import {
   maxAddressLength,
   maxEmailLocalLength,
+  maxEmphasisLength,
   maxInlineLength,
   maxInlineNesting,
   maxNesting,
@@ -34,6 +35,10 @@ test.each([
   ['strong emphasis', '**a '.repeat(22_000)],
   ['underscores', '_a '.repeat(30_000)],
   ['single tildes', '~~a~ '.repeat(20_000)],
+  ['emphasis openings between punctuation', '.*a'.repeat(30_000)],
+  ['underscore openings between punctuation', '._a'.repeat(30_000)],
+  ['strong openings between punctuation', '.**a'.repeat(22_500)],
+  ['emphasis openings in a numbered list', '1. (*'.repeat(18_000)],
   ['address characters between stops', 'a!'.repeat(45_000)],
   ['single tildes between letters', 'a~'.repeat(45_000)],
   ['dollars', '$a '.repeat(30_000)],
@@ -157,4 +162,23 @@ test('an email address with more than 64 characters before its `@` is not linked
   expect(html(maxEmailLocalLength + 1)).toContain(
     `Write to a<a href="mailto:${'a'.repeat(maxEmailLocalLength)}@`,
   );
+});
+
+test('a paragraph keeps its emphasis among stray stars', () => {
+  const children = paragraphChildren('**bold** and *em* and 2 * 3 * 4. '.repeat(100));
+  expect(children.filter((node) => node.type === 'strong')).toHaveLength(100);
+  expect(children.filter((node) => node.type === 'emphasis')).toHaveLength(100);
+});
+
+test('emphasis longer than the limit is text', () => {
+  const emphasized = (length: number) => `**${'a'.repeat(length)}**`;
+  expect(paragraphChildren(emphasized(maxEmphasisLength - 4))[0]?.type).toBe('strong');
+  expect(paragraphChildren(emphasized(maxEmphasisLength))).toEqual([
+    {type: 'text', value: emphasized(maxEmphasisLength)},
+  ]);
+});
+
+test('once a paragraph has spent its search budget, its remaining openings are text', () => {
+  const children = paragraphChildren(`${'.*a'.repeat(30_000)} **bold**`);
+  expect(children.at(-1)).toEqual({type: 'text', value: expect.stringMatching(/\*\*bold\*\*$/)});
 });
