@@ -33,8 +33,9 @@ export interface DiagramProps extends MarkdownDiagramProps {
  * Renders `data-state` (`loading`, `drawn` or `source`) and, drawn, `data-reveal="whole"`.
  */
 export function Diagram({source, engine, label = 'Diagram'}: DiagramProps) {
-  // The drawing's ids, its own on the page.
-  const prefix = `${useId().replaceAll(/[^\w-]/g, '')}-`;
+  // The drawing's ids, its own on the page: React's id, such as `_r_1_`, after a letter, so that
+  // each id and a selector of it starts as CSS has it.
+  const prefix = `d${useId().replaceAll(/[^\w-]/g, '')}-`;
   const drawing = useDrawing(
     engine,
     source,

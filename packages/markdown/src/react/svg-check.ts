@@ -278,10 +278,17 @@ export type CheckedSvg =
  * `rel="noopener noreferrer"`; or what in it could run or load something. It passes when it's still
  * markup alone: SVG elements from a list, no event handlers, links only to web and mail addresses,
  * references only within the drawing, no CSS that loads anything, and styles only for the drawing,
- * each selector starting with its root's id. `prefix`: letters, digits,
- * `_` and `-`, its own for each drawing on the page.
+ * each selector starting with its root's id. `prefix`: a letter, then letters, digits, `_` and
+ * `-`, its own for each drawing on the page; or nothing, to check alone.
  */
 export function checkedSvg(svg: string, prefix: string): CheckedSvg {
+  // A prefixed id starts as an id does, so that the check reads the drawing it writes as it read
+  // this one, and a style's selectors stay CSS's.
+  if (!/^(?:[A-Za-z][\w-]*)?$/.test(prefix)) {
+    throw new RangeError(
+      `A drawing's ids can't take the prefix "${prefix}": start it with a letter.`,
+    );
+  }
   const fail = (risk: string) => ({svg: null, risk}) as const;
   const written: string[] = [];
   let labelledBy: string | null = null;
