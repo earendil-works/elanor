@@ -47,14 +47,17 @@ function settlingAll(cut: (text: string) => string[]): Streaming['createBlocks']
   return () => {
     let settled: readonly MarkdownBlock[] = [];
     return {
-      update(text, writing): MarkdownBlocksUpdate {
+      update(text): MarkdownBlocksUpdate {
         const sources = cut(text);
-        const open = writing ? (sources.pop() ?? '') : '';
+        const open = sources.pop() ?? '';
+        let start = 0;
         settled = sources.map((source, index) => {
           const previous = settled[index];
-          return previous?.source === source ? previous : {source, taskOffset: 0};
+          const block = previous?.source === source ? previous : {source, start, taskOffset: 0};
+          start += source.length;
+          return block;
         });
-        return {settled, open: {source: open, taskOffset: 0}};
+        return {settled, open: [{source: open, start, taskOffset: 0}]};
       },
     };
   };
@@ -85,8 +88,8 @@ describe('settled blocks never change', () => {
     const fresh: Streaming = {
       ...standIn,
       createBlocks: () => ({
-        update(text, writing) {
-          const {settled, open} = settlingAll(atBlankLines)().update(text, writing);
+        update(text) {
+          const {settled, open} = settlingAll(atBlankLines)().update(text);
           return {settled: settled.map((block) => ({...block})), open};
         },
       }),

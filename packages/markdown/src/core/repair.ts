@@ -488,7 +488,8 @@ function endHold(source: string, start: number, cut: number): number {
 const maxPasses = 4;
 
 /**
- * The open rest of a text being written (`MarkdownBlocks`' `open`), repaired so its syntax never
+ * The block where a text being written grows (the last of `MarkdownBlocks`' `open`), repaired so its
+ * syntax never
  * shows. Held back: half a link or file chip (`[text](…`), a mention or file reference being typed
  * (`@devb`), a table's header until the row of dashes below it is complete and each row until its
  * line is, a fence's opening line, a closing fence half typed, a formula opening without its

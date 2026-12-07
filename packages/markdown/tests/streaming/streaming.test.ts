@@ -6,6 +6,7 @@ import {describe, expect, test} from 'vitest';
 
 import {
   core,
+  flickeringWritingEndsAsWhole,
   noPrefixShowsHalfFormulaOrDiagram,
   noPrefixShowsSyntax,
   noPrefixShowsWhatTheEndHasNot,
@@ -48,6 +49,10 @@ describe.each(corpus)('%s', (file) => {
 
   test('repairing a repaired text changes nothing', () => {
     expect(() => repairIsIdempotent(core, text)).not.toThrow();
+  });
+
+  test('a text whose writing turns off and on shows the text so far each time it is off', () => {
+    expect(() => flickeringWritingEndsAsWhole(core, text)).not.toThrow();
   });
 
   test('the whole text shows as written', () => {

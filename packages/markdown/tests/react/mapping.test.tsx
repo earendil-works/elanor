@@ -130,11 +130,10 @@ test.each([
   expect(render(text)).toBe(expected);
 });
 
-test('the last two words stay together only in settled blocks while the text is written', () => {
+test('the last two words stay together in every paragraph but the one being written', () => {
   const text = 'The first paragraph is complete.\n\nA second one.\n\nThe third is being written';
-  // The first block has settled; the open rest holds the second and the third.
   expect(render(text, true)).toBe(
-    '<main><p>The first paragraph <span>is complete.</span></p><p>A second one.</p><p>The third is being written</p></main>',
+    '<main><p>The first paragraph <span>is complete.</span></p><p>A <span>second one.</span></p><p>The third is being written</p></main>',
   );
   expect(render(text)).toBe(
     '<main><p>The first paragraph <span>is complete.</span></p><p>A <span>second one.</span></p><p>The third is <span>being written</span></p></main>',
