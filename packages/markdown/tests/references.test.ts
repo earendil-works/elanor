@@ -12,6 +12,9 @@ const file = (place: string, path: string) =>
 test.each([
   ['@ann.', `<p>${mention('ann')}.</p>\n`],
   ['@john.doe, hi', `<p>${mention('john.doe')}, hi</p>\n`],
+  ['@john.doe.', `<p>${mention('john.doe')}.</p>\n`],
+  ['@devbox: hi', `<p>${mention('devbox')}: hi</p>\n`],
+  ['ask @pi:', `<p>ask ${mention('pi')}:</p>\n`],
   [
     '**@ann** and *@devbox:x.md*',
     `<p><strong>${mention('ann')}</strong> and <em>${file('devbox', 'x.md')}</em></p>\n`,
@@ -41,9 +44,8 @@ test.each([
   ['a@ann', '<p>a@ann</p>\n'],
   ['@@ann', '<p>@@ann</p>\n'],
   ['@ann@example.com', '<p>@<a href="mailto:ann@example.com">ann@example.com</a></p>\n'],
-  ['@devbox:', '<p>@devbox:</p>\n'],
-  ['@devbox: hi', '<p>@devbox: hi</p>\n'],
   ['@devbox:.', '<p>@devbox:.</p>\n'],
+  ['@devbox:, here', '<p>@devbox:, here</p>\n'],
   ['@ alone', '<p>@ alone</p>\n'],
   ['`@ann`', '<p><code>@ann</code></p>\n'],
   ['```\n@ann\n```', '<pre><code>@ann\n</code></pre>\n'],
