@@ -302,6 +302,17 @@ test('a drawing with a style for itself shows, its ids prefixed from the page’
   await mounted.unmount();
 });
 
+test('a drawing takes no focus of its own: no autofocus, and a tab stop only on a link', () => {
+  expect(
+    checkedSvg(
+      '<svg id="m" tabindex="0" autofocus=""><a href="https://example.com" tabindex="0"><text>x</text></a><g TabIndex="-1" AUTOFOCUS=""/></svg>',
+      'p-',
+    ).svg,
+  ).toBe(
+    '<svg id="p-m"><a href="https://example.com" tabindex="0" rel="noopener noreferrer"><text>x</text></a><g/></svg>',
+  );
+});
+
 test('a prefix that wouldn’t start an id is a mistake', () => {
   for (const prefix of ['_r_1_-', '1-', '-a-', 'a b-']) {
     expect(() => checkedSvg('<svg id="m"/>', prefix)).toThrow(RangeError);
