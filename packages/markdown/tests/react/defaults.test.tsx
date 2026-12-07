@@ -1,53 +1,106 @@
-// The default components: Elanor's, as Markdown's spec has them. Each case's HTML is written by hand,
-// without class names.
+// @vitest-environment happy-dom
+// The default components: Elanor's, as Markdown's spec has them. Each case checks what a reader or
+// the app sees: elements, roles, names, links' targets and the attributes Markdown documents, not
+// the markup Elanor's components write around them.
+import type {ReactElement} from 'react';
 import {expect, test} from 'vitest';
 
 import {Markdown, imageLinks} from '../../src/react/index.ts';
 import {html} from './support.tsx';
 
-const render = (text: string) => html(<Markdown text={text} />);
+/** `element` as the server renders it, parsed into a page. */
+function page(element: ReactElement) {
+  const root = document.createElement('div');
+  root.innerHTML = html(element);
+  return root;
+}
 
-const prose = (content: string) => `<div data-text-context="prose">${content}</div>`;
+const render = (text: string) => page(<Markdown text={text} />);
 
-test('headings take their depth as level and size; web links open in a new tab', () => {
-  expect(render('## Title\n\nSee [docs](https://example.com "Docs") or [notes](notes.md).')).toBe(
-    prose(
-      '<h2 dir="auto">Title</h2><p dir="auto">See <a href="https://example.com" title="Docs" data-reveal="whole" target="_blank" rel="noreferrer noopener" data-variant="default">docs</a> or notes.</p>',
-    ),
-  );
+/** A link's address and how it opens. */
+const opens = (link: Element | null) => ({
+  href: link?.getAttribute('href'),
+  target: link?.getAttribute('target'),
+  rel: link?.getAttribute('rel'),
+});
+
+test('headings take their depth as level; web links open in a new tab; local ones are text', () => {
+  const shown = render('## Title\n\nSee [docs](https://example.com "Docs") or [notes](notes.md).');
+  expect(shown.querySelector('h2')?.textContent).toBe('Title');
+  expect(shown.querySelector('p')?.textContent).toBe('See docs or notes.');
+  const links = shown.querySelectorAll('a');
+  expect(links).toHaveLength(1);
+  expect(opens(links[0] ?? null)).toEqual({
+    href: 'https://example.com',
+    target: '_blank',
+    rel: 'noreferrer noopener',
+  });
+  expect(links[0]?.getAttribute('title')).toBe('Docs');
+  expect(links[0]?.getAttribute('data-reveal')).toBe('whole');
+});
+
+test('paragraphs, headings and task items each take the direction of their own text', () => {
+  const shown = render('## Title\n\nText\n\n- [ ] open');
+  expect(['h2', 'p', 'li'].map((name) => shown.querySelector(name)?.getAttribute('dir'))).toEqual([
+    'auto',
+    'auto',
+    'auto',
+  ]);
 });
 
 test('a mail address opens the mail app, not a tab', () => {
-  expect(render('[Write](mailto:a@example.com)')).toBe(
-    prose(
-      '<p dir="auto"><a href="mailto:a@example.com" data-reveal="whole" data-variant="default">Write</a></p>',
-    ),
-  );
+  expect(opens(render('[Write](mailto:a@example.com)').querySelector('a'))).toEqual({
+    href: 'mailto:a@example.com',
+    target: null,
+    rel: null,
+  });
 });
 
-test('lists', () => {
-  expect(render('3. three\n4. four\n\n- x')).toBe(
-    prose(
-      '<ol start="3"><li dir="auto" data-reveal="with-next">three</li><li dir="auto" data-reveal="with-next">four</li></ol><ul><li dir="auto" data-reveal="with-next">x</li></ul>',
-    ),
-  );
+test('lists keep their start, and each item its marker’s reveal and its own direction', () => {
+  const shown = render('3. three\n4. four\n\n- x');
+  expect(shown.querySelector('ol')?.getAttribute('start')).toBe('3');
+  expect([...shown.querySelectorAll('ol > li')].map((item) => item.textContent)).toEqual([
+    'three',
+    'four',
+  ]);
+  expect(shown.querySelector('ul > li')?.textContent).toBe('x');
+  for (const item of shown.querySelectorAll('li')) {
+    expect([item.getAttribute('dir'), item.getAttribute('data-reveal')]).toEqual([
+      'auto',
+      'with-next',
+    ]);
+  }
 });
 
-test('tables keep their alignment, inside the container that scrolls sideways', () => {
-  expect(render('| a | b |\n|:-|-:|\n| 1 | 2 |')).toBe(
-    prose(
-      '<div><table data-reveal="with-next"><thead><tr data-reveal="whole"><th scope="col" data-fit="line" data-align="start">a</th><th scope="col" data-fit="line" data-align="end">b</th></tr></thead><tbody><tr data-reveal="whole"><td data-fit="line" data-align="start">1</td><td data-fit="line" data-align="end">2</td></tr></tbody></table></div>',
-    ),
-  );
+test('tables keep their head and their columns’ alignment', () => {
+  const shown = render('| a | b |\n|:-|-:|\n| 1 | 2 |');
+  expect(
+    [...shown.querySelectorAll('th')].map((cell) => [
+      cell.textContent,
+      cell.getAttribute('scope'),
+      cell.getAttribute('data-align'),
+    ]),
+  ).toEqual([
+    ['a', 'col', 'start'],
+    ['b', 'col', 'end'],
+  ]);
+  expect(
+    [...shown.querySelectorAll('td')].map((cell) => [
+      cell.textContent,
+      cell.getAttribute('data-align'),
+    ]),
+  ).toEqual([
+    ['1', 'start'],
+    ['2', 'end'],
+  ]);
 });
 
 test('a table column stays on one line up to 24 characters in the first column, 16 in the others', () => {
   const fits = (rows: string) =>
-    [
-      ...render(`| a | b |\n|-|-|\n${rows}`).matchAll(
-        /<td data-fit="(\w+)"(?: style="--markdown-column-line:(\d+)")?/g,
-      ),
-    ].map(([, fit, least]) => `${fit}${least === undefined ? '' : `, at least ${least}ch`}`);
+    [...render(`| a | b |\n|-|-|\n${rows}`).querySelectorAll('td')].map((cell) => {
+      const least = cell.getAttribute('style')?.match(/--markdown-column-line:\s*(\d+)/)?.[1];
+      return `${cell.getAttribute('data-fit')}${least === undefined ? '' : `, at least ${least}ch`}`;
+    });
   expect(fits(`| ${'x'.repeat(24)} | ${'y'.repeat(16)} |`)).toEqual(['line', 'line']);
   expect(fits(`| ${'x'.repeat(25)} | ${'y'.repeat(17)} |`)).toEqual([
     'wrap, at least 24ch',
@@ -61,64 +114,82 @@ test('a table column stays on one line up to 24 characters in the first column, 
 });
 
 test('quotes, rules and keys', () => {
-  expect(render('> q\n\n---\n\n<kbd>Ctrl</kbd>')).toBe(
-    prose(
-      '<blockquote data-reveal="with-next"><p dir="auto">q</p></blockquote><div data-orientation="horizontal" role="separator" aria-orientation="horizontal" data-reveal="with-next"></div><p dir="auto"><kbd>Ctrl</kbd></p>',
-    ),
-  );
+  const shown = render('> q\n\n---\n\n<kbd>Ctrl</kbd>');
+  expect(shown.querySelector('blockquote p')?.textContent).toBe('q');
+  expect(shown.querySelector('[role="separator"]')).not.toBeNull();
+  expect(shown.querySelector('kbd')?.textContent).toBe('Ctrl');
 });
 
-test('pictures in a row are one image grid, each a button that opens the viewer', () => {
-  expect(render('![a](https://e.com/a.png) ![b](https://e.com/b.png)')).toBe(
-    prose(
-      '<p dir="auto"><span><button aria-haspopup="dialog" data-reveal="whole" data-image-grid-item="" type="button" data-state="loading"><img decoding="async" draggable="false" src="https://e.com/a.png" loading="lazy" alt="a"/></button> <button aria-haspopup="dialog" data-reveal="whole" data-image-grid-item="" type="button" data-state="loading"><img decoding="async" draggable="false" src="https://e.com/b.png" loading="lazy" alt="b"/></button></span></p>',
-    ),
-  );
+test('pictures in a row are buttons that open the viewer, each its picture', () => {
+  const buttons = [
+    ...render('![a](https://e.com/a.png) ![b](https://e.com/b.png)').querySelectorAll('button'),
+  ];
+  expect(
+    buttons.map((button) => [
+      button.getAttribute('aria-haspopup'),
+      button.getAttribute('data-reveal'),
+      button.querySelector('img')?.getAttribute('src'),
+      button.querySelector('img')?.getAttribute('alt'),
+    ]),
+  ).toEqual([
+    ['dialog', 'whole', 'https://e.com/a.png', 'a'],
+    ['dialog', 'whole', 'https://e.com/b.png', 'b'],
+  ]);
 });
 
 test('imageLinks: pictures as links in the line, named by their descriptions, else their addresses', () => {
-  expect(
-    html(
-      <Markdown
-        text="![a](https://e.com/a.png) ![](https://e.com/b.png)"
-        components={imageLinks}
-      />,
-    ),
-  ).toBe(
-    prose(
-      '<p dir="auto"><a href="https://e.com/a.png" data-reveal="whole" target="_blank" rel="noreferrer noopener" data-variant="default">a</a> <a href="https://e.com/b.png" data-reveal="whole" target="_blank" rel="noreferrer noopener" data-variant="default">https://e.com/b.png</a></p>',
-    ),
+  const shown = page(
+    <Markdown text="![a](https://e.com/a.png) ![](https://e.com/b.png)" components={imageLinks} />,
   );
+  expect(shown.querySelector('img')).toBeNull();
+  expect(
+    [...shown.querySelectorAll('p > a')].map((link) => [link.textContent, opens(link)]),
+  ).toEqual([
+    ['a', {href: 'https://e.com/a.png', target: '_blank', rel: 'noreferrer noopener'}],
+    [
+      'https://e.com/b.png',
+      {href: 'https://e.com/b.png', target: '_blank', rel: 'noreferrer noopener'},
+    ],
+  ]);
 });
 
 test('code, formulas and diagrams render as CodeBlock, Formula and Diagram', () => {
-  const output = render('$x$\n\n```js\na\n```\n\n```mermaid\ngraph TD\n```');
-  expect(output).toContain('<span data-tex="$x$" data-state="source" data-reveal="whole">');
-  expect(output).toContain('<pre data-reveal="with-next"><code>a</code>');
-  expect(output).toContain(
-    '<pre data-reveal="with-next" data-state="source"><code>graph TD</code>',
-  );
+  const shown = render('$x$\n\n```js\na\n```\n\n```mermaid\ngraph TD\n```');
+  const formula = shown.querySelector('[data-tex]');
+  expect([formula?.getAttribute('data-tex'), formula?.getAttribute('data-state')]).toEqual([
+    '$x$',
+    'source',
+  ]);
+  expect(
+    [...shown.querySelectorAll('pre')].map((block) => [
+      block.querySelector('code')?.textContent,
+      block.getAttribute('data-state'),
+    ]),
+  ).toEqual([
+    ['a', null],
+    ['graph TD', 'source'],
+  ]);
 });
 
 test('task items: a checkbox in the marker’s place, named by the item', () => {
-  const output = render('- [ ] open\n- [x] done');
-  const items = [
-    ...output.matchAll(
-      /<li id="([^"]+)" dir="auto">(\w+)<span[^>]* role="checkbox"[^>]* aria-checked="(\w+)" aria-labelledby="([^"]+)" data-reveal="with-next">/g,
-    ),
-  ];
-  expect(items.map(([, id, text, checked, label]) => [text, checked, label === id])).toEqual([
-    ['open', 'false', true],
-    ['done', 'true', true],
+  const shown = render('- [ ] open\n- [x] done');
+  expect(
+    [...shown.querySelectorAll('[role="checkbox"]')].map((box) => [
+      // Its name: the element its `aria-labelledby` names.
+      shown.querySelector(`[id="${box.getAttribute('aria-labelledby')}"]`)?.textContent,
+      box.getAttribute('aria-checked'),
+    ]),
+  ).toEqual([
+    ['open', 'false'],
+    ['done', 'true'],
   ]);
 });
 
 const ticks = {ticked: new Map([[0, true]]), onChange: () => {}};
 
 test('task items show the ticks given', () => {
-  const output = html(<Markdown text={'- [ ] open\n- [x] done'} tasks={ticks} />);
-  expect([...output.matchAll(/aria-checked="(\w+)"/g)].map(([, checked]) => checked)).toEqual([
-    'true',
-    'true',
-  ]);
+  const shown = page(<Markdown text={'- [ ] open\n- [x] done'} tasks={ticks} />);
+  expect(
+    [...shown.querySelectorAll('[role="checkbox"]')].map((box) => box.getAttribute('aria-checked')),
+  ).toEqual(['true', 'true']);
 });
