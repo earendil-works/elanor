@@ -4,6 +4,7 @@ import {describe, expect, test} from 'vitest';
 
 import {CodeSnippet} from '../src/code-snippet/code-snippet.tsx';
 import {HighlightedCode} from '../src/code-snippet/highlighted-code.tsx';
+import {createScrollArea} from '../src/scroll-area/scroll-area.behavior.ts';
 import {render, renderHtml} from './render.tsx';
 
 const line = 'pnpm add @earendil-works/elanor-react @earendil-works/elanor-code-themes shiki';
@@ -46,6 +47,38 @@ describe('CodeSnippet', () => {
       expect(actions.map((action) => action.textContent)).toEqual(['Copy']);
       expect(container.querySelectorAll('[data-fade]')).toHaveLength(fades);
       expect(container.querySelector('[fade]')).toBeNull();
+    },
+  );
+
+  test.each([
+    {lines: 30, vertical: true, corner: true},
+    {lines: 1, vertical: false, corner: false},
+  ])(
+    'scrolls a snippet capped at 10rem sideways, and down too when its $lines lines are taller',
+    async ({lines, vertical, corner}) => {
+      const container = renderHtml(
+        renderToString(
+          <div style={{inlineSize: 300}}>
+            <CodeSnippet style={{maxBlockSize: '10rem'}}>
+              {Array.from({length: lines}, () => line).join('\n')}
+            </CodeSnippet>
+          </div>,
+        ),
+      );
+      const scrollArea = container.querySelector<HTMLElement>('[data-elanor="scroll-area"]');
+      if (!scrollArea) throw new Error('No scroll area.');
+      createScrollArea(scrollArea);
+      const shown = (selector: string) => {
+        const part = scrollArea.querySelector<HTMLElement>(`:scope > ${selector}`);
+        return part !== null && getComputedStyle(part).display !== 'none';
+      };
+      await expect
+        .poll(() => ({
+          horizontal: shown('[data-orientation="horizontal"]'),
+          vertical: shown('[data-orientation="vertical"]'),
+          corner: shown('[data-elanor-scroll-area-corner]'),
+        }))
+        .toEqual({horizontal: true, vertical, corner});
     },
   );
 

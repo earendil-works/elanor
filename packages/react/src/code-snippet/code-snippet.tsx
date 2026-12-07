@@ -41,6 +41,11 @@ export function CodeSnippet({ref, children, actions, fade, className, ...props}:
           <ScrollArea.Scrollbar orientation="horizontal">
             <ScrollArea.Thumb />
           </ScrollArea.Scrollbar>
+          {/* For a capped height, such as `max-block-size`. */}
+          <ScrollArea.Scrollbar orientation="vertical">
+            <ScrollArea.Thumb />
+          </ScrollArea.Scrollbar>
+          <ScrollArea.Corner />
         </ScrollArea.Root>
       </DirectionProvider>
       {actions ? <span className={styles.actions}>{actions}</span> : null}
