@@ -148,3 +148,9 @@ export function known(token: Token): ElanorToken {
   // whose tokens `ElanorToken` lists, and makes only marked's own tokens itself.
   return token as ElanorToken;
 }
+
+/**
+ * `text` with its line breaks as `\n`: `\r\n` and a lone `\r` too, as marked reads them. Normalised
+ * prefixes stay prefixes: a `\r` at the end and the `\n` that follows it make one line break.
+ */
+export const normalizeLineBreaks = (text: string): string => text.replace(/\r\n?/g, '\n');

@@ -1,0 +1,2 @@
+# Fixtures written with \r\n or \r line breaks: kept as they are.
+crlf-line-breaks.md -text

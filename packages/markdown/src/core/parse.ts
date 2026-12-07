@@ -3,7 +3,7 @@
 import type {Token, Tokens} from 'marked';
 
 import {inlineTag, inlineTagNode, type InlineTagName, isBreakTag} from './inline-tags.ts';
-import {type ElanorToken, known, lex} from './lexer.ts';
+import {type ElanorToken, known, lex, normalizeLineBreaks} from './lexer.ts';
 import {maxTagNesting} from './limits.ts';
 import type {
   BlockNode,
@@ -342,5 +342,5 @@ function blocks(tokens: readonly Token[], tasks: TaskCounter): BlockNode[] {
  * addresses become links.
  */
 export function parse(text: string, options: ParseOptions): readonly BlockNode[] {
-  return blocks(lex(text, options.breaks), {next: options.taskOffset});
+  return blocks(lex(normalizeLineBreaks(text), options.breaks), {next: options.taskOffset});
 }

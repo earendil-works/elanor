@@ -1,6 +1,6 @@
 import type {Token} from 'marked';
 
-import {known, lexBlocks} from './lexer.ts';
+import {known, lexBlocks, normalizeLineBreaks} from './lexer.ts';
 
 /**
  * A part of a text: its source, and how many task items come before it, which `parse` takes as
@@ -12,8 +12,9 @@ export interface MarkdownBlock {
 }
 
 /**
- * A text's top-level blocks. `settled`: those that can't change anymore, the same objects in every
- * later update, so whatever is made of one can be kept by its identity. `open`: the rest.
+ * A text's top-level blocks, which add up to the text with its line breaks as `\n`. `settled`: those
+ * that can't change anymore, the same objects in every later update, so whatever is made of one can
+ * be kept by its identity. `open`: the rest.
  */
 export interface MarkdownBlocksUpdate {
   readonly settled: readonly MarkdownBlock[];
@@ -39,8 +40,8 @@ function countTasks(tokens: readonly Token[]): number {
 
 /**
  * `text`'s top-level blocks as marked's block pass cuts it, each with the blank lines after it (and
- * before it, at the start), so their sources add up to `text`; or `null` when they don't (marked
- * reads `\r` as a line break, for one).
+ * before it, at the start), so their sources add up to `text`; or `null` should marked's tokens ever
+ * not add up to what it read.
  */
 function lexedBlocks(text: string): LexedBlock[] | null {
   const blocks: {source: string; tasks: number}[] = [];
@@ -85,11 +86,12 @@ export class MarkdownBlocks {
   #settledTasks = 0;
 
   /**
-   * `text`'s blocks, `text` being the last update's text and what arrived since. `writing`: more text
-   * may follow; once it's `false`, every block settles. A text that doesn't continue the last one
-   * starts over.
+   * `written`'s blocks, `written` being the last update's text and what arrived since. `writing`:
+   * more text may follow; once it's `false`, every block settles. A text that doesn't continue the
+   * last one starts over.
    */
-  update(text: string, writing: boolean): MarkdownBlocksUpdate {
+  update(written: string, writing: boolean): MarkdownBlocksUpdate {
+    const text = normalizeLineBreaks(written);
     if (!text.startsWith(this.#text)) {
       this.#settled = [];
       this.#settledLength = 0;
