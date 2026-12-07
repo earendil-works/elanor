@@ -9,7 +9,7 @@ import {
   type DiagramDrawer,
   type Highlighter,
   type MathRenderer,
-} from '../src/engines/index.ts';
+} from '../../src/engines/index.ts';
 
 const svgOf = vi.fn<DiagramDrawer>(async (source) => `<svg>${source}</svg>`);
 

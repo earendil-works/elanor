@@ -73,6 +73,7 @@
     "@types/react-dom": "^19.3.0",
     "autoprefixer": "10.6.1",
     "happy-dom": "^21.0.4",
+    "katex": "0.19.1",
     "postcss": "8.5.29",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
