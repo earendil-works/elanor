@@ -45,9 +45,9 @@ test('a table column stays on one line up to 24 characters in the first column, 
   const fits = (rows: string) =>
     [
       ...render(`| a | b |\n|-|-|\n${rows}`).matchAll(
-        /<td data-fit="(\w+)"[^>]*>(?:<span style="min-inline-size:(\w+)">)?/g,
+        /<td data-fit="(\w+)"[^>]*>(?:<span style="--markdown-column-line:(\d+)">)?/g,
       ),
-    ].map(([, fit, least]) => `${fit}${least === undefined ? '' : `, at least ${least}`}`);
+    ].map(([, fit, least]) => `${fit}${least === undefined ? '' : `, at least ${least}ch`}`);
   expect(fits(`| ${'x'.repeat(24)} | ${'y'.repeat(16)} |`)).toEqual(['line', 'line']);
   expect(fits(`| ${'x'.repeat(25)} | ${'y'.repeat(17)} |`)).toEqual([
     'wrap, at least 24ch',
