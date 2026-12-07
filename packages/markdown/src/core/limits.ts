@@ -31,3 +31,10 @@ export const maxDisplayFormulaLength = 4_000;
  * it. Further on, the line stays in the paragraph.
  */
 export const maxParagraphLookahead = 4_000;
+
+/**
+ * The most characters of a block quote marked reads at once; a longer one goes on as another quote.
+ * marked's block quote rule takes time in the square of a quote's lines when lines without `>`
+ * continue it.
+ */
+export const maxQuoteLength = 10_000;

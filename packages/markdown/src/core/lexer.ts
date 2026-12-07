@@ -1,20 +1,36 @@
 // marked's lexer as Elanor reads Markdown: GFM with Elanor's rules, within the limits of limits.ts.
-import {Lexer, Marked, type Token, type TokensList} from 'marked';
+import {Lexer, Marked, type MarkedExtension, type Token, type TokensList, Tokenizer} from 'marked';
 import markedCjkFriendly from 'marked-cjk-friendly';
 
 import {cjkAutolinks} from './cjk.ts';
-import {maxInlineLength, maxInlineNesting, maxNesting} from './limits.ts';
+import {maxInlineLength, maxInlineNesting, maxNesting, maxQuoteLength} from './limits.ts';
 import {mathRules} from './math.ts';
 import {strictStrikethrough} from './strikethrough.ts';
 
+/** marked's rules held to the limits of limits.ts. */
+const boundedRules: MarkedExtension = {
+  tokenizer: {
+    blockquote(source) {
+      if (source.length <= maxQuoteLength) return false;
+      const lineBreak = source.lastIndexOf('\n', maxQuoteLength);
+      return Tokenizer.prototype.blockquote.call(
+        this,
+        source.slice(0, lineBreak < 0 ? maxQuoteLength : lineBreak),
+      );
+    },
+  },
+};
+
 // Formulas, CJK-friendly emphasis (marked-cjk-friendly, whose own strikethrough rule the strict one
-// after it replaces), and web addresses that end at CJK punctuation.
+// after it replaces), and web addresses that end at CJK punctuation. `boundedRules` come last, so
+// they run first.
 const markdown = new Marked(
   {gfm: true},
   mathRules,
   markedCjkFriendly(),
   strictStrikethrough,
   cjkAutolinks,
+  boundedRules,
 );
 
 const textAsWritten = (source: string): Token => ({type: 'text', raw: source, text: source});

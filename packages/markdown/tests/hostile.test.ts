@@ -1,12 +1,18 @@
 // Hostile input: text built to make a parser slow or crash. Each case is up to about 100 KB, under
 // `maxInlineLength` where it's one paragraph; it parses within a budget generous enough for a slow CI
-// machine, but far below what quadratic work takes.
-// The limits it relies on are in src/core/limits.ts.
+// machine, but far below what quadratic work takes. The limits it relies on are in
+// src/core/limits.ts: removing one makes its tests fail.
 import {expect, test} from 'vitest';
 
 import {parse} from '../src/core/index.ts';
 import type {BlockNode, InlineNode} from '../src/core/index.ts';
-import {maxInlineLength, maxInlineNesting, maxNesting, maxTagNesting} from '../src/core/limits.ts';
+import {
+  maxInlineLength,
+  maxInlineNesting,
+  maxNesting,
+  maxQuoteLength,
+  maxTagNesting,
+} from '../src/core/limits.ts';
 import {toHtml} from './support/to-html.ts';
 
 const budget = 1_500;
@@ -102,4 +108,16 @@ test('a paragraph longer than the limit is text as written', () => {
   const markdown = '**a** '.repeat(20_000);
   expect(markdown.length).toBeGreaterThan(maxInlineLength);
   expect(paragraphChildren(markdown)).toEqual([{type: 'text', value: markdown.trimEnd()}]);
+});
+
+// marked's quote rule is quadratic in a quote's lines: 360 KB, so that without the limit it exceeds
+// the budget.
+test('a quote continued by lines without `>` parses in time', () => {
+  expect(parseTimed('x\n> q\n'.repeat(60_000))).toBeLessThan(budget);
+});
+
+test('a quote longer than the limit goes on as another quote', () => {
+  const html = toHtml(parse('> quote line\n'.repeat(1_000), {breaks: false, taskOffset: 0}));
+  expect(html.match(/<blockquote>/g)).toHaveLength(Math.ceil(13_000 / maxQuoteLength));
+  expect(html.match(/quote line/g)).toHaveLength(1_000);
 });
