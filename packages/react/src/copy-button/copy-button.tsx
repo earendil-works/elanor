@@ -96,9 +96,7 @@ export function CopyButton({
 
   const handleClick: NonNullable<IconButtonProps['onClick']> = (event) => {
     onClick?.(event);
-    if (!event.defaultPrevented && !event.baseUIHandlerPrevented && !disabled) {
-      void copy(event.currentTarget);
-    }
+    if (!event.defaultPrevented && !event.baseUIHandlerPrevented) void copy(event.currentTarget);
   };
 
   const iconOnly = children == null || typeof children === 'boolean' || children === '';
