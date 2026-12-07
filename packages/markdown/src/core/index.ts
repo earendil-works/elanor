@@ -1,5 +1,5 @@
 export {MarkdownBlocks} from './blocks.ts';
-export type {MarkdownBlocksUpdate} from './blocks.ts';
+export type {MarkdownBlock, MarkdownBlocksUpdate} from './blocks.ts';
 export type {
   BlockNode,
   BlockquoteNode,
