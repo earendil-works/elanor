@@ -4,9 +4,10 @@
     box-sizing: border-box;
     display: flex;
     align-items: flex-start;
+    /* Code clipped at the scroll area's end never touches the actions. */
+    gap: var(--semantic-dimension-space-control-gap-medium);
     min-inline-size: 0;
     margin: 0;
-    padding: 0;
     border-radius: var(--semantic-dimension-radius-small);
     background: var(--semantic-color-background-fill-secondary);
     color: var(--semantic-color-text-code);
