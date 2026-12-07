@@ -1,10 +1,11 @@
 // Limits on hostile input: text built to make the parser slow or crash. Past a limit, what's left
-// is text as written, so nothing hangs or throws. Each is far beyond what an answer or a document
-// written by a person has.
+// is text as written, so nothing hangs or throws; each says what shows instead. Each is far beyond
+// what an answer or a document written by a person has. The README lists what shows.
 
 /**
- * How deep block quotes and lists nest, together. Answers nest three or four levels; marked's
- * recursion overflows the stack at about a thousand.
+ * How deep block quotes and lists nest, together. Deeper ones show as text as written, markers
+ * included. Answers nest three or four levels; marked's recursion overflows the stack at about a
+ * thousand.
  */
 export const maxNesting = 32;
 
@@ -20,10 +21,10 @@ export const maxInlineLength = 100_000;
 /** How deep the allowed HTML tags (`<b>`, `<kbd>`, …) nest. Deeper tags are text. */
 export const maxTagNesting = 8;
 
-/** The longest formula in a line, in characters between its delimiters. */
+/** The longest formula in a line, in characters between its delimiters. Longer, it's text. */
 export const maxInlineFormulaLength = 2_000;
 
-/** The longest formula on lines of its own, in characters with its delimiters. */
+/** The longest formula on lines of its own, in characters with its delimiters. Longer, it's text. */
 export const maxDisplayFormulaLength = 4_000;
 
 /**
@@ -68,7 +69,8 @@ export const searchBudgetPerCharacter = 10;
 export const searchBudgetBase = 100_000;
 
 /**
- * The longest part of an email address before its `@` (as RFC 5321 has it) found in text. marked
- * looks for an `@` to the end of a run of characters an address may have, at every stop in it.
+ * The longest part of an email address before its `@` (as RFC 5321 has it) found in text: in a
+ * longer one, only the last 64 characters and the domain are linked. marked looks for an `@` to the
+ * end of a run of characters an address may have, at every stop in it.
  */
 export const maxEmailLocalLength = 64;
