@@ -167,3 +167,9 @@ export const mathRules: MarkedExtension = {
     },
   },
 };
+
+/** How long the formula in a line `source` starts with is, as the parser reads it, or 0. */
+export const inlineFormulaLength = (source: string): number => inlineMath(source)?.raw.length ?? 0;
+
+/** How long the formula on lines of its own `source` starts with is, as the parser reads it, or 0. */
+export const displayFormulaLength = (source: string): number => blockMath(source)?.raw.length ?? 0;
