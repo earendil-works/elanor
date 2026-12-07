@@ -1,6 +1,7 @@
 // Markdown to Elanor's nodes: marked's lexer reads the text, and this module turns its tokens into
 // nodes. marked's types end here.
 import {Marked, type MarkedToken, type Token, type Tokens} from 'marked';
+import markedCjkFriendly from 'marked-cjk-friendly';
 
 import {inlineTag, inlineTagNode, type InlineTagName} from './inline-tags.ts';
 import {type BlockMathToken, type InlineMathToken, mathExtensions} from './math.ts';
@@ -27,7 +28,14 @@ export interface ParseOptions {
   readonly taskOffset: number;
 }
 
-const markdown = new Marked({gfm: true}, {extensions: mathExtensions}, strictStrikethrough);
+// CJK-friendly emphasis (`**重要。**然后`): marked-cjk-friendly's rules. It also brings its own
+// strikethrough rule; the strict one after it takes its place.
+const markdown = new Marked(
+  {gfm: true},
+  {extensions: mathExtensions},
+  markedCjkFriendly(),
+  strictStrikethrough,
+);
 
 /** The tokens `markdown` makes. */
 type ElanorToken = MarkedToken | BlockMathToken | InlineMathToken;
