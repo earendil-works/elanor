@@ -7,6 +7,16 @@ const holdRequests: BrowserCommand<[pattern: string]> = async ({page}, pattern) 
   await page.route(pattern, () => {});
 };
 
+/** A browser for the browser tests: headless, with the commands above. */
+const inBrowser = (browser: 'chromium' | 'firefox') => ({
+  enabled: true,
+  provider: playwright(),
+  headless: true,
+  screenshotFailures: false,
+  instances: [{browser}],
+  commands: {holdRequests},
+});
+
 export default defineConfig({
   // Elanor's components from their source, as the docs read them in development.
   resolve: {conditions: ['source']},
@@ -30,14 +40,18 @@ export default defineConfig({
           name: 'browser',
           include: ['tests/browser/**/*.test.ts'],
           sequence: {groupOrder: 0},
-          browser: {
-            enabled: true,
-            provider: playwright(),
-            headless: true,
-            screenshotFailures: false,
-            instances: [{browser: 'chromium'}],
-            commands: {holdRequests},
-          },
+          browser: inBrowser('chromium'),
+        },
+      },
+      {
+        // Where Firefox loads, or fails, a style sheet otherwise than Chromium: Mermaid's theme.
+        extends: true,
+        optimizeDeps: {include: ['mermaid']},
+        test: {
+          name: 'firefox',
+          include: ['tests/browser/mermaid-theme.test.ts'],
+          sequence: {groupOrder: 0},
+          browser: inBrowser('firefox'),
         },
       },
       {

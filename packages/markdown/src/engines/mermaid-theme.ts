@@ -180,8 +180,8 @@ function copied(style: PageStyle, frame: ProbeDocument): StyleCopy | null {
 }
 
 /**
- * Whether each sheet the frame got has loaded, or failed to, within `styleWait`. A `style` has its
- * sheet at once; a `link` loads it, from the page's cache.
+ * Whether each sheet the frame got has loaded within `styleWait`: not one failed or still loading.
+ * A `style` has its sheet at once; a `link` loads it, from the page's cache.
  */
 async function loaded(copies: readonly StyleCopy[]): Promise<boolean> {
   let timer = 0;
@@ -191,13 +191,13 @@ async function loaded(copies: readonly StyleCopy[]): Promise<boolean> {
   const all = Promise.all(
     copies.map((copy) =>
       copy.sheet === null
-        ? new Promise<void>((done) => {
-            copy.addEventListener('load', done);
-            copy.addEventListener('error', done);
+        ? new Promise<boolean>((done) => {
+            copy.addEventListener('load', () => done(true));
+            copy.addEventListener('error', () => done(false));
           })
-        : undefined,
+        : true,
     ),
-  ).then(() => true);
+  ).then((each) => each.every(Boolean));
   try {
     return await Promise.race([all, late]);
   } finally {
@@ -208,8 +208,8 @@ async function loaded(copies: readonly StyleCopy[]): Promise<boolean> {
 /**
  * Elanor's tokens in `scheme` as Mermaid's theme: the interface's typeface at 14 pixels, and the
  * colors as Pele's variables have them. Read in a hidden frame with the page's root attributes and
- * styles, in `scheme`, which it removes; `null` should a style sheet take longer than a second to
- * load in it. Run in a page only.
+ * styles, in `scheme`, which it removes; `null` when a style sheet hasn't loaded in it within a
+ * second, or failed to. Run in a page only.
  */
 export async function elanorTheme(scheme: MermaidScheme): Promise<MermaidThemeVariables | null> {
   const frame = document.createElement('iframe');
@@ -231,7 +231,9 @@ export async function elanorTheme(scheme: MermaidScheme): Promise<MermaidThemeVa
       ...document.querySelectorAll('link[rel~="stylesheet"], style:not(svg style)'),
     ].flatMap((style) => copied(style, probing) ?? []);
     probing.head.append(...copies);
-    // A sheet still loading: the tokens can't be read yet.
+    // A sheet that didn't load in the frame, still loading or failed: its tokens can't be read, so
+    // the theme isn't. (Firefox fails a copy of a sheet still loading in the page at once, once a
+    // frame with one has gone, and gives the failed copy an empty sheet.)
     if (!(await loaded(copies))) return null;
 
     // A probe for each token, and one for the typeface: set together, computed together.
