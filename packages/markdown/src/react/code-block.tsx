@@ -4,7 +4,7 @@ import {
   type CodeSnippetProps,
   type HighlightedLines,
 } from '@earendil-works/elanor-react';
-import {useState, type ReactNode} from 'react';
+import {useEffect, useRef, useState, type ReactNode} from 'react';
 
 import type {HighlighterEngine} from '../engines/index.ts';
 import type {MarkdownCodeBlockProps} from './components.ts';
@@ -55,27 +55,74 @@ interface HighlightedLinesProps {
   readonly highlighter: HighlighterEngine<HighlightedLines>;
 }
 
-interface Colored {
+/** Colors drafted for an open block's complete lines. */
+interface Draft {
+  readonly engine: HighlighterEngine<HighlightedLines>;
+  readonly language: string;
   readonly code: string;
-  readonly colors: HighlightedLines;
+  readonly colors: HighlightedLines | null;
 }
+
+/**
+ * The colors of an open block's complete lines, `code`, or of fewer lines while they highlight; or
+ * `undefined` before any. At most one draft is on its way: when it's back, the next colors the code
+ * as it is then, so lines that came meanwhile color together, and code in between never does.
+ * `code` is `null` for a block that isn't open.
+ */
+function useDraft(
+  engine: HighlighterEngine<HighlightedLines>,
+  language: string,
+  code: string | null,
+): Draft | undefined {
+  const [draft, setDraft] = useState<Draft>();
+  const drafting = useRef(false);
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  useEffect(() => {
+    // No complete line yet: nothing to color.
+    if (code === null || code === '' || drafting.current) return;
+    const same = draft?.engine === engine && draft.language === language;
+    // A language the highlighter doesn't color stays plain: no other line colors it either.
+    if (same && (draft.code === code || draft.colors === null)) return;
+    drafting.current = true;
+    const done = (colors: HighlightedLines | null) => {
+      drafting.current = false;
+      if (mounted.current) setDraft({engine, language, code, colors});
+    };
+    engine.draft(code, language).then(done, (error) => {
+      reportError(error);
+      done(null);
+    });
+  }, [engine, language, code, draft]);
+  return draft;
+}
+
+/** Whether colors for `colored` fit `code`: its first lines, as they are. */
+const fits = (colored: string, code: string) =>
+  code === colored || (code.startsWith(colored) && code[colored.length] === '\n');
 
 function Highlighted({lines, open, language, highlighter}: HighlightedLinesProps) {
   const code = (open ? lines.slice(0, -1) : lines).join('\n');
-  // Lines still being written aren't kept: the next line replaces them.
+  const draft = useDraft(highlighter, language, open ? code : null);
+  // Finished code: its colors are kept, and show at once once they're made.
   const drawing = useDrawing(
-    highlighter,
-    `${open ? 'open' : 'closed'}:${language}\n${code}`,
-    (engine) => (open ? undefined : engine.peek(code, language)),
-    (engine) => (open ? engine.draft(code, language) : engine.highlight(code, language)),
+    open ? undefined : highlighter,
+    `${language}\n${code}`,
+    (engine) => engine.peek(code, language),
+    (engine) => engine.highlight(code, language),
   );
-  const colors = drawing.state === 'drawn' ? drawing.result : undefined;
-  // While the next line highlights, the lines before it keep their colors: they don't change.
-  const [colored, setColored] = useState<Colored>();
-  if (colors !== undefined && colored?.colors !== colors) setColored({code, colors});
-  const shown =
-    colors ?? (colored !== undefined && code.startsWith(colored.code) ? colored.colors : undefined);
-  return codeLines(lines, open, shown);
+  const finished = drawing.state === 'drawn' ? drawing.result : undefined;
+  // Until then, the lines drafted keep their colors: they don't change.
+  const drafted =
+    draft?.engine === highlighter && draft.language === language && fits(draft.code, code)
+      ? (draft.colors ?? undefined)
+      : undefined;
+  return codeLines(lines, open, finished ?? drafted);
 }
 
 /**

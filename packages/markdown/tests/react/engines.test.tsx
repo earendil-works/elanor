@@ -184,3 +184,47 @@ test('a finished code block keeps its colors in the engine, an open one doesn’
   );
   expect(highlighter).toHaveBeenCalledTimes(2);
 });
+
+test('an open block has one draft on its way, and the next colors the lines that came meanwhile', async () => {
+  const drafts: {code: string; resolve: (lines: HighlightedLines | null) => void}[] = [];
+  const engine = highlighterEngine<HighlightedLines>((code) => {
+    const draft = later<HighlightedLines | null>();
+    drafts.push({code, resolve: draft.resolve});
+    return draft.promise;
+  });
+  const colored = (container: HTMLElement) => container.querySelectorAll('[style]').length;
+  const block = (code: string) => <CodeBlock code={code} language="js" open highlighter={engine} />;
+
+  const mounted = await mount(block('a\n'));
+  await settle();
+  await mounted.render(block('a\nb\n'));
+  await mounted.render(block('a\nb\nc\nd'));
+  await settle();
+  expect(drafts.map((draft) => draft.code)).toEqual(['a']);
+
+  drafts[0]?.resolve(colorsOf('a'));
+  await settle();
+  // `a\nb` never colors on its own: the next draft is the code as it is now.
+  expect(drafts.map((draft) => draft.code)).toEqual(['a', 'a\nb\nc']);
+  expect(colored(mounted.container)).toBe(1);
+
+  drafts[1]?.resolve(colorsOf('a\nb\nc'));
+  await settle();
+  expect(colored(mounted.container)).toBe(3);
+  expect(drafts).toHaveLength(2);
+  await mounted.unmount();
+});
+
+test('an open block in a language the highlighter doesn’t color drafts once', async () => {
+  const highlighter = vi.fn<Highlighter<HighlightedLines>>(async () => null);
+  const engine = highlighterEngine(highlighter);
+  const block = (code: string) => <CodeBlock code={code} language="x" open highlighter={engine} />;
+  const mounted = await mount(block('a\n'));
+  await settle();
+  await mounted.render(block('a\nb\n'));
+  await settle();
+  await mounted.render(block('a\nb\nc\n'));
+  await settle();
+  expect(highlighter).toHaveBeenCalledOnce();
+  await mounted.unmount();
+});

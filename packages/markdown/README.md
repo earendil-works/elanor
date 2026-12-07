@@ -75,11 +75,11 @@ function DrawnFormula(props: MarkdownMathProps) {
 - `katexMath(load)` draws formulas with KaTeX 0.19, as HTML and MathML. It trusts no command that reaches outside a formula, such as `\href`: a formula with one stays as its TeX, as does one past 1,000 macro expansions. Sizes larger than 20 em shrink to 20 em. A parse error keeps the TeX quietly, and the engine reports any other error.
 - `peleDiagrams(load, {size})` draws diagrams with Pele 1, from `pele/lazy`, its text at 14 pixels. Diagrams link only to web and mail addresses and show no pictures. Pele's own errors keep the source quietly, and the engine reports any other error. Its CSS variables are Elanor's tokens in `markdown.css`.
 
-For a highlighter, use `shikiHighlighter` or `highlightsHighlighter` from `@earendil-works/elanor-code-themes`. In development, a KaTeX or Pele version other than the tested one warns in the console. The package depends on none of these libraries: their adapters describe the part of each they use.
+For a highlighter, use `shikiHighlighter` or `highlightsHighlighter` from `@earendil-works/elanor-code-themes`. Each colors only the language names you list, as a code block's fence writes them: list both `ts` and `typescript`, for instance. In development, a KaTeX or Pele version other than the tested one warns in the console. The package depends on none of these libraries: their adapters describe the part of each they use.
 
 The others make an engine from a function of yours:
 
-- `highlighterEngine(highlighter, {size})` for `CodeBlock`'s `highlighter`, from a function like Elanor's `CodeHighlighter`. It keeps the colors of the last `size` finished blocks, 256 by default. It doesn't keep the colors of a block that's still streaming in.
+- `highlighterEngine(highlighter, {size})` for `CodeBlock`'s `highlighter`, from a function like Elanor's `CodeHighlighter`. It keeps the colors of the last `size` finished blocks, 256 by default. It doesn't keep the colors of a block that's still streaming in: `CodeBlock` colors its complete lines, with one request on its way at a time, and the next colors the lines that came meanwhile.
 - `mathEngine(load)` for `Formula`'s `engine`, from a function that loads a renderer. It keeps the renderer, so formulas draw at once after it has loaded. It keeps no formulas: drawing one again takes KaTeX about 10 to 50 microseconds.
 - `diagramEngine(draw, {size})` for `Diagram`'s `engine`, from a function that draws a Mermaid source as SVG. It keeps the last `size` drawings, 256 by default.
 
