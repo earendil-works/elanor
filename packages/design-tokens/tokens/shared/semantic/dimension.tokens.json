@@ -121,6 +121,21 @@
           "searchDialog": {
             "$value": "{primitive.dimension.12000}",
             "$description": "Component token for the maximum block size of a search dialog, which grows with its results up to this size and shrinks to fit shorter windows."
+          },
+          "fileCard": {
+            "media": {
+              "$value": "{primitive.dimension.16000}",
+              "$description": "Component token for the maximum block size of the media of a file card. The card truncates taller content and shows its Show more row."
+            }
+          }
+        },
+        "minHeight": {
+          "$description": "Minimum block sizes: use in `min-block-size`, so an element keeps its place before its content arrives.",
+          "fileCard": {
+            "media": {
+              "$value": "{primitive.dimension.3200}",
+              "$description": "Component token for the block size of the media of a file card while its content loads."
+            }
           }
         },
         "sidebar": {
