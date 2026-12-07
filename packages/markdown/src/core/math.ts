@@ -128,23 +128,6 @@ function blockMath(source: string): BlockMathToken | undefined {
   return undefined;
 }
 
-const dollarStopping = new WeakMap<RegExp, RegExp>();
-
-/**
- * marked's rule for text, stopping before a run of `$` as it stops before `*` or `[`. An extension's
- * `start` would do it, but marked calls that with the rest of the paragraph at every text token.
- */
-function stoppingAtDollars(rule: RegExp): RegExp {
-  const known = dollarStopping.get(rule);
-  if (known !== undefined) return known;
-  const stops = '(?=[\\\\<!\\[`*~_]';
-  if (!rule.source.includes(stops)) throw new Error(`marked's text rule changed: ${rule.source}`);
-  // Not before every `$` of a run: marked's rule looks for an email address at each stop.
-  const patched = new RegExp(rule.source.replace(stops, `${stops}|(?<!\\$)\\$`), rule.flags);
-  dollarStopping.set(rule, patched);
-  return patched;
-}
-
 // The paragraph's end, or a line opening a display formula, which ends the paragraph too.
 const paragraphEndOrFormula = /\n[ \t]*\n|\n {0,3}(\$\$|\\\[)/;
 
@@ -169,7 +152,7 @@ export const mathRules: MarkedExtension = {
       },
       tokenizer: blockMath,
     },
-    // Without a `start`: `inlineText` stops text at a `$`, and text stops at a backslash anyway.
+    // Without a `start`: the lexer's text rule stops at a `$` (text-rule.ts), and at a backslash.
     {name: 'inlineMath', level: 'inline', tokenizer: inlineMath},
   ],
   tokenizer: {
@@ -181,11 +164,6 @@ export const mathRules: MarkedExtension = {
         this,
         lineBreak === undefined ? source : source.slice(0, lineBreak),
       );
-    },
-    // Text up to where marked's text rule ends it, or a `$`: there a formula may start.
-    inlineText(source) {
-      const text = stoppingAtDollars(this.rules.inline.text).exec(source)?.[0];
-      return text === undefined ? undefined : Tokenizer.prototype.inlineText.call(this, text);
     },
   },
 };

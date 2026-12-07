@@ -48,3 +48,9 @@ export const maxAddressLength = 2_048;
 
 /** The longest struck text, between its `~~`. Longer, the `~~` are text. */
 export const maxStrikethroughLength = 2_000;
+
+/**
+ * The longest part of an email address before its `@` (as RFC 5321 has it) found in text. marked
+ * looks for an `@` to the end of a run of characters an address may have, at every stop in it.
+ */
+export const maxEmailLocalLength = 64;

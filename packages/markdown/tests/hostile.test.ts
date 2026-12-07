@@ -8,6 +8,7 @@ import {parse} from '../src/core/index.ts';
 import type {BlockNode, InlineNode} from '../src/core/index.ts';
 import {
   maxAddressLength,
+  maxEmailLocalLength,
   maxInlineLength,
   maxInlineNesting,
   maxNesting,
@@ -33,6 +34,8 @@ test.each([
   ['strong emphasis', '**a '.repeat(22_000)],
   ['underscores', '_a '.repeat(30_000)],
   ['single tildes', '~~a~ '.repeat(20_000)],
+  ['address characters between stops', 'a!'.repeat(45_000)],
+  ['single tildes between letters', 'a~'.repeat(45_000)],
   ['dollars', '$a '.repeat(30_000)],
   ['a run of dollars', '$'.repeat(100_000)],
   ['unclosed \\(', '\\( x '.repeat(20_000)],
@@ -143,4 +146,15 @@ test('struck text longer than the limit keeps its `~~` as text', () => {
   expect(paragraphChildren(struck(maxStrikethroughLength + 1))).toEqual([
     {type: 'text', value: struck(maxStrikethroughLength + 1)},
   ]);
+});
+
+test('an email address with more than 64 characters before its `@` is not linked from its start', () => {
+  const html = (local: number) =>
+    toHtml(parse(`Write to ${'a'.repeat(local)}@example.com`, {breaks: false, taskOffset: 0}));
+  expect(html(maxEmailLocalLength)).toContain(
+    `<a href="mailto:${'a'.repeat(maxEmailLocalLength)}@`,
+  );
+  expect(html(maxEmailLocalLength + 1)).toContain(
+    `Write to a<a href="mailto:${'a'.repeat(maxEmailLocalLength)}@`,
+  );
 });
