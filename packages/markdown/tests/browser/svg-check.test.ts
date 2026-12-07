@@ -43,7 +43,7 @@ const sources = [
 test.each(sources)(
   'the style of Mermaid’s %j selects, as the page reads it, only in its drawing',
   async (source) => {
-    const svg = (await mermaidDiagrams(async () => mermaid).draw(source)) ?? '';
+    const svg = (await mermaidDiagrams(async () => mermaid).light.draw(source)) ?? '';
     const checked = checkedSvg(svg, 'p-');
     const drawing = new DOMParser().parseFromString(checked.svg ?? '', 'image/svg+xml');
     const root = drawing.documentElement.id;

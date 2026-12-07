@@ -2,10 +2,9 @@ import {mermaidDiagrams} from '@earendil-works/elanor-markdown/engines';
 import {Diagram, Markdown, type MarkdownDiagramProps} from '@earendil-works/elanor-markdown/react';
 import {useSyncExternalStore} from 'react';
 
-// A Mermaid drawing keeps the colors of the scheme it was drawn in: one engine for each scheme,
-// so that each keeps the drawings in its colors.
-const loadMermaid = () => import('mermaid').then((module) => module.default);
-const diagrams = {light: mermaidDiagrams(loadMermaid), dark: mermaidDiagrams(loadMermaid)};
+// A Mermaid drawing keeps the colors of the scheme it was drawn in: an engine for each scheme,
+// which draws in its scheme's colors whichever the page shows. One pair for the page.
+const diagrams = mermaidDiagrams(() => import('mermaid').then((module) => module.default));
 
 /** Calls `changed` when the page's color scheme may change: its root's attributes or the system's. */
 function onSchemeChange(changed: () => void) {

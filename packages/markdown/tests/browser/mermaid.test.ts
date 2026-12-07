@@ -18,12 +18,24 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const engine = mermaidDiagrams(async () => mermaid);
+const mermaidEngines = mermaidDiagrams(async () => mermaid);
+const engine = mermaidEngines.light;
 
 beforeAll(() => {
-  // Two of Elanor's tokens, in a color space Mermaid can't read.
-  document.documentElement.style.setProperty('--semantic-color-text-primary', 'oklch(50% 0.2 30)');
-  document.documentElement.style.setProperty('--semantic-font-family-ui', 'Georgia, serif');
+  // Elanor's tokens as its style sheet has them, by the root's scheme: three of them, the text
+  // color in a color space Mermaid can't read.
+  const tokens = document.createElement('style');
+  tokens.textContent = `
+    :root {
+      --semantic-color-text-primary: oklch(50% 0.2 30);
+      --semantic-color-background-canvas: #fafafa;
+      --semantic-font-family-ui: Georgia, serif;
+    }
+    :root[data-color-scheme='dark'] {
+      --semantic-color-text-primary: #eeeeee;
+      --semantic-color-background-canvas: #101010;
+    }`;
+  document.head.append(tokens);
 });
 
 /** Still SVG with a style for itself, its links only to web and mail addresses. */
@@ -88,6 +100,50 @@ test('an animated edge draws still: its animation would run the page’s keyfram
   expect(svg).toMatch(/^<svg /);
   expect(svg).toContain('edge-animation');
   expect(svg).not.toMatch(/[{;\s]animation(?:-[a-z-]+)?\s*:|@keyframes/);
+});
+
+/** The page's scheme for `run`, by its root's attribute as Elanor's tokens have it. */
+async function inScheme<Result>(scheme: 'light' | 'dark', run: () => Promise<Result>) {
+  document.documentElement.setAttribute('data-color-scheme', scheme);
+  try {
+    return await run();
+  } finally {
+    document.documentElement.removeAttribute('data-color-scheme');
+  }
+}
+
+test('each engine draws in its scheme’s colors, whichever scheme the page shows', async () => {
+  const initialize = vi.spyOn(mermaid, 'initialize');
+  // The text color and background the last drawing's configuration had, and whether it was dark.
+  const colorsOf = () => {
+    const variables = initialize.mock.calls.at(-1)?.[0].themeVariables;
+    return [variables?.textColor, variables?.background, variables?.darkMode];
+  };
+  const {light, dark} = mermaidDiagrams(async () => mermaid);
+  const source = 'flowchart LR\n  A[Ask] --> B[Answer]';
+  const lightInDark = await inScheme('dark', () => light.draw(source));
+  expect(colorsOf()).toEqual(['#ba0d01', '#fafafa', false]);
+  const darkInLight = await inScheme('light', () => dark.draw(source));
+  expect(colorsOf()).toEqual(['#eeeeee', '#101010', true]);
+  expect(lightInDark).toContain('fill:#ba0d01');
+  expect(darkInLight).toContain('fill:#eeeeee');
+});
+
+test('drawn at once, the two engines’ diagrams keep their own colors', async () => {
+  const {light, dark} = mermaidDiagrams(async () => mermaid);
+  const sources = ['flowchart LR\n  A --> B', 'sequenceDiagram\n  A->>B: Hi', 'pie\n  "A" : 1'];
+  const drawn = await Promise.all(
+    sources.flatMap((source) => [light.draw(source), dark.draw(source)]),
+  );
+  for (const [index, svg] of drawn.entries()) {
+    expect(svg).toContain(index % 2 === 0 ? '#ba0d01' : '#eeeeee');
+    expect(svg).not.toContain(index % 2 === 0 ? '#eeeeee' : '#ba0d01');
+  }
+});
+
+test('reading the tokens leaves no frame in the page', async () => {
+  await mermaidEngines.dark.draw('flowchart LR\n  X --> Y');
+  expect(document.querySelectorAll('iframe')).toHaveLength(0);
 });
 
 test('a source Mermaid can’t draw stays as written', async () => {
@@ -208,7 +264,7 @@ test('a Mermaid drawing’s style styles only the drawing', async () => {
 
 test('the engine keeps its drawings: drawn once, then at once', async () => {
   const render = vi.spyOn(mermaid, 'render');
-  const kept = mermaidDiagrams(async () => mermaid);
+  const kept = mermaidDiagrams(async () => mermaid).light;
   const source = 'flowchart LR\n  A --> B';
   expect(kept.peek(source)).toBeUndefined();
   const [first, second] = await Promise.all([kept.draw(source), kept.draw(source)]);
@@ -223,7 +279,7 @@ test('the engine keeps its drawings: drawn once, then at once', async () => {
 
 test('in development, this Mermaid version doesn’t warn, another does', async () => {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-  await mermaidDiagrams(async () => mermaid).draw('flowchart LR\n  A --> B');
+  await mermaidDiagrams(async () => mermaid).light.draw('flowchart LR\n  A --> B');
   expect(warn).not.toHaveBeenCalled();
 
   const older: Mermaid = {
@@ -231,7 +287,7 @@ test('in development, this Mermaid version doesn’t warn, another does', async 
     parse: async () => ({diagramType: 'flowchart'}),
     render: async (_, source) => ({svg: source === 'info' ? '<svg>v11.2.0</svg>' : '<svg></svg>'}),
   };
-  await mermaidDiagrams(async () => older).draw('flowchart LR\n  A --> B');
+  await mermaidDiagrams(async () => older).light.draw('flowchart LR\n  A --> B');
   expect(warn).toHaveBeenCalledOnce();
   expect(warn.mock.calls[0]?.[0]).toContain('Mermaid 12, not 11.2.0');
 });

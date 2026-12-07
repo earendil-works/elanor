@@ -1,7 +1,7 @@
 import {diagramEngine, type DiagramEngine} from './diagram.ts';
 import type {EngineOptions} from './kept.ts';
 import {withoutRejected} from './mermaid-markup.ts';
-import {elanorTheme, type MermaidThemeVariables} from './mermaid-theme.ts';
+import {elanorTheme, type MermaidScheme, type MermaidThemeVariables} from './mermaid-theme.ts';
 import {loadedOnce} from './once.ts';
 import {inDevelopment, warnIfUntested} from './untested.ts';
 
@@ -65,9 +65,8 @@ export interface Mermaid {
   readonly render: (id: string, source: string) => Promise<{readonly svg: string}>;
 }
 
-/** The configuration with Elanor's tokens as the page has them now. */
-function configNow(): MermaidConfig {
-  const themeVariables = elanorTheme();
+/** The configuration with `themeVariables`. */
+function configWith(themeVariables: MermaidThemeVariables): MermaidConfig {
   return {
     startOnLoad: false,
     securityLevel: 'strict',
@@ -89,20 +88,41 @@ async function versionOf(mermaid: Mermaid, id: string): Promise<string | undefin
   return /\bv(\d+\.\d+\.\d+)\b/.exec(svg)?.[1];
 }
 
+/** A diagram engine for each of Elanor's color schemes, drawing with one Mermaid. */
+export interface MermaidDiagrams {
+  readonly light: DiagramEngine;
+  readonly dark: DiagramEngine;
+}
+
+export interface MermaidOptions extends EngineOptions {
+  /**
+   * Mermaid's theme in a scheme: by default, Elanor's tokens in it, read from the page's styles as
+   * each diagram draws.
+   */
+  readonly theme?: ((scheme: MermaidScheme) => Promise<MermaidThemeVariables>) | undefined;
+}
+
 /**
- * A diagram engine drawing with Mermaid, which `load` loads when a diagram first needs it, such as
- * `() => import('mermaid').then((module) => module.default)`. Mermaid measures text in the page,
- * so the engine draws in a browser only: elsewhere, such as on a server, a diagram stays as written,
- * and Mermaid isn't loaded. A source Mermaid can't parse or draw stays as written too; any other
- * error is reported.
+ * Diagram engines drawing with Mermaid, one for each color scheme: Mermaid computes shades from its
+ * colors, so it can't take CSS variables, and a drawing keeps the colors of its scheme. Pass the
+ * one for the scheme the page shows to `Diagram`. `load` loads Mermaid when a diagram first needs
+ * it, such as `() => import('mermaid').then((module) => module.default)`.
  *
- * Mermaid keeps one configuration for the page, so the engine sets it before each diagram, with
- * Elanor's tokens as the page has them then as the drawing's colors. Mermaid computes shades from
- * them, so it can't take CSS variables, and a drawing keeps its colors: to follow a change of color
- * scheme, keep an engine for each scheme. Don't configure the same Mermaid for other drawings.
+ * Mermaid measures text in the page, so the engines draw in a browser only: elsewhere, such as on a
+ * server, a diagram stays as written, and Mermaid isn't loaded. A source Mermaid can't parse or draw
+ * stays as written too; any other error is reported.
+ *
+ * Each engine reads Elanor's tokens in its scheme as each diagram draws, in a hidden frame with the
+ * page's styles, whichever scheme the page shows. Mermaid keeps one configuration for the page, so
+ * the engines draw one diagram at a time, each with its own: make one pair for the page, and don't
+ * configure the same Mermaid for other drawings. `size`: how many drawings each engine keeps;
+ * `theme`: Mermaid's theme in each scheme, if not Elanor's.
  */
-export function mermaidDiagrams(load: () => Promise<Mermaid>, kept?: EngineOptions): DiagramEngine {
-  // Mermaid draws in the page, under the drawing's id: unique on the page, each engine's own start
+export function mermaidDiagrams(
+  load: () => Promise<Mermaid>,
+  {theme = elanorTheme, size}: MermaidOptions = {},
+): MermaidDiagrams {
+  // Mermaid draws in the page, under the drawing's id: unique on the page, the engines' own start
   // and then the drawing's number. `Diagram` gives the drawing's ids a prefix of its own.
   const idStart = `mermaid-${Math.random().toString(36).slice(2, 10)}`;
   let drawings = 0;
@@ -111,29 +131,52 @@ export function mermaidDiagrams(load: () => Promise<Mermaid>, kept?: EngineOptio
     return `${idStart}-${drawings}`;
   };
 
+  // One diagram at a time, from configuring Mermaid to its drawing: Mermaid's configuration is
+  // the page's, and parsing and drawing wait for each other.
+  let queue: Promise<void> = Promise.resolve();
+  const inTurn = <Result>(step: () => Promise<Result>): Promise<Result> => {
+    const turn = queue.then(step);
+    queue = turn.then(
+      () => {},
+      () => {
+        // The diagram's own caller gets the failure; the next diagram draws anyway.
+      },
+    );
+    return turn;
+  };
+
   const library = loadedOnce(async () => {
     const mermaid = await load();
     if (inDevelopment()) {
-      mermaid.initialize(configNow());
-      const version = await versionOf(mermaid, nextId()).catch(() => undefined);
+      const version = await inTurn(async () => {
+        mermaid.initialize(configWith(await theme('light')));
+        return versionOf(mermaid, nextId()).catch(() => undefined);
+      });
       warnIfUntested('Mermaid', version, testedMermaid);
     }
     return mermaid;
   });
 
-  return diagramEngine(async (source) => {
-    if (!('document' in globalThis) || source.length > mermaidMaxTextSize) return null;
-    const mermaid = await library.get();
-    mermaid.initialize(configNow());
-    if ((await mermaid.parse(source, {suppressErrors: true})) === false) return null;
-    const id = nextId();
-    let svg: string;
-    try {
-      ({svg} = await mermaid.render(id, source));
-    } catch {
-      // Mermaid parsed it but couldn't draw it.
-      return null;
-    }
-    return withoutRejected(svg);
-  }, kept);
+  const engineFor = (scheme: MermaidScheme) =>
+    diagramEngine(
+      async (source) => {
+        if (!('document' in globalThis) || source.length > mermaidMaxTextSize) return null;
+        const mermaid = await library.get();
+        return inTurn(async () => {
+          mermaid.initialize(configWith(await theme(scheme)));
+          if ((await mermaid.parse(source, {suppressErrors: true})) === false) return null;
+          let svg: string;
+          try {
+            ({svg} = await mermaid.render(nextId(), source));
+          } catch {
+            // Mermaid parsed it but couldn't draw it.
+            return null;
+          }
+          return withoutRejected(svg);
+        });
+      },
+      {size},
+    );
+
+  return {light: engineFor('light'), dark: engineFor('dark')};
 }

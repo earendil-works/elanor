@@ -1,19 +1,49 @@
-// Elanor's tokens as Mermaid's theme. Mermaid computes shades from its colors, so it takes colors it
-// can read, not CSS variables: they're read from the page when a diagram is drawn.
+// Elanor's tokens as Mermaid's theme, in a color scheme. Mermaid computes shades from its colors, so
+// it takes colors it can read, not CSS variables. Elanor's tokens change with the scheme on the
+// page's root (`data-color-scheme`, else the system's), so a scheme other than the page's has its
+// tokens only in a document of its own: a hidden frame with the page's styles and root, in that
+// scheme, where one computed style gives every color at once.
 
 // Engines build without the DOM's types: the page's globals this file uses, as far as it uses them.
 interface Probe {
   readonly style: {color: string; fontFamily: string};
+}
+interface ProbeStyle {
+  readonly color: string;
+  readonly fontFamily: string;
+}
+interface Root {
+  readonly getAttributeNames: () => string[];
+  readonly getAttribute: (name: string) => string | null;
+}
+/** A `link` or `style` element of the page's, which the frame gets a copy of. */
+interface StyleSource {
+  readonly cloneNode: (deep: true) => StyleSource;
+  readonly addEventListener: (event: 'load' | 'error', listener: () => void) => void;
+  /** `null` until a `link`'s style sheet has loaded. */
+  readonly sheet: {readonly type: string} | null;
+}
+interface ProbeDocument {
+  readonly documentElement: {readonly setAttribute: (name: string, value: string) => void};
+  readonly head: {readonly append: (...nodes: StyleSource[]) => void};
+  readonly body: {readonly append: (...probes: Probe[]) => void};
+  readonly createElement: (tag: 'span') => Probe;
+  readonly defaultView: {readonly getComputedStyle: (probe: Probe) => ProbeStyle} | null;
+}
+interface Frame {
+  readonly style: {cssText: string};
+  readonly contentDocument: ProbeDocument | null;
   readonly remove: () => void;
 }
 declare const document: {
-  readonly createElement: (tag: 'span') => Probe;
-  readonly body: {readonly append: (probe: Probe) => void};
+  readonly documentElement: Root;
+  readonly body: {readonly append: (frame: Frame) => void};
+  readonly createElement: (tag: 'iframe') => Frame;
+  readonly querySelectorAll: (selectors: string) => Iterable<StyleSource>;
 };
-declare const getComputedStyle: (probe: Probe) => {
-  readonly color: string;
-  readonly fontFamily: string;
-};
+
+/** A color scheme Elanor's tokens have. */
+export type MermaidScheme = 'light' | 'dark';
 
 /** Each of Mermaid's colors that `mermaidDiagrams` sets, as Pele's: the token it is. */
 const tokens = {
@@ -71,11 +101,13 @@ const tokens = {
   cScale7: 'background-fill-data-viz-800',
 } as const;
 
+type ThemeColor = keyof typeof tokens;
+
 /**
- * The Mermaid theme's variables that `mermaidDiagrams` sets: the colors of the tokens the page
- * has, as hexadecimal, and the interface's typeface.
+ * The Mermaid theme's variables that `mermaidDiagrams` sets: the colors of the tokens in its
+ * scheme, as hexadecimal, and the interface's typeface.
  */
-export type MermaidThemeVariables = Readonly<Partial<Record<keyof typeof tokens, string>>> & {
+export type MermaidThemeVariables = Readonly<Partial<Record<ThemeColor, string>>> & {
   readonly darkMode: boolean;
   readonly fontFamily: string;
   readonly fontSize: '14px';
@@ -101,39 +133,77 @@ function hexadecimal(color: string): string | undefined {
     .join('')}`;
 }
 
-/** Whether a hexadecimal color is dark: its relative luminance below the middle. */
-function dark(color: string): boolean {
-  const [red = 0, green = 0, blue = 0] = [1, 3, 5].map(
-    (at) => Number.parseInt(color.slice(at, at + 2), 16) / 255,
+/** Until each of the page's style sheets the frame got has loaded, or failed to. */
+async function loaded(copies: readonly StyleSource[]): Promise<void> {
+  await Promise.all(
+    copies.map((copy) =>
+      // A `style` has its sheet at once; a `link` loads it, from the page's cache.
+      copy.sheet === null
+        ? new Promise<void>((done) => {
+            copy.addEventListener('load', done);
+            copy.addEventListener('error', done);
+          })
+        : undefined,
+    ),
   );
-  return 0.2126 * red + 0.7152 * green + 0.0722 * blue < 0.5;
 }
 
 /**
- * Elanor's tokens as the page has them now, as Mermaid's theme: the interface's typeface at 14
- * pixels, and colors as Pele's variables have them. Run in a page only.
+ * Elanor's tokens in `scheme` as Mermaid's theme: the interface's typeface at 14 pixels, and the
+ * colors as Pele's variables have them. Read in a hidden frame with the page's root attributes and
+ * styles, in `scheme`. Run in a page only.
  */
-export function elanorTheme(): MermaidThemeVariables {
-  const probe = document.createElement('span');
-  document.body.append(probe);
+export async function elanorTheme(scheme: MermaidScheme): Promise<MermaidThemeVariables> {
+  const frame = document.createElement('iframe');
+  frame.style.cssText = 'position:absolute;inline-size:0;block-size:0;border:0;visibility:hidden';
+  document.body.append(frame);
   try {
-    const colors: Partial<Record<keyof typeof tokens, string>> = {};
-    // SAFETY: `tokens` is a literal object: its entries are its own keys and their tokens.
-    for (const [variable, token] of Object.entries(tokens) as [keyof typeof tokens, string][]) {
+    const probing = frame.contentDocument;
+    const view = probing?.defaultView;
+    if (probing === null || probing === undefined || view === null || view === undefined) {
+      throw new Error('Elanor Markdown couldn’t read Mermaid’s colors in a frame of its own.');
+    }
+    const root = document.documentElement;
+    for (const name of root.getAttributeNames()) {
+      probing.documentElement.setAttribute(name, root.getAttribute(name) ?? '');
+    }
+    probing.documentElement.setAttribute('data-color-scheme', scheme);
+    // The page's own styles, not those of drawings in it.
+    const copies = [
+      ...document.querySelectorAll('link[rel~="stylesheet"], style:not(svg style)'),
+    ].map((source) => source.cloneNode(true));
+    probing.head.append(...copies);
+    await loaded(copies);
+
+    // A probe for each token, and one for the typeface: set together, computed together.
+    // SAFETY: `tokens` is a literal object: its keys are its own.
+    const variables = Object.keys(tokens) as ThemeColor[];
+    const probes = new Map<string, Probe>();
+    for (const token of new Set(Object.values(tokens))) {
+      const probe = probing.createElement('span');
       // Mixed in sRGB, a token in any color space computes to a color Mermaid can read; a token the
       // page doesn't have, to a transparent one, and Mermaid's own color stays.
       probe.style.color = `color-mix(in srgb, var(--semantic-color-${token}, transparent) 100%, transparent)`;
-      const color = hexadecimal(getComputedStyle(probe).color);
+      probes.set(token, probe);
+    }
+    const typeface = probing.createElement('span');
+    typeface.style.fontFamily = 'var(--semantic-font-family-ui)';
+    probing.body.append(...probes.values(), typeface);
+
+    const colors: Partial<Record<ThemeColor, string>> = {};
+    for (const variable of variables) {
+      const probe = probes.get(tokens[variable]);
+      const color =
+        probe === undefined ? undefined : hexadecimal(view.getComputedStyle(probe).color);
       if (color !== undefined) colors[variable] = color;
     }
-    probe.style.fontFamily = 'var(--semantic-font-family-ui)';
     return {
       ...colors,
-      darkMode: dark(colors.background ?? '#ffffff'),
-      fontFamily: getComputedStyle(probe).fontFamily,
+      darkMode: scheme === 'dark',
+      fontFamily: view.getComputedStyle(typeface).fontFamily,
       fontSize: '14px',
     };
   } finally {
-    probe.remove();
+    frame.remove();
   }
 }
