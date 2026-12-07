@@ -1,0 +1,16 @@
+{
+  "extends": "../../tsconfig.base.json",
+  // Without the DOM's and Node's types, so core and engines can't use either. Once ./react has code, it
+  // gets its own build (Rollup, for its CSS) and this file builds core and engines alone.
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "declarationMap": false,
+    "sourceMap": false,
+    "lib": ["ES2022"],
+    "types": [],
+    "allowImportingTsExtensions": true,
+    "rewriteRelativeImportExtensions": true
+  },
+  "include": ["src"]
+}
