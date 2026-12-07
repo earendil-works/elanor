@@ -45,3 +45,6 @@ export const maxQuoteLength = 10_000;
  * the whole address.
  */
 export const maxAddressLength = 2_048;
+
+/** The longest struck text, between its `~~`. Longer, the `~~` are text. */
+export const maxStrikethroughLength = 2_000;
