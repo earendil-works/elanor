@@ -5,6 +5,7 @@ import {describe, expect, test} from 'vitest';
 
 import type {BlockNode, MarkdownBlocksUpdate, SafeHref} from '../../src/core/index.ts';
 import {
+  noPrefixShowsHalfFormulaOrDiagram,
   noPrefixShowsSyntax,
   settledBlocksNeverChange,
   streamingEndsAsWhole,
@@ -104,5 +105,37 @@ describe('no prefix shows syntax or an unsafe link', () => {
 
   test('passes for plain text', () => {
     expect(() => noPrefixShowsSyntax(standIn, 'Plain words.\n\nMore words.\n')).not.toThrow();
+  });
+});
+
+describe('no prefix shows half a formula or diagram', () => {
+  test('fails when a formula shows before its closing delimiter', () => {
+    expect(() => noPrefixShowsHalfFormulaOrDiagram(standIn, 'Area $\\pi r^2$.')).toThrow(
+      'Shows half a formula, text "Area $\\\\" after "Area $\\\\" (7)',
+    );
+  });
+
+  test('fails when a mermaid block shows before its closing fence', () => {
+    const fences: Streaming = {
+      ...standIn,
+      parse: (text) =>
+        text.startsWith('```mermaid')
+          ? [
+              {
+                type: 'codeBlock',
+                code: '',
+                language: 'mermaid',
+                open: !text.trimEnd().endsWith('\n```'),
+              },
+            ]
+          : paragraphs(text),
+    };
+    expect(() => noPrefixShowsHalfFormulaOrDiagram(fences, '```mermaid\ngraph TD\n```\n')).toThrow(
+      'Shows an open ```mermaid block after "```mermaid" (10)',
+    );
+  });
+
+  test('passes for prices', () => {
+    expect(() => noPrefixShowsHalfFormulaOrDiagram(standIn, 'It costs $5 and $6.')).not.toThrow();
   });
 });

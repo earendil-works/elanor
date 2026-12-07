@@ -131,3 +131,42 @@ export function noPrefixShowsSyntax(streaming: Streaming, text: string): void {
     }
   }
 }
+
+// An opening that is surely a formula's (the Text reveal spec): `$$`, `\(`, `\[`, or `$` before a
+// backslash or a letter. A `$` before a digit is a price.
+const formulaOpening = /\$\$|\\\(|\\\[|\$[\\\p{L}]/u;
+
+function halfFormulaOrDiagram(node: BlockNode): string | null {
+  if (node.type === 'codeBlock' && node.open && /^(?:math|mermaid)$/.test(node.language ?? '')) {
+    return `an open \`\`\`${node.language} block`;
+  }
+  return null;
+}
+
+/**
+ * No prefix shows a formula or a diagram before it's complete: the open rest holds them back, so
+ * neither their source nor half of them shows. Settled blocks are complete: there, an opening
+ * without its closing delimiter is text.
+ */
+export function noPrefixShowsHalfFormulaOrDiagram(streaming: Streaming, text: string): void {
+  const blocks = streaming.createBlocks();
+  for (const prefix of stream(text)) {
+    const {settled, open} = blocks.update(prefix.text, prefix.writing);
+    if (!prefix.writing) continue;
+    const [nodes = []] = parseInOrder(streaming, [
+      ...settled,
+      streaming.repairOpenEnd(open).text,
+    ]).slice(-1);
+    for (const node of blockNodes(nodes)) {
+      const shows = halfFormulaOrDiagram(node);
+      if (shows !== null) throw new Error(`Shows ${shows} ${at(prefix.text)}`);
+    }
+    for (const node of inlineNodes(nodes)) {
+      if (node.type === 'text' && formulaOpening.test(node.value)) {
+        throw new Error(
+          `Shows half a formula, text ${JSON.stringify(node.value)} ${at(prefix.text)}`,
+        );
+      }
+    }
+  }
+}
