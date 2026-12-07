@@ -15,10 +15,14 @@ import type {LinkTarget} from './nodes.ts';
 
 declare const safeHrefBrand: unique symbol;
 
-/** A web or mail address (`http:`, `https:`, `mailto:`). Only `safeHref` makes one. */
+/**
+ * A web or mail address (`http:`, `https:`, `mailto:`). Only `safeHref` and `safeSrc`, which allows
+ * web addresses only, make one.
+ */
 export type SafeHref = string & {readonly [safeHrefBrand]: true};
 
-const allowedSchemes = new Set(['http', 'https', 'mailto']);
+const webSchemes: ReadonlySet<string> = new Set(['http', 'https']);
+const allowedSchemes: ReadonlySet<string> = new Set([...webSchemes, 'mailto']);
 
 const tabsAndLineBreaks = /[\t\n\r]/g;
 const scheme = /^([A-Za-z][A-Za-z0-9+.-]*):/;
@@ -38,20 +42,34 @@ function browserAddress(href: string): string {
   return href.slice(start, end).replace(tabsAndLineBreaks, '');
 }
 
-/**
- * `href`, with its character references decoded, as a link's or a picture's address,
- * percent-encoded; or `null` when it isn't a web or mail address: then the link stays text.
- */
-export function safeHref(href: string): SafeHref | null {
+/** `href` percent-encoded, or `null` when its scheme, read as a browser reads it, isn't in `schemes`. */
+function checked(href: string, schemes: ReadonlySet<string>): SafeHref | null {
   const address = browserAddress(href);
   const name = scheme.exec(address)?.[1]?.toLowerCase();
-  if (name === undefined || !allowedSchemes.has(name)) return null;
+  if (name === undefined || !schemes.has(name)) return null;
   const normalized = address.replace(encoded, (character) =>
     loneSurrogate.test(character) ? '%EF%BF%BD' : encodeURIComponent(character),
   );
   // SAFETY: the address's scheme is http, https or mailto, read as a browser reads it; encoding
   // changes no character of a scheme, so `normalized` starts with the same one.
   return normalized as SafeHref;
+}
+
+/**
+ * `href`, with its character references decoded, as a link's address, percent-encoded; or `null`
+ * when it isn't a web or mail address: then the link stays text.
+ */
+export function safeHref(href: string): SafeHref | null {
+  return checked(href, allowedSchemes);
+}
+
+/**
+ * `src`, with its character references decoded, as a picture's address, percent-encoded; or `null`
+ * when it isn't a web address: then the picture stays its description. A picture never loads from
+ * a mail address.
+ */
+export function safeSrc(src: string): SafeHref | null {
+  return checked(src, webSchemes);
 }
 
 const driveLetter = /^[A-Za-z]:[\\/]/;

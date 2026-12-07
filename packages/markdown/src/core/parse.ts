@@ -21,7 +21,7 @@ import type {
   TableRowNode,
 } from './nodes.ts';
 import {decodeReferences} from './references.ts';
-import {linkTarget, safeHref} from './safety.ts';
+import {linkTarget, safeSrc} from './safety.ts';
 
 export interface ParseOptions {
   /**
@@ -180,7 +180,7 @@ function inlineNodes(token: ElanorToken): InlineNode[] {
     }
     case 'image': {
       const alt = plainText(inline(token.tokens));
-      const src = safeHref(decodeReferences(token.href));
+      const src = safeSrc(decodeReferences(token.href));
       return src === null
         ? [{type: 'text', value: alt}]
         : [{type: 'image', src, alt, title: title(token.title)}];
