@@ -24,9 +24,10 @@ Someone may write text to make a parser slow or crash. `./core` reads it within 
 | 4,000 characters into a paragraph                                                  | A `$$` or `\[` line there doesn't end the paragraph |
 | A block quote of 10,000 characters                                                 | The rest as another quote                           |
 | A web address in text of 2,048 characters                                          | The address as text                                 |
+| A mention or file reference of 1,024 characters                                    | It as text                                          |
 | Struck or emphasized text of 2,000 characters                                      | Its `~~`, `*` or `_` as text                        |
 | A paragraph's search budget, 10 characters for each of its characters plus 100,000 | Its remaining `~~`, `*` and `_` as text             |
-| 64 characters before an email address's `@`                                        | Only its last 64 characters linked                  |
+| 64 characters before an email address's `@`                                        | The address as text                                 |
 
 `src/core/limits.ts` gives the reason for each.
 

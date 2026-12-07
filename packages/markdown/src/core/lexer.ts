@@ -11,6 +11,7 @@ import {
   maxQuoteLength,
 } from './limits.ts';
 import {mathRules} from './math.ts';
+import {referenceRules} from './mentions.ts';
 import {startSearchBudget} from './search-budget.ts';
 import {strictStrikethrough} from './strikethrough.ts';
 import {textRule} from './text-rule.ts';
@@ -48,11 +49,12 @@ const boundedRules: MarkedExtension = {
   },
 };
 
-// Formulas, CJK-friendly emphasis, strikethrough only between two tildes, and web addresses that end
-// at CJK punctuation. `boundedRules` come last, so they run first.
+// Formulas, mentions and file references, CJK-friendly emphasis, strikethrough only between two
+// tildes, and web addresses that end at CJK punctuation. `boundedRules` come last, so they run first.
 const markdown = new Marked(
   {gfm: true},
   mathRules,
+  {extensions: [referenceRules]},
   cjkEmphasis,
   strictStrikethrough,
   cjkAutolinks,

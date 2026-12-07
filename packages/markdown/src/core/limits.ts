@@ -69,8 +69,14 @@ export const searchBudgetPerCharacter = 10;
 export const searchBudgetBase = 100_000;
 
 /**
- * The longest part of an email address before its `@` (as RFC 5321 has it) found in text: in a
- * longer one, only the last 64 characters and the domain are linked. marked looks for an `@` to the
- * end of a run of characters an address may have, at every stop in it.
+ * The longest part of an email address before its `@` (as RFC 5321 has it) found in text; a longer
+ * address is text. marked looks for an `@` to the end of a run of characters an address may have,
+ * at every stop in it.
  */
 export const maxEmailLocalLength = 64;
+
+/**
+ * The longest mention or file reference, in characters after its `@`; longer, it's text. A path
+ * longer than this is no file's.
+ */
+export const maxReferenceLength = 1_024;

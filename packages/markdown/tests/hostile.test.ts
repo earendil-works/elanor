@@ -14,6 +14,7 @@ import {
   maxInlineNesting,
   maxNesting,
   maxQuoteLength,
+  maxReferenceLength,
   maxStrikethroughLength,
   maxTagNesting,
 } from '../src/core/limits.ts';
@@ -40,6 +41,10 @@ test.each([
   ['strong openings between punctuation', '.**a'.repeat(22_500)],
   ['emphasis openings in a numbered list', '1. (*'.repeat(18_000)],
   ['address characters between stops', 'a!'.repeat(45_000)],
+  ['file reference starts', '@a:'.repeat(33_000)],
+  ['mentions', '@a '.repeat(33_000)],
+  ['at signs after words', 'a@ '.repeat(33_000)],
+  ['paths opening parentheses', '(@a:b('.repeat(16_000)],
   ['single tildes between letters', 'a~'.repeat(45_000)],
   ['dollars', '$a '.repeat(30_000)],
   ['a run of dollars', '$'.repeat(100_000)],
@@ -153,14 +158,14 @@ test('struck text longer than the limit keeps its `~~` as text', () => {
   ]);
 });
 
-test('an email address with more than 64 characters before its `@` is not linked from its start', () => {
+test('an email address with more than 64 characters before its `@` is text', () => {
   const html = (local: number) =>
     toHtml(parse(`Write to ${'a'.repeat(local)}@example.com`, {breaks: false, taskOffset: 0}));
   expect(html(maxEmailLocalLength)).toContain(
     `<a href="mailto:${'a'.repeat(maxEmailLocalLength)}@`,
   );
-  expect(html(maxEmailLocalLength + 1)).toContain(
-    `Write to a<a href="mailto:${'a'.repeat(maxEmailLocalLength)}@`,
+  expect(html(maxEmailLocalLength + 1)).toBe(
+    `<p>Write to ${'a'.repeat(maxEmailLocalLength + 1)}@example.com</p>\n`,
   );
 });
 
@@ -181,4 +186,12 @@ test('emphasis longer than the limit is text', () => {
 test('once a paragraph has spent its search budget, its remaining openings are text', () => {
   const children = paragraphChildren(`${'.*a'.repeat(30_000)} **bold**`);
   expect(children.at(-1)).toEqual({type: 'text', value: expect.stringMatching(/\*\*bold\*\*$/)});
+});
+
+test('a file reference as long as the limit is text', () => {
+  const reference = (length: number) => `@devbox:${'a'.repeat(length - '@devbox:'.length)}`;
+  expect(paragraphChildren(reference(maxReferenceLength - 1))[0]?.type).toBe('fileReference');
+  expect(paragraphChildren(reference(maxReferenceLength))).toEqual([
+    {type: 'text', value: reference(maxReferenceLength)},
+  ]);
 });
