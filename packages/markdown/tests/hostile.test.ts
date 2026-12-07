@@ -24,7 +24,14 @@ test.each([
   ['emphasis', '*a '.repeat(30_000)],
   ['strong emphasis', '**a '.repeat(22_000)],
   ['underscores', '_a '.repeat(30_000)],
-])('%s runs parse in time', (_, markdown) => {
+  ['dollars', '$a '.repeat(30_000)],
+  ['a run of dollars', '$'.repeat(100_000)],
+  ['unclosed \\(', '\\( x '.repeat(20_000)],
+  ['unclosed \\[', '\\[ x '.repeat(20_000)],
+  ['lines opening display formulas', '$$ a\n'.repeat(20_000)],
+  ['display formulas between lines', '$$\nx\n'.repeat(20_000)],
+  ['headings between lines', 'x\n# h\n'.repeat(20_000)],
+])('%s parse in time', (_, markdown) => {
   expect(parseTimed(markdown)).toBeLessThan(budget);
 });
 

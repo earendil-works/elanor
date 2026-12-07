@@ -2,8 +2,12 @@
 // line or on lines of their own. A ```math block is a code block `parse` reads as a formula. Ported
 // from pi's terminal Markdown (packages/tui/src/components/markdown.ts), without its pending
 // formulas: in a finished text, an opening without its closing delimiter is text.
-import type {TokenizerExtension} from 'marked';
+//
+// Every search is bounded (limits.ts), so a text full of openings without closing delimiters takes
+// time in proportion to its length.
+import {type MarkedExtension, Tokenizer} from 'marked';
 
+import {maxDisplayFormulaLength, maxInlineFormulaLength, maxParagraphLookahead} from './limits.ts';
 import type {MathLayout} from './nodes.ts';
 
 /** A formula on lines of its own. */
@@ -48,15 +52,20 @@ function notDollarMath(tex: string, after: string): boolean {
 // CommonMark's escaped brackets: `\[\\\]` is `[\]`.
 const texLike = /[\p{L}\p{N}]|\\[A-Za-z]/u;
 
-const looksLikeFormula = (opening: string, tex: string) =>
-  !opening.startsWith('\\') || texLike.test(tex);
+/** Whether `tex` between a delimiter and its closing one is a formula. */
+const looksLikeFormula = (delimiter: string, tex: string) =>
+  !delimiter.startsWith('\\') || texLike.test(tex);
 
 /** A formula in a line, if `source` starts with one. */
 function inlineMath(source: string): InlineMathToken | undefined {
   const delimiter = delimiters.find(({opening}) => source.startsWith(opening));
   if (delimiter === undefined) return undefined;
   const {opening, closing, layout} = delimiter;
-  const end = closingIndex(source, closing, opening.length);
+  const end = closingIndex(
+    source.slice(0, opening.length + maxInlineFormulaLength + closing.length),
+    closing,
+    opening.length,
+  );
   if (end < 0) return undefined;
   const tex = source.slice(opening.length, end);
   // A formula in a line stays on that line.
@@ -84,44 +93,99 @@ function hasTableStart(source: string): boolean {
   });
 }
 
-// The closing delimiter ends its line. A display formula has no blank line, and never spans a table:
-// an opening without its closing delimiter would pair with a later formula's and swallow what's
-// between.
-const blockFormulas = [
-  {opening: '$$', pattern: /^ {0,3}\$\$[ \t]*\n?((?:(?!\n[ \t]*\n)[\s\S])*?)\$\$[ \t]*(?:\n|$)/},
-  {opening: '\\[', pattern: /^ {0,3}\\\[[ \t]*\n?((?:(?!\n[ \t]*\n)[\s\S])*?)\\\][ \t]*(?:\n|$)/},
+const blockOpenings = [
+  {opening: /^ {0,3}\$\$/, closing: '$$'},
+  {opening: /^ {0,3}\\\[/, closing: '\\]'},
 ];
+const blankLine = /\n[ \t]*\n/;
+const restOfLine = /[ \t]*(?:\n|$)/y;
 
+/**
+ * A formula on lines of its own, if `source` starts with one. Its closing delimiter ends a line. It
+ * has no blank line and never spans a table: an opening without its closing delimiter would pair
+ * with a later formula's and swallow what's between. The closing delimiter is looked for with
+ * `indexOf`, not a regular expression, and only `maxDisplayFormulaLength` characters ahead: a text
+ * of openings without one takes time in proportion to its length.
+ */
 function blockMath(source: string): BlockMathToken | undefined {
-  for (const {opening, pattern} of blockFormulas) {
-    const match = pattern.exec(source);
-    const tex = match?.[1]?.trim();
-    if (match === null || tex === undefined || tex === '' || hasTableStart(tex)) continue;
-    if (looksLikeFormula(opening, tex)) return {type: 'blockMath', raw: match[0], tex};
+  for (const {opening, closing} of blockOpenings) {
+    const start = opening.exec(source)?.[0].length;
+    if (start === undefined) continue;
+    const window = source.slice(0, maxDisplayFormulaLength);
+    const blank = window.slice(start).search(blankLine);
+    const end = blank < 0 ? window.length : start + blank;
+    let index = window.indexOf(closing, start);
+    while (index >= 0 && index < end) {
+      restOfLine.lastIndex = index + closing.length;
+      if (restOfLine.test(source)) {
+        const tex = source.slice(start, index).trim();
+        if (tex === '' || hasTableStart(tex) || !looksLikeFormula(closing, tex)) return undefined;
+        return {type: 'blockMath', raw: source.slice(0, restOfLine.lastIndex), tex};
+      }
+      index = window.indexOf(closing, index + 1);
+    }
   }
   return undefined;
 }
 
-export const mathExtensions: TokenizerExtension[] = [
-  {
-    name: 'blockMath',
-    level: 'block',
-    // Where a formula interrupts a paragraph: at a line's start. marked passes the source from its
-    // second character, so its start is no line's start.
-    start(source) {
-      const match = /\n {0,3}(?:\$\$|\\\[)/.exec(source);
-      return match === null ? undefined : match.index + 1;
+const dollarStopping = new WeakMap<RegExp, RegExp>();
+
+/**
+ * marked's rule for text, stopping before a run of `$` as it stops before `*` or `[`. An extension's
+ * `start` would do it, but marked calls that with the rest of the paragraph at every text token.
+ */
+function stoppingAtDollars(rule: RegExp): RegExp {
+  const known = dollarStopping.get(rule);
+  if (known !== undefined) return known;
+  const stops = '(?=[\\\\<!\\[`*~_]';
+  if (!rule.source.includes(stops)) throw new Error(`marked's text rule changed: ${rule.source}`);
+  // Not before every `$` of a run: marked's rule looks for an email address at each stop.
+  const patched = new RegExp(rule.source.replace(stops, `${stops}|(?<!\\$)\\$`), rule.flags);
+  dollarStopping.set(rule, patched);
+  return patched;
+}
+
+// The paragraph's end, or a line opening a display formula, which ends the paragraph too.
+const paragraphEndOrFormula = /\n[ \t]*\n|\n {0,3}(\$\$|\\\[)/;
+
+/**
+ * Where a line opening a display formula interrupts the paragraph `source` starts with: the index of
+ * the line break before it. Searched only `maxParagraphLookahead` characters ahead.
+ */
+function formulaLineBreak(source: string): number | undefined {
+  const match = paragraphEndOrFormula.exec(source.slice(0, maxParagraphLookahead));
+  return match === null || match[1] === undefined ? undefined : match.index;
+}
+
+export const mathRules: MarkedExtension = {
+  extensions: [
+    {
+      name: 'blockMath',
+      level: 'block',
+      // marked passes the source from its second character on.
+      start(source) {
+        const lineBreak = formulaLineBreak(source);
+        return lineBreak === undefined ? undefined : lineBreak + 1;
+      },
+      tokenizer: blockMath,
     },
-    tokenizer: blockMath,
-  },
-  {
-    name: 'inlineMath',
-    level: 'inline',
-    start(source) {
-      const indices = ['$', '\\(', '\\['].map((opening) => source.indexOf(opening));
-      const first = Math.min(...indices.filter((index) => index >= 0));
-      return Number.isFinite(first) ? first : undefined;
+    // Without a `start`: `inlineText` stops text at a `$`, and text stops at a backslash anyway.
+    {name: 'inlineMath', level: 'inline', tokenizer: inlineMath},
+  ],
+  tokenizer: {
+    // A setext heading's text is a paragraph's, which a formula's line interrupts. Without the cut,
+    // marked would search past every such line to the end of the text, at every one.
+    lheading(source) {
+      const lineBreak = formulaLineBreak(source);
+      return Tokenizer.prototype.lheading.call(
+        this,
+        lineBreak === undefined ? source : source.slice(0, lineBreak),
+      );
     },
-    tokenizer: inlineMath,
+    // Text up to where marked's text rule ends it, or a `$`: there a formula may start.
+    inlineText(source) {
+      const text = stoppingAtDollars(this.rules.inline.text).exec(source)?.[0];
+      return text === undefined ? undefined : Tokenizer.prototype.inlineText.call(this, text);
+    },
   },
-];
+};
