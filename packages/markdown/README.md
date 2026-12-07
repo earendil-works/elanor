@@ -7,8 +7,78 @@ The package is in development and not published yet.
 ## Subpaths
 
 - `./core` parses Markdown into Elanor's node tree. It splits a text that streams in into settled blocks and an open rest, and repairs the open rest so its markers never show. It imports neither React nor the DOM. It parses each block alone, so a reference link whose definition is in another block stays text.
-- `./react` renders the nodes with Elanor's components. Each construct takes a component of your own in place of the default.
+- `./react` renders the nodes with Elanor's components. Each construct takes a component of your own in place of the default. Its styles are in `./markdown.css`.
 - `./engines` holds the interfaces for drawing formulas and diagrams. Pass your own loader, such as one for KaTeX or Pele, so the package bundles neither.
+
+## React
+
+Import the styles once, after Elanor's, and render the text with `Markdown`:
+
+```tsx
+import '@earendil-works/elanor-react/elanor.min.css';
+import '@earendil-works/elanor-markdown/markdown.css';
+
+import {Markdown} from '@earendil-works/elanor-markdown/react';
+
+<Markdown text={answer.text} writing={answer.streaming} breaks />;
+```
+
+- `writing`: more text is on its way. Settled blocks then render once, and the last block shows repaired, without Markdown's markers.
+- `breaks`: a single line break in a paragraph breaks the line, as people expect in chat.
+- `components`: components of yours in place of the defaults (`markdownComponents`), by node type. Define the object outside your component: a new one renders every block again, and the package warns about it in development.
+- `tasks`: the ticks of the text's task items, if you keep them. Without it, the text keeps them while it shows.
+- `viewer`: the `ImageViewer` handle a press on a picture opens. Pass one for a whole conversation. Without it, each text with pictures renders a viewer of its own.
+
+`Markdown` is `MarkdownRoot`, `useMarkdownBlocks` and a `MarkdownBlock` for each block. Use them yourself to render blocks in a list of your own, such as a virtualized one.
+
+### Your components
+
+Each entry of `MarkdownComponents` gets Elanor's props for its node, such as a heading's `depth` or a link's `target`, never the parser's tokens. Wrap a default to change it:
+
+```tsx
+import {markdownComponents, type MarkdownHeadingProps} from '@earendil-works/elanor-markdown/react';
+
+const Heading = markdownComponents.heading;
+// In a chat, `#` is below the conversation's title.
+const chatDepth = {1: 2, 2: 3, 3: 4, 4: 5, 5: 6, 6: 6} as const;
+
+function ChatHeading({depth, children}: MarkdownHeadingProps) {
+  return <Heading depth={chatDepth[depth]}>{children}</Heading>;
+}
+
+const components = {heading: ChatHeading};
+```
+
+For a text whose pictures you don't load, pass `MarkdownImageLink` as `image`: each picture becomes a link named by its description.
+
+### Code, formulas and diagrams
+
+`CodeBlock`, `Formula` and `Diagram` are the defaults for code blocks, formulas and diagrams. Without a highlighter or an engine they show the source as written. Give them yours in components of your own:
+
+```tsx
+import {Formula, type MarkdownMathProps} from '@earendil-works/elanor-markdown/react';
+
+// `loadKatex`: your MathEngine, such as one that imports KaTeX when a formula first needs it.
+function DrawnFormula(props: MarkdownMathProps) {
+  return <Formula {...props} engine={loadKatex} />;
+}
+```
+
+An engine loads once and draws after the component mounts. Until it answers, and for what it can't draw, the source shows. Each engine function keeps its last 256 drawings, so a formula or diagram drawn before shows at once. The package bundles no engine: `./engines` has their types.
+
+### Reveal
+
+The default components mark what a text reveal needs as attributes, so your CSS or script can bring the text in as it streams:
+
+| Attribute                 | On                                                                                | Meaning                                                   |
+| ------------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `data-reveal="whole"`     | Links, table rows, pictures, formulas, diagrams                                   | Comes in at once, never in part                           |
+| `data-reveal="with-next"` | List items (their markers), checkboxes, code blocks' `pre`, tables, rules, quotes | Comes in with the text that follows it                    |
+| `data-reveal="hold"`      | An empty `span` at the end of what shows                                          | What comes after it waits until it can show in whole      |
+| `data-state`              | Pictures, formulas, diagrams                                                      | `loading`, `drawn`, or `source` (shown as written)        |
+| `data-line-complete`      | The lines of an open code block                                                   | The line is complete. The last line, still open, has none |
+
+Every paragraph, heading and list item has `dir="auto"`, so each takes the direction of its own text.
 
 ## Limits
 
@@ -37,4 +107,4 @@ Someone may write text to make a parser slow or crash. `./core` reads it within 
 pnpm --filter @earendil-works/elanor-markdown check
 ```
 
-`check` runs the lint, the type checks and the tests.
+`check` runs oxlint, stylelint, the type checks and the tests. `build` builds core and engines with `tsc`, and the react subpath and its styles with Rollup.
