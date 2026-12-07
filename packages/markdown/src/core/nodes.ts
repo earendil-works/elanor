@@ -11,7 +11,8 @@ export type BlockNode =
   | TableNode
   | CodeBlockNode
   | MathNode<'display'>
-  | DiagramNode;
+  | DiagramNode
+  | BreakNode;
 
 export type InlineNode =
   | TextNode
@@ -189,7 +190,10 @@ export interface ImageNode {
   readonly title: string | null;
 }
 
-/** A hard line break, or any line break in a paragraph when `parse` is given `breaks`. */
+/**
+ * A line break: a hard one in a paragraph, any one in a paragraph when `parse` is given `breaks`,
+ * and `<br>`. A `<br>` on a line of its own, between blocks, is a block of its own.
+ */
 export interface BreakNode {
   readonly type: 'break';
 }

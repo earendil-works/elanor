@@ -307,18 +307,11 @@ function blockNodes(token: ElanorToken, tasks: TaskCounter): BlockNode[] {
     }
     case 'table':
       return [{type: 'table', head: tableRow(token.header), body: token.rows.map(tableRow)}];
-    // Raw HTML shows as written; `<br>` on a line of its own is a line break.
+    // Raw HTML shows as written; `<br>` on a line of its own is a line break between the blocks.
     case 'html':
-      return [
-        {
-          type: 'paragraph',
-          children: [
-            isBreakTag(token.text)
-              ? {type: 'break'}
-              : {type: 'text', value: token.text.replace(/\n+$/, '')},
-          ],
-        },
-      ];
+      return isBreakTag(token.text)
+        ? [{type: 'break'}]
+        : [{type: 'paragraph', children: [{type: 'text', value: token.text.replace(/\n+$/, '')}]}];
     case 'list_item':
     case 'escape':
     case 'strong':
