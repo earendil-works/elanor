@@ -3,6 +3,18 @@
 @layer elanor.components, elanor.prose, elanor.markdown;
 
 @layer elanor.markdown {
+  /* Lines break where they are full: Safari's `pretty`, Elanor's default, evens out a whole
+     paragraph again with each word that streams in, and moves the lines above. */
+  .root :is(p, li, h1, h2, h3, h4, h5, h6) {
+    text-wrap: wrap;
+  }
+
+  /* Headings in the text's typeface: the prose's, or the one a container switches it to, as
+     Message's bubble does. */
+  .root :is(h1, h2, h3, h4, h5, h6) {
+    font-family: var(--semantic-typography-prose-primary-font-family);
+  }
+
   /* A complete paragraph's last two words, so its last word never stands alone on a line. */
   .together {
     white-space: nowrap;
