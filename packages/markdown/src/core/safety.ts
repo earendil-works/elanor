@@ -1,25 +1,53 @@
+// Which addresses become links and pictures: web and mail addresses only (the Markdown spec). This
+// module is the only one that makes a `SafeHref`.
+//
+// The check reads an address as a browser does (the URL Standard's basic URL parser): it drops the
+// spaces and C0 control characters around it and every tab and line break in it, then takes the
+// scheme, case-insensitively, up to the first `:`. A browser doesn't decode character references or
+// percent-encoding in a scheme: `parse` decodes the references Markdown has (`&#106;avascript:`) before
+// it asks, and an address whose scheme is percent-encoded has no scheme. Addresses without one
+// (relative paths, `#fragment`, `//host`) aren't web addresses written out, so they stay text too.
+//
+// What it returns starts with the scheme it checked, so whatever reads the address later finds that
+// scheme.
+
 declare const safeHrefBrand: unique symbol;
 
 /** A web or mail address (`http:`, `https:`, `mailto:`). Only `safeHref` makes one. */
 export type SafeHref = string & {readonly [safeHrefBrand]: true};
 
-const webOrMail = /^(?:https?:|mailto:)/i;
+const allowedSchemes = new Set(['http', 'https', 'mailto']);
+
+const tabsAndLineBreaks = /[\t\n\r]/g;
+const scheme = /^([A-Za-z][A-Za-z0-9+.-]*):/;
 
 // What CommonMark's reference implementation leaves as it is in an address; anything else is
 // percent-encoded, a `%` too unless it starts an escape.
 const encoded = /%(?![0-9A-Fa-f]{2})|[^A-Za-z0-9;/?:@&=+$,\-_.!~*'()#%]/gu;
 const loneSurrogate = /^[\uD800-\uDFFF]$/u;
 
+/** `href` as a browser reads it: without spaces and C0 controls around it, or tabs and line breaks. */
+function browserAddress(href: string): string {
+  const spaceOrControl = (index: number) => href.charCodeAt(index) <= 0x20;
+  let start = 0;
+  let end = href.length;
+  while (start < end && spaceOrControl(start)) start++;
+  while (end > start && spaceOrControl(end - 1)) end--;
+  return href.slice(start, end).replace(tabsAndLineBreaks, '');
+}
+
 /**
- * `href` as a link's or a picture's address, percent-encoded, or `null` when it isn't a web or mail
- * address: then the link stays text.
+ * `href`, with its character references decoded, as a link's or a picture's address,
+ * percent-encoded; or `null` when it isn't a web or mail address: then the link stays text.
  */
 export function safeHref(href: string): SafeHref | null {
-  const address = href.trim();
-  if (!webOrMail.test(address)) return null;
+  const address = browserAddress(href);
+  const name = scheme.exec(address)?.[1]?.toLowerCase();
+  if (name === undefined || !allowedSchemes.has(name)) return null;
   const normalized = address.replace(encoded, (character) =>
     loneSurrogate.test(character) ? '%EF%BF%BD' : encodeURIComponent(character),
   );
-  // SAFETY: a web or mail address, checked above; encoding keeps its scheme.
+  // SAFETY: the address's scheme is http, https or mailto, read as a browser reads it; encoding
+  // changes no character of a scheme, so `normalized` starts with the same one.
   return normalized as SafeHref;
 }
