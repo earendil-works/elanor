@@ -208,10 +208,10 @@ async function loaded(copies: readonly StyleCopy[]): Promise<boolean> {
 /**
  * Elanor's tokens in `scheme` as Mermaid's theme: the interface's typeface at 14 pixels, and the
  * colors as Pele's variables have them. Read in a hidden frame with the page's root attributes and
- * styles, in `scheme`, which it removes. Should a style sheet take longer than a second to load in
- * it, Mermaid's own colors. Run in a page only.
+ * styles, in `scheme`, which it removes; `null` should a style sheet take longer than a second to
+ * load in it. Run in a page only.
  */
-export async function elanorTheme(scheme: MermaidScheme): Promise<MermaidThemeVariables> {
+export async function elanorTheme(scheme: MermaidScheme): Promise<MermaidThemeVariables | null> {
   const frame = document.createElement('iframe');
   frame.style.cssText = 'position:absolute;inline-size:0;block-size:0;border:0;visibility:hidden';
   document.body.append(frame);
@@ -231,10 +231,8 @@ export async function elanorTheme(scheme: MermaidScheme): Promise<MermaidThemeVa
       ...document.querySelectorAll('link[rel~="stylesheet"], style:not(svg style)'),
     ].flatMap((style) => copied(style, probing) ?? []);
     probing.head.append(...copies);
-    if (!(await loaded(copies))) {
-      // A sheet still loading: Mermaid's own colors and typeface, so that the diagram draws.
-      return {darkMode: scheme === 'dark', fontFamily: 'sans-serif', fontSize: '14px'};
-    }
+    // A sheet still loading: the tokens can't be read yet.
+    if (!(await loaded(copies))) return null;
 
     // A probe for each token, and one for the typeface: set together, computed together.
     // SAFETY: `tokens` is a literal object: its keys are its own.

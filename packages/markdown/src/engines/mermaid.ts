@@ -1,5 +1,5 @@
-import {diagramEngine, type DiagramEngine} from './diagram.ts';
-import type {EngineOptions} from './kept.ts';
+import type {DiagramEngine} from './diagram.ts';
+import {kept, type EngineOptions} from './kept.ts';
 import {withoutRejected} from './mermaid-markup.ts';
 import {elanorTheme, type MermaidScheme, type MermaidThemeVariables} from './mermaid-theme.ts';
 import {loadedOnce} from './once.ts';
@@ -97,9 +97,10 @@ export interface MermaidDiagrams {
 export interface MermaidOptions extends EngineOptions {
   /**
    * Mermaid's theme in a scheme: by default, Elanor's tokens in it, read from the page's styles as
-   * each diagram draws.
+   * each diagram draws. `null` when it can't be read yet: the diagram draws in Mermaid's own colors,
+   * and the engine doesn't keep it.
    */
-  readonly theme?: ((scheme: MermaidScheme) => Promise<MermaidThemeVariables>) | undefined;
+  readonly theme?: ((scheme: MermaidScheme) => Promise<MermaidThemeVariables | null>) | undefined;
 }
 
 /**
@@ -134,7 +135,12 @@ export function mermaidDiagrams(
   // One diagram at a time, from configuring Mermaid to its drawing: Mermaid's configuration is
   // the page's, and parsing and drawing wait for each other.
   let queue: Promise<void> = Promise.resolve();
+  // How many diagrams are in the queue, and whether the theme couldn't be read for one of them:
+  // the others waiting with it don't wait for it again. The next diagram after them reads it.
+  let waiting = 0;
+  let unreadable = false;
   const inTurn = <Result>(step: () => Promise<Result>): Promise<Result> => {
+    waiting += 1;
     const turn = queue.then(step);
     queue = turn.then(
       () => {},
@@ -142,14 +148,27 @@ export function mermaidDiagrams(
         // The diagram's own caller gets the failure; the next diagram draws anyway.
       },
     );
+    void queue.then(() => {
+      waiting -= 1;
+      if (waiting === 0) unreadable = false;
+    });
     return turn;
+  };
+  /** The theme in `scheme`, or Mermaid's own when it can't be read; and whether it was read. */
+  const themeIn = async (scheme: MermaidScheme) => {
+    const read = unreadable ? null : await theme(scheme);
+    unreadable = read === null;
+    return {
+      variables: read ?? {darkMode: scheme === 'dark', fontFamily: 'sans-serif', fontSize: '14px'},
+      read: read !== null,
+    } as const;
   };
 
   const library = loadedOnce(async () => {
     const mermaid = await load();
     if (inDevelopment()) {
       const version = await inTurn(async () => {
-        mermaid.initialize(configWith(await theme('light')));
+        mermaid.initialize(configWith((await themeIn('light')).variables));
         return versionOf(mermaid, nextId()).catch(() => undefined);
       });
       warnIfUntested('Mermaid', version, testedMermaid);
@@ -157,26 +176,39 @@ export function mermaidDiagrams(
     return mermaid;
   });
 
-  const engineFor = (scheme: MermaidScheme) =>
-    diagramEngine(
-      async (source) => {
-        if (!('document' in globalThis) || source.length > mermaidMaxTextSize) return null;
-        const mermaid = await library.get();
-        return inTurn(async () => {
-          mermaid.initialize(configWith(await theme(scheme)));
-          if ((await mermaid.parse(source, {suppressErrors: true})) === false) return null;
-          let svg: string;
-          try {
-            ({svg} = await mermaid.render(nextId(), source));
-          } catch {
-            // Mermaid parsed it but couldn't draw it.
-            return null;
-          }
-          return withoutRejected(svg);
-        });
+  const engineFor = (scheme: MermaidScheme): DiagramEngine => {
+    const drawings = kept<string>({size});
+    const draw = async (source: string, themed: {read: boolean}) => {
+      if (!('document' in globalThis) || source.length > mermaidMaxTextSize) return null;
+      const mermaid = await library.get();
+      return inTurn(async () => {
+        const {variables, read} = await themeIn(scheme);
+        themed.read = read;
+        mermaid.initialize(configWith(variables));
+        if ((await mermaid.parse(source, {suppressErrors: true})) === false) return null;
+        let svg: string;
+        try {
+          ({svg} = await mermaid.render(nextId(), source));
+        } catch {
+          // Mermaid parsed it but couldn't draw it.
+          return null;
+        }
+        return withoutRejected(svg);
+      });
+    };
+    return {
+      // A drawing in Mermaid's own colors isn't kept: the next one may have the theme.
+      draw: (source) => {
+        const themed = {read: true};
+        return drawings.get(
+          source,
+          () => draw(source, themed),
+          () => themed.read,
+        );
       },
-      {size},
-    );
+      peek: (source) => drawings.peek(source),
+    };
+  };
 
   return {light: engineFor('light'), dark: engineFor('dark')};
 }

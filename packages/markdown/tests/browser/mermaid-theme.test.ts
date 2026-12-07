@@ -36,21 +36,17 @@ test('copies style as the page does, without its handlers, and skip what styles 
   );
   const started = performance.now();
   const theme = await elanorTheme('light');
-  expect(theme.fontFamily).toBe('Georgia');
+  expect(theme?.fontFamily).toBe('Georgia');
   expect(performance.now() - started).toBeLessThan(1_000);
   expect('copiedHandler' in window).toBe(false);
   expect(document.querySelectorAll('iframe')).toHaveLength(0);
 });
 
-test('a style sheet that never loads gives Mermaid’s own colors after a second', async () => {
+test('a style sheet that never loads leaves the theme unread after a second', async () => {
   await commands.holdRequests('**/held-tokens.css');
   inHead('<link rel="stylesheet" href="/held-tokens.css">');
   const started = performance.now();
-  expect(await elanorTheme('dark')).toEqual({
-    darkMode: true,
-    fontFamily: 'sans-serif',
-    fontSize: '14px',
-  });
+  expect(await elanorTheme('dark')).toBeNull();
   expect(performance.now() - started).toBeGreaterThanOrEqual(1_000);
   expect(document.querySelectorAll('iframe')).toHaveLength(0);
 });
