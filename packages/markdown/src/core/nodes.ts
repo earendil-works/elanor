@@ -1,2 +1,229 @@
+// Elanor's Markdown node tree: what `parse` returns and the react subpath draws. Each construct has its
+// own `type`. Nodes hold what a renderer needs and nothing of the parser behind them.
+import type {SafeHref} from './safety.ts';
+
+export type BlockNode =
+  | ParagraphNode
+  | HeadingNode
+  | ThematicBreakNode
+  | BlockquoteNode
+  | ListNode
+  | TableNode
+  | CodeBlockNode
+  | MathNode<'display'>
+  | DiagramNode;
+
+export type InlineNode =
+  | TextNode
+  | StrongNode
+  | EmphasisNode
+  | StrikethroughNode
+  | InlineCodeNode
+  | LinkNode
+  | ImageNode
+  | BreakNode
+  | MathNode
+  | KeyboardNode
+  | SubscriptNode
+  | SuperscriptNode
+  | UnderlineNode
+  | HighlightNode
+  | SmallNode;
+
+export interface ParagraphNode {
+  readonly type: 'paragraph';
+  readonly children: readonly InlineNode[];
+}
+
+/** The number of `#`, or 1 and 2 for a heading underlined with `=` and `-`. */
+export type HeadingDepth = 1 | 2 | 3 | 4 | 5 | 6;
+
+export interface HeadingNode {
+  readonly type: 'heading';
+  readonly depth: HeadingDepth;
+  readonly children: readonly InlineNode[];
+}
+
+export interface ThematicBreakNode {
+  readonly type: 'thematicBreak';
+}
+
+export interface BlockquoteNode {
+  readonly type: 'blockquote';
+  readonly children: readonly BlockNode[];
+}
+
+/**
+ * `loose`: CommonMark's loose list, whose items are separated by blank lines. A tight list's
+ * paragraphs are drawn without paragraph spacing.
+ */
+export interface BulletListNode {
+  readonly type: 'list';
+  readonly ordered: false;
+  readonly loose: boolean;
+  readonly children: readonly ListItemNode[];
+}
+
+/** `start`: the first item's number as written. */
+export interface OrderedListNode {
+  readonly type: 'list';
+  readonly ordered: true;
+  readonly start: number;
+  readonly loose: boolean;
+  readonly children: readonly ListItemNode[];
+}
+
+export type ListNode = BulletListNode | OrderedListNode;
+
+/** `task`: the item's checkbox (`- [ ]`, `- [x]`), or `null` for an item without one. */
+export interface ListItemNode {
+  readonly type: 'listItem';
+  readonly task: ListItemTask | null;
+  readonly children: readonly BlockNode[];
+}
+
+/** `index`: the task's place among the text's task items, from 0, so a tick can be kept for it. */
+export interface ListItemTask {
+  readonly checked: boolean;
+  readonly index: number;
+}
+
+/** A column's alignment from the delimiter row (`:--`, `:-:`, `--:`), or `null` when it sets none. */
+export type TableAlign = 'start' | 'center' | 'end' | null;
+
+/** Every row has a cell for each of the head's columns. */
+export interface TableNode {
+  readonly type: 'table';
+  readonly head: TableRowNode;
+  readonly body: readonly TableRowNode[];
+}
+
+export interface TableRowNode {
+  readonly type: 'tableRow';
+  readonly children: readonly TableCellNode[];
+}
+
+export interface TableCellNode {
+  readonly type: 'tableCell';
+  readonly align: TableAlign;
+  readonly children: readonly InlineNode[];
+}
+
+/**
+ * A fenced or indented code block. `code`: its text, without the line break that ends it.
+ * `language`: the first word of its fence's info string. `open`: its closing fence hasn't arrived.
+ */
+export interface CodeBlockNode {
+  readonly type: 'codeBlock';
+  readonly code: string;
+  readonly language: string | null;
+  readonly open: boolean;
+}
+
 /** Where a formula sits: in a line of text, or on a line of its own. */
 export type MathLayout = 'inline' | 'display';
+
+/**
+ * A formula in TeX, without its delimiters (`$…$`, `\(…\)`, `$$…$$`, `\[…\]`, a ```math block).
+ * `open`: its closing delimiter hasn't arrived.
+ */
+export interface MathNode<Layout extends MathLayout = MathLayout> {
+  readonly type: 'math';
+  readonly tex: string;
+  readonly layout: Layout;
+  readonly open: boolean;
+}
+
+/** A ```mermaid block. `open`: its closing fence hasn't arrived. */
+export interface DiagramNode {
+  readonly type: 'diagram';
+  readonly source: string;
+  readonly open: boolean;
+}
+
+/** Text as it reads: escapes and character references decoded, raw HTML as written. */
+export interface TextNode {
+  readonly type: 'text';
+  readonly value: string;
+}
+
+export interface StrongNode {
+  readonly type: 'strong';
+  readonly children: readonly InlineNode[];
+}
+
+export interface EmphasisNode {
+  readonly type: 'emphasis';
+  readonly children: readonly InlineNode[];
+}
+
+/** `~~text~~`. A single tilde stays text. */
+export interface StrikethroughNode {
+  readonly type: 'strikethrough';
+  readonly children: readonly InlineNode[];
+}
+
+export interface InlineCodeNode {
+  readonly type: 'inlineCode';
+  readonly code: string;
+}
+
+/** A link to a web or mail address. A link to anything else stays text. */
+export interface LinkNode {
+  readonly type: 'link';
+  readonly href: SafeHref;
+  readonly title: string | null;
+  readonly children: readonly InlineNode[];
+}
+
+/** `alt`: the picture's description, as plain text. */
+export interface ImageNode {
+  readonly type: 'image';
+  readonly src: SafeHref;
+  readonly alt: string;
+  readonly title: string | null;
+}
+
+/** A hard line break, or any line break in a paragraph when `parse` is given `breaks`. */
+export interface BreakNode {
+  readonly type: 'break';
+}
+
+// Raw HTML stays text, except these tags without attributes. `<b>`, `<i>`, `<s>`, `<del>`, `<em>`,
+// `<strong>` and `<code>` become the nodes Markdown writes them as.
+
+/** `<kbd>` */
+export interface KeyboardNode {
+  readonly type: 'keyboard';
+  readonly children: readonly InlineNode[];
+}
+
+/** `<sub>` */
+export interface SubscriptNode {
+  readonly type: 'subscript';
+  readonly children: readonly InlineNode[];
+}
+
+/** `<sup>` */
+export interface SuperscriptNode {
+  readonly type: 'superscript';
+  readonly children: readonly InlineNode[];
+}
+
+/** `<u>` */
+export interface UnderlineNode {
+  readonly type: 'underline';
+  readonly children: readonly InlineNode[];
+}
+
+/** `<mark>` */
+export interface HighlightNode {
+  readonly type: 'highlight';
+  readonly children: readonly InlineNode[];
+}
+
+/** `<small>` */
+export interface SmallNode {
+  readonly type: 'small';
+  readonly children: readonly InlineNode[];
+}
