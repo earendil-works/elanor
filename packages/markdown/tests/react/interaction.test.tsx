@@ -106,21 +106,95 @@ test('a text without a viewer opens its own', async () => {
   await mounted.unmount();
 });
 
-test('a copied formula gives its TeX with its delimiters', async () => {
-  const mounted = await mount(<Markdown text={'Area $\\pi r^2$ here.'} />);
-  const inFormula = mounted.container.querySelector('[data-tex] code')?.firstChild;
-  const after = mounted.container.querySelector('p')?.lastChild;
-  if (!inFormula || !after) throw new Error('The text rendered no formula.');
-  // From inside the formula: the whole formula is copied.
-  const range = document.createRange();
-  range.setStart(inFormula, 2);
-  range.setEnd(after, 5);
+interface Copied {
+  readonly text: string;
+  readonly html: string;
+  readonly intercepted: boolean;
+}
+
+/** Copies `range` as a person would, the event at the text's root. */
+function copy(range: Range): Copied {
   getSelection()?.removeAllRanges();
   getSelection()?.addRange(range);
   const clipboardData = new DataTransfer();
   const event = new ClipboardEvent('copy', {bubbles: true, cancelable: true, clipboardData});
-  inFormula.dispatchEvent(event);
-  expect(clipboardData.getData('text/plain')).toBe('$\\pi r^2$ here');
-  expect(event.defaultPrevented).toBe(true);
+  const root =
+    range.commonAncestorContainer instanceof Element
+      ? range.commonAncestorContainer
+      : range.commonAncestorContainer.parentElement;
+  root?.closest('[data-text-context]')?.dispatchEvent(event);
+  return {
+    text: clipboardData.getData('text/plain'),
+    html: clipboardData.getData('text/html'),
+    intercepted: event.defaultPrevented,
+  };
+}
+
+function rangeOf(container: HTMLElement, start: [Node, number], end: [Node, number]): Range {
+  const range = document.createRange();
+  range.setStart(...start);
+  range.setEnd(...end);
+  if (!container.contains(range.commonAncestorContainer)) throw new Error('Out of the text.');
+  return range;
+}
+
+/** The text's root element, `Prose`. */
+function rootOf(container: HTMLElement): Element {
+  const root = container.querySelector('[data-text-context]');
+  if (!root) throw new Error('No text rendered.');
+  return root;
+}
+
+const textIn = (container: HTMLElement, selector: string): Node => {
+  const node = container.querySelector(selector)?.firstChild;
+  if (!node) throw new Error(`Nothing at ${selector}.`);
+  return node;
+};
+
+test('a copy from inside a formula takes the whole formula, and keeps the paragraph break', async () => {
+  const mounted = await mount(<Markdown text={'Area $\\pi r^2$ here.\n\nNext paragraph.'} />);
+  const {container} = mounted;
+  const copied = copy(
+    rangeOf(container, [textIn(container, '[data-tex] code'), 2], [textIn(container, 'p + p'), 4]),
+  );
+  expect(copied).toMatchObject({text: '$\\pi r^2$ here.\n\nNext', intercepted: true});
+  // The HTML keeps the formula as it shows.
+  expect(copied.html).toMatch(/^<p[^>]*><span[^>]* data-tex="\$\\pi r\^2\$"/);
+  await mounted.unmount();
+});
+
+test('a copy that ends inside a formula takes the whole formula', async () => {
+  const mounted = await mount(<Markdown text="Before $x^2$ after" />);
+  const {container} = mounted;
+  const copied = copy(
+    rangeOf(container, [textIn(container, 'p'), 0], [textIn(container, '[data-tex] code'), 1]),
+  );
+  expect(copied.text).toBe('Before $x^2$');
+  await mounted.unmount();
+});
+
+test('a formula on its own copies with $$, on a line of its own', async () => {
+  const mounted = await mount(<Markdown text={'Before.\n\n$$\nz\n$$\n\nAfter.'} />);
+  const range = document.createRange();
+  range.selectNodeContents(rootOf(mounted.container));
+  expect(copy(range).text).toBe('Before.\n\n$$z$$\n\nAfter.');
+  await mounted.unmount();
+});
+
+test('list items, table rows and line breaks copy on lines of their own, cells a tab apart', async () => {
+  const mounted = await mount(
+    <Markdown text={'- a $x$\n- b  \n  c\n\n| h | i |\n|---|---|\n| 1 | 2 |'} />,
+  );
+  const range = document.createRange();
+  range.selectNodeContents(rootOf(mounted.container));
+  expect(copy(range).text).toBe('a $x$\nb\nc\n\nh\ti\n1\t2');
+  await mounted.unmount();
+});
+
+test('without a formula, the browser copies as it does', async () => {
+  const mounted = await mount(<Markdown text={'One.\n\nTwo.'} />);
+  const range = document.createRange();
+  range.selectNodeContents(rootOf(mounted.container));
+  expect(copy(range)).toEqual({text: '', html: '', intercepted: false});
   await mounted.unmount();
 });

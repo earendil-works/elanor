@@ -61,7 +61,7 @@ function DrawnFormula(props: MarkdownMathProps) {
 ```
 
 - `CodeBlock` takes a `highlighter`, as `useHighlightedCode` does. While the block is open, only its complete lines get colors.
-- `Formula` takes a `MathEngine`: a function that loads a renderer once. A copied formula gives its TeX with its delimiters.
+- `Formula` takes a `MathEngine`: a function that loads a renderer once. Copied text gives each formula as its TeX with its delimiters, `$…$` in a line and `$$…$$` on its own, and keeps paragraphs, list items and table rows on lines of their own, table cells a tab apart.
 - `Diagram` takes a `DiagramEngine`: a function that draws a Mermaid source as SVG.
 
 The source shows until the engine answers, and for what it can't draw. A failed engine keeps the source and reports the error.
