@@ -5,11 +5,11 @@ import {MarkdownBlocks, parse, repairOpenEnd} from '../../src/core/index.ts';
 import type {
   BlockNode,
   InlineNode,
+  MarkdownBlock,
   MarkdownBlocksUpdate,
   ParseOptions,
   RepairedEnd,
 } from '../../src/core/index.ts';
-import {taskItems} from '../support/tasks.ts';
 import {toHtml} from '../support/to-html.ts';
 
 export interface Streaming {
@@ -28,34 +28,48 @@ function* stream(text: string): Generator<{text: string; writing: boolean}> {
 
 const at = (prefix: string) => `after ${JSON.stringify(prefix.slice(-24))} (${prefix.length})`;
 
-/** Parses blocks in order, each numbering its task items after those of the blocks before it. */
-function parseInOrder(streaming: Streaming, sources: readonly string[]): BlockNode[][] {
-  let taskOffset = 0;
-  return sources.map((source) => {
-    const nodes = [...streaming.parse(source, {breaks: false, taskOffset})];
-    taskOffset += taskItems(nodes).filter((task) => task !== null).length;
-    return nodes;
-  });
-}
+const parseBlock = (streaming: Streaming, {source, taskOffset}: MarkdownBlock) =>
+  streaming.parse(source, {breaks: false, taskOffset});
 
-/** A block, once settled, keeps its source; the blocks add up to the text; a complete text has no open rest. */
+/** The open rest as it shows: as `repairOpenEnd` repairs it. */
+const repaired = (streaming: Streaming, open: MarkdownBlock): MarkdownBlock => ({
+  source: streaming.repairOpenEnd(open.source).text,
+  taskOffset: open.taskOffset,
+});
+
+/** What shows: the settled blocks and the repaired open rest. */
+const shown = (streaming: Streaming, {settled, open}: MarkdownBlocksUpdate) =>
+  [...settled, repaired(streaming, open)].flatMap((block) => parseBlock(streaming, block));
+
+/**
+ * A block, once settled, stays the same object; the blocks add up to the text; a complete text has
+ * no open rest.
+ */
 export function settledBlocksNeverChange(streaming: Streaming, text: string): void {
   const blocks = streaming.createBlocks();
-  let settled: readonly string[] = [];
+  let settled: readonly MarkdownBlock[] = [];
   for (const prefix of stream(text)) {
     const update = blocks.update(prefix.text, prefix.writing);
-    const changed = settled.findIndex((source, index) => update.settled[index] !== source);
+    const changed = settled.findIndex((block, index) => update.settled[index] !== block);
     if (changed !== -1) {
-      const now = update.settled[changed];
+      const was = settled[changed]?.source;
+      const now = update.settled[changed]?.source;
+      const change =
+        now === undefined
+          ? 'is open again'
+          : now === was
+            ? 'is a new object'
+            : `became ${JSON.stringify(now)}`;
       throw new Error(
-        `Settled block ${changed} changed ${at(prefix.text)}: ${JSON.stringify(settled[changed])} ${now === undefined ? 'is open again' : `became ${JSON.stringify(now)}`}`,
+        `Settled block ${changed} changed ${at(prefix.text)}: ${JSON.stringify(was)} ${change}`,
       );
     }
-    if (update.settled.join('') + update.open !== prefix.text) {
+    const sources = update.settled.map((block) => block.source).join('') + update.open.source;
+    if (sources !== prefix.text) {
       throw new Error(`The blocks don't add up to the text ${at(prefix.text)}`);
     }
-    if (!prefix.writing && update.open !== '') {
-      throw new Error(`The complete text has an open rest: ${JSON.stringify(update.open)}`);
+    if (!prefix.writing && update.open.source !== '') {
+      throw new Error(`The complete text has an open rest: ${JSON.stringify(update.open.source)}`);
     }
     settled = update.settled;
   }
@@ -71,7 +85,8 @@ export function streamingEndsAsWhole(streaming: Streaming, text: string): void {
   for (const prefix of stream(text)) {
     const {settled} = blocks.update(prefix.text, prefix.writing);
     // Blocks parsed once stay as they were parsed, even if they changed after settling.
-    parsed.push(...parseInOrder(streaming, settled).slice(parsed.length));
+    for (const block of settled.slice(parsed.length))
+      parsed.push([...parseBlock(streaming, block)]);
   }
   const streamed = parsed.flat();
   const whole = streaming.parse(text, {breaks: false, taskOffset: 0});
@@ -123,9 +138,8 @@ function shownSyntax(node: InlineNode): string | null {
 export function noPrefixShowsSyntax(streaming: Streaming, text: string): void {
   const blocks = streaming.createBlocks();
   for (const prefix of stream(text)) {
-    const {settled, open} = blocks.update(prefix.text, prefix.writing);
-    const shown = parseInOrder(streaming, [...settled, streaming.repairOpenEnd(open).text]).flat();
-    for (const node of inlineNodes(shown)) {
+    const update = blocks.update(prefix.text, prefix.writing);
+    for (const node of inlineNodes(shown(streaming, update))) {
       const shows = shownSyntax(node);
       if (shows !== null) throw new Error(`Shows ${shows} ${at(prefix.text)}`);
     }
@@ -151,12 +165,9 @@ function halfFormulaOrDiagram(node: BlockNode): string | null {
 export function noPrefixShowsHalfFormulaOrDiagram(streaming: Streaming, text: string): void {
   const blocks = streaming.createBlocks();
   for (const prefix of stream(text)) {
-    const {settled, open} = blocks.update(prefix.text, prefix.writing);
+    const {open} = blocks.update(prefix.text, prefix.writing);
     if (!prefix.writing) continue;
-    const [nodes = []] = parseInOrder(streaming, [
-      ...settled,
-      streaming.repairOpenEnd(open).text,
-    ]).slice(-1);
+    const nodes = parseBlock(streaming, repaired(streaming, open));
     for (const node of blockNodes(nodes)) {
       const shows = halfFormulaOrDiagram(node);
       if (shows !== null) throw new Error(`Shows ${shows} ${at(prefix.text)}`);

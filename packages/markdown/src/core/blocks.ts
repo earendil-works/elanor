@@ -1,7 +1,19 @@
-/** A text's top-level blocks' sources: those that can't change anymore, and the rest. */
+/**
+ * A part of a text: its source, and how many task items come before it, which `parse` takes as
+ * `taskOffset`.
+ */
+export interface MarkdownBlock {
+  readonly source: string;
+  readonly taskOffset: number;
+}
+
+/**
+ * A text's top-level blocks. `settled`: those that can't change anymore, the same objects in every
+ * later update, so whatever is made of one can be kept by its identity. `open`: the rest.
+ */
 export interface MarkdownBlocksUpdate {
-  readonly settled: readonly string[];
-  readonly open: string;
+  readonly settled: readonly MarkdownBlock[];
+  readonly open: MarkdownBlock;
 }
 
 /**

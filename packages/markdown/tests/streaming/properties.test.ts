@@ -3,7 +3,12 @@
 // breaks one property or another.
 import {describe, expect, test} from 'vitest';
 
-import type {BlockNode, MarkdownBlocksUpdate, SafeHref} from '../../src/core/index.ts';
+import type {
+  BlockNode,
+  MarkdownBlock,
+  MarkdownBlocksUpdate,
+  SafeHref,
+} from '../../src/core/index.ts';
 import {
   noPrefixShowsHalfFormulaOrDiagram,
   noPrefixShowsSyntax,
@@ -14,24 +19,40 @@ import {
 
 const orderedItem = /^\d+\. /;
 
-/** Settles every block but the last, cutting at blank lines. */
-function settleAtBlankLines(text: string, writing: boolean): MarkdownBlocksUpdate {
-  const blocks = text.split(/(?<=\n\n)/);
-  const open = writing ? (blocks.pop() ?? '') : '';
-  return {settled: blocks, open};
-}
+/** Cuts a text at blank lines. */
+const atBlankLines = (text: string) => text.split(/(?<=\n\n)/);
 
-/** As `settleAtBlankLines`, but joins numbered items into one block, as a lexer does. */
-function settleEagerly(text: string, writing: boolean): MarkdownBlocksUpdate {
+/** As `atBlankLines`, but joins numbered items into one block, as a lexer does. */
+function joiningLists(text: string): string[] {
   const blocks: string[] = [];
-  for (const chunk of text.split(/(?<=\n\n)/)) {
+  for (const chunk of atBlankLines(text)) {
     const last = blocks.length - 1;
     if (last >= 0 && orderedItem.test(chunk) && orderedItem.test(blocks[last] ?? '')) {
       blocks[last] += chunk;
     } else blocks.push(chunk);
   }
-  const open = writing ? (blocks.pop() ?? '') : '';
-  return {settled: blocks, open};
+  return blocks;
+}
+
+/**
+ * A splitter that settles every block `cut` gives but the last, without waiting for two blocks to
+ * follow. It keeps a settled block's object while its source stays. The stand-ins have no tasks.
+ */
+function settlingAll(cut: (text: string) => string[]): Streaming['createBlocks'] {
+  return () => {
+    let settled: readonly MarkdownBlock[] = [];
+    return {
+      update(text, writing): MarkdownBlocksUpdate {
+        const sources = cut(text);
+        const open = writing ? (sources.pop() ?? '') : '';
+        settled = sources.map((source, index) => {
+          const previous = settled[index];
+          return previous?.source === source ? previous : {source, taskOffset: 0};
+        });
+        return {settled, open: {source: open, taskOffset: 0}};
+      },
+    };
+  };
 }
 
 /** Each paragraph's text as written, with no Markdown read. */
@@ -42,16 +63,31 @@ const paragraphs = (text: string): readonly BlockNode[] =>
     .map((paragraph) => ({type: 'paragraph', children: [{type: 'text', value: paragraph.trim()}]}));
 
 const standIn: Streaming = {
-  createBlocks: () => ({update: settleAtBlankLines}),
+  createBlocks: settlingAll(atBlankLines),
   parse: paragraphs,
   repairOpenEnd: (source) => ({text: source, held: ''}),
 };
 
 describe('settled blocks never change', () => {
   test('fails when a block settles before the list it belongs to is complete', () => {
-    const eager: Streaming = {...standIn, createBlocks: () => ({update: settleEagerly})};
+    const eager: Streaming = {...standIn, createBlocks: settlingAll(joiningLists)};
     expect(() => settledBlocksNeverChange(eager, '1. a\n\n2. b\n')).toThrow(
       'Settled block 0 changed after "1. a\\n\\n2. " (9): "1. a\\n\\n" is open again',
+    );
+  });
+
+  test('fails when a settled block becomes a new object, even with the same source', () => {
+    const fresh: Streaming = {
+      ...standIn,
+      createBlocks: () => ({
+        update(text, writing) {
+          const {settled, open} = settlingAll(atBlankLines)().update(text, writing);
+          return {settled: settled.map((block) => ({...block})), open};
+        },
+      }),
+    };
+    expect(() => settledBlocksNeverChange(fresh, 'One.\n\nTwo.\n')).toThrow(
+      'Settled block 0 changed after "One.\\n\\nTw" (8): "One.\\n\\n" is a new object',
     );
   });
 
