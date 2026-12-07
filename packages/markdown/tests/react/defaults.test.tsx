@@ -17,6 +17,14 @@ test('headings take their depth as level and size; web links open in a new tab',
   );
 });
 
+test('a mail address opens the mail app, not a tab', () => {
+  expect(render('[Write](mailto:a@example.com)')).toBe(
+    prose(
+      '<p dir="auto"><a href="mailto:a@example.com" data-reveal="whole" data-variant="default">Write</a></p>',
+    ),
+  );
+});
+
 test('lists', () => {
   expect(render('3. three\n4. four\n\n- x')).toBe(
     prose(
