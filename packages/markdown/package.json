@@ -47,7 +47,8 @@
     "check": "pnpm run lint && pnpm run check:types && pnpm run test",
     "check:types": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.build.json --noEmit",
     "lint": "oxlint . --max-warnings 0 --report-unused-disable-directives",
-    "test": "vitest run"
+    "test": "vitest run",
+    "spec:import": "node scripts/import-spec-examples.mjs"
   },
   "dependencies": {
     "marked": "^18.0.11"
