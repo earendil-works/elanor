@@ -16,18 +16,30 @@ interface Root {
   readonly getAttributeNames: () => string[];
   readonly getAttribute: (name: string) => string | null;
 }
-/** A `link` or `style` element of the page's, which the frame gets a copy of. */
-interface StyleSource {
-  readonly cloneNode: (deep: true) => StyleSource;
+/** A `link` or `style` element of the page's. */
+interface PageStyle {
+  readonly localName: string;
+  readonly disabled: boolean;
+  /** A link's address, resolved. */
+  readonly href?: string;
+  readonly nonce?: string;
+  readonly textContent: string | null;
+  readonly getAttribute: (name: string) => string | null;
+}
+/** The frame's copy of a page's `link` or `style`. */
+interface StyleCopy {
+  readonly setAttribute: (name: string, value: string) => void;
+  nonce: string;
+  textContent: string | null;
   readonly addEventListener: (event: 'load' | 'error', listener: () => void) => void;
   /** `null` until a `link`'s style sheet has loaded. */
   readonly sheet: {readonly type: string} | null;
 }
 interface ProbeDocument {
   readonly documentElement: {readonly setAttribute: (name: string, value: string) => void};
-  readonly head: {readonly append: (...nodes: StyleSource[]) => void};
+  readonly head: {readonly append: (...copies: StyleCopy[]) => void};
   readonly body: {readonly append: (...probes: Probe[]) => void};
-  readonly createElement: (tag: 'span') => Probe;
+  readonly createElement: ((tag: 'span') => Probe) & ((tag: 'link' | 'style') => StyleCopy);
   readonly defaultView: {readonly getComputedStyle: (probe: Probe) => ProbeStyle} | null;
 }
 interface Frame {
@@ -39,8 +51,13 @@ declare const document: {
   readonly documentElement: Root;
   readonly body: {readonly append: (frame: Frame) => void};
   readonly createElement: (tag: 'iframe') => Frame;
-  readonly querySelectorAll: (selectors: string) => Iterable<StyleSource>;
+  readonly querySelectorAll: (selectors: string) => Iterable<PageStyle>;
 };
+declare const setTimeout: (run: () => void, milliseconds: number) => number;
+declare const clearTimeout: (timer: number) => void;
+
+/** How long the frame waits for the page's style sheets: a sheet that never loads can't block. */
+const styleWait = 1_000;
 
 /** A color scheme Elanor's tokens have. */
 export type MermaidScheme = 'light' | 'dark';
@@ -133,11 +150,46 @@ function hexadecimal(color: string): string | undefined {
     .join('')}`;
 }
 
-/** Until each of the page's style sheets the frame got has loaded, or failed to. */
-async function loaded(copies: readonly StyleSource[]): Promise<void> {
-  await Promise.all(
+/** The link's attributes a copy of it keeps: what loads its sheet, and for which media. */
+const linkAttributes = ['rel', 'media', 'crossorigin', 'integrity', 'referrerpolicy'];
+
+/**
+ * A copy in `frame` of a page's `link` or `style` that styles the page: its sheet and what loads
+ * it, without its other attributes, such as event handlers; `null` for one that styles nothing,
+ * disabled or a link without an address.
+ */
+function copied(style: PageStyle, frame: ProbeDocument): StyleCopy | null {
+  if (style.disabled) return null;
+  if (style.localName === 'style') {
+    const copy = frame.createElement('style');
+    copy.textContent = style.textContent;
+    const media = style.getAttribute('media');
+    if (media !== null) copy.setAttribute('media', media);
+    copy.nonce = style.nonce ?? '';
+    return copy;
+  }
+  if ((style.getAttribute('href') ?? '') === '' || style.href === undefined) return null;
+  const copy = frame.createElement('link');
+  for (const name of linkAttributes) {
+    const value = style.getAttribute(name);
+    if (value !== null) copy.setAttribute(name, value);
+  }
+  copy.setAttribute('href', style.href);
+  copy.nonce = style.nonce ?? '';
+  return copy;
+}
+
+/**
+ * Whether each sheet the frame got has loaded, or failed to, within `styleWait`. A `style` has its
+ * sheet at once; a `link` loads it, from the page's cache.
+ */
+async function loaded(copies: readonly StyleCopy[]): Promise<boolean> {
+  let timer = 0;
+  const late = new Promise<false>((done) => {
+    timer = setTimeout(() => done(false), styleWait);
+  });
+  const all = Promise.all(
     copies.map((copy) =>
-      // A `style` has its sheet at once; a `link` loads it, from the page's cache.
       copy.sheet === null
         ? new Promise<void>((done) => {
             copy.addEventListener('load', done);
@@ -145,13 +197,19 @@ async function loaded(copies: readonly StyleSource[]): Promise<void> {
           })
         : undefined,
     ),
-  );
+  ).then(() => true);
+  try {
+    return await Promise.race([all, late]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /**
  * Elanor's tokens in `scheme` as Mermaid's theme: the interface's typeface at 14 pixels, and the
  * colors as Pele's variables have them. Read in a hidden frame with the page's root attributes and
- * styles, in `scheme`. Run in a page only.
+ * styles, in `scheme`, which it removes. Should a style sheet take longer than a second to load in
+ * it, Mermaid's own colors. Run in a page only.
  */
 export async function elanorTheme(scheme: MermaidScheme): Promise<MermaidThemeVariables> {
   const frame = document.createElement('iframe');
@@ -168,12 +226,15 @@ export async function elanorTheme(scheme: MermaidScheme): Promise<MermaidThemeVa
       probing.documentElement.setAttribute(name, root.getAttribute(name) ?? '');
     }
     probing.documentElement.setAttribute('data-color-scheme', scheme);
-    // The page's own styles, not those of drawings in it.
+    // The page's own styles, not those of drawings in it. Its `adoptedStyleSheets` stay its own.
     const copies = [
       ...document.querySelectorAll('link[rel~="stylesheet"], style:not(svg style)'),
-    ].map((source) => source.cloneNode(true));
+    ].flatMap((style) => copied(style, probing) ?? []);
     probing.head.append(...copies);
-    await loaded(copies);
+    if (!(await loaded(copies))) {
+      // A sheet still loading: Mermaid's own colors and typeface, so that the diagram draws.
+      return {darkMode: scheme === 'dark', fontFamily: 'sans-serif', fontSize: '14px'};
+    }
 
     // A probe for each token, and one for the typeface: set together, computed together.
     // SAFETY: `tokens` is a literal object: its keys are its own.
