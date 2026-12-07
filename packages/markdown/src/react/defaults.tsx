@@ -198,7 +198,9 @@ function MarkdownTableCell({head, align, children}: MarkdownTableCellProps) {
  */
 export const markdownComponents: MarkdownComponents = {
   root: ({children, onCopy}: MarkdownRootComponentProps) => (
-    <Prose onCopy={onCopy}>{children}</Prose>
+    <Prose className={styles.root} onCopy={onCopy}>
+      {children}
+    </Prose>
   ),
   paragraph: ({children}) => <Text dir="auto">{children}</Text>,
   heading: ({depth, children}: MarkdownHeadingProps) => (
