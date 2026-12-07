@@ -133,14 +133,14 @@ test('inline formatting, a link and escaped text', () => {
   );
 });
 
-test("Elanor's own nodes: formulas, diagrams and what is still open", () => {
+test("Elanor's own nodes: formulas, diagrams and an open code block", () => {
   const nodes: BlockNode[] = [
-    paragraph(text('Area '), {type: 'math', tex: '\\pi r^2', layout: 'inline', open: false}),
-    {type: 'math', tex: 'E = mc^2', layout: 'display', open: false},
-    {type: 'diagram', source: 'graph TD; A-->B', open: true},
+    paragraph(text('Area '), {type: 'math', tex: '\\pi r^2', layout: 'inline'}),
+    {type: 'math', tex: 'E = mc^2', layout: 'display'},
+    {type: 'diagram', source: 'graph TD; A-->B'},
     {type: 'codeBlock', code: 'const a = 1;', language: 'ts', open: true},
   ];
   expect(toHtml(nodes)).toBe(
-    '<p>Area <span data-math="inline">\\pi r^2</span></p>\n<div data-math="display">E = mc^2</div>\n<div data-diagram data-open>graph TD; A--&gt;B</div>\n<pre data-open><code class="language-ts">const a = 1;\n</code></pre>\n',
+    '<p>Area <span data-math="inline">\\pi r^2</span></p>\n<div data-math="display">E = mc^2</div>\n<div data-diagram>graph TD; A--&gt;B</div>\n<pre data-open><code class="language-ts">const a = 1;\n</code></pre>\n',
   );
 });

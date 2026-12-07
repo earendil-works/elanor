@@ -1,7 +1,7 @@
 // Nodes as HTML, for tests only: written as the CommonMark and GFM specs write their expected HTML, so
 // their examples compare as they are. Elanor's own nodes, which the specs don't have, are written as:
 // formulas `<span data-math="inline">` or `<div data-math="display">` (a display formula in a line is a
-// span), diagrams `<div data-diagram>`, and `data-open` on whatever hasn't closed yet.
+// span), diagrams `<div data-diagram>`, and code blocks without their closing fence `<pre data-open>`.
 import type {
   BlockNode,
   InlineNode,
@@ -17,8 +17,6 @@ const escapeHtml = (text: string): string =>
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;');
-
-const openAttribute = (open: boolean): string => (open ? ' data-open' : '');
 
 const titleAttribute = (title: string | null): string =>
   title === null ? '' : ` title="${escapeHtml(title)}"`;
@@ -56,7 +54,7 @@ function inline(nodes: readonly InlineNode[]): string {
         case 'break':
           return '<br />\n';
         case 'math':
-          return `<span data-math="${node.layout}"${openAttribute(node.open)}>${escapeHtml(node.tex)}</span>`;
+          return `<span data-math="${node.layout}">${escapeHtml(node.tex)}</span>`;
         default: {
           const tag = inlineTags[node.type];
           return `<${tag}>${inline(node.children)}</${tag}>`;
@@ -115,12 +113,12 @@ function block(node: BlockNode): string {
         node.language === null ? '' : ` class="language-${escapeHtml(node.language)}"`;
       // The specs end the code with a line break; `code` doesn't.
       const code = node.code === '' ? '' : `${escapeHtml(node.code)}\n`;
-      return `<pre${openAttribute(node.open)}><code${language}>${code}</code></pre>\n`;
+      return `<pre${node.open ? ' data-open' : ''}><code${language}>${code}</code></pre>\n`;
     }
     case 'math':
-      return `<div data-math="display"${openAttribute(node.open)}>${escapeHtml(node.tex)}</div>\n`;
+      return `<div data-math="display">${escapeHtml(node.tex)}</div>\n`;
     case 'diagram':
-      return `<div data-diagram${openAttribute(node.open)}>${escapeHtml(node.source)}</div>\n`;
+      return `<div data-diagram>${escapeHtml(node.source)}</div>\n`;
   }
 }
 

@@ -3,12 +3,14 @@
 // - settled blocks never change: `MarkdownBlocks`
 // - streaming ends as the whole text: `MarkdownBlocks` and `parse`
 // - no prefix shows syntax: `MarkdownBlocks`, `parse` and `repairOpenEnd`
+// - no prefix shows half a formula or diagram: `MarkdownBlocks`, `parse` and `repairOpenEnd`
 import {readdirSync, readFileSync} from 'node:fs';
 
 import {describe, expect, test} from 'vitest';
 
 import {
   core,
+  noPrefixShowsHalfFormulaOrDiagram,
   noPrefixShowsSyntax,
   settledBlocksNeverChange,
   streamingEndsAsWhole,
@@ -30,5 +32,9 @@ describe.each(corpus)('%s', (file) => {
 
   test.fails('no prefix shows syntax or an unsafe link (pending: repairOpenEnd)', () => {
     expect(() => noPrefixShowsSyntax(core, text)).not.toThrow();
+  });
+
+  test.fails('no prefix shows half a formula or diagram (pending: repairOpenEnd)', () => {
+    expect(() => noPrefixShowsHalfFormulaOrDiagram(core, text)).not.toThrow();
   });
 });

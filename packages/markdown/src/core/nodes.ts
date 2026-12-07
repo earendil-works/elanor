@@ -128,20 +128,22 @@ export type MathLayout = 'inline' | 'display';
 
 /**
  * A formula in TeX, without its delimiters (`$…$`, `\(…\)`, `$$…$$`, `\[…\]`, a ```math block).
- * `open`: its closing delimiter hasn't arrived.
+ * Always complete: while it's written, the open rest holds it back, and without its closing delimiter
+ * it's text.
  */
 export interface MathNode<Layout extends MathLayout = MathLayout> {
   readonly type: 'math';
   readonly tex: string;
   readonly layout: Layout;
-  readonly open: boolean;
 }
 
-/** A ```mermaid block. `open`: its closing fence hasn't arrived. */
+/**
+ * A ```mermaid block: its source, without the line break that ends it. Always complete: while it's
+ * written, the open rest holds it back.
+ */
 export interface DiagramNode {
   readonly type: 'diagram';
   readonly source: string;
-  readonly open: boolean;
 }
 
 /** Text as it reads: escapes and character references decoded, raw HTML as written. */
