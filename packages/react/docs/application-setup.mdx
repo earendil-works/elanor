@@ -124,3 +124,5 @@ import {createModal, enhance} from '@earendil-works/elanor-react';
 
 enhance({modal: createModal});
 ```
+
+Bind behaviors only to markup React won't hydrate. Where React hydrates part of the page, such as an island, its components drop or replace their static markup, so a behavior bound there first stops working and React warns that attributes don't match. Pass `enhance` a scope that leaves them out as its second argument: an element outside them, or an object whose `querySelectorAll` skips them.
