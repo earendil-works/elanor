@@ -87,6 +87,8 @@ Each engine keeps what it made in itself, not in the module: make one for each a
 
 `Diagram` checks each drawing before it shows it, as the drawing comes from a text that may come from anyone. A drawing with anything but still SVG shows its source instead: a script, an event handler, `foreignObject`, a style that loads something, or a link that isn't to a web or mail address. It gives the drawing's ids a prefix of their own, and every reference to them, so two diagrams keep their own labels and a drawing can't name the page's elements. Its links get `rel="noopener noreferrer"`.
 
+A drawn diagram is a picture (`role="img"`), named by its drawing's title, such as Mermaid's `accTitle`, or by `Diagram`'s `label`, "Diagram" by default: pass one in the page's language. It paints nothing outside its box.
+
 ### Reveal
 
 The default components mark what a text reveal needs as attributes, so your CSS or script can bring the text in as it streams:

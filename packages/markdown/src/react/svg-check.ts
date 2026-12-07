@@ -127,6 +127,15 @@ const idReferences = new Set([
 const fragment = /^[\0-\x20]*#/;
 const localUrl = /url\(\s*(['"]?)\s*#/gi;
 
+/** The ids in `list`, each with `prefix` before it. */
+function prefixedIds(list: string, prefix: string): string {
+  return list
+    .split(/[ \t\n\r\f]+/)
+    .filter((id) => id !== '')
+    .map((id) => prefix + id)
+    .join(' ');
+}
+
 /** `value` as a double-quoted attribute's value. */
 function escaped(value: string): string {
   return value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
@@ -142,10 +151,7 @@ function rewritten(element: string, name: string, value: string, prefix: string)
   // Its own replaces it.
   if (element === 'a' && lower === 'rel') return null;
   const read = decoded(value) ?? '';
-  if (idReferences.has(lower)) {
-    const ids = read.split(/[ \t\n\r\f]+/).filter((id) => id !== '');
-    return `${name}="${escaped(ids.map((id) => prefix + id).join(' '))}"`;
-  }
+  if (idReferences.has(lower)) return `${name}="${escaped(prefixedIds(read, prefix))}"`;
   if (lower.slice(lower.lastIndexOf(':') + 1) === 'href') {
     return fragment.test(read)
       ? `${name}="${escaped(read.replace(fragment, `#${prefix}`))}"`
@@ -156,9 +162,17 @@ function rewritten(element: string, name: string, value: string, prefix: string)
   return `${name}="${escaped(read.replaceAll(localUrl, (_, quote: string) => `url(${quote}#${prefix}`))}"`;
 }
 
-/** A drawing that passed the check, written again; or why it failed. */
+/**
+ * A drawing that passed the check, written again, with the ids that name and describe it: its
+ * root's `aria-labelledby` and `aria-describedby`, prefixed. Or why it failed.
+ */
 export type CheckedSvg =
-  | {readonly svg: string; readonly risk: null}
+  | {
+      readonly svg: string;
+      readonly labelledBy: string | null;
+      readonly describedBy: string | null;
+      readonly risk: null;
+    }
   | {readonly svg: null; readonly risk: string};
 
 /**
@@ -171,6 +185,10 @@ export type CheckedSvg =
 export function checkedSvg(svg: string, prefix: string): CheckedSvg {
   const fail = (risk: string) => ({svg: null, risk}) as const;
   const written: string[] = [];
+  let labelledBy: string | null = null;
+  let describedBy: string | null = null;
+  // Whether the root's start tag has passed.
+  let started = false;
   let at = 0;
   const matchAt = (pattern: RegExp) => {
     pattern.lastIndex = at;
@@ -192,6 +210,8 @@ export function checkedSvg(svg: string, prefix: string): CheckedSvg {
     const element = start?.[1]?.toLowerCase();
     if (element === undefined) return fail(`the markup at ${at}`);
     if (!elements.has(element)) return fail(`the element ${start?.[1]}`);
+    const root = !started && element === 'svg';
+    started = true;
     written.push(start?.[0] ?? '');
     for (let found = matchAt(attribute); found !== null; found = matchAt(attribute)) {
       const [, name = '', value = ''] = found;
@@ -199,13 +219,18 @@ export function checkedSvg(svg: string, prefix: string): CheckedSvg {
       if (risk !== null) return fail(risk);
       const kept = rewritten(element, name, value, prefix);
       if (kept !== null) written.push(` ${kept}`);
+      const lower = name.toLowerCase();
+      if (root && lower === 'aria-labelledby')
+        labelledBy = prefixedIds(decoded(value) ?? '', prefix);
+      if (root && lower === 'aria-describedby')
+        describedBy = prefixedIds(decoded(value) ?? '', prefix);
     }
     if (element === 'a') written.push(' rel="noopener noreferrer"');
     const end = matchAt(tagEnd);
     if (end === null) return fail(`the markup at ${at}`);
     written.push(end[0]);
   }
-  return {svg: written.join(''), risk: null};
+  return {svg: written.join(''), labelledBy, describedBy, risk: null};
 }
 
 /** What in `svg` could run or load something, or `null` when `checkedSvg` passes it. */

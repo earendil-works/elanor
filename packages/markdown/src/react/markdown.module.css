@@ -96,6 +96,8 @@
 
     margin: 0;
     overflow-x: auto;
+    /* Whatever its markup says, a drawing paints nothing outside its box. */
+    contain: paint;
   }
 
   .diagram > svg {
