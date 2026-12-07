@@ -117,6 +117,8 @@ function block(node: BlockNode): string {
     }
     case 'math':
       return `<div data-math="display">${escapeHtml(node.tex)}</div>\n`;
+    case 'break':
+      return '<br />\n';
     case 'diagram':
       return `<div data-diagram>${escapeHtml(node.source)}</div>\n`;
   }
