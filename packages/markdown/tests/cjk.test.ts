@@ -30,15 +30,17 @@ describe('a web address in text ends at CJK punctuation', () => {
     'https://example.com/中文?q=搜索#片段',
     'www.example.com',
   ];
-  test.each(punctuation.flatMap((mark) => addresses.map((address) => [address, mark])))(
-    '%s%s',
-    (address, mark) => {
-      const href = address.startsWith('www.') ? `http://${address}` : address;
-      expect(html(`${address}${mark}后面的中文`)).toBe(
-        `<p>${link(address, href)}${mark}后面的中文</p>\n`,
-      );
-    },
-  );
+  test('at each CJK punctuation mark, after each kind of address', () => {
+    // The pairs whose address takes the mark in: none.
+    const wrong = punctuation.flatMap((mark) =>
+      addresses.flatMap((address) => {
+        const href = address.startsWith('www.') ? `http://${address}` : address;
+        const expected = `<p>${link(address, href)}${mark}后面的中文</p>\n`;
+        return html(`${address}${mark}后面的中文`) === expected ? [] : [`${address}${mark}`];
+      }),
+    );
+    expect(wrong).toEqual([]);
+  });
 
   test.each([
     'https://example.com紧接着中文',
