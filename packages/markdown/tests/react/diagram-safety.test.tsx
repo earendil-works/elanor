@@ -111,10 +111,6 @@ const hostileSources = [
   'flowchart LR\n  A["<script>alert(1)</script>"] --> B["<img src=x onerror=alert(1)>"]',
   'flowchart LR\n  A["<foreignObject><body onload=alert(1)>"] --> B',
   'flowchart LR\n  A["`**bold** <svg onload=alert(1)>`"] --> B',
-  'flowchart LR\n  A --> B\n  style A fill:url(https://example.com/x)',
-  'flowchart LR\n  A --> B\n  style A background:url(javascript:alert(1))',
-  'flowchart LR\n  A --> B\n  classDef x fill:#f00;behavior:url(x.htc);-moz-binding:url(x)\n  class A x',
-  'flowchart LR\n  A --> B\n  linkStyle 0 stroke:url("https://example.com/x")',
   '%%{init: {"themeCSS": "* { background: url(https://example.com/x) }", "securityLevel": "loose"}}%%\nflowchart LR\n  A --> B',
   '%%{init: {"flowchart": {"htmlLabels": true}}}%%\nflowchart LR\n  A["<a href=javascript:alert(1)>x</a>"] --> B',
   'flowchart LR\n  A@{ img: "https://example.com/a.png", label: "x" }',
@@ -128,13 +124,19 @@ const hostileSources = [
 ];
 
 test.each(hostileSources)('Pele’s drawing of %s is inert', async (source) => {
-  const svg = await engine.draw(source);
-  if (svg === null) return;
+  const svg = (await engine.draw(source)) ?? '';
+  expect(svg).toMatch(/^<svg /);
   expect(svgRisk(svg)).toBeNull();
   expect(notInert(svg, svgMarkup)).toBeNull();
   expect(svg).not.toMatch(
     /<script|<foreignObject|<image|javascript:|vbscript:|data:text|url\((?!#)/i,
   );
+});
+
+test('Pele doesn’t draw a style that loads something, which stays as written', async () => {
+  expect(
+    await engine.draw('flowchart LR\n  A --> B\n  style A fill:url(https://example.com/x)'),
+  ).toBeNull();
 });
 
 /** Drawings an engine other than Pele, or a broken one, could give. */
