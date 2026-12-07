@@ -4,8 +4,7 @@ import {expect, test} from 'vitest';
 import {parse} from '../src/core/index.ts';
 import {taskItems} from './support/tasks.ts';
 
-// Pending: `parse`.
-test.fails('task items are numbered across the text, nested ones in order', () => {
+test('task items are numbered across the text, nested ones in order', () => {
   const nodes = parse('- [ ] a\n  - [x] b\n- c\n\nText\n\n- [x] d\n', {
     breaks: false,
     taskOffset: 0,
@@ -18,8 +17,7 @@ test.fails('task items are numbered across the text, nested ones in order', () =
   ]);
 });
 
-// Pending: `parse`.
-test.fails('a block parsed alone numbers its task items from the task offset', () => {
+test('a block parsed alone numbers its task items from the task offset', () => {
   const nodes = parse('- [x] d\n- [ ] e\n', {breaks: false, taskOffset: 2});
   expect(taskItems(nodes)).toEqual([
     {checked: true, index: 2},
