@@ -1,4 +1,4 @@
-> Quoted _text_
+> Quoted *text*
 > on two lines
 
 ---

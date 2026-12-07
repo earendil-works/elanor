@@ -6,7 +6,7 @@ To set up the project, follow these steps:
    pnpm install
    ```
 
-2. Copy the example environment file and fill in your _own_ values.
+2. Copy the example environment file and fill in your *own* values.
 
 3. Start the development server with `pnpm dev`, then open http://localhost:5173.
 
