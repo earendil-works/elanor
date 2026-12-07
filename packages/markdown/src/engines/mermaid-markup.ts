@@ -7,6 +7,9 @@
 const linkTag = /<a\b(?:\s+[^\s"'>/=]+="[^"]*")*\s*\/?>/g;
 const address = /\s(?:xlink:)?href="([^"]*)"/g;
 
+/** An `animation` or `animation-…` declaration, not a custom property's. */
+const animation = /(?<=[{;\s])animation(?:-[a-z-]+)?\s*:[^;{}]*;?/gi;
+
 /** Addresses a link may go to, as in the text around the diagram. */
 const linkable = /^(?:https?|mailto):/i;
 
@@ -14,7 +17,8 @@ const linkable = /^(?:https?|mailto):/i;
  * Mermaid's `svg` without what the check rejects:
  *
  * - Links go only to web and mail addresses; a link elsewhere is text.
- * - Its style has no animations, whose names would be the page's.
+ * - Its style has no animations: neither its `@keyframes` nor `animation` declarations, whose
+ *   names would be the page's, such as the page's own `@keyframes dash` for an animated edge.
  * - Filters, which classic diagrams don't use, are gone; so is text that falls back from HTML to
  *   SVG, which shows its SVG.
  */
@@ -26,7 +30,9 @@ export function withoutRejected(svg: string): string {
       (fallback) => /<text\b[\s\S]*<\/text>/.exec(fallback)?.[0] ?? '',
     )
     .replace(/<style>[^<]*<\/style>/, (style) =>
-      style.replaceAll(/@keyframes\s+[\w-]+\s*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, ''),
+      style
+        .replaceAll(/@keyframes\s+[\w-]+\s*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '')
+        .replaceAll(animation, ''),
     )
     .replaceAll(linkTag, (tag) =>
       tag.replaceAll(address, (attribute, value: string) =>
