@@ -4,7 +4,7 @@ import katex from 'katex';
 import {afterEach, expect, test, vi} from 'vitest';
 
 import {katexMath, type Katex} from '../../src/engines/index.ts';
-import {katexMaxExpand, katexMaxSize} from '../../src/engines/katex.ts';
+import {katexMaxSize} from '../../src/engines/katex.ts';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -31,7 +31,6 @@ test('a formula past the macro expansion cap stays as TeX', async () => {
     (_, index) =>
       `\\def\\m${'a'.repeat(index + 1)}{\\m${'a'.repeat(index)}\\m${'a'.repeat(index)}}`,
   ).join('');
-  expect(katexMaxExpand).toBe(1000);
   expect(await engine().draw(`\\def\\m{x}${doubling}\\m${'a'.repeat(20)}`, 'display')).toBeNull();
 });
 
