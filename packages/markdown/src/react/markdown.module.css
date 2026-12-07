@@ -65,7 +65,35 @@
     text-align: center;
   }
 
+  /* Pele's variables, as Elanor's tokens: a diagram follows the scheme and the brand. */
   .diagram {
+    --pele-bg: var(--semantic-color-background-canvas);
+    --pele-fg: var(--semantic-color-text-primary);
+    --pele-fg-on-light: var(--primitive-color-black);
+    --pele-fg-on-dark: var(--primitive-color-white);
+    --pele-muted: var(--semantic-color-text-secondary);
+    --pele-line: var(--semantic-color-border-primary);
+    --pele-surface: var(--semantic-color-background-fill-secondary);
+    --pele-surface-alt: var(--semantic-color-background-surface);
+    --pele-border: var(--semantic-color-border-secondary);
+    --pele-accent: var(--semantic-color-border-information);
+    --pele-critical: var(--semantic-color-border-negative);
+    --pele-error: var(--semantic-color-text-negative);
+    --pele-series-1: var(--semantic-color-background-fill-data-viz-100);
+    --pele-series-2: var(--semantic-color-background-fill-data-viz-200);
+    --pele-series-3: var(--semantic-color-background-fill-data-viz-300);
+    --pele-series-4: var(--semantic-color-background-fill-data-viz-400);
+    --pele-series-5: var(--semantic-color-background-fill-data-viz-500);
+    --pele-series-6: var(--semantic-color-background-fill-data-viz-600);
+    --pele-series-7: var(--semantic-color-background-fill-data-viz-700);
+    --pele-series-8: var(--semantic-color-background-fill-data-viz-800);
+    --pele-font: var(--semantic-font-family-ui);
+    --pele-font-mono: var(--semantic-font-family-code);
+    --pele-radius: var(--semantic-dimension-radius-default);
+    --pele-title-weight: var(--semantic-typography-ui-label-font-weight);
+    --pele-heading-weight: var(--semantic-typography-ui-label-font-weight);
+    --pele-bold-weight: var(--semantic-font-weight-ui-emphasis);
+
     margin: 0;
     overflow-x: auto;
   }
