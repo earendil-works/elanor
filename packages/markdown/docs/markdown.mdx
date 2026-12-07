@@ -74,7 +74,7 @@ A task item gets a [Checkbox](/components/checkbox/) in its marker's place, name
 
 Pictures in a row show as one [Image grid](/components/image-grid/). A press opens the [Image viewer](/components/image-viewer/) with the text's other pictures. Pass `viewer` with one handle for a whole conversation, and its `ImageViewer.Root`. Without it, each text with pictures renders a viewer of its own.
 
-For a text whose pictures you don't load, pass `MarkdownImageLink` as `image`: each picture becomes a link named by its description.
+For a text whose pictures you don't load, spread `imageLinks` into your components, such as `{...imageLinks, heading: ChatHeading}`. It sets both `image` and `images`: each picture becomes a link named by its description, and a run of pictures stays in the line.
 
 ## What stays text
 

@@ -54,18 +54,28 @@ function MarkdownLink({target, title, children}: MarkdownLinkProps) {
   );
 }
 
-/**
- * A picture as a link to it, named by its description, or by its address without one: for a text
- * whose pictures you don't load, such as those from other sites. Pass it as `image`, and as
- * `images` a component that returns its `children`, so the links stay in the line.
- */
-export function MarkdownImageLink({src, alt, title}: MarkdownImageProps) {
+function ImageLink({src, alt, title}: MarkdownImageProps) {
   return (
     <Link href={src} title={title ?? undefined} data-reveal="whole" {...newTab}>
       {alt === '' ? src : alt}
     </Link>
   );
 }
+
+/** A run of links in the line, as the text has them. */
+function ImageLinkRun({children}: MarkdownContentProps) {
+  return children;
+}
+
+/**
+ * Pictures as links to them, each named by its description, or by its address without one: for a
+ * text whose pictures you don't load, such as those from other sites. Spread it into your
+ * `components`, such as `{...imageLinks, heading: ChatHeading}`.
+ */
+export const imageLinks: Pick<MarkdownComponents, 'image' | 'images'> = {
+  image: ImageLink,
+  images: ImageLinkRun,
+};
 
 const pictureStates = {
   loading: 'loading',

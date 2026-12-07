@@ -20,7 +20,7 @@ export type {
   MarkdownTableRowProps,
 } from './components.ts';
 export type {MarkdownTasks} from './context.ts';
-export {MarkdownImageLink, markdownComponents} from './defaults.tsx';
+export {imageLinks, markdownComponents} from './defaults.tsx';
 export {Diagram} from './diagram.tsx';
 export type {DiagramProps} from './diagram.tsx';
 export {Formula} from './formula.tsx';

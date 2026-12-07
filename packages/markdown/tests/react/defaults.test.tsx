@@ -1,9 +1,8 @@
 // The default components: Elanor's, as Markdown's spec has them. Each case's HTML is written by hand,
 // without class names.
-import type {ReactNode} from 'react';
 import {expect, test} from 'vitest';
 
-import {Markdown, MarkdownImageLink} from '../../src/react/index.ts';
+import {Markdown, imageLinks} from '../../src/react/index.ts';
 import {html} from './support.tsx';
 
 const render = (text: string) => html(<Markdown text={text} />);
@@ -50,13 +49,7 @@ test('pictures in a row are one image grid, each a button that opens the viewer'
   );
 });
 
-function Children({children}: {readonly children: ReactNode}) {
-  return children;
-}
-
-const imageLinks = {image: MarkdownImageLink, images: Children};
-
-test('MarkdownImageLink: a picture as a link named by its description, else its address', () => {
+test('imageLinks: pictures as links in the line, named by their descriptions, else their addresses', () => {
   expect(
     html(
       <Markdown

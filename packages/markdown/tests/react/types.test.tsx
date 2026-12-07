@@ -9,6 +9,7 @@ import type {MathEngine} from '../../src/engines/index.ts';
 import {
   CodeBlock,
   Formula,
+  imageLinks,
   markdownComponents,
   type MarkdownCodeBlockProps,
   type MarkdownComponents,
@@ -52,6 +53,9 @@ test('overrides type-check against Elanor’s props', () => {
     codeBlock: HighlightedCodeBlock,
   }).toExtend<Partial<MarkdownComponents>>();
   expectTypeOf(markdownComponents).toEqualTypeOf<MarkdownComponents>();
+  // A preset switches both of the pictures' constructs, and spreads among other overrides.
+  expectTypeOf(imageLinks).toEqualTypeOf<Pick<MarkdownComponents, 'image' | 'images'>>();
+  expectTypeOf({...imageLinks, heading: ChatHeading}).toExtend<Partial<MarkdownComponents>>();
   expectTypeOf(markdownComponents.heading).toEqualTypeOf<ComponentType<MarkdownHeadingProps>>();
 });
 

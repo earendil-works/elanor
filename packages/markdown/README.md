@@ -51,7 +51,7 @@ function ChatHeading({depth, children}: MarkdownHeadingProps) {
 const components = {heading: ChatHeading};
 ```
 
-For a text whose pictures you don't load, pass `MarkdownImageLink` as `image`: each picture becomes a link named by its description.
+For a text whose pictures you don't load, spread `imageLinks` into your components, such as `{...imageLinks, heading: ChatHeading}`. Each picture becomes a link named by its description, in the line.
 
 ### Code, formulas and diagrams
 
