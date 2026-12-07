@@ -241,6 +241,7 @@ const areaSpecs: readonly AreaSpec[] = [
           'semantic.dimension.size.sidebar',
           'semantic.dimension.size.topNavigation',
         ),
+        scaledGroup('minimum-sizes', 'Minimum sizes', 'semantic.dimension.size.minWidth'),
         scaledGroup(
           'maximum-sizes',
           'Maximum sizes',

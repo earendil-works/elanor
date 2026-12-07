@@ -212,6 +212,17 @@
           }
         }
       },
+      "4800": {
+        "$value": {
+          "value": 12,
+          "unit": "rem"
+        },
+        "$extensions": {
+          "com.earendil-works.generation": {
+            "source": "recipes/shared/primitive/dimension.json"
+          }
+        }
+      },
       "5850": {
         "$value": {
           "value": 14.625,
