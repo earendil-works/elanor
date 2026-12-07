@@ -1,8 +1,7 @@
 // marked's lexer as Elanor reads Markdown: GFM with Elanor's rules, within the limits of limits.ts.
 import {Lexer, Marked, type MarkedExtension, type Token, type TokensList, Tokenizer} from 'marked';
-import markedCjkFriendly from 'marked-cjk-friendly';
 
-import {cjkAutolinks} from './cjk.ts';
+import {cjkAutolinks, cjkEmphasis} from './cjk.ts';
 import {
   maxAddressLength,
   maxEmailLocalLength,
@@ -12,6 +11,7 @@ import {
   maxQuoteLength,
 } from './limits.ts';
 import {mathRules} from './math.ts';
+import {startSearchBudget} from './search-budget.ts';
 import {strictStrikethrough} from './strikethrough.ts';
 import {textRule} from './text-rule.ts';
 
@@ -48,13 +48,12 @@ const boundedRules: MarkedExtension = {
   },
 };
 
-// Formulas, CJK-friendly emphasis (marked-cjk-friendly, whose own strikethrough rule the strict one
-// after it replaces), and web addresses that end at CJK punctuation. `boundedRules` come last, so
-// they run first.
+// Formulas, CJK-friendly emphasis, strikethrough only between two tildes, and web addresses that end
+// at CJK punctuation. `boundedRules` come last, so they run first.
 const markdown = new Marked(
   {gfm: true},
   mathRules,
-  markedCjkFriendly(),
+  cjkEmphasis,
   strictStrikethrough,
   cjkAutolinks,
   boundedRules,
@@ -106,6 +105,7 @@ class BoundedLexer extends Lexer {
       tokens.push(textAsWritten(src));
       return tokens;
     }
+    if (this.#inlineNesting === 0) startSearchBudget(this, src.length);
     this.#inlineNesting++;
     try {
       return super.inlineTokens(src, tokens);

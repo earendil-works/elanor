@@ -3,6 +3,7 @@
 import type {MarkedExtension} from 'marked';
 
 import {maxStrikethroughLength} from './limits.ts';
+import {canSearch, spendSearch} from './search-budget.ts';
 
 // `~~`, then text that neither starts nor ends with a space or a tilde, then `~~` not followed by
 // another tilde.
@@ -10,11 +11,14 @@ const strict = /^(~~)(?=[^\s~])((?:\\.|[^\\])*?(?:\\.|[^\s~\\]))\1(?=[^~]|$)/;
 
 export const strictStrikethrough: MarkedExtension = {
   tokenizer: {
-    // `undefined`, not `false`: `false` would hand the text to GFM's own rule.
-    // Searched only `maxStrikethroughLength` characters ahead: a text of openings without a closing
-    // `~~` would take time in the square of its length.
+    // `undefined`, not `false`: `false` would hand the text to GFM's own rule. The closing `~~` is
+    // searched for only `maxStrikethroughLength` characters ahead, within the paragraph's search
+    // budget (limits.ts).
     del(source) {
-      const match = strict.exec(source.slice(0, maxStrikethroughLength + 4));
+      if (!/^~~[^\s~]/.test(source) || !canSearch(this.lexer)) return undefined;
+      const window = source.slice(0, maxStrikethroughLength + 4);
+      const match = strict.exec(window);
+      spendSearch(this.lexer, match?.[0].length ?? window.length);
       const text = match?.[2];
       if (match === null || text === undefined || source[match[0].length] === '~') return undefined;
       return {type: 'del', raw: match[0], text, tokens: this.lexer.inlineTokens(text)};

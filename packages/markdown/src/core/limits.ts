@@ -46,8 +46,26 @@ export const maxQuoteLength = 10_000;
  */
 export const maxAddressLength = 2_048;
 
-/** The longest struck text, between its `~~`. Longer, the `~~` are text. */
+/**
+ * The longest struck text, between its `~~`; longer, the `~~` are text. It bounds one search for a
+ * closing `~~`, the search budget below a paragraph's searches together.
+ */
 export const maxStrikethroughLength = 2_000;
+
+/**
+ * The longest emphasized text, between its `*` or `_`; longer, they're text. It bounds one search for
+ * a closing delimiter, the search budget below a paragraph's searches together.
+ */
+export const maxEmphasisLength = 2_000;
+
+/**
+ * How many characters the emphasis and strikethrough rules may search ahead in one paragraph, in
+ * all: this many per character of the paragraph, plus `searchBudgetBase`. They search from every
+ * opening delimiter for its closing one; past the budget, a paragraph's remaining openings are text,
+ * so a paragraph of openings without closing ones takes time in proportion to its length.
+ */
+export const searchBudgetPerCharacter = 10;
+export const searchBudgetBase = 100_000;
 
 /**
  * The longest part of an email address before its `@` (as RFC 5321 has it) found in text. marked
