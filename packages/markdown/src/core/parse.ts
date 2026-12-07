@@ -3,6 +3,7 @@
 import {Marked, type MarkedToken, type Token, type Tokens} from 'marked';
 
 import {inlineTag, inlineTagNode, type InlineTagName} from './inline-tags.ts';
+import {type BlockMathToken, type InlineMathToken, mathExtensions} from './math.ts';
 import type {
   BlockNode,
   HeadingDepth,
@@ -25,10 +26,10 @@ export interface ParseOptions {
   readonly taskOffset: number;
 }
 
-const markdown = new Marked({gfm: true});
+const markdown = new Marked({gfm: true}, {extensions: mathExtensions});
 
 /** The tokens `markdown` makes. */
-type ElanorToken = MarkedToken;
+type ElanorToken = MarkedToken | BlockMathToken | InlineMathToken;
 
 function known(token: Token): ElanorToken {
   // SAFETY: marked types tokens as its own or any extension's; `markdown` has only the extensions
@@ -142,6 +143,8 @@ function inlineNodes(token: ElanorToken): InlineNode[] {
       return [{type: 'inlineCode', code: token.text}];
     case 'br':
       return [{type: 'break'}];
+    case 'inlineMath':
+      return [{type: 'math', tex: token.tex, layout: token.layout}];
     case 'link': {
       const children = inline(token.tokens);
       // An autolink's address is literal; a written one may hold character references.
@@ -168,6 +171,7 @@ function inlineNodes(token: ElanorToken): InlineNode[] {
     case 'paragraph':
     case 'table':
     case 'def':
+    case 'blockMath':
       throw new Error(`marked made the block token "${token.type}" inline`);
     default:
       return token satisfies never;
@@ -209,12 +213,16 @@ function fenceOpen(token: Tokens.Code): boolean {
   return !(closing !== undefined && closing[0] === opening[0] && closing.length >= opening.length);
 }
 
-/** A code block, or a ```mermaid block as a diagram once its closing fence is there. */
+/**
+ * A code block; a ```mermaid block as a diagram and a ```math block as a formula once their closing
+ * fence is there.
+ */
 function codeBlock(token: Tokens.Code): BlockNode {
   // The info string's first word, as CommonMark has it.
   const language = decodeReferences(token.lang?.trim().split(/\s/, 1)[0] ?? '');
   const open = fenceOpen(token);
   if (language === 'mermaid' && !open) return {type: 'diagram', source: token.text};
+  if (language === 'math' && !open) return {type: 'math', tex: token.text, layout: 'display'};
   return {
     type: 'codeBlock',
     // An indented block ends before its last line break and the blank lines after it.
@@ -257,6 +265,8 @@ function blockNodes(token: ElanorToken, tasks: TaskCounter): BlockNode[] {
       return [{type: 'heading', depth: headingDepth(token.depth), children: inline(token.tokens)}];
     case 'hr':
       return [{type: 'thematicBreak'}];
+    case 'blockMath':
+      return [{type: 'math', tex: token.tex, layout: 'display'}];
     case 'blockquote':
       return [{type: 'blockquote', children: blocks(token.tokens, tasks)}];
     case 'code':
@@ -285,6 +295,7 @@ function blockNodes(token: ElanorToken, tasks: TaskCounter): BlockNode[] {
     case 'br':
     case 'link':
     case 'image':
+    case 'inlineMath':
       throw new Error(`marked made the token "${token.type}" a block`);
     default:
       return token satisfies never;
