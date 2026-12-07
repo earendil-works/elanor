@@ -1,0 +1,25 @@
+.document {
+  padding-block: var(--semantic-dimension-space-padding-large);
+  padding-inline: var(--semantic-dimension-space-padding-x-large);
+}
+
+.page {
+  display: block;
+  inline-size: 100%;
+  border: 0;
+}
+
+.thumbnail {
+  display: block;
+  inline-size: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+
+.thumbnail > img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}

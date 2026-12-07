@@ -1,4 +1,5 @@
-import {useLayoutEffect, useRef, type RefObject} from 'react';
+import {useLayoutEffect, useRef, type FocusEvent, type RefObject} from 'react';
+import {flushSync} from 'react-dom';
 
 import {durationMs} from './css.ts';
 
@@ -68,6 +69,24 @@ export function useDisclosure(
       anchorTop: to < from ? anchor.current?.getBoundingClientRect().top : undefined,
     };
   };
+}
+
+/**
+ * Opens a cut element when the focus moves to something past its cut, which would stay invisible,
+ * and scrolls that into view. Call it from the cut element's `onFocus` while it's cut. It opens at
+ * once, without the movement.
+ */
+export function revealFocusPastCut(event: FocusEvent<HTMLElement>, expand: () => void): void {
+  const focused = event.target;
+  if (
+    focused.getBoundingClientRect().bottom <= event.currentTarget.getBoundingClientRect().bottom
+  ) {
+    return;
+  }
+  // Synchronously, so the element can scroll into view: the browser didn't scroll to it while it
+  // was clipped.
+  flushSync(expand);
+  focused.scrollIntoView({block: 'nearest'});
 }
 
 /** The nearest ancestor a person can scroll, or the page. */
