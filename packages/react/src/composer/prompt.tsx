@@ -145,8 +145,7 @@ export function ComposerPrompt({
             {element}
           </ScrollArea.Content>
         </ScrollArea.Viewport>
-        {/* Dragging the scrollbar keeps the focus in the text. */}
-        <ScrollArea.Scrollbar visibility="always" onMouseDown={(event) => event.preventDefault()}>
+        <ScrollArea.Scrollbar visibility="always">
           <ScrollArea.Thumb />
         </ScrollArea.Scrollbar>
       </ScrollArea.Root>
