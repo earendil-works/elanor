@@ -8,8 +8,12 @@ import {
   core,
   noPrefixShowsHalfFormulaOrDiagram,
   noPrefixShowsSyntax,
+  noPrefixShowsWhatTheEndHasNot,
+  repairIsIdempotent,
+  repairKeepsTheAuthorsCharacters,
   settledBlocksNeverChange,
   streamingEndsAsWhole,
+  wholeTextShowsAsWritten,
 } from './properties.ts';
 
 const directory = new URL('../corpus/', import.meta.url);
@@ -32,6 +36,22 @@ describe.each(corpus)('%s', (file) => {
 
   test('no prefix shows half a formula or diagram', () => {
     expect(() => noPrefixShowsHalfFormulaOrDiagram(core, text)).not.toThrow();
+  });
+
+  test('no prefix shows what the whole text has not', () => {
+    expect(() => noPrefixShowsWhatTheEndHasNot(core, text)).not.toThrow();
+  });
+
+  test("repairs keep the author's characters", () => {
+    expect(() => repairKeepsTheAuthorsCharacters(core, text)).not.toThrow();
+  });
+
+  test('repairing a repaired text changes nothing', () => {
+    expect(() => repairIsIdempotent(core, text)).not.toThrow();
+  });
+
+  test('the whole text shows as written', () => {
+    expect(() => wholeTextShowsAsWritten(core, text)).not.toThrow();
   });
 });
 

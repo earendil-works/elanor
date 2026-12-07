@@ -122,9 +122,11 @@ function* inlineNodes(nodes: readonly BlockNode[]): Generator<InlineNode> {
   }
 }
 
-// Markers, half a link (`](`, or a `[` not closed in the same text) and a link to something other
-// than a web or mail address.
-const syntax = /\*\*|~~|```|\]\(|\[[^\]]*$/;
+// Markers, a backtick, half a link (`](`, or a `[` not closed in the same text), a table's row as
+// text, half a tag and a tag drawn as its node; and a link to something other than a web or mail
+// address.
+const syntax =
+  /\*\*|~~|`|\]\(|\[[^\]]*$|^\||<\/?[A-Za-z][^<>]*$|<\/?(?:b|i|s|u|em|strong|del|code|kbd|sub|sup|mark|small)>/;
 const safeAddress = /^(?:https?:|mailto:)/i;
 
 function shownSyntax(node: InlineNode): string | null {
@@ -181,5 +183,133 @@ export function noPrefixShowsHalfFormulaOrDiagram(streaming: Streaming, text: st
         );
       }
     }
+  }
+}
+
+/** Each open rest a text has while it's written, one character at a time. */
+function* openRests(streaming: Streaming, text: string): Generator<{source: string; at: string}> {
+  const blocks = streaming.createBlocks();
+  for (const prefix of stream(text)) {
+    const {open} = blocks.update(prefix.text, prefix.writing);
+    if (prefix.writing) yield {source: open.source, at: at(prefix.text)};
+  }
+}
+
+// What a repair may add: closing markers and closing tags.
+const closers = /^(?:[*_~`]|<\/[a-z]+>)*$/;
+
+/**
+ * Repairs keep the author's characters: they hold an end back, or add closing markers before the
+ * trailing spaces, and nothing else.
+ */
+export function repairKeepsTheAuthorsCharacters(streaming: Streaming, text: string): void {
+  for (const open of openRests(streaming, text)) {
+    const {text: shown, held} = streaming.repairOpenEnd(open.source);
+    if (!open.source.endsWith(held)) {
+      throw new Error(`Holds ${JSON.stringify(held)}, not the end of the source, ${open.at}`);
+    }
+    const kept = open.source.slice(0, open.source.length - held.length);
+    const trailing = /\s*$/.exec(kept)?.[0] ?? '';
+    const body = kept.slice(0, kept.length - trailing.length);
+    const added = shown.slice(body.length, shown.length - trailing.length);
+    if (!shown.startsWith(body) || !shown.endsWith(trailing) || !closers.test(added)) {
+      throw new Error(
+        `Shows ${JSON.stringify(shown)} for ${JSON.stringify(kept)}, not only closing it, ${open.at}`,
+      );
+    }
+  }
+}
+
+/** Repairing a repaired open rest changes nothing. */
+export function repairIsIdempotent(streaming: Streaming, text: string): void {
+  for (const open of openRests(streaming, text)) {
+    const once = streaming.repairOpenEnd(open.source).text;
+    const twice = streaming.repairOpenEnd(once);
+    if (twice.text !== once || twice.held !== '') {
+      throw new Error(
+        `Repairs ${JSON.stringify(once)} again into ${JSON.stringify(twice)} ${open.at}`,
+      );
+    }
+  }
+}
+
+/**
+ * The whole text shows as parsing it once: finished, and still written (nothing left to hold at
+ * its end); and the repair leaves the complete text as it is.
+ */
+export function wholeTextShowsAsWritten(streaming: Streaming, text: string): void {
+  const whole = toHtml(streaming.parse(text, {breaks: false, taskOffset: 0}));
+  const writing = toHtml(shown(streaming, streaming.createBlocks().update(text, true)));
+  if (writing !== whole) {
+    throw new Error(`Written to its end, shows:\n${writing}\nnot the whole text:\n${whole}`);
+  }
+  const repaired = streaming.repairOpenEnd(text);
+  if (repaired.text !== text || repaired.held !== '') {
+    throw new Error(`Repairs the complete text into ${JSON.stringify(repaired)}`);
+  }
+}
+
+/** A node's text as it reads, without its formatting. */
+function plainText(nodes: readonly InlineNode[]): string {
+  return nodes
+    .map((node) => {
+      if (node.type === 'text') return node.value;
+      if (node.type === 'inlineCode') return node.code;
+      if ('children' in node) return plainText(node.children);
+      return '';
+    })
+    .join('');
+}
+
+/** What a text shows that must not change once shown: headings, references, code blocks, list items. */
+interface Shown {
+  readonly headings: readonly string[];
+  readonly references: readonly string[];
+  readonly code: readonly string[];
+}
+
+function shownParts(nodes: readonly BlockNode[]): Shown & {readonly emptyItems: number} {
+  const headings: string[] = [];
+  const code: string[] = [];
+  let emptyItems = 0;
+  for (const node of blockNodes(nodes)) {
+    if (node.type === 'heading') headings.push(`${node.depth} ${plainText(node.children)}`);
+    if (node.type === 'codeBlock') code.push(`${node.language ?? ''}\n${node.code}`);
+    if (node.type === 'list') {
+      emptyItems += node.children.filter((item) => item.children.length === 0).length;
+    }
+  }
+  const references = [...inlineNodes(nodes)].flatMap((node) =>
+    node.type === 'mention'
+      ? [`@${node.name}`]
+      : node.type === 'fileReference'
+        ? [`@${node.place}:${node.path}`]
+        : [],
+  );
+  return {headings, references, code, emptyItems};
+}
+
+/**
+ * No prefix shows what the whole text won't have: a heading that turns out to be text (`Title`,
+ * then a `-` that starts a list), a mention or file reference half typed, a code block's language
+ * half typed or a closing fence half typed in its code, or a list item without its first letter.
+ * Headings and code grow as they're written: what shows is the start of what the whole text has.
+ */
+export function noPrefixShowsWhatTheEndHasNot(streaming: Streaming, text: string): void {
+  const end = shownParts(streaming.parse(text, {breaks: false, taskOffset: 0}));
+  const blocks = streaming.createBlocks();
+  for (const prefix of stream(text)) {
+    const now = shownParts(shown(streaming, blocks.update(prefix.text, prefix.writing)));
+    const missing =
+      now.headings.find((heading) => !end.headings.some((last) => last.startsWith(heading))) ??
+      now.references.find((reference) => !end.references.includes(reference)) ??
+      now.code.find((code) => !end.code.some((last) => last.startsWith(code)));
+    if (missing !== undefined) {
+      throw new Error(
+        `Shows ${JSON.stringify(missing)}, which the whole text hasn't, ${at(prefix.text)}`,
+      );
+    }
+    if (now.emptyItems > end.emptyItems)
+      throw new Error(`Shows an empty list item ${at(prefix.text)}`);
   }
 }

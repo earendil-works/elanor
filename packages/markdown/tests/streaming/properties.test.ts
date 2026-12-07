@@ -10,11 +10,16 @@ import type {
   SafeHref,
 } from '../../src/core/index.ts';
 import {
+  core,
   noPrefixShowsHalfFormulaOrDiagram,
   noPrefixShowsSyntax,
+  noPrefixShowsWhatTheEndHasNot,
+  repairIsIdempotent,
+  repairKeepsTheAuthorsCharacters,
   settledBlocksNeverChange,
   streamingEndsAsWhole,
   type Streaming,
+  wholeTextShowsAsWritten,
 } from './properties.ts';
 
 const orderedItem = /^\d+\. /;
@@ -176,5 +181,74 @@ describe('no prefix shows half a formula or diagram', () => {
 
   test('passes for prices', () => {
     expect(() => noPrefixShowsHalfFormulaOrDiagram(standIn, 'It costs $5 and $6.')).not.toThrow();
+  });
+});
+
+const unrepaired: Streaming = {...core, repairOpenEnd: (source) => ({text: source, held: ''})};
+
+describe('no prefix shows what the whole text has not', () => {
+  test('fails when a line under text shows as a heading before it turns out to start a list', () => {
+    expect(() => noPrefixShowsWhatTheEndHasNot(unrepaired, 'Title\n- item\n')).toThrow(
+      'Shows "2 Title", which the whole text hasn\'t, after "Title\\n-" (7)',
+    );
+  });
+
+  test('fails when a mention shows half typed', () => {
+    expect(() => noPrefixShowsWhatTheEndHasNot(unrepaired, 'Ask @ann now.')).toThrow(
+      'Shows "@a", which the whole text hasn\'t, after "Ask @a" (6)',
+    );
+  });
+
+  test("fails when a fence's language shows half typed", () => {
+    expect(() => noPrefixShowsWhatTheEndHasNot(unrepaired, '```ts\na\n```\n')).toThrow(
+      'Shows "\\n", which the whole text hasn\'t, after "```" (3)',
+    );
+  });
+
+  test('passes for the repairs', () => {
+    expect(() =>
+      noPrefixShowsWhatTheEndHasNot(core, 'Title\n- item\n\nAsk @ann now.\n'),
+    ).not.toThrow();
+  });
+});
+
+describe("repairs keep the author's characters", () => {
+  test('fails when a repair changes what was written', () => {
+    const rewriting: Streaming = {
+      ...core,
+      repairOpenEnd: (source) => ({text: source.toUpperCase(), held: ''}),
+    };
+    expect(() => repairKeepsTheAuthorsCharacters(rewriting, 'ab')).toThrow('Shows "A" for "a"');
+  });
+
+  test('passes for the repairs', () => {
+    expect(() =>
+      repairKeepsTheAuthorsCharacters(core, 'Some **bold [link](https://example.com)'),
+    ).not.toThrow();
+  });
+});
+
+describe('repairing a repaired text changes nothing', () => {
+  test('fails when a repair adds to what it added', () => {
+    const adding: Streaming = {
+      ...core,
+      repairOpenEnd: (source) => ({text: `${source}*`, held: ''}),
+    };
+    expect(() => repairIsIdempotent(adding, 'a')).toThrow('Repairs "a*" again into');
+  });
+});
+
+describe('the whole text shows as written', () => {
+  test('fails when a repair holds the end of a complete text', () => {
+    const holding: Streaming = {
+      ...core,
+      repairOpenEnd: (source) => ({text: source.slice(0, -1), held: source.slice(-1)}),
+    };
+    expect(() => wholeTextShowsAsWritten(holding, 'Done.\n')).toThrow(
+      'Repairs the complete text into {"text":"Done.","held":"\\n"}',
+    );
+    expect(() => wholeTextShowsAsWritten(holding, 'One.\n\nTwo.')).toThrow(
+      'Written to its end, shows',
+    );
   });
 });
