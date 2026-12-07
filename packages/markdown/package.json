@@ -51,6 +51,7 @@
     "spec:import": "node scripts/import-spec-examples.mjs"
   },
   "dependencies": {
+    "character-entities": "^2.0.2",
     "marked": "^18.0.11"
   },
   "peerDependencies": {

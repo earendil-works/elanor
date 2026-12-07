@@ -1,4 +1,18 @@
-import type {BlockNode} from './nodes.ts';
+// Markdown to Elanor's nodes: marked's lexer reads the text, and this module turns its tokens into
+// nodes. marked's types end here.
+import {Marked, type MarkedToken, type Token, type Tokens} from 'marked';
+
+import type {
+  BlockNode,
+  HeadingDepth,
+  InlineNode,
+  ListItemNode,
+  ParagraphNode,
+  TableAlign,
+  TableRowNode,
+} from './nodes.ts';
+import {decodeReferences} from './references.ts';
+import {safeHref} from './safety.ts';
 
 export interface ParseOptions {
   /** A single line break in a paragraph breaks the line, as people expect in chat. Else it's a space. */
@@ -10,11 +24,246 @@ export interface ParseOptions {
   readonly taskOffset: number;
 }
 
+const markdown = new Marked({gfm: true});
+
+/** The tokens `markdown` makes. */
+type ElanorToken = MarkedToken;
+
+function known(token: Token): ElanorToken {
+  // SAFETY: marked types tokens as its own or any extension's; `markdown` has only the extensions
+  // whose tokens `ElanorToken` lists.
+  return token as ElanorToken;
+}
+
+/** The next task item's number, counted across the blocks of one `parse`. */
+interface TaskCounter {
+  next: number;
+}
+
+/** Appends `node`, joining neighbouring texts. Spaces after a line break don't show. */
+function append(nodes: InlineNode[], node: InlineNode): void {
+  const last = nodes.at(-1);
+  if (node.type !== 'text') {
+    nodes.push(node);
+  } else if (last?.type === 'text') {
+    nodes[nodes.length - 1] = {type: 'text', value: last.value + node.value};
+  } else {
+    const value = last?.type === 'break' ? node.value.replace(/^[ \t]+/, '') : node.value;
+    if (value !== '') nodes.push({type: 'text', value});
+  }
+}
+
+function inline(tokens: readonly Token[]): InlineNode[] {
+  const nodes: InlineNode[] = [];
+  for (const token of tokens) for (const node of inlineNodes(known(token))) append(nodes, node);
+  // Spaces and tabs around a soft line break don't show.
+  return nodes.map((node) =>
+    node.type === 'text'
+      ? {type: 'text', value: node.value.replace(/[ \t]*\n[ \t]*/g, '\n')}
+      : node,
+  );
+}
+
+/** The text of inline nodes, without their formatting: a picture's description. */
+function plainText(nodes: readonly InlineNode[]): string {
+  return nodes
+    .map((node) => {
+      switch (node.type) {
+        case 'text':
+          return node.value;
+        case 'inlineCode':
+          return node.code;
+        case 'math':
+          return node.tex;
+        case 'image':
+          return node.alt;
+        case 'break':
+          return '\n';
+        default:
+          return plainText(node.children);
+      }
+    })
+    .join('');
+}
+
+const title = (value: string | null | undefined) =>
+  value === null || value === undefined || value === '' ? null : decodeReferences(value);
+
+function inlineNodes(token: ElanorToken): InlineNode[] {
+  switch (token.type) {
+    case 'text':
+      // marked decodes numeric character references only: decode the source, once.
+      return [{type: 'text', value: decodeReferences(token.raw)}];
+    case 'escape':
+      return [{type: 'text', value: token.text}];
+    case 'html':
+      return [{type: 'text', value: token.text}];
+    case 'strong':
+      return [{type: 'strong', children: inline(token.tokens)}];
+    case 'em':
+      return [{type: 'emphasis', children: inline(token.tokens)}];
+    case 'del':
+      return [{type: 'strikethrough', children: inline(token.tokens)}];
+    case 'codespan':
+      return [{type: 'inlineCode', code: token.text}];
+    case 'br':
+      return [{type: 'break'}];
+    case 'link': {
+      const children = inline(token.tokens);
+      // An autolink's address is literal; a written one may hold character references.
+      const href = safeHref(token.autolink === true ? token.href : decodeReferences(token.href));
+      return href === null ? children : [{type: 'link', href, title: title(token.title), children}];
+    }
+    case 'image': {
+      const alt = plainText(inline(token.tokens));
+      const src = safeHref(decodeReferences(token.href));
+      return src === null
+        ? [{type: 'text', value: alt}]
+        : [{type: 'image', src, alt, title: title(token.title)}];
+    }
+    // A task item's box: its list item has it.
+    case 'checkbox':
+      return [];
+    case 'space':
+    case 'code':
+    case 'heading':
+    case 'hr':
+    case 'blockquote':
+    case 'list':
+    case 'list_item':
+    case 'paragraph':
+    case 'table':
+    case 'def':
+      throw new Error(`marked made the block token "${token.type}" inline`);
+    default:
+      return token satisfies never;
+  }
+}
+
+/** `token` with `trim` applied to its source, when it's text. */
+function trimText(token: Token, trim: (raw: string) => string): Token {
+  const text = known(token);
+  return text.type === 'text' ? {...text, raw: trim(text.raw)} : token;
+}
+
+/** Spaces and tabs at a paragraph's start, and spaces, tabs and line breaks at its end, don't show. */
+function paragraph(tokens: readonly Token[]): ParagraphNode {
+  const trimmed = [...tokens];
+  const first = trimmed[0];
+  if (first !== undefined) trimmed[0] = trimText(first, (raw) => raw.replace(/^[ \t]+/, ''));
+  const last = trimmed.at(-1);
+  if (last !== undefined) {
+    trimmed[trimmed.length - 1] = trimText(last, (raw) => raw.replace(/[ \t\n]+$/, ''));
+  }
+  return {type: 'paragraph', children: inline(trimmed)};
+}
+
+function headingDepth(depth: number): HeadingDepth {
+  // SAFETY: marked's headings have one to six `#`, or are underlined for depth 1 or 2.
+  return depth as HeadingDepth;
+}
+
+const fence = /^ {0,3}(`{3,}|~{3,})/;
+const closingFence = /^ {0,3}(`{3,}|~{3,})[ \t]*$/;
+
+/** Whether a fenced code block lacks its closing fence. */
+function fenceOpen(token: Tokens.Code): boolean {
+  if (token.codeBlockStyle === 'indented') return false;
+  const opening = fence.exec(token.raw)?.[1] ?? '';
+  const lines = token.raw.replace(/\n+$/, '').split('\n');
+  const closing = lines.length > 1 ? closingFence.exec(lines.at(-1) ?? '')?.[1] : undefined;
+  return !(closing !== undefined && closing[0] === opening[0] && closing.length >= opening.length);
+}
+
+function codeBlock(token: Tokens.Code): BlockNode {
+  // The info string's first word, as CommonMark has it.
+  const language = decodeReferences(token.lang?.trim().split(/\s/, 1)[0] ?? '');
+  return {
+    type: 'codeBlock',
+    // An indented block ends before its last line break and the blank lines after it.
+    code: token.codeBlockStyle === 'indented' ? token.text.replace(/\n+$/, '') : token.text,
+    language: language === '' ? null : language,
+    open: fenceOpen(token),
+  };
+}
+
+const alignments = {left: 'start', center: 'center', right: 'end'} as const;
+
+function tableRow(cells: readonly Tokens.TableCell[]): TableRowNode {
+  return {
+    type: 'tableRow',
+    children: cells.map((cell) => ({
+      type: 'tableCell',
+      align: (cell.align === null ? null : alignments[cell.align]) satisfies TableAlign,
+      children: inline(cell.tokens),
+    })),
+  };
+}
+
+function listItem(item: Tokens.ListItem, tasks: TaskCounter): ListItemNode {
+  // Numbered before its nested items, in the order the text has them.
+  const task = item.task ? {checked: item.checked === true, index: tasks.next++} : null;
+  return {type: 'listItem', task, children: blocks(item.tokens, tasks)};
+}
+
+function blockNodes(token: ElanorToken, tasks: TaskCounter): BlockNode[] {
+  switch (token.type) {
+    // Link reference definitions: marked has resolved the links.
+    case 'space':
+    case 'def':
+    case 'checkbox':
+      return [];
+    case 'paragraph':
+    case 'text':
+      return [paragraph(token.tokens ?? [])];
+    case 'heading':
+      return [{type: 'heading', depth: headingDepth(token.depth), children: inline(token.tokens)}];
+    case 'hr':
+      return [{type: 'thematicBreak'}];
+    case 'blockquote':
+      return [{type: 'blockquote', children: blocks(token.tokens, tasks)}];
+    case 'code':
+      return [codeBlock(token)];
+    case 'list': {
+      const children = token.items.map((item) => listItem(item, tasks));
+      return [
+        token.ordered
+          ? {type: 'list', ordered: true, start: Number(token.start), loose: token.loose, children}
+          : {type: 'list', ordered: false, loose: token.loose, children},
+      ];
+    }
+    case 'table':
+      return [{type: 'table', head: tableRow(token.header), body: token.rows.map(tableRow)}];
+    // Raw HTML shows as written.
+    case 'html':
+      return [
+        {type: 'paragraph', children: [{type: 'text', value: token.text.replace(/\n+$/, '')}]},
+      ];
+    case 'list_item':
+    case 'escape':
+    case 'strong':
+    case 'em':
+    case 'del':
+    case 'codespan':
+    case 'br':
+    case 'link':
+    case 'image':
+      throw new Error(`marked made the token "${token.type}" a block`);
+    default:
+      return token satisfies never;
+  }
+}
+
+function blocks(tokens: readonly Token[], tasks: TaskCounter): BlockNode[] {
+  return tokens.flatMap((token) => blockNodes(known(token), tasks));
+}
+
 /**
  * `text`'s blocks: CommonMark with GitHub's tables, task lists, strikethrough and autolinks, and
  * formulas and Mermaid diagrams. Raw HTML stays text, except a few inline tags, and only web and mail
  * addresses become links.
  */
 export function parse(text: string, options: ParseOptions): readonly BlockNode[] {
-  throw new Error(`not implemented: parse(${text.length} characters, ${JSON.stringify(options)})`);
+  const tokens = markdown.lexer(text, {...markdown.defaults, breaks: options.breaks});
+  return blocks(tokens, {next: options.taskOffset});
 }
