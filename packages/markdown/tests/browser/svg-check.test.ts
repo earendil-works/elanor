@@ -2,7 +2,7 @@
 // the page fails the check, and every style the check passes selects, as the page reads it, only
 // within its drawing.
 import mermaid from 'mermaid';
-import {expect, test} from 'vitest';
+import {expect, test, vi} from 'vitest';
 
 import {mermaidDiagrams} from '../../src/engines/index.ts';
 import {checkedSvg} from '../../src/react/svg-check.ts';
@@ -62,22 +62,39 @@ test.each(sources)(
   },
 );
 
-/** What `markup` does in a page of its own: whether a script ran, and the page's background. */
-async function effects(markup: string) {
-  Reflect.deleteProperty(window, run);
+/** How many times `effects` has run: each run's script sets a name of its own. */
+let runs = 0;
+
+/**
+ * `markup` in a page of its own: the name its script sets, the page, and whether it restyled the
+ * page. The name is this run's, so that a handler of an earlier run, late under load, can't count.
+ */
+function inPage(markup: string) {
+  runs += 1;
+  const flag = `${run}${runs}`;
   const page = document.createElement('div');
-  page.innerHTML = markup;
+  page.innerHTML = markup.replaceAll(run, flag);
   document.body.append(page);
-  // A picture's error handler runs once its load fails.
+  const restyled = getComputedStyle(document.body).backgroundColor === 'rgb(255, 0, 0)';
+  return {flag, page, restyled};
+}
+
+/** What `markup` that should do nothing does in a page of its own, once a handler would have run. */
+async function effects(markup: string) {
+  const {flag, page, restyled} = inPage(markup);
   await new Promise((done) => setTimeout(done, 100));
-  const background = getComputedStyle(document.body).backgroundColor;
   page.remove();
-  return {ran: run in window, restyled: background === 'rgb(255, 0, 0)', page};
+  return {ran: flag in window, restyled, page};
 }
 
 test('as written, the review’s breakouts run a script and restyle the page', async () => {
-  expect((await effects(breakouts[0] ?? '')).ran).toBe(true);
-  expect((await effects(breakouts[2] ?? '')).restyled).toBe(true);
+  const running = inPage(breakouts[0] ?? '');
+  // A picture's error handler runs once its load fails: given the time it needs, also under load.
+  await vi.waitFor(() => expect(running.flag in window).toBe(true), {timeout: 5_000});
+  running.page.remove();
+  const restyling = inPage(breakouts[2] ?? '');
+  restyling.page.remove();
+  expect(restyling.restyled).toBe(true);
 });
 
 test.each(breakouts)('%s fails the check', (svg) => {
