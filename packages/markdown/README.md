@@ -8,7 +8,7 @@ The package is in development and not published yet.
 
 - `./core` parses Markdown into Elanor's node tree. It splits a text that streams in into settled blocks and an open rest, and repairs the open rest so its markers never show. It imports neither React nor the DOM. It parses each block alone, so a reference link whose definition is in another block stays text.
 - `./react` renders the nodes with Elanor's components. Each construct takes a component of your own in place of the default. Its styles are in `./markdown.css`.
-- `./engines` makes the engines that color code and draw formulas and diagrams, from a highlighter, a renderer or a drawer of your own, such as Shiki, KaTeX or Pele. The package bundles none of them. It imports neither React nor the DOM.
+- `./engines` makes the engines that color code and draw formulas and diagrams: with KaTeX or Pele, or from a highlighter, a renderer or a drawer of your own. The package bundles none of them. It imports neither React nor the DOM.
 
 ## React
 
@@ -58,24 +58,34 @@ For a text whose pictures you don't load, spread `imageLinks` into your componen
 `CodeBlock`, `Formula` and `Diagram` are the defaults for code blocks, formulas and diagrams. Without a highlighter or an engine they show the source as written. Give them yours in components of your own:
 
 ```tsx
-import {mathEngine} from '@earendil-works/elanor-markdown/engines';
+import 'katex/dist/katex.min.css';
+import {katexMath} from '@earendil-works/elanor-markdown/engines';
 import {Formula, type MarkdownMathProps} from '@earendil-works/elanor-markdown/react';
 
-// `loadKatex`: yours, such as one that imports KaTeX when a formula first needs it.
-const formulas = mathEngine(loadKatex);
+// Loads KaTeX when a formula first needs it.
+const formulas = katexMath(() => import('katex').then((module) => module.default));
 
 function DrawnFormula(props: MarkdownMathProps) {
   return <Formula {...props} engine={formulas} />;
 }
 ```
 
-`./engines` makes each engine from a function of yours:
+`./engines` makes each engine. Two draw with a library you install, which they load when a part first needs it:
+
+- `katexMath(load)` draws formulas with KaTeX 0.19, as HTML and MathML. It trusts no command that reaches outside a formula, such as `\href`: a formula with one stays as its TeX, as does one past 1,000 macro expansions. Sizes larger than 20 em shrink to 20 em. A parse error keeps the TeX quietly, and the engine reports any other error.
+- `peleDiagrams(load, {size})` draws diagrams with Pele 1, from `pele/lazy`, its text at 14 pixels. Diagrams link only to web and mail addresses and show no pictures. Pele's own errors keep the source quietly, and the engine reports any other error. Its CSS variables are Elanor's tokens in `markdown.css`.
+
+For a highlighter, use `shikiHighlighter` or `highlightsHighlighter` from `@earendil-works/elanor-code-themes`. In development, a KaTeX or Pele version other than the tested one warns in the console. The package depends on none of these libraries: their adapters describe the part of each they use.
+
+The others make an engine from a function of yours:
 
 - `highlighterEngine(highlighter, {size})` for `CodeBlock`'s `highlighter`, from a function like Elanor's `CodeHighlighter`. It keeps the colors of the last `size` finished blocks, 256 by default. It doesn't keep the colors of a block that's still streaming in.
 - `mathEngine(load)` for `Formula`'s `engine`, from a function that loads a renderer. It keeps the renderer, so formulas draw at once after it has loaded. It keeps no formulas: drawing one again takes KaTeX about 10 to 50 microseconds.
 - `diagramEngine(draw, {size})` for `Diagram`'s `engine`, from a function that draws a Mermaid source as SVG. It keeps the last `size` drawings, 256 by default.
 
-Each engine keeps what it made in itself, not in the module: make one for each app, or one for each request on a server. What an engine has shows on mount at once, such as a diagram drawn before. Otherwise the source shows until it answers, and for what it can't draw. A failure keeps the source and reports the error. The package bundles no highlighter, renderer or drawer.
+Each engine keeps what it made in itself, not in the module: make one for each app, or one for each request on a server. What an engine has shows on mount at once, such as a diagram drawn before. Otherwise the source shows until it answers, and for what it can't draw. A failure keeps the source and reports the error.
+
+`Diagram` checks each drawing before it shows it, as the drawing comes from a text that may come from anyone. A drawing with anything but still SVG shows its source instead: a script, an event handler, `foreignObject`, a style that loads something, or a link that isn't to a web or mail address.
 
 ### Reveal
 
