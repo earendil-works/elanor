@@ -26,6 +26,11 @@ test('markup counts as the text it shows', () => {
 test('a wide character or an emoji counts as two, a grapheme of several characters as one', () => {
   expect(widths(table('| 名前 | 🇩🇪👩‍💻 |', '| café | e\u0301 |'))).toEqual([4, 4]);
   expect(widths(table('| 이름 | ｶﾅ |'))).toEqual([4, 2]);
+  // Characters that join the one before: a voiced mark, conjoining jamo, an emoji modifier, a
+  // variation selector.
+  expect(widths(table('| ｶﾞ | \u1100\u1161 |', '| 👍🏽 | ☺\uFE0F |'))).toEqual([2, 2]);
+  // Astral characters, wide and not: a CJK extension character, a mathematical letter.
+  expect(widths(table('| 𠀋𠀋 | 𝐀𝐀 |'))).toEqual([4, 2]);
 });
 
 test('a line break in a cell starts a new line', () => {
