@@ -54,7 +54,7 @@ Define the object outside your component. A new object renders every block again
 
 <Demo example="./examples/engines.tsx" />
 
-- `CodeBlock` takes a `highlighter`: `highlighterEngine` around a function like `CodeHighlighter`, such as `shikiHighlighter` or `highlightsHighlighter` from `@earendil-works/elanor-code-themes`. While the block is open, only its complete lines get colors.
+- `CodeBlock` takes a `highlighter`: `highlighterEngine` around a function like `CodeHighlighter`, such as `shikiHighlighter` or `highlightsHighlighter` from `@earendil-works/elanor-code-themes`. It colors only the language names you list, as a fence writes them: list both `ts` and `typescript`, for instance. While the block is open, only its complete lines get colors, one request at a time: the next colors the lines that came meanwhile.
 - `Formula` takes an `engine`: `katexMath` with KaTeX, or `mathEngine` with a renderer of your own. Copied text gives each formula as its TeX with its delimiters, `$…$` in a line and `$$…$$` on its own, and keeps paragraphs, list items and table rows on lines of their own, table cells a tab apart.
 - `Diagram` takes an `engine`: `peleDiagrams` with Pele, or `diagramEngine` with a drawer of your own. A drawn diagram is a picture, named by its drawing's title, such as Mermaid's `accTitle`, or by its `label`, "Diagram" by default. Pass `label` in the page's language.
 
