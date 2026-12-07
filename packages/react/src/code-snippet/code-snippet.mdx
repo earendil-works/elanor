@@ -16,7 +16,7 @@ import {CodeSnippet} from '@earendil-works/elanor-react';
 <CodeSnippet>pnpm install</CodeSnippet>;
 ```
 
-Code uses `semantic.typography.code.primary` in `semantic.color.text.code` on the `semantic.color.background.fill.secondary` fill, aligned to the start.
+Code uses `semantic.typography.code.primary` in `semantic.color.text.code` on the `semantic.color.background.fill.secondary` fill, aligned to the left.
 
 ## Copy action
 
@@ -29,6 +29,14 @@ Pass a [Copy button](/components/copy-button/) to `actions`. With a mouse, the a
 Code keeps its line breaks. Actions stay on the first line.
 
 <Demo example="./examples/multi-line.tsx" />
+
+## Long lines
+
+A long line scrolls sideways in a [Scroll area](/components/scroll-area/), with its scrollbar along the bottom. Code doesn't wrap, and the snippet shows every line, with no maximum height. Actions stay beside the code, so the code never scrolls under them. While a line overflows, people can focus the code and scroll it with the arrow keys.
+
+Code reads and scrolls left to right, also on a right-to-left page. The snippet's background and actions follow the page's direction.
+
+<Demo example="./examples/long-line.tsx" />
 
 ## Syntax highlighting
 
@@ -68,3 +76,15 @@ export const highlighter: CodeHighlighter = async (code, language) => {
 ```
 
 Highlights needs WebAssembly with SIMD. Under a Content Security Policy, allow `'wasm-unsafe-eval'`.
+
+## Static pages
+
+On [static pages](/application-setup/#static-pages), the snippet renders the static parts of a [Scroll area](/components/scroll-area/#static-pages). Bind their behavior once the page has loaded, so it draws the scrollbar. Without it, a long line keeps the browser's scrollbar.
+
+```ts
+import {createScrollArea, enhance} from '@earendil-works/elanor-react';
+
+enhance({'scroll-area': createScrollArea});
+```
+
+When React hydrates a server-rendered snippet, it renders the static parts first, then the React parts, which remounts the code once. An app rendered only in the browser, with `createRoot`, gets the React parts at once.

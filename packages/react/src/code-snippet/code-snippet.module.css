@@ -1,22 +1,35 @@
 @layer elanor.components {
+  /* Code and actions align to the top, so a multi-line block keeps its action on the first line. */
   .root {
     box-sizing: border-box;
     display: flex;
-    /* Code and actions align to the top, so a multi-line block keeps its action on the first line. */
     align-items: flex-start;
-    gap: var(--semantic-dimension-space-control-gap-medium);
     min-inline-size: 0;
     margin: 0;
-    padding-block: var(--semantic-dimension-space-padding-medium);
-    padding-inline: var(--semantic-dimension-space-padding-x-large);
+    padding: 0;
     border-radius: var(--semantic-dimension-radius-small);
     background: var(--semantic-color-background-fill-secondary);
     color: var(--semantic-color-text-code);
   }
 
+  /*
+   * The scroll area spans the snippet's height, so its scrollbar runs along the bottom padding, and
+   * takes the width the actions leave.
+   */
+  .scrollArea {
+    flex: 1;
+    align-self: stretch;
+    border-radius: inherit;
+  }
+
+  /* The padding scrolls with the code, so a fade covers the padding first. */
+  .content {
+    padding-block: var(--semantic-dimension-space-padding-medium);
+    padding-inline: var(--semantic-dimension-space-padding-x-large);
+  }
+
   .code {
-    min-inline-size: 0;
-    overflow: auto;
+    display: block;
     font: var(--semantic-typography-code-primary);
     white-space: pre;
   }
@@ -28,7 +41,8 @@
     flex: none;
     align-items: center;
     block-size: 1lh;
-    margin-inline-start: auto;
+    margin-block: var(--semantic-dimension-space-padding-medium);
+    margin-inline-end: var(--semantic-dimension-space-padding-x-large);
     font: var(--semantic-typography-code-primary);
     transition: opacity var(--semantic-transition-fade);
   }
