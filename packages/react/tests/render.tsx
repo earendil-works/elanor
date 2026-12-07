@@ -1,5 +1,6 @@
 import type {ReactNode} from 'react';
-import {createRoot, type Root} from 'react-dom/client';
+import {createRoot, hydrateRoot, type HydrationOptions, type Root} from 'react-dom/client';
+import {renderToString} from 'react-dom/server';
 import {afterEach} from 'vitest';
 
 const roots = new Set<Root>();
@@ -27,4 +28,12 @@ export function renderHtml(html: string): HTMLElement {
   const container = document.body.appendChild(document.createElement('div'));
   container.innerHTML = html;
   return container;
+}
+
+/** Renders `node` on the server, puts it on the page and hydrates it, unmounted after the test. */
+export function hydrate(node: ReactNode, options?: HydrationOptions) {
+  const container = renderHtml(renderToString(node));
+  const root = hydrateRoot(container, node, options);
+  roots.add(root);
+  return {container, rerender: (next: ReactNode) => root.render(next)};
 }
