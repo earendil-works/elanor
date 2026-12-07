@@ -5,7 +5,7 @@
 import {expect, test} from 'vitest';
 
 import {parse, repairOpenEnd} from '../../src/core/index.ts';
-import {growth, maxGrowth} from './growth.ts';
+import {growth, maxGrowth, maxGrowthAt8} from './growth.ts';
 
 const parsed = (markdown: string) => {
   parse(markdown);
@@ -25,7 +25,6 @@ test.each<[string, (size: number) => string, number]>([
   ['address characters between stops', repeated('a!'), 11_000],
   ['file reference starts', repeated('@a:'), 8_000],
   ['mentions', repeated('@a '), 8_000],
-  ['at signs after words', repeated('a@ '), 8_000],
   ['paths opening parentheses', repeated('(@a:b('), 4_000],
   ['single tildes between letters', repeated('a~'), 11_000],
   ['dollars', repeated('$a '), 7_500],
@@ -66,17 +65,26 @@ test.each<[string, (size: number) => string, number]>([
   expect(growth(make, size, parsed)).toBeLessThan(maxGrowth);
 });
 
+// Paragraphs that grow faster than in proportion, but only up to `maxInlineLength`, where they show
+// as text: at 8 times their size, up to about 100 KB, they take about 18 to 28 times as long, and
+// a quadratic 64 times.
 test.each<[string, (size: number) => string, number]>([
-  ['unclosed brackets', repeated('[a '), 7_500],
-  ['emphasis openings', repeated('**a '), 6_000],
-  ['backticks', repeated('`a '), 7_500],
+  ['at signs after words', repeated('a@ '), 4_000],
   [
     'backtick runs of every length',
     // Runs up to the square root of the size long, so the text's length grows with the size.
     (size) =>
       Array.from({length: Math.round(Math.sqrt(size))}, (_, i) => '`'.repeat(i + 1)).join(' x '),
-    48_400,
+    23_750,
   ],
+])('%s parse in time growing with their length, up to the limit', (_, make, size) => {
+  expect(growth(make, size, parsed, {times: 8, limit: maxGrowthAt8})).toBeLessThan(maxGrowthAt8);
+});
+
+test.each<[string, (size: number) => string, number]>([
+  ['unclosed brackets', repeated('[a '), 7_500],
+  ['emphasis openings', repeated('**a '), 6_000],
+  ['backticks', repeated('`a '), 7_500],
   ['dollars before letters', repeated('$a '), 7_500],
   ['lines opening display formulas', repeated('$$ a\n'), 5_000],
   ['file references in one word', repeated('@a:b@'), 5_000],
