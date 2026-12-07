@@ -1,11 +1,12 @@
-// Hostile input: text built to make a parser slow or crash. Each case is about 100 KB; it parses
-// within a budget generous enough for a slow CI machine, but far below what quadratic work takes.
+// Hostile input: text built to make a parser slow or crash. Each case is up to about 100 KB, under
+// `maxInlineLength` where it's one paragraph; it parses within a budget generous enough for a slow CI
+// machine, but far below what quadratic work takes.
 // The limits it relies on are in src/core/limits.ts.
 import {expect, test} from 'vitest';
 
 import {parse} from '../src/core/index.ts';
-import type {BlockNode} from '../src/core/index.ts';
-import {maxNesting} from '../src/core/limits.ts';
+import type {BlockNode, InlineNode} from '../src/core/index.ts';
+import {maxInlineLength, maxInlineNesting, maxNesting, maxTagNesting} from '../src/core/limits.ts';
 import {toHtml} from './support/to-html.ts';
 
 const budget = 1_500;
@@ -20,9 +21,9 @@ const parseTimed = (markdown: string) =>
   timed(() => parse(markdown, {breaks: false, taskOffset: 0}));
 
 test.each([
-  ['emphasis', '*a '.repeat(40_000)],
-  ['strong emphasis', '**a '.repeat(30_000)],
-  ['underscores', '_a '.repeat(40_000)],
+  ['emphasis', '*a '.repeat(30_000)],
+  ['strong emphasis', '**a '.repeat(22_000)],
+  ['underscores', '_a '.repeat(30_000)],
 ])('%s runs parse in time', (_, markdown) => {
   expect(parseTimed(markdown)).toBeLessThan(budget);
 });
@@ -61,4 +62,37 @@ test('past the nesting limit, the rest of a quote is text as written', () => {
   expect(html).toBe(
     `${'<blockquote>\n'.repeat(maxNesting)}<p>&gt; &gt; x</p>\n${'</blockquote>\n'.repeat(maxNesting)}`,
   );
+});
+
+const inlineDepth = (nodes: readonly InlineNode[]): number =>
+  Math.max(0, ...nodes.map((node) => ('children' in node ? 1 + inlineDepth(node.children) : 0)));
+
+const paragraphChildren = (markdown: string): readonly InlineNode[] => {
+  const [first] = parse(markdown, {breaks: false, taskOffset: 0});
+  return first?.type === 'paragraph' ? first.children : [];
+};
+
+test.each([
+  ['emphasis', `${'*'.repeat(5_000)}a${'*'.repeat(5_000)}`],
+  ['emphasis around words', `${'*a '.repeat(3_000)}${' a*'.repeat(3_000)}`],
+  ['links', `${'[a'.repeat(5_000)}${'](https://example.com)'.repeat(5_000)}`],
+  ['brackets', `${'['.repeat(10_000)}a${']'.repeat(10_000)}`],
+])('%s nested thousands deep stop nesting at the limit', (_, markdown) => {
+  let children: readonly InlineNode[] = [];
+  expect(timed(() => (children = paragraphChildren(markdown)))).toBeLessThan(budget);
+  expect(inlineDepth(children)).toBeLessThanOrEqual(maxInlineNesting);
+});
+
+test('allowed tags nest 8 deep; deeper tags are text', () => {
+  const nested = (count: number) => `${'<b>'.repeat(count)}x${'</b>'.repeat(count)}`;
+  expect(timed(() => paragraphChildren(nested(10_000)))).toBeLessThan(budget);
+  expect(toHtml(parse(nested(maxTagNesting + 2), {breaks: false, taskOffset: 0}))).toBe(
+    `<p>${'<strong>'.repeat(maxTagNesting)}&lt;b&gt;&lt;b&gt;x&lt;/b&gt;&lt;/b&gt;${'</strong>'.repeat(maxTagNesting)}</p>\n`,
+  );
+});
+
+test('a paragraph longer than the limit is text as written', () => {
+  const markdown = '**a** '.repeat(20_000);
+  expect(markdown.length).toBeGreaterThan(maxInlineLength);
+  expect(paragraphChildren(markdown)).toEqual([{type: 'text', value: markdown.trimEnd()}]);
 });

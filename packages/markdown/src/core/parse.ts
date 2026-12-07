@@ -4,6 +4,7 @@ import type {MarkedToken, Token, Tokens} from 'marked';
 
 import {inlineTag, inlineTagNode, type InlineTagName, isBreakTag} from './inline-tags.ts';
 import {lex} from './lexer.ts';
+import {maxTagNesting} from './limits.ts';
 import type {BlockMathToken, InlineMathToken} from './math.ts';
 import type {
   BlockNode,
@@ -54,17 +55,29 @@ function append(nodes: InlineNode[], node: InlineNode): void {
   }
 }
 
-/** The allowed tags' pairs among `tokens`: each opening tag's index, with its name and closing tag's. */
-function tagPairs(tokens: readonly Token[]): Map<number, {name: InlineTagName; close: number}> {
+/**
+ * The allowed tags' pairs among `tokens`, inside `outer` tags: each opening tag's index, with its
+ * name and closing tag's. Tags nested deeper than `maxTagNesting`, and the closing tags that close
+ * them, stay text.
+ */
+function tagPairs(
+  tokens: readonly Token[],
+  outer: number,
+): Map<number, {name: InlineTagName; close: number}> {
   const pairs = new Map<number, {name: InlineTagName; close: number}>();
   const opened: {name: InlineTagName; index: number}[] = [];
+  let openedDeeper = 0;
   tokens.forEach((token, index) => {
     const html = known(token);
     const tag = html.type === 'html' ? inlineTag(html.text) : null;
     if (tag === null) return;
     const last = opened.at(-1);
-    if (!tag.closing) opened.push({name: tag.name, index});
-    else if (last?.name === tag.name) {
+    if (!tag.closing) {
+      if (outer + opened.length < maxTagNesting) opened.push({name: tag.name, index});
+      else openedDeeper++;
+    } else if (openedDeeper > 0) {
+      openedDeeper--;
+    } else if (last?.name === tag.name) {
       opened.pop();
       pairs.set(last.index, {name: tag.name, close: index});
     }
@@ -72,9 +85,10 @@ function tagPairs(tokens: readonly Token[]): Map<number, {name: InlineTagName; c
   return pairs;
 }
 
-function inline(tokens: readonly Token[]): InlineNode[] {
+/** `tokens` as nodes, inside `outerTags` allowed tags. */
+function inline(tokens: readonly Token[], outerTags = 0): InlineNode[] {
   const nodes: InlineNode[] = [];
-  const pairs = tagPairs(tokens);
+  const pairs = tagPairs(tokens, outerTags);
   // A paired tag's node holds the tokens up to its closing tag.
   let closed = -1;
   for (const [index, token] of tokens.entries()) {
@@ -85,7 +99,7 @@ function inline(tokens: readonly Token[]): InlineNode[] {
     } else {
       const inner = tokens.slice(index + 1, pair.close);
       const source = decodeReferences(inner.map((child) => child.raw).join(''));
-      append(nodes, inlineTagNode(pair.name, inline(inner), source));
+      append(nodes, inlineTagNode(pair.name, inline(inner, outerTags + 1), source));
       closed = pair.close;
     }
   }
