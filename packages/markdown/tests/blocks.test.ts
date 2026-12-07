@@ -3,6 +3,7 @@
 import {expect, test} from 'vitest';
 
 import {MarkdownBlocks} from '../src/core/index.ts';
+import {core, settledBlocksNeverChange, streamingEndsAsWhole} from './streaming/properties.ts';
 
 const sources = (text: string, writing = true) => {
   const {settled, open} = new MarkdownBlocks().update(text, writing);
@@ -69,4 +70,25 @@ test('a text with \\r\\n or \\r line breaks settles as one with \\n', () => {
   const blocks = new MarkdownBlocks();
   blocks.update('One.\r\n\r', true);
   expect(blocks.update('One.\r\n\r\nTwo.\r\n\r\nThree', true).settled[0]?.source).toBe('One.\n\n');
+});
+
+// Without the blank-line half of the settle rule, none of these fails either: the blank line is the
+// boundary marked's lazy continuation and HTML blocks make safe, kept though no text tried shows it.
+test.each([
+  [
+    'a quote continued lazily',
+    '> quoted line\nlazy continuation\n# Heading\nText after.\n\nMore.\n',
+  ],
+  ['a list item continued', '- item\n  continued line\nlazy line\n# Heading\nText.\n\nEnd.\n'],
+  [
+    'indented text after a paragraph',
+    'A paragraph\n    indented after it\n# Heading\nText.\n\nEnd.\n',
+  ],
+  ['an HTML block', '<div>\nhtml\n</div>\nafter the block\n# Heading\nText.\n\nEnd.\n'],
+  ['a setext underline after a heading', 'Title\n# Heading\nText\n---\nMore text.\n\nEnd.\n'],
+  ['a table before a heading', '| a |\n|---|\n| 1 |\n# Heading\nText.\n\nEnd.\n'],
+  ['numbered items around a heading', '1. a\n# Heading\n2. b\n\n3. c\n\nEnd.\n'],
+])('blocks without blank lines between them stream as the whole text: %s', (_, text) => {
+  expect(() => settledBlocksNeverChange(core, text)).not.toThrow();
+  expect(() => streamingEndsAsWhole(core, text)).not.toThrow();
 });
