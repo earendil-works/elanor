@@ -69,7 +69,7 @@ What an engine draws comes from the text, which may come from anyone:
 
 `Diagram` checks each drawing again as it goes into the page. A formula is its renderer's: KaTeX draws with no trusted command.
 
-On a page that enforces Trusted Types, give the engines a policy of your own as `trustedTypesPolicy`, such as `katexMath(load, {trustedTypesPolicy: policy})`, or use a `default` policy. Markdown's text never needs one: only a diagram's SVG and a formula's HTML go in as markup.
+On a page that enforces Trusted Types, give the engines a policy of your own as `trustedTypesPolicy`, such as `katexMath(load, {trustedTypesPolicy: policy})`, or use a `default` policy. Markdown's text never needs one: only a diagram's SVG and a formula's HTML go in as markup. As of Mermaid 12.4, Mermaid writes HTML into the page itself as it draws, so `mermaidDiagrams` needs a `default` policy there. Without a policy, formulas and diagrams show their source and report why once, and the rest of the text renders.
 
 Each engine keeps what it made, not the module: make one for each app, or one for each request on a server. A highlighter or diagram engine keeps the last 256 finished blocks or drawings, or as many as its `size` option says. A math engine keeps its renderer and draws each formula again, as that's fast. What an engine has shows at once on mount. Otherwise the source shows until it answers, and for what it can't draw. A failed engine keeps the source and reports the error.
 

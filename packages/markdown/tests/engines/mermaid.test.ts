@@ -24,9 +24,9 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** A page: the engines draw only in one. */
+/** A page that takes HTML as a string: the engines draw only in one. */
 function stubPage() {
-  vi.stubGlobal('document', {});
+  vi.stubGlobal('document', {createElement: () => ({innerHTML: ''})});
 }
 
 /** A Mermaid that draws each source as an SVG of it, and records what it's given. */
@@ -120,6 +120,34 @@ test('a source Mermaid can’t parse or draw stays as written; other errors are 
   await expect(
     mermaidDiagrams(async () => broken.mermaid, {theme}).light.draw('graph TD'),
   ).rejects.toBe(failure);
+});
+
+test('on a page that refuses HTML as a string, only the page’s refusal blames the page', async () => {
+  // A page that enforces Trusted Types without a default policy.
+  vi.stubGlobal('document', {
+    createElement: () => ({
+      set innerHTML(_: string) {
+        throw new TypeError('This document requires TrustedHTML assignment.');
+      },
+    }),
+  });
+  const failing = (error: Error) =>
+    fakeMermaid({
+      render: async (_, source) => {
+        if (source === 'info') return {svg: '<svg>v12.4.0</svg>'};
+        throw error;
+      },
+    }).mermaid;
+  // Mermaid failing to lay a source out stays quiet, as on any page.
+  expect(
+    await mermaidDiagrams(async () => failing(new Error('can’t lay this out')), {theme}).light.draw(
+      'graph TD',
+    ),
+  ).toBeNull();
+  // The page refusing Mermaid's HTML is reported.
+  await expect(
+    mermaidDiagrams(async () => failing(new TypeError('refused')), {theme}).light.draw('graph TD'),
+  ).rejects.toThrow('default policy');
 });
 
 test('a load that failed loads again for the next diagram', async () => {

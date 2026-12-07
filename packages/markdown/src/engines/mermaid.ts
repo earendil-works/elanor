@@ -82,6 +82,23 @@ function configWith(themeVariables: MermaidThemeVariables): MermaidConfig {
   };
 }
 
+// Engines build without the DOM's types: the page's global this file uses, as far as it uses it.
+declare const document: {readonly createElement: (tag: 'template') => {innerHTML: string}};
+
+/**
+ * Whether the page refuses HTML as a string: it enforces Trusted Types without a default policy.
+ * Tried in a template, whose content is inert.
+ */
+function refusesHtml(): boolean {
+  const template = document.createElement('template');
+  try {
+    template.innerHTML = '';
+    return false;
+  } catch {
+    return true;
+  }
+}
+
 /** Mermaid's own theme in `scheme`, for a diagram drawn without Elanor's tokens. */
 const mermaidTheme = (scheme: MermaidScheme): MermaidThemeVariables => ({
   darkMode: scheme === 'dark',
@@ -118,7 +135,9 @@ export interface MermaidOptions extends DiagramEngineOptions {
  *
  * Mermaid measures text in the page, so the engines draw in a browser only: elsewhere, such as on
  * a server, a diagram stays as written, and Mermaid isn't loaded. A source Mermaid can't parse or
- * draw stays as written too; any other error is reported.
+ * draw stays as written too; any other error is reported. Mermaid writes HTML into the page
+ * itself, which no engine's `trustedTypesPolicy` reaches: on a page that enforces Trusted Types,
+ * it needs a `default` policy, and without one each diagram shows its source and reports why.
  *
  * Each engine reads Elanor's tokens in its scheme as each diagram draws, in a hidden frame with the
  * page's styles, whichever scheme the page shows. Mermaid keeps one configuration for the page, so
@@ -176,7 +195,8 @@ export function mermaidDiagrams(
         mermaid.initialize(configWith(mermaidTheme('light')));
         return versionOf(mermaid, nextId()).catch(() => undefined);
       });
-      warnIfUntested('Mermaid', version, testedMermaid);
+      // A version it couldn't draw, such as on a page that refuses Mermaid's HTML, is no other.
+      if (version !== undefined) warnIfUntested('Mermaid', version, testedMermaid);
     }
     return mermaid;
   });
@@ -194,7 +214,16 @@ export function mermaidDiagrams(
         let svg: string;
         try {
           ({svg} = await mermaid.render(nextId(), source));
-        } catch {
+        } catch (error) {
+          // Mermaid writes HTML into the page itself, which a page that enforces Trusted Types
+          // refuses without a default policy: no engine's policy reaches it. That's the page's,
+          // not the source's, so it's reported.
+          if (error instanceof TypeError && refusesHtml()) {
+            throw new Error(
+              'Mermaid can’t draw on a page that enforces Trusted Types without a default policy.',
+              {cause: error},
+            );
+          }
           // Mermaid parsed it but couldn't draw it.
           return null;
         }
