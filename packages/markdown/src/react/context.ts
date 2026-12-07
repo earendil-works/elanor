@@ -1,0 +1,41 @@
+import {createContext, use} from 'react';
+
+import type {MarkdownComponents} from './components.ts';
+
+/** What the blocks of one text render with. */
+export interface MarkdownBlocksContextValue {
+  readonly components: MarkdownComponents;
+  readonly breaks: boolean;
+}
+
+/**
+ * The reader's ticks of a text's task items, by the task's `index`. A task item not in `ticked`
+ * shows as written. Ticks don't change the text: copied or quoted, it stays as written.
+ */
+export interface MarkdownTasks {
+  readonly ticked: ReadonlyMap<number, boolean>;
+  readonly onChange: (index: number, checked: boolean) => void;
+}
+
+/** The text's pictures, which a press opens in the viewer, in the order they appear. */
+export interface MarkdownPictures {
+  /** Adds a picture's `img`, and returns how to remove it. */
+  readonly register: (image: HTMLImageElement) => () => void;
+  /** Opens the viewer on the picture in `item`, with the text's other pictures to step through. */
+  readonly open: (item: HTMLElement) => void;
+}
+
+export const MarkdownBlocksContext =
+  /* @__PURE__ */ createContext<MarkdownBlocksContextValue | null>(null);
+export const MarkdownTasksContext = /* @__PURE__ */ createContext<MarkdownTasks | null>(null);
+export const MarkdownPicturesContext = /* @__PURE__ */ createContext<MarkdownPictures | null>(null);
+
+function required<Value>(value: Value | null, part: string): Value {
+  if (value === null) throw new Error(`${part} must be inside MarkdownRoot.`);
+  return value;
+}
+
+export const useMarkdownBlocksContext = (part: string) =>
+  required(use(MarkdownBlocksContext), part);
+export const useMarkdownTasks = (part: string) => required(use(MarkdownTasksContext), part);
+export const useMarkdownPictures = (part: string) => required(use(MarkdownPicturesContext), part);
