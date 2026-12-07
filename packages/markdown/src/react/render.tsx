@@ -187,6 +187,7 @@ function renderParagraph(
 
 function renderRow(
   row: TableRowNode,
+  widths: readonly number[],
   rendering: Rendering,
   head: boolean,
   hold: boolean,
@@ -197,7 +198,13 @@ function renderRow(
   return (
     <Row key={key} head={head}>
       {row.children.map((cell, index) => (
-        <Cell key={index} head={head} align={cell.align}>
+        <Cell
+          key={index}
+          head={head}
+          align={cell.align}
+          column={index}
+          columnWidth={widths[index] ?? 0}
+        >
           {renderInline(cell.children, rendering, false)}
           {hold && index === last ? holdMarker : null}
         </Cell>
@@ -212,9 +219,9 @@ function renderTable(node: TableNode, rendering: Rendering, hold: boolean, key: 
   return (
     <Table
       key={key}
-      head={renderRow(node.head, rendering, true, hold && last < 0, 0)}
+      head={renderRow(node.head, node.columnWidths, rendering, true, hold && last < 0, 0)}
       body={node.body.map((row, index) =>
-        renderRow(row, rendering, false, hold && index === last, index),
+        renderRow(row, node.columnWidths, rendering, false, hold && index === last, index),
       )}
     />
   );

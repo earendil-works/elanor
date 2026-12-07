@@ -58,6 +58,17 @@
     max-block-size: var(--semantic-dimension-size-max-height-markdown-image);
   }
 
+  /* A table column whose text fits stays on one line; see defaults.tsx for the widths. */
+  .cell[data-fit='line'] {
+    white-space: nowrap;
+  }
+
+  /* One that wraps is at least as wide as the text that would fit, which a block in the cell sets:
+     browsers differ on a cell's own minimum. */
+  .wrapping {
+    display: block;
+  }
+
   /* A formula on its own: centred on its line, scrolling sideways when wider than the text. */
   .display {
     display: block;

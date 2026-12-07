@@ -22,6 +22,7 @@ import type {
 } from './nodes.ts';
 import {decodeReferences} from './references.ts';
 import {linkTarget, safeSrc} from './safety.ts';
+import {textWidth} from './text-width.ts';
 
 export interface ParseOptions {
   /**
@@ -283,6 +284,17 @@ function tableRow(cells: readonly Tokens.TableCell[]): TableRowNode {
   };
 }
 
+/** For each column, how wide its widest cell's text sets. */
+function columnWidths(rows: readonly TableRowNode[]): number[] {
+  const widths: number[] = [];
+  for (const row of rows) {
+    row.children.forEach((cell, column) => {
+      widths[column] = Math.max(widths[column] ?? 0, textWidth(plainText(cell.children)));
+    });
+  }
+  return widths;
+}
+
 function listItem(item: Tokens.ListItem, tasks: TaskCounter): ListItemNode {
   // Numbered before its nested items, in the order the text has them.
   const task = item.task ? {checked: item.checked === true, index: tasks.next++} : null;
@@ -319,8 +331,11 @@ function blockNodes(token: ElanorToken, tasks: TaskCounter): BlockNode[] {
           : {type: 'list', ordered: false, loose: token.loose, children},
       ];
     }
-    case 'table':
-      return [{type: 'table', head: tableRow(token.header), body: token.rows.map(tableRow)}];
+    case 'table': {
+      const head = tableRow(token.header);
+      const body = token.rows.map(tableRow);
+      return [{type: 'table', head, body, columnWidths: columnWidths([head, ...body])}];
+    }
     // Raw HTML shows as written. `<br>` on a line of its own is a line break between the blocks; a
     // block of text and the allowed tags is read as a paragraph (`<br>`, then a line).
     case 'html': {
