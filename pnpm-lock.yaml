@@ -236,6 +236,9 @@ importers:
       '@earendil-works/elanor-logos':
         specifier: workspace:*
         version: link:../../packages/logos
+      '@earendil-works/elanor-markdown':
+        specifier: workspace:*
+        version: link:../../packages/markdown
       '@earendil-works/elanor-react':
         specifier: workspace:*
         version: link:../../packages/react

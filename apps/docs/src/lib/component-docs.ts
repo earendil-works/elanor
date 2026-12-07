@@ -48,8 +48,12 @@ export function markdownLinks(markdown: string): string {
     .replace(/\]\(\/application-setup\/(#[\w-]+)?\)/g, '](/application-setup.md$1)');
 }
 
-const preamble =
-  '> From `@earendil-works/elanor-react`. Set up first: [Application setup](/application-setup.md). Index and rules: [llms.txt](/llms.txt).';
+/** Markdown comes from a package of its own. */
+const packageOf = (entry: Entry) =>
+  entry.filePath?.includes('packages/markdown/') ? 'elanor-markdown' : 'elanor-react';
+
+const preamble = (entry: Entry) =>
+  `> From \`@earendil-works/${packageOf(entry)}\`. Set up first: [Application setup](/application-setup.md). Index and rules: [llms.txt](/llms.txt).`;
 
 export function componentMarkdown(entry: Entry): string {
   const body = withoutLintComments(entry.body ?? '');
@@ -80,7 +84,7 @@ export function componentMarkdown(entry: Entry): string {
     return [...fences, ...(names ? [`Uses ${names}, shown above.`] : [])].join('\n\n');
   });
 
-  return `${preamble}\n\n${markdownLinks(markdown).trimEnd()}\n${apiMarkdown(entry)}`;
+  return `${preamble(entry)}\n\n${markdownLinks(markdown).trimEnd()}\n${apiMarkdown(entry)}`;
 }
 
 /** Points links to Base UI at its Markdown pages, which have no anchors for sections. */
