@@ -51,6 +51,14 @@ test('a style sheet that never loads leaves the theme unread after a second', as
   expect(document.querySelectorAll('iframe')).toHaveLength(0);
 });
 
+test('a style sheet that never loads leaves the theme unread at each read, also after a frame went', async () => {
+  await commands.holdRequests('**/held-tokens.css');
+  inHead('<link rel="stylesheet" href="/held-tokens.css">');
+  expect(await elanorTheme('light')).toBeNull();
+  expect(await elanorTheme('light')).toBeNull();
+  expect(await elanorTheme('dark')).toBeNull();
+}, 10_000);
+
 test('with a style sheet that never loads, both engines draw, one after the other, and no frame stays', async () => {
   await commands.holdRequests('**/held-tokens.css');
   inHead('<link rel="stylesheet" href="/held-tokens.css">');
