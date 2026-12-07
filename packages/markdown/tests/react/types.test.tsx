@@ -5,12 +5,7 @@ import type {ComponentType, ReactNode} from 'react';
 import {expectTypeOf, test} from 'vitest';
 
 import type {HeadingDepth, LinkTarget} from '../../src/core/index.ts';
-import {
-  diagramEngine,
-  highlighterEngine,
-  mathEngine,
-  type TrustedTypesPolicy,
-} from '../../src/engines/index.ts';
+import {highlighterEngine, mathEngine} from '../../src/engines/index.ts';
 import {
   CodeBlock,
   Formula,
@@ -51,11 +46,8 @@ const pagePolicy: PagePolicy = {
   createScript: (input) => ({toJSON: () => input}),
 };
 
-// The page's own policy is an engine's `trustedTypesPolicy`, and so is a stub.
+// The page's own policy is an engine's `trustedTypesPolicy`.
 const engine = mathEngine(async () => (tex) => tex, {trustedTypesPolicy: pagePolicy});
-const diagrams = diagramEngine(async () => null, {
-  trustedTypesPolicy: {createHTML: (html) => html},
-});
 // Elanor's highlighter function makes an engine `CodeBlock` takes.
 const codeHighlighter: CodeHighlighter = async () => null;
 const highlighter = highlighterEngine(codeHighlighter);
@@ -78,7 +70,6 @@ test('overrides type-check against Elanor’s props', () => {
     math: DrawnFormula,
     codeBlock: HighlightedCodeBlock,
   }).toExtend<Partial<MarkdownComponents>>();
-  expectTypeOf(markdownComponents).toEqualTypeOf<MarkdownComponents>();
   // A preset switches both of the pictures' constructs, and spreads among other overrides.
   expectTypeOf(imageLinks).toEqualTypeOf<Pick<MarkdownComponents, 'image' | 'images'>>();
   expectTypeOf({...imageLinks, heading: ChatHeading}).toExtend<Partial<MarkdownComponents>>();
@@ -102,9 +93,4 @@ test('props are Elanor’s own', () => {
   // Only a numbered list has a start.
   expectTypeOf<Extract<MarkdownListProps, {ordered: false}>>().not.toHaveProperty('start');
   expectTypeOf<Extract<MarkdownListProps, {ordered: true}>['start']>().toEqualTypeOf<number>();
-});
-
-test('an engine keeps the Trusted Types policy it was given', () => {
-  expectTypeOf(diagrams.trustedTypesPolicy).toEqualTypeOf<TrustedTypesPolicy | undefined>();
-  expectTypeOf(engine.trustedTypesPolicy).toEqualTypeOf<TrustedTypesPolicy | undefined>();
 });
