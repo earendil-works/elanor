@@ -8,7 +8,7 @@ The package is in development and not published yet.
 
 - `./core` parses Markdown into Elanor's node tree. It splits a text that streams in into its top-level blocks, settled or still open, and repairs the block that grows so its markers never show. It imports neither React nor the DOM. It parses each block alone, so a reference link whose definition is in another block stays text.
 - `./react` renders the nodes with Elanor's components. Each construct takes a component of your own in place of the default. Its styles are in `./markdown.css`.
-- `./engines` makes the engines that color code and draw formulas and diagrams: with KaTeX or Pele, or from a highlighter, a renderer or a drawer of your own. The package bundles none of them. It imports neither React nor the DOM.
+- `./engines` makes the engines that color code and draw formulas and diagrams: with KaTeX, Pele or Mermaid, or from a highlighter, a renderer or a drawer of your own. The package bundles none of them. It imports neither React nor the DOM.
 
 ## React
 
@@ -74,12 +74,13 @@ function DrawnFormula(props: MarkdownMathProps) {
 }
 ```
 
-`./engines` makes each engine. Two draw with a library you install, which they load when a part first needs it:
+`./engines` makes each engine. Three draw with a library you install, which they load when a part first needs it:
 
 - `katexMath(load)` draws formulas with KaTeX 0.19, as HTML and MathML. It trusts no command that reaches outside a formula, such as `\href`: a formula with one stays as its TeX, as does one past 1,000 macro expansions. Sizes larger than 20 em shrink to 20 em. A parse error keeps the TeX quietly, and the engine reports any other error.
 - `peleDiagrams(load, {size})` draws diagrams with Pele 1, from `pele/lazy`, its text at 14 pixels. Diagrams link only to web and mail addresses and show no pictures. Pele's own errors keep the source quietly, and the engine reports any other error. Its CSS variables are Elanor's tokens in `markdown.css`.
+- `mermaidDiagrams(load, {size})` draws diagrams with Mermaid 12, from `mermaid`'s default export, at its strict security level: labels as SVG text without HTML, no click callbacks, links only to web and mail addresses. A diagram's own settings can't change that, nor its look. It drops what `Diagram`'s check would reject in Mermaid's SVG: filters, animations and text that falls back from HTML. Mermaid measures text in the page, so it draws in a browser only: elsewhere a diagram stays as written. Mermaid's colors and typeface are Elanor's tokens as the page has them when it draws, and a drawing keeps them: to follow a change of color scheme, keep an engine for each scheme. Mermaid keeps one configuration for the page, which the engine sets before each diagram. What Mermaid can't parse or draw keeps the source quietly, and the engine reports any other error.
 
-For a highlighter, use `shikiHighlighter` or `highlightsHighlighter` from `@earendil-works/elanor-code-themes`. Each colors only the language names you list, as a code block's fence writes them: list both `ts` and `typescript`, for instance. In development, a KaTeX or Pele version other than the tested one warns in the console. The package depends on none of these libraries: their adapters describe the part of each they use.
+For a highlighter, use `shikiHighlighter` or `highlightsHighlighter` from `@earendil-works/elanor-code-themes`. Each colors only the language names you list, as a code block's fence writes them: list both `ts` and `typescript`, for instance. In development, a KaTeX, Pele or Mermaid version other than the tested one warns in the console. The package depends on none of these libraries: their adapters describe the part of each they use.
 
 The others make an engine from a function of yours:
 

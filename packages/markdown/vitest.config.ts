@@ -16,8 +16,10 @@ export default defineConfig({
         },
       },
       {
-        // What needs a browser's layout, such as text measured in the page.
+        // What needs a browser's layout, such as Mermaid measuring its text.
         extends: true,
+        // Mermaid, Pele and what they load for each kind of diagram, bundled before the tests run.
+        optimizeDeps: {include: ['mermaid', 'pele/lazy']},
         test: {
           name: 'browser',
           include: ['tests/browser/**/*.test.ts'],
