@@ -109,6 +109,14 @@ The default components mark what a text reveal needs as attributes, so your CSS 
 
 Every paragraph, heading and list item has `dir="auto"`, so each takes the direction of its own text.
 
+## Text from anyone
+
+The text may come from anyone, also through an agent that read a page written to mislead it. Raw HTML shows as text, except a few tags without attributes. Only web and mail addresses become links, and they open in a new tab, with neither this page nor its address. Pictures load only from web addresses. What's left is the app's to check:
+
+- A picture loads from its address as it shows: whoever wrote the address learns that it showed, and whatever it carries, such as what an agent put in it. For text from an agent or a language model, spread `imageLinks` into your components, or give `image` and `images` components of your own that load only from addresses you allow.
+- A mention or a file reference is as written: `@javascript:alert(1)` refers to the path `alert(1)` in the place `javascript`, and `@host:../../etc/passwd` to `../../etc/passwd`. A local link keeps its address in the same way. Check each before your app acts on it, such as opening a file.
+- `Formula` shows a renderer's HTML as it is: a renderer of your own for `mathEngine` must escape the TeX it shows and write nothing that runs or loads. KaTeX's adapter trusts no command that reaches outside a formula.
+
 ## Limits
 
 Someone may write text to make a parser slow or crash. `./core` reads it within limits, far beyond what an answer or a document has, so parsing takes time in proportion to the text's length and never overflows the stack. Past a limit, the text shows as written:

@@ -86,7 +86,13 @@ For a text whose pictures you don't load, spread `imageLinks` into your componen
 
 ## What stays text
 
-The text may come from anyone. Raw HTML shows as written, except a few tags without attributes, such as `<kbd>` and `<sub>`. Only web and mail addresses become links, and they open in a new tab. A link to a local path shows its label as text: render it yourself, such as a file chip, with a `link` component of yours.
+The text may come from anyone. Raw HTML shows as written, except a few tags without attributes, such as `<kbd>` and `<sub>`. Only web and mail addresses become links, and links to web pages open in a new tab. Pictures load only from web addresses. A link to a local path shows its label as text: render it yourself, such as a file chip, with a `link` component of yours.
+
+What's left is the app's to check:
+
+- A picture loads from its address as it shows, so whoever wrote the address learns what it carries, such as what an agent put in it. For text from an agent or a language model, use `imageLinks`, or `image` and `images` components that load only from addresses you allow.
+- Mentions, file references and local links are as written: `@javascript:alert(1)` refers to the path `alert(1)` in the place `javascript`. Check each before your app acts on it, such as opening a file.
+- A renderer of your own for `mathEngine` writes HTML that shows as it is: it must escape the TeX it shows and write nothing that runs or loads.
 
 ## Reveal
 
