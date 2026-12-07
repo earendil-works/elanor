@@ -1,7 +1,6 @@
 {
   "allowed-inline-tags": "allowed inline tags",
   "cjk-emphasis": "CJK emphasis",
-  "diagram": "diagrams",
   "math-display": "math rules",
   "math-inline": "math rules",
   "strikethrough-needs-two-tildes": "strict strikethrough"

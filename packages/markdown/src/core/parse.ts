@@ -175,15 +175,18 @@ function fenceOpen(token: Tokens.Code): boolean {
   return !(closing !== undefined && closing[0] === opening[0] && closing.length >= opening.length);
 }
 
+/** A code block, or a ```mermaid block as a diagram once its closing fence is there. */
 function codeBlock(token: Tokens.Code): BlockNode {
   // The info string's first word, as CommonMark has it.
   const language = decodeReferences(token.lang?.trim().split(/\s/, 1)[0] ?? '');
+  const open = fenceOpen(token);
+  if (language === 'mermaid' && !open) return {type: 'diagram', source: token.text};
   return {
     type: 'codeBlock',
     // An indented block ends before its last line break and the blank lines after it.
     code: token.codeBlockStyle === 'indented' ? token.text.replace(/\n+$/, '') : token.text,
     language: language === '' ? null : language,
-    open: fenceOpen(token),
+    open,
   };
 }
 
