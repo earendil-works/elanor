@@ -302,14 +302,14 @@ test('a drawing with a style for itself shows, its ids prefixed from the page’
   await mounted.unmount();
 });
 
-test('a drawing takes no focus of its own: no autofocus, and a tab stop only on a link', () => {
+test('a drawing takes no focus of its own and sets no tab order: no autofocus, no tabindex', () => {
   expect(
     checkedSvg(
-      '<svg id="m" tabindex="0" autofocus=""><a href="https://example.com" tabindex="0"><text>x</text></a><g TabIndex="-1" AUTOFOCUS=""/></svg>',
+      '<svg id="m" tabindex="0" autofocus=""><a href="https://example.com" tabindex="1"><text>x</text></a><a href="https://example.com" TABINDEX="-1"><text>y</text></a><g TabIndex="-1" AUTOFOCUS=""/></svg>',
       'p-',
     ).svg,
   ).toBe(
-    '<svg id="p-m"><a href="https://example.com" tabindex="0" rel="noopener noreferrer"><text>x</text></a><g/></svg>',
+    '<svg id="p-m"><a href="https://example.com" rel="noopener noreferrer"><text>x</text></a><a href="https://example.com" rel="noopener noreferrer"><text>y</text></a><g/></svg>',
   );
 });
 
