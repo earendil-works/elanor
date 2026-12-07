@@ -60,15 +60,21 @@
      specificity, so their own rules override it. */
   :where(.trigger > :not(.icon)) {
     flex-shrink: 10000;
+    /* stylelint-disable design-tokens/no-hardcoded-token-values -- Room for glyphs drawn past their advance, such as a serif "f", without moving the text. */
+    margin-inline: -0.15em;
+    padding-inline: 0.15em;
+    /* stylelint-enable design-tokens/no-hardcoded-token-values */
   }
 
-  /* The prefix stays whole and sits a word space from the value. */
+  /* The prefix stays whole and sits a word space from the value. Its margin replaces the room at
+     its end, where the colon needs none. */
   .prefix {
     flex: 0 1 auto;
     margin-inline-end: calc(
       var(--semantic-dimension-space-control-gap-small) -
         var(--semantic-dimension-space-control-gap-large)
     );
+    padding-inline-end: 0;
     color: var(--semantic-color-text-secondary);
   }
 

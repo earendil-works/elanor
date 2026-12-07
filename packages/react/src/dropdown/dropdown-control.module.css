@@ -17,13 +17,15 @@
     border-end-end-radius: 0;
   }
 
-  /* Stays whole and sits a word space after the value. */
+  /* Stays whole and sits a word space after the value. Its margin replaces the room at its start,
+     where "+" needs none. */
   .valueCount {
     flex: 0 1 auto;
     margin-inline-start: calc(
       var(--semantic-dimension-space-control-gap-small) -
         var(--semantic-dimension-space-control-gap-large)
     );
+    padding-inline-start: 0;
     color: var(--semantic-color-text-secondary);
   }
 

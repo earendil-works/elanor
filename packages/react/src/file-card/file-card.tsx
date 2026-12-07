@@ -127,7 +127,12 @@ export function FileCardTitle({ref = null, render, id, ...props}: FileCardTitleP
   const {setTitleId} = actions;
   const title = useRef<HTMLElement>(null);
   // Undefined until a pointer first rests on a truncated title; the Tooltip mounts then.
-  const [tooltip, setTooltip] = useState<{readonly open: boolean; readonly text: string}>();
+  const [tooltip, setTooltip] = useState<{
+    readonly open: boolean;
+    readonly text: string;
+    /** The title's padding around its text, so the tooltip starts where the text does. */
+    readonly inset: number;
+  }>();
 
   // Root's `aria-labelledby` follows a Title's own `id`.
   useLayoutEffect(() => {
@@ -142,7 +147,8 @@ export function FileCardTitle({ref = null, render, id, ...props}: FileCardTitleP
     // Measured now rather than observed, so a card costs nothing until a pointer arrives.
     if (event.pointerType === 'touch' || element.scrollWidth <= element.clientWidth) return;
     const text = element.textContent;
-    scheduleTooltip(() => setTooltip({open: true, text}));
+    const inset = parseFloat(getComputedStyle(element).paddingInlineStart);
+    scheduleTooltip(() => setTooltip({open: true, text, inset}));
   };
   const hide = () => {
     cancelTooltip();
@@ -175,7 +181,7 @@ export function FileCardTitle({ref = null, render, id, ...props}: FileCardTitleP
           }}
         >
           <Tooltip.Portal>
-            <Tooltip.Positioner anchor={title} side="top" align="start">
+            <Tooltip.Positioner anchor={title} side="top" align="start" alignOffset={tooltip.inset}>
               {/* Visual only: the title holds the whole name for assistive technology. */}
               <Tooltip.Popup aria-hidden>{tooltip.text}</Tooltip.Popup>
             </Tooltip.Positioner>

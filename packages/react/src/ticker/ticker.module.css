@@ -95,6 +95,10 @@
     flex: 1 1 auto;
     align-self: stretch;
     min-inline-size: 0;
+    /* stylelint-disable design-tokens/no-hardcoded-token-values -- Room for glyphs drawn past their advance, such as a serif "f", without moving the text. */
+    margin-inline: -0.15em;
+    padding-inline: 0.15em;
+    /* stylelint-enable design-tokens/no-hardcoded-token-values */
     overflow: clip;
     /* A mask uses only the alpha; the color is arbitrary. */
     mask-image: linear-gradient(
@@ -113,10 +117,15 @@
     inset-inline: 0;
   }
 
-  /* Not a flex row: `text-overflow` only cuts inline content. */
+  /*
+   * Not a flex row: `text-overflow` only cuts inline content. The track spans the Viewport's room,
+   * and the padding keeps the text where the Viewport's content starts.
+   */
   .item {
     display: block;
     block-size: var(--semantic-dimension-size-small);
+    /* stylelint-disable-next-line design-tokens/no-hardcoded-token-values -- The Viewport's room. */
+    padding-inline: 0.15em;
     overflow: hidden;
     line-height: var(--semantic-dimension-size-small);
     text-overflow: ellipsis;

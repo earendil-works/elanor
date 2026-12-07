@@ -134,19 +134,28 @@
   .label {
     overflow: hidden;
     min-inline-size: 0;
+    /* stylelint-disable design-tokens/no-hardcoded-token-values -- Room for glyphs drawn past their advance, such as a serif "f", without moving the text. */
+    margin-inline: -0.15em;
+    padding-inline: 0.15em;
+    /* stylelint-enable design-tokens/no-hardcoded-token-values */
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
   /*
    * Laid over the cut-off label so the full name continues it in place: in the label's type, with
-   * negative margins equal to Tooltip's padding and border so the text lines up. Uncapped, because
-   * the room below the label is near zero for a row at the window's bottom.
+   * negative margins equal to Tooltip's padding and border, less the label's room, so the text
+   * lines up. Uncapped, because the room below the label is near zero for a row at the window's
+   * bottom.
    */
   .tooltip {
     max-block-size: none;
     margin-block-start: calc(-1 * var(--semantic-dimension-space-control-padding-block-small));
-    margin-inline-start: calc(-1 * var(--semantic-dimension-space-control-padding-inline-small));
+    /* stylelint-disable design-tokens/no-hardcoded-token-values -- The label's room. */
+    margin-inline-start: calc(
+      0.15em - var(--semantic-dimension-space-control-padding-inline-small)
+    );
+    /* stylelint-enable design-tokens/no-hardcoded-token-values */
     font: var(--semantic-typography-ui-primary);
     pointer-events: none;
   }

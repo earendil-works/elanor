@@ -19,11 +19,12 @@
     white-space: nowrap;
   }
 
-  /* Room for a last glyph that overhangs its advance (a serif "f"), without moving the layout. */
   .text {
     min-inline-size: 0;
-    margin-inline-end: calc(-1 * var(--semantic-dimension-space-padding-xx-small));
-    padding-inline-end: var(--semantic-dimension-space-padding-xx-small);
+    /* stylelint-disable design-tokens/no-hardcoded-token-values -- Room for glyphs drawn past their advance, such as a serif "f", without moving the text. */
+    margin-inline: -0.15em;
+    padding-inline: 0.15em;
+    /* stylelint-enable design-tokens/no-hardcoded-token-values */
     overflow: hidden;
     line-height: var(--semantic-dimension-size-inline-element);
     text-overflow: ellipsis;

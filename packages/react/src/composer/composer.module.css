@@ -200,6 +200,10 @@
   .prompt[data-empty]:not([data-composing])::before {
     position: absolute;
     inset-inline: calc(var(--composer-padding) + var(--composer-indent));
+    /* stylelint-disable design-tokens/no-hardcoded-token-values -- Room for glyphs drawn past their advance, such as a serif "f", without moving the text. */
+    margin-inline: -0.15em;
+    padding-inline: 0.15em;
+    /* stylelint-enable design-tokens/no-hardcoded-token-values */
     overflow: hidden;
     color: var(--semantic-color-text-secondary);
     text-overflow: ellipsis;
