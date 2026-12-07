@@ -6,71 +6,97 @@ import {MarkdownBlocks, parse} from '../src/core/index.ts';
 import {core, settledBlocksNeverChange, streamingEndsAsWhole} from './streaming/properties.ts';
 import {toHtml} from './support/to-html.ts';
 
-const sources = (text: string, writing = true) => {
-  const {settled, open} = new MarkdownBlocks().update(text, writing);
-  return {settled: settled.map((block) => block.source), open: open.source};
+const sources = (text: string) => {
+  const {settled, open} = new MarkdownBlocks().update(text);
+  return {settled: settled.map((block) => block.source), open: open.map((block) => block.source)};
 };
 
 test('a block settles once it ends in a blank line and two blocks follow it', () => {
-  expect(sources('One.\n\nTwo.')).toEqual({settled: [], open: 'One.\n\nTwo.'});
-  expect(sources('One.\n\nTwo.\n\nThr')).toEqual({settled: ['One.\n\n'], open: 'Two.\n\nThr'});
+  expect(sources('One.\n\nTwo.')).toEqual({settled: [], open: ['One.\n\n', 'Two.']});
+  expect(sources('One.\n\nTwo.\n\nThr')).toEqual({
+    settled: ['One.\n\n'],
+    open: ['Two.\n\n', 'Thr'],
+  });
 });
 
 test('a numbered item does not settle before the next one can join its list', () => {
-  expect(sources('1. a\n\n2')).toEqual({settled: [], open: '1. a\n\n2'});
-  expect(sources('1. a\n\n2. b\n\nc')).toEqual({settled: [], open: '1. a\n\n2. b\n\nc'});
+  expect(sources('1. a\n\n2')).toEqual({settled: [], open: ['1. a\n\n', '2']});
+  expect(sources('1. a\n\n2. b\n\nc')).toEqual({settled: [], open: ['1. a\n\n2. b\n\n', 'c']});
   expect(sources('1. a\n\n2. b\n\nc\n\nd')).toEqual({
     settled: ['1. a\n\n2. b\n\n'],
-    open: 'c\n\nd',
+    open: ['c\n\n', 'd'],
   });
 });
 
 test('a block without a blank line after it does not settle', () => {
   expect(sources('# Title\nText\n\nMore\n\nEnd')).toEqual({
     settled: [],
-    open: '# Title\nText\n\nMore\n\nEnd',
+    open: ['# Title\n', 'Text\n\n', 'More\n\n', 'End'],
   });
 });
 
-test('settled blocks stay the same objects; only the open rest is new', () => {
+test('settled blocks stay the same objects, and so do open blocks that did not change', () => {
   const blocks = new MarkdownBlocks();
-  const first = blocks.update('One.\n\nTwo.\n\nThree', true);
-  const second = blocks.update('One.\n\nTwo.\n\nThree.\n\nFour', true);
+  const first = blocks.update('One.\n\nTwo.\n\nThree');
+  const second = blocks.update('One.\n\nTwo.\n\nThree.\n\nFour');
   expect(second.settled[0]).toBe(first.settled[0]);
   expect(second.settled.map((block) => block.source)).toEqual(['One.\n\n', 'Two.\n\n']);
+  // `Two.` settled in the same object it had while open.
+  expect(second.settled[1]).toBe(first.open[0]);
+  expect(second.open.map((block) => block.start)).toEqual([12, 20]);
 });
 
-test('once the text is complete, every block settles', () => {
-  expect(sources('One.\n\nTwo.', false)).toEqual({settled: ['One.\n\n', 'Two.'], open: ''});
-  expect(sources('\n\n', false)).toEqual({settled: ['\n\n'], open: ''});
+test('a block keeps where it starts from open to settled', () => {
+  const blocks = new MarkdownBlocks();
+  const open = blocks.update('One.\n\nTwo').open;
+  const {settled} = blocks.update('One.\n\nTwo.\n\nThree.\n\nFour');
+  expect(open.map((block) => block.start)).toEqual([0, 6]);
+  expect(settled.map((block) => block.start)).toEqual([0, 6]);
+});
+
+test('the end of a text settles nothing: a text that goes on continues its list', () => {
+  const blocks = new MarkdownBlocks();
+  blocks.update('a\n\n- one');
+  const {settled, open} = blocks.update('a\n\n- one\n- two');
+  expect(settled).toEqual([]);
+  expect(open.map((block) => block.source)).toEqual(['a\n\n', '- one\n- two']);
+});
+
+test('the end of a text settles nothing: a fence closed after it is one code block', () => {
+  const blocks = new MarkdownBlocks();
+  blocks.update('```js\nlet a');
+  const {open} = blocks.update('```js\nlet a\n```\n\nDone.');
+  expect(open.map((block) => block.source)).toEqual(['```js\nlet a\n```\n\n', 'Done.']);
 });
 
 test('a text that does not continue the last one starts over', () => {
   const blocks = new MarkdownBlocks();
-  blocks.update('One.\n\nTwo.\n\nThree', true);
-  expect(blocks.update('Other.\n\nText', true)).toEqual({
+  blocks.update('One.\n\nTwo.\n\nThree');
+  expect(blocks.update('Other.\n\nText')).toEqual({
     settled: [],
-    open: {source: 'Other.\n\nText', taskOffset: 0},
+    open: [
+      {source: 'Other.\n\n', start: 0, taskOffset: 0},
+      {source: 'Text', start: 8, taskOffset: 0},
+    ],
   });
 });
 
 test('each block knows the task items before it', () => {
   const {settled, open} = new MarkdownBlocks().update(
     '- [ ] a\n\nText\n\n- [x] b\n  - [ ] c\n\n> - [ ] d\n\nEnd\n\nMore',
-    true,
   );
   expect(settled.map((block) => block.taskOffset)).toEqual([0, 1, 1, 3]);
-  expect(open.taskOffset).toBe(4);
+  expect(open.map((block) => block.taskOffset)).toEqual([4, 4]);
 });
 
 test('a text with \\r\\n or \\r line breaks settles as one with \\n', () => {
   expect(sources('One.\r\n\r\nTwo.\r\rThree')).toEqual({
     settled: ['One.\n\n'],
-    open: 'Two.\n\nThree',
+    open: ['Two.\n\n', 'Three'],
   });
   const blocks = new MarkdownBlocks();
-  blocks.update('One.\r\n\r', true);
-  expect(blocks.update('One.\r\n\r\nTwo.\r\n\r\nThree', true).settled[0]?.source).toBe('One.\n\n');
+  blocks.update('One.\r\n\r');
+  expect(blocks.update('One.\r\n\r\nTwo.\r\n\r\nThree').settled[0]?.source).toBe('One.\n\n');
 });
 
 // Without the blank-line half of the settle rule, none of these fails either: the blank line is the
@@ -97,8 +123,8 @@ test.each([
 test('a reference link whose definition is in another block stays text', () => {
   const blocks = new MarkdownBlocks();
   const text = 'See [the docs][docs].\n\nMore.\n\nEnd.\n\n[docs]: https://example.com\n';
-  const {settled} = blocks.update(text, false);
-  const html = settled
+  const {settled, open} = blocks.update(text);
+  const html = [...settled, ...open]
     .map((block) => toHtml(parse(block.source, {breaks: false, taskOffset: block.taskOffset})))
     .join('');
   expect(html).toBe('<p>See [the docs][docs].</p>\n<p>More.</p>\n<p>End.</p>\n');

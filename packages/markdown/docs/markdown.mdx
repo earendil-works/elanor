@@ -23,14 +23,14 @@ It reads CommonMark with GitHub's tables, task lists, strikethrough and autolink
 
 - **Markdown** renders a whole text: `MarkdownRoot`, `useMarkdownBlocks` and a `MarkdownBlock` for each block.
 - **MarkdownRoot** holds what the blocks share and renders `Prose` around them.
-- **useMarkdownBlocks** cuts a text into blocks. Blocks that can't change anymore keep their identity.
+- **useMarkdownBlocks** cuts a text into blocks, settled and open. A block keeps its identity until it changes, and its `start` from open to settled.
 - **MarkdownBlock** renders one block, and renders it again only when it changes.
 
 Use the three parts yourself to put the blocks in a list of your own, such as a virtualized one.
 
 ## Streaming
 
-Pass `writing` while the text arrives. Blocks that can't change anymore render once, and only the last one renders again. Its Markdown markers never show: an open `**` renders as bold, and a link, a formula or a table row waits until it's complete.
+Pass `writing` while the text arrives. A block renders again only when it changes, and keeps its elements as it settles. Its Markdown markers never show: an open `**` renders as bold, and a link, a formula or a table row waits until it's complete.
 
 <Demo example="./examples/streaming.tsx" />
 
@@ -38,7 +38,7 @@ Pass `writing` while the text arrives. Blocks that can't change anymore render o
 
 Markdown reads a single line break in a paragraph as a space. Pass `breaks` where people expect a line break, such as in chat messages.
 
-A paragraph that ends in text keeps its last two words on one line, so its last word never stands alone: a last word of up to 12 characters, with the word before it up to 24. An element holds them together, not a no-break space, so a copy of the text stays as written. While a text streams in, only its settled blocks do this: the end of the last one still changes.
+A paragraph that ends in text keeps its last two words on one line, so its last word never stands alone: a last word of up to 12 characters, with the word before it up to 24. An element holds them together, not a no-break space, so a copy of the text stays as written. While a text streams in, the paragraph that grows doesn't: its end still changes.
 
 ## Your components
 

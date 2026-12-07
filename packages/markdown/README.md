@@ -6,7 +6,7 @@ The package is in development and not published yet.
 
 ## Subpaths
 
-- `./core` parses Markdown into Elanor's node tree. It splits a text that streams in into settled blocks and an open rest, and repairs the open rest so its markers never show. It imports neither React nor the DOM. It parses each block alone, so a reference link whose definition is in another block stays text.
+- `./core` parses Markdown into Elanor's node tree. It splits a text that streams in into its top-level blocks, settled or still open, and repairs the block that grows so its markers never show. It imports neither React nor the DOM. It parses each block alone, so a reference link whose definition is in another block stays text.
 - `./react` renders the nodes with Elanor's components. Each construct takes a component of your own in place of the default. Its styles are in `./markdown.css`.
 - `./engines` makes the engines that color code and draw formulas and diagrams: with KaTeX or Pele, or from a highlighter, a renderer or a drawer of your own. The package bundles none of them. It imports neither React nor the DOM.
 
@@ -23,7 +23,7 @@ import {Markdown} from '@earendil-works/elanor-markdown/react';
 <Markdown text={answer.text} writing={answer.streaming} breaks />;
 ```
 
-- `writing`: more text is on its way. Settled blocks then render once, and the last block shows repaired, without Markdown's markers.
+- `writing`: more text is on its way. The last block then shows repaired, without Markdown's markers. Each block renders again only when it changes, and keeps its elements from open to settled. Text that goes on after `writing` turned off continues the blocks it ended with.
 - `breaks`: a single line break in a paragraph breaks the line, as people expect in chat.
 - `components`: components of yours in place of the defaults (`markdownComponents`), by node type. Define the object outside your component: a new one renders every block again, and the package warns about it in development.
 - `tasks`: the ticks of the text's task items, if you keep them. Without it, the text keeps them while it shows.
@@ -31,7 +31,7 @@ import {Markdown} from '@earendil-works/elanor-markdown/react';
 
 A complete paragraph that ends in text keeps its last two words on one line, so its last word never stands alone. An element holds them together, not a no-break space, so a copy stays as written.
 
-`Markdown` is `MarkdownRoot`, `useMarkdownBlocks` and a `MarkdownBlock` for each block. Use them yourself to render blocks in a list of your own, such as a virtualized one.
+`Markdown` is `MarkdownRoot`, `useMarkdownBlocks` and a `MarkdownBlock` for each block. Use them yourself to render blocks in a list of your own, such as a virtualized one: render the settled and the open blocks in one list keyed by each block's `start`, and pass `open` to the last open block while more text arrives.
 
 ### Your components
 

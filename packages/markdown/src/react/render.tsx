@@ -20,8 +20,9 @@ import type {MarkdownComponents} from './components.ts';
 import styles from './markdown.module.css';
 
 /**
- * How a block renders: with these components, and, once it's complete, with each paragraph's last
- * two words together.
+ * How a block renders: with these components, and with each paragraph's last two words together.
+ * `complete: false`: the block is where a text being written grows, so its last paragraph doesn't
+ * keep them together yet; the paragraphs before it are complete.
  */
 export interface Rendering {
   readonly components: MarkdownComponents;
@@ -241,8 +242,16 @@ function renderListItem(
 function renderList(node: ListNode, rendering: Rendering, hold: boolean, key: number): ReactNode {
   const List = rendering.components.list;
   const last = node.children.length - 1;
+  // Only the last item can still grow.
+  const before = rendering.complete ? rendering : {...rendering, complete: true};
   const items = node.children.map((item, index) =>
-    renderListItem(item, rendering, node.loose, hold && index === last, index),
+    renderListItem(
+      item,
+      index === last ? rendering : before,
+      node.loose,
+      hold && index === last,
+      index,
+    ),
   );
   return node.ordered ? (
     <List key={key} ordered loose={node.loose} start={node.start}>
@@ -335,7 +344,9 @@ export function renderBlocks(
   tight = false,
 ): ReactNode[] {
   const last = nodes.length - 1;
+  // Only the last block can still grow.
+  const before = rendering.complete ? rendering : {...rendering, complete: true};
   return nodes.map((node, index) =>
-    renderBlock(node, rendering, hold && index === last, index, tight),
+    renderBlock(node, index === last ? rendering : before, hold && index === last, index, tight),
   );
 }

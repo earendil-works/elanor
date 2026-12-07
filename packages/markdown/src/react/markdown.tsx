@@ -177,23 +177,39 @@ export function MarkdownRoot({
   );
 }
 
+interface BlocksState {
+  readonly text: string;
+  readonly blocks: MarkdownBlocks;
+  readonly update: MarkdownBlocksUpdate;
+}
+
 /**
- * A text's blocks as it grows (an answer being written): `settled` keep their identity in later
- * updates, so a memoized `MarkdownBlock` renders each once. `writing`: more text may follow; once
- * it's `false`, every block settles and `open` is empty. A text that doesn't continue the last one
- * starts over.
+ * A text's blocks as it grows (an answer being written): settled blocks keep their identity in later
+ * updates, and so do open blocks until they change, so a memoized `MarkdownBlock` renders each once.
+ * Render settled and open blocks in one list keyed by `start`: a block keeps its element from open to
+ * settled. A text that doesn't
+ * continue the last one starts over.
  */
-export function useMarkdownBlocks(text: string, writing: boolean): MarkdownBlocksUpdate {
-  const [blocks] = useState(() => new MarkdownBlocks());
-  return useMemo(() => blocks.update(text, writing), [blocks, text, writing]);
+export function useMarkdownBlocks(text: string): MarkdownBlocksUpdate {
+  const [state, setState] = useState<BlocksState>(() => {
+    const blocks = new MarkdownBlocks();
+    return {text, blocks, update: blocks.update(text)};
+  });
+  if (state.text === text) return state.update;
+  // From a fork of the committed blocks: a render React discards leaves them as they were.
+  const blocks = state.blocks.fork();
+  const next = {text, blocks, update: blocks.update(text)};
+  setState(next);
+  return next.update;
 }
 
 export interface MarkdownBlockProps {
   /** A block from `useMarkdownBlocks`. */
   readonly block: Block;
   /**
-   * The block is the open rest of a text being written. Its end is repaired so Markdown's markers
-   * never show, and what can't show yet is held back, after a `data-reveal="hold"` marker.
+   * The block is where a text being written grows: the last open block, while `writing`. Its end is
+   * repaired so Markdown's markers never show, and what can't show yet is held back, after a
+   * `data-reveal="hold"` marker. Its last paragraph doesn't keep its last two words together yet.
    */
   readonly open?: boolean | undefined;
 }
@@ -216,8 +232,8 @@ export interface MarkdownProps extends Omit<MarkdownRootProps, 'children'> {
   /** The Markdown: CommonMark with GitHub's tables, task lists, strikethrough and autolinks. */
   readonly text: string;
   /**
-   * More text is on its way, as while an answer is written. Settled blocks then render once, and
-   * the last one is repaired as it grows.
+   * More text is on its way, as while an answer is written. The last block is then repaired as it
+   * grows. Each block renders again only when it changes, writing or not.
    */
   readonly writing?: boolean | undefined;
 }
@@ -228,14 +244,14 @@ export interface MarkdownProps extends Omit<MarkdownRootProps, 'children'> {
  * links, so the text may come from anyone.
  */
 export function Markdown({text, writing = false, ...props}: MarkdownProps) {
-  const {settled, open} = useMarkdownBlocks(text, writing);
+  const {settled, open} = useMarkdownBlocks(text);
+  const growing = writing ? open.at(-1) : undefined;
   return (
     <MarkdownRoot {...props}>
-      {settled.map((block, index) => (
-        // Settled blocks only grow at the end; a text that starts over has new blocks.
-        <MarkdownBlock key={index} block={block} />
+      {/* One list, so a block keeps its element as it moves from open to settled. */}
+      {[...settled, ...open].map((block) => (
+        <MarkdownBlock key={block.start} block={block} open={block === growing} />
       ))}
-      {open.source === '' ? null : <MarkdownBlock key="open" block={open} open />}
     </MarkdownRoot>
   );
 }
