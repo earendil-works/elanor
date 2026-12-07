@@ -221,3 +221,37 @@ test('a drawing loses its filters, animations and HTML text', () => {
     '<svg id="m"><style>#m{fill:red;}#m .a{stroke:red}#m .b{fill:red;  }#m .c{--edge-animation:dash}</style><defs></defs><text>Go</text></svg>',
   );
 });
+
+test('a theme it can’t read yet draws in Mermaid’s own colors, and the engine doesn’t keep it', async () => {
+  stubPage();
+  const {mermaid, configs} = fakeMermaid();
+  let readable = false;
+  const {light} = mermaidDiagrams(async () => mermaid, {
+    theme: async (scheme) => (readable ? theme(scheme) : null),
+  });
+  expect(await light.draw('a')).toMatch(/^<svg /);
+  expect(configs.at(-1)?.themeVariables).toEqual({
+    darkMode: false,
+    fontFamily: 'sans-serif',
+    fontSize: '14px',
+  });
+  expect(light.peek('a')).toBeUndefined();
+
+  readable = true;
+  await light.draw('a');
+  expect(configs.at(-1)?.themeVariables).toMatchObject({textColor: '#1a334d'});
+  expect(light.peek('a')).toMatch(/^<svg /);
+});
+
+test('once a theme couldn’t be read, the diagrams waiting with it don’t read it again', async () => {
+  stubPage();
+  const {mermaid} = fakeMermaid();
+  const read = vi.fn<(scheme: MermaidScheme) => Promise<null>>(async () => null);
+  const {light, dark} = mermaidDiagrams(async () => mermaid, {theme: read});
+  await Promise.all([light.draw('a'), dark.draw('b'), light.draw('c')]);
+  // Once for Mermaid's version, in development, and once for the three diagrams.
+  expect(read).toHaveBeenCalledTimes(2);
+  // A diagram after them reads it again.
+  await light.draw('d');
+  expect(read).toHaveBeenCalledTimes(3);
+});
