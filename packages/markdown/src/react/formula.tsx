@@ -3,7 +3,7 @@ import {InlineCode} from '@earendil-works/elanor-react';
 import type {MathEngine} from '../engines/index.ts';
 import type {MarkdownMathProps} from './components.ts';
 import {useDrawing} from './drawing.ts';
-import {trustedHtml} from './trusted-html.ts';
+import {trustedFormula} from './trusted-html.ts';
 
 import styles from './markdown.module.css';
 
@@ -37,7 +37,7 @@ export function Formula({tex, layout, engine}: FormulaProps) {
   };
   // A span also for a formula on its own: one in a line of text is inside a paragraph.
   return drawing.state === 'drawn' ? (
-    <span {...attributes} dangerouslySetInnerHTML={{__html: trustedHtml(drawing.result)}} />
+    <span {...attributes} dangerouslySetInnerHTML={{__html: trustedFormula(drawing.result)}} />
   ) : (
     <span {...attributes}>
       <InlineCode>{tex}</InlineCode>
