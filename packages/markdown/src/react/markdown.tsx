@@ -209,7 +209,7 @@ export const MarkdownBlock = memo(function MarkdownBlock({
   const {components, breaks} = useMarkdownBlocksContext('MarkdownBlock');
   const {text, held} = open ? repairOpenEnd(block.source) : {text: block.source, held: ''};
   const nodes = parse(text, {breaks, taskOffset: block.taskOffset});
-  return renderBlocks(nodes, components, held !== '');
+  return renderBlocks(nodes, {components, complete: !open}, held !== '');
 });
 
 export interface MarkdownProps extends Omit<MarkdownRootProps, 'children'> {

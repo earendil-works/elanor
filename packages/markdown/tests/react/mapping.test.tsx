@@ -106,3 +106,44 @@ test.each([
 test('a finished text is never repaired', () => {
   expect(render('Hello **wor')).toBe('<main><p>Hello **wor</p></main>');
 });
+
+test.each([
+  [
+    'The release brings two changes.',
+    '<main><p>The release brings <span>two changes.</span></p></main>',
+  ],
+  [
+    '- buy some fresh milk\n- and bread',
+    '<main><ul data-loose="false"><li>buy some <span>fresh milk</span></li><li>and bread</li></ul></main>',
+  ],
+  // A last word over 12 characters, or a pair over 24, fills a line well enough.
+  ['It needs internationalization', '<main><p>It needs internationalization</p></main>'],
+  ['It is abcdefghijklm abcdefghijk', '<main><p>It is abcdefghijklm abcdefghijk</p></main>'],
+  // Only where the paragraph ends in text.
+  [
+    'Run the tests with `pnpm test`',
+    '<main><p>Run the tests with <code>pnpm test</code></p></main>',
+  ],
+  ['Some **very bold words**', '<main><p>Some <strong>very bold words</strong></p></main>'],
+  ['Two words', '<main><p>Two words</p></main>'],
+])('a paragraph’s last two words stay together: %j', (text, expected) => {
+  expect(render(text)).toBe(expected);
+});
+
+test('the last two words stay together only in settled blocks while the text is written', () => {
+  const text = 'The first paragraph is complete.\n\nA second one.\n\nThe third is being written';
+  // The first block has settled; the open rest holds the second and the third.
+  expect(render(text, true)).toBe(
+    '<main><p>The first paragraph <span>is complete.</span></p><p>A second one.</p><p>The third is being written</p></main>',
+  );
+  expect(render(text)).toBe(
+    '<main><p>The first paragraph <span>is complete.</span></p><p>A <span>second one.</span></p><p>The third is <span>being written</span></p></main>',
+  );
+});
+
+test('the words held together copy as written, without a no-break space', () => {
+  const text = 'The release brings two changes.';
+  const output = render(text);
+  expect(output).not.toContain('\u00a0');
+  expect(output.replaceAll(/<[^>]*>/g, '')).toBe(text);
+});
