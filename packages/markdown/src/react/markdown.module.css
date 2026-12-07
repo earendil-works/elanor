@@ -67,6 +67,8 @@
      browsers differ on a cell's own minimum. */
   .wrapping {
     display: block;
+    /* stylelint-disable-next-line design-tokens/no-non-token-custom-properties -- Internal: the table cell sets it, in characters (defaults.tsx). */
+    min-inline-size: calc(var(--markdown-column-line) * 1ch);
   }
 
   /* A formula on its own: centred on its line, scrolling sideways when wider than the text. */

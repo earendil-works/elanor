@@ -16,7 +16,7 @@ import {
   type ImageGridItemState,
   type ImageGridStatus,
 } from '@earendil-works/elanor-react';
-import {useId, type ComponentPropsWithRef} from 'react';
+import {useId, type ComponentPropsWithRef, type CSSProperties} from 'react';
 
 import type {ListItemTask} from '../core/index.ts';
 import {CodeBlock} from './code-block.tsx';
@@ -187,19 +187,24 @@ function MarkdownTableRow({children}: MarkdownTableRowProps) {
   return <Table.Row data-reveal="whole">{children}</Table.Row>;
 }
 
-/**
- * How many characters of text a column fits on one line: 24 in the first column, which names the
- * rows, and 16 in the others. A column with longer text wraps, at least that wide.
- */
-const lineLength = (column: number) => (column === 0 ? 24 : 16);
+/** How many characters of text the first column, which names the rows, fits on one line. */
+const firstColumnLine = 24;
+/** How many characters of text each other column fits on one line. */
+const otherColumnLine = 16;
+
+/** A column wider than its line wraps, at least that wide: the CSS reads it. */
+const lineStyle = (line: number): CSSProperties & {'--markdown-column-line': number} => ({
+  '--markdown-column-line': line,
+});
 
 /** `data-fit`: `line` for a column that stays on one line, `wrap` for one that wraps. */
 function MarkdownTableCell({head, align, column, columnWidth, children}: MarkdownTableCellProps) {
-  const fits = columnWidth <= lineLength(column);
+  const line = column === 0 ? firstColumnLine : otherColumnLine;
+  const fits = columnWidth <= line;
   const content = fits ? (
     children
   ) : (
-    <span className={styles.wrapping} style={{minInlineSize: `${lineLength(column)}ch`}}>
+    <span className={styles.wrapping} style={lineStyle(line)}>
       {children}
     </span>
   );
