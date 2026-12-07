@@ -2,8 +2,9 @@
 // (streaming/properties.ts) check the rest over the corpus.
 import {expect, test} from 'vitest';
 
-import {MarkdownBlocks} from '../src/core/index.ts';
+import {MarkdownBlocks, parse} from '../src/core/index.ts';
 import {core, settledBlocksNeverChange, streamingEndsAsWhole} from './streaming/properties.ts';
+import {toHtml} from './support/to-html.ts';
 
 const sources = (text: string, writing = true) => {
   const {settled, open} = new MarkdownBlocks().update(text, writing);
@@ -91,4 +92,14 @@ test.each([
 ])('blocks without blank lines between them stream as the whole text: %s', (_, text) => {
   expect(() => settledBlocksNeverChange(core, text)).not.toThrow();
   expect(() => streamingEndsAsWhole(core, text)).not.toThrow();
+});
+
+test('a reference link whose definition is in another block stays text', () => {
+  const blocks = new MarkdownBlocks();
+  const text = 'See [the docs][docs].\n\nMore.\n\nEnd.\n\n[docs]: https://example.com\n';
+  const {settled} = blocks.update(text, false);
+  const html = settled
+    .map((block) => toHtml(parse(block.source, {breaks: false, taskOffset: block.taskOffset})))
+    .join('');
+  expect(html).toBe('<p>See [the docs][docs].</p>\n<p>More.</p>\n<p>End.</p>\n');
 });
