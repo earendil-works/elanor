@@ -5,7 +5,7 @@ import {page} from 'vitest/browser';
 
 import * as ScrollArea from '../src/scroll-area/index.ts';
 import {createScrollArea} from '../src/scroll-area/scroll-area.behavior.ts';
-import {render, renderHtml} from './render.tsx';
+import {nextFrames, render, renderHtml} from './render.tsx';
 
 const overflowVariables = [
   '--scroll-area-overflow-x-start',
@@ -138,6 +138,39 @@ describe('createScrollArea', () => {
       await expect.poll(position).toBe(end);
     },
   );
+
+  test('works again once a removed root is put back', async () => {
+    const {root, viewport, read, room} = mountStatic();
+    createScrollArea(root);
+    const parent = root.parentElement;
+    root.remove();
+    await nextFrames();
+    parent?.append(root);
+    expect(viewport.hasAttribute('data-native-scrollbar-hidden')).toBe(true);
+    viewport.scrollTo({left: 40});
+    await expect.poll(() => read().distances[1]).toBe(`${room().x - 40}px`);
+    expect(read().edges).toContain('data-overflow-x-start');
+  });
+
+  test('drops an update pending from a resize when destroyed', async () => {
+    const {root, viewport, read} = mountStatic();
+    const behavior = createScrollArea(root);
+    // Reports the resize after the behavior's own observer, which then waits for the next frame.
+    const destroyed = new Promise<void>((resolve) => {
+      const observer = new ResizeObserver(() => {
+        observer.disconnect();
+        behavior.destroy();
+        resolve();
+      });
+      observer.observe(viewport);
+    });
+    await nextFrames();
+    root.style.inlineSize = '80px';
+    await destroyed;
+    await nextFrames();
+    expect(read()).toEqual({edges: [], distances: ['', '', '', '']});
+    expect(viewport.hasAttribute('data-native-scrollbar-hidden')).toBe(false);
+  });
 
   test('carries on when Base UI registered the overflow distances first', async () => {
     for (const name of overflowVariables) {

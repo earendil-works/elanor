@@ -37,3 +37,10 @@ export function hydrate(node: ReactNode, options?: HydrationOptions) {
   roots.add(root);
   return {container, rerender: (next: ReactNode) => root.render(next)};
 }
+
+/** Waits for the next two animation frames, after which a resize observer has reported. */
+export async function nextFrames(): Promise<void> {
+  for (let frame = 0; frame < 2; frame++) {
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+  }
+}

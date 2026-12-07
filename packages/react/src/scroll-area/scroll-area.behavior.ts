@@ -266,7 +266,18 @@ export function createScrollArea(root: HTMLElement): Behavior {
     for (const axis of axes) axis.scrollbar.toggleAttribute('data-hovering', false);
   }
 
-  const resizeObserver = new ResizeObserver(update);
+  // A resize updates in the next frame, once however many sizes changed: an update can change the
+  // layout, such as a scrollbar's room, which within the observer's callback would make the
+  // browser report a loop. Out of the page, nothing has a size to measure; once the root is back,
+  // it updates again.
+  let resizeFrame = 0;
+  const resizeObserver = new ResizeObserver(() => {
+    if (!root.isConnected || resizeFrame !== 0) return;
+    resizeFrame = requestAnimationFrame(() => {
+      resizeFrame = 0;
+      if (root.isConnected) update();
+    });
+  });
   resizeObserver.observe(viewport);
   for (const child of viewport.children) resizeObserver.observe(child);
 
@@ -291,6 +302,8 @@ export function createScrollArea(root: HTMLElement): Behavior {
     destroy() {
       clearTimeout(scrollingTimer);
       clearTimeout(scrollEndTimer);
+      cancelAnimationFrame(resizeFrame);
+      resizeFrame = 0;
       resizeObserver.disconnect();
       for (const type of readerInputs) viewport.removeEventListener(type, onReaderInput);
       viewport.removeEventListener('scroll', onScroll);
