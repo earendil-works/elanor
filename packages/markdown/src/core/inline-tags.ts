@@ -49,3 +49,9 @@ export function inlineTag(html: string): InlineTag | null {
 export function inlineTagNode(name: InlineTagName, children: Children, source: string): InlineNode {
   return name === 'code' ? {type: 'inlineCode', code: source} : tagNodes[name](children);
 }
+
+/** Whether `html`'s tags are all the allowed ones or `<br>`: then it's text with inline tags. */
+export const onlyAllowedTags = (html: string): boolean =>
+  [...html.matchAll(/<[^<>]*>?/g)].every(
+    ([tag]) => tag.endsWith('>') && (inlineTag(tag) !== null || isBreakTag(tag)),
+  );

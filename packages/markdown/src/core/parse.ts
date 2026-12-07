@@ -2,8 +2,14 @@
 // nodes. marked's types end here.
 import type {Token, Tokens} from 'marked';
 
-import {inlineTag, inlineTagNode, type InlineTagName, isBreakTag} from './inline-tags.ts';
-import {type ElanorToken, known, lex, normalizeLineBreaks} from './lexer.ts';
+import {
+  inlineTag,
+  inlineTagNode,
+  type InlineTagName,
+  isBreakTag,
+  onlyAllowedTags,
+} from './inline-tags.ts';
+import {type ElanorToken, known, lex, lexInline, normalizeLineBreaks} from './lexer.ts';
 import {maxTagNesting} from './limits.ts';
 import type {
   BlockNode,
@@ -32,7 +38,10 @@ interface TaskCounter {
   next: number;
 }
 
-/** Appends `node`, joining neighbouring texts. Spaces after a line break don't show. */
+/**
+ * Appends `node`, joining neighbouring texts. Spaces after a line break don't show, nor a line break
+ * right after a `<br>`.
+ */
 function append(nodes: InlineNode[], node: InlineNode): void {
   const last = nodes.at(-1);
   if (node.type !== 'text') {
@@ -40,7 +49,7 @@ function append(nodes: InlineNode[], node: InlineNode): void {
   } else if (last?.type === 'text') {
     nodes[nodes.length - 1] = {type: 'text', value: last.value + node.value};
   } else {
-    const value = last?.type === 'break' ? node.value.replace(/^[ \t]+/, '') : node.value;
+    const value = last?.type === 'break' ? node.value.replace(/^[ \t]*\n?[ \t]*/, '') : node.value;
     if (value !== '') nodes.push({type: 'text', value});
   }
 }
@@ -309,11 +318,14 @@ function blockNodes(token: ElanorToken, tasks: TaskCounter): BlockNode[] {
     }
     case 'table':
       return [{type: 'table', head: tableRow(token.header), body: token.rows.map(tableRow)}];
-    // Raw HTML shows as written; `<br>` on a line of its own is a line break between the blocks.
-    case 'html':
-      return isBreakTag(token.text)
-        ? [{type: 'break'}]
-        : [{type: 'paragraph', children: [{type: 'text', value: token.text.replace(/\n+$/, '')}]}];
+    // Raw HTML shows as written. `<br>` on a line of its own is a line break between the blocks; a
+    // block of text and the allowed tags is read as a paragraph (`<br>`, then a line).
+    case 'html': {
+      const html = token.text.replace(/\n+$/, '');
+      if (isBreakTag(html)) return [{type: 'break'}];
+      if (onlyAllowedTags(html)) return [paragraph(lexInline(html))];
+      return [{type: 'paragraph', children: [{type: 'text', value: html}]}];
+    }
     case 'list_item':
     case 'escape':
     case 'strong':
