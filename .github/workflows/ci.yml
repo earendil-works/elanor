@@ -42,6 +42,10 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # Markdown's browser tests run in Chromium: what they test needs a page's layout.
+      - name: Install Chromium for browser tests
+        run: pnpm --filter @earendil-works/elanor-markdown exec playwright install --with-deps chromium-headless-shell
+
       - name: Cache Vale
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:

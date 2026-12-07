@@ -146,4 +146,4 @@ Someone may write text to make a parser slow or crash. `./core` reads it within 
 pnpm --filter @earendil-works/elanor-markdown check
 ```
 
-`check` runs oxlint, stylelint, the type checks and the tests. `build` builds core and engines with `tsc`, and the react subpath and its styles with Rollup.
+`check` runs oxlint, stylelint, the type checks and the tests. The tests in `tests/browser` run in Chromium, with Playwright: install it once with `pnpm --filter @earendil-works/elanor-markdown exec playwright install chromium-headless-shell`. `build` builds core and engines with `tsc`, and the react subpath and its styles with Rollup.
