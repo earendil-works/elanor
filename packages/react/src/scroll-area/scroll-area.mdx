@@ -44,6 +44,8 @@ The scrollbars don't fade. The fade would clip the Viewport's focus ring, so the
 
 The fade only adds to the scrollbar, which still shows that the area scrolls. Keep the Scrollbar's default `visibility` with `fade`, not `visibility="scrolling"`. The fade also covers the Viewport's own border and background, so set them on the Root.
 
+With `fade`, the Root's `::after` draws the focus ring, so don't style an `::after` on the Root yourself. `overflowEdgeThreshold` on the Root (React only) turns the whole fade on or off, not one edge: each edge fades by its distance to the end of the content.
+
 <Demo example="./examples/fade.tsx" />
 
 ## Scrolling from code
