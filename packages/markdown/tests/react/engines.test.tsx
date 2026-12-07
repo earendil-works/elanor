@@ -1,7 +1,9 @@
 // @vitest-environment happy-dom
 // Formulas, diagrams and code drawn by engines: the source until the engine answers, then the
-// drawing; what the engine has at once shows on the next mount without waiting.
+// drawing; what the engine has at once shows on the next mount without waiting. Without an
+// engine, each shows its source, as the server renders it.
 import type {HighlightedLines} from '@earendil-works/elanor-react';
+import type {ReactElement} from 'react';
 import {afterEach, expect, test, vi} from 'vitest';
 
 import {
@@ -31,6 +33,48 @@ function later<Value>() {
   });
   return {promise, resolve};
 }
+
+/** `element` as the server renders it, parsed into a page. */
+function served(element: ReactElement) {
+  const page = document.createElement('div');
+  page.innerHTML = html(element);
+  return page;
+}
+
+test('without an engine, each part shows its source, with a copy button where it’s code', () => {
+  const open = served(<CodeBlock code={'a\nb\nc'} language="js" open />);
+  // While open, its complete lines are marked, and the line being written isn't.
+  expect(
+    [...open.querySelectorAll('code > span')].map((line) =>
+      line.hasAttribute('data-line-complete'),
+    ),
+  ).toEqual([true, true, false]);
+  expect(open.querySelector('button')?.getAttribute('aria-label')).toBe('Copy');
+  expect(open.querySelector('button')?.getAttribute('data-elanor-copy-value')).toBe('a\nb\nc');
+  const closed = served(<CodeBlock code={'a\nb'} language="js" open={false} />);
+  expect(closed.querySelector('code')?.textContent).toBe('a\nb');
+  expect(closed.querySelector('[data-line-complete]')).toBeNull();
+
+  const formulas = [
+    served(<Formula tex="x^2" layout="inline" />),
+    served(<Formula tex="z" layout="display" />),
+  ].map((page) => page.firstElementChild);
+  // A copy gives each formula as its TeX with its delimiters.
+  expect(formulas.map((formula) => formula?.getAttribute('data-tex'))).toEqual(['$x^2$', '$$z$$']);
+  expect(formulas.map((formula) => formula?.getAttribute('data-state'))).toEqual([
+    'source',
+    'source',
+  ]);
+  expect(formulas.map((formula) => formula?.querySelector('code')?.textContent)).toEqual([
+    'x^2',
+    'z',
+  ]);
+
+  const diagram = served(<Diagram source="graph TD" />);
+  expect(diagram.querySelector('pre')?.getAttribute('data-state')).toBe('source');
+  expect(diagram.querySelector('code')?.textContent).toBe('graph TD');
+  expect(diagram.querySelector('button')?.getAttribute('aria-label')).toBe('Copy');
+});
 
 test('a formula shows its TeX until the renderer loads, and draws at once on the next mount', async () => {
   const render = vi.fn<MathRenderer>((tex, layout) => `<b>${layout}:${tex}</b>`);
