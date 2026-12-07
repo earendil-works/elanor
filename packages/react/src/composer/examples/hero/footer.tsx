@@ -21,7 +21,8 @@ export function ModelPicker() {
             <Dropdown.List>
               {models.map((model) => (
                 <Dropdown.Item key={model.value} value={model.value}>
-                  {model.label}
+                  <Dropdown.ItemText>{model.label}</Dropdown.ItemText>
+                  <Dropdown.ItemIndicator />
                 </Dropdown.Item>
               ))}
             </Dropdown.List>

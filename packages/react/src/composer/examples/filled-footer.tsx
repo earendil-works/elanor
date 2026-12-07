@@ -36,7 +36,8 @@ export default function ComposerFilledFooter() {
                   <Dropdown.List>
                     {models.map((model) => (
                       <Dropdown.Item key={model.value} value={model.value}>
-                        {model.label}
+                        <Dropdown.ItemText>{model.label}</Dropdown.ItemText>
+                        <Dropdown.ItemIndicator />
                       </Dropdown.Item>
                     ))}
                   </Dropdown.List>
@@ -55,7 +56,8 @@ export default function ComposerFilledFooter() {
                   <Dropdown.List>
                     {levels.map((level) => (
                       <Dropdown.Item key={level.value} value={level.value}>
-                        {level.label}
+                        <Dropdown.ItemText>{level.label}</Dropdown.ItemText>
+                        <Dropdown.ItemIndicator />
                       </Dropdown.Item>
                     ))}
                   </Dropdown.List>

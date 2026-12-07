@@ -19,8 +19,8 @@ export default function DropdownValueCount() {
                 <Dropdown.List>
                   {groups.map((group) => (
                     <Dropdown.Item key={group} value={group}>
-                      <Dropdown.ItemIndicator />
                       <Dropdown.ItemText>{group}</Dropdown.ItemText>
+                      <Dropdown.ItemIndicator />
                     </Dropdown.Item>
                   ))}
                 </Dropdown.List>

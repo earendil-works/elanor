@@ -25,8 +25,8 @@ export default function DropdownClear() {
                 <Dropdown.List>
                   {statuses.map((status) => (
                     <Dropdown.Item key={status.value} value={status.value}>
-                      <Dropdown.ItemIndicator />
                       <Dropdown.ItemText>{status.label}</Dropdown.ItemText>
+                      <Dropdown.ItemIndicator />
                     </Dropdown.Item>
                   ))}
                 </Dropdown.List>

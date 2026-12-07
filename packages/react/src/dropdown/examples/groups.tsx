@@ -25,7 +25,8 @@ export default function DropdownGroups() {
                   <Dropdown.GroupLabel>{continent}</Dropdown.GroupLabel>
                   {cities.map((city) => (
                     <Dropdown.Item key={city} value={city}>
-                      {city}
+                      <Dropdown.ItemText>{city}</Dropdown.ItemText>
+                      <Dropdown.ItemIndicator />
                     </Dropdown.Item>
                   ))}
                 </Dropdown.Group>
