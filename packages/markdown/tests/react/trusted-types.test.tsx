@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 // On a page with Trusted Types, formulas and diagrams insert what their engines drew through one
-// policy, `elanor-markdown`, made when the page first draws something.
+// policy, `elanor-markdown`, made when the page first draws something. Its rule is the guard that
+// checks a drawing as it goes in, with or without Trusted Types.
 import {afterEach, expect, test, vi} from 'vitest';
 
 import {diagramEngine, mathEngine} from '../../src/engines/index.ts';
@@ -11,7 +12,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-type Rules = {readonly createHTML: (markup: string) => string};
+type CreateHtml = (markup: string, drawn: 'drawing' | 'formula') => string;
 
 /** A page's TrustedHTML: markup the page's policy made. */
 class Trusted {
@@ -24,9 +25,14 @@ class Trusted {
 /** Trusted Types as a browser has them, but for what the test reads. */
 function trustedTypesFactory() {
   return {
-    createPolicy: vi.fn<(name: string, rules: Rules) => {createHTML: (markup: string) => Trusted}>(
-      (_, rules) => ({createHTML: (markup) => new Trusted(rules.createHTML(markup))}),
-    ),
+    createPolicy: vi.fn<
+      (
+        name: string,
+        rules: {createHTML: CreateHtml},
+      ) => {createHTML: (...args: Parameters<CreateHtml>) => Trusted}
+    >((_, rules) => ({
+      createHTML: (markup, drawn) => new Trusted(rules.createHTML(markup, drawn)),
+    })),
   };
 }
 
@@ -52,6 +58,12 @@ test('formulas and diagrams insert their markup through one policy', async () =>
     expect.stringMatching(/^<svg><g id="[\w-]+-a"><\/g><\/svg>$/),
   ]);
   await mounted.unmount();
+
+  // The policy's rule checks a drawing as it goes in; a formula is the renderer's.
+  const rule = factory.createPolicy.mock.calls[0]?.[1].createHTML;
+  expect(() => rule?.('<svg onload="alert(1)"></svg>', 'drawing')).toThrow(TypeError);
+  expect(() => rule?.('<svg><foreignObject/></svg>', 'drawing')).toThrow(TypeError);
+  expect(rule?.('<b>x</b>', 'formula')).toBe('<b>x</b>');
 });
 
 test('a page that refuses the policy gets the error once, and the markup as text', async () => {
@@ -63,13 +75,18 @@ test('a page that refuses the policy gets the error once, and the markup as text
       throw new TypeError('Policy "elanor-markdown" disallowed.');
     },
   });
-  const {trustedHtml} = await import('../../src/react/trusted-html.ts');
-  expect([trustedHtml('<b>x</b>'), trustedHtml('<b>y</b>')]).toEqual(['<b>x</b>', '<b>y</b>']);
+  const {trustedFormula} = await import('../../src/react/trusted-html.ts');
+  expect([trustedFormula('<b>x</b>'), trustedFormula('<b>y</b>')]).toEqual([
+    '<b>x</b>',
+    '<b>y</b>',
+  ]);
   expect(reported).toHaveBeenCalledOnce();
 });
 
-test('without Trusted Types, the markup stays text', async () => {
+test('without Trusted Types, the markup stays text, and the guard still checks a drawing', async () => {
   vi.resetModules();
-  const {trustedHtml} = await import('../../src/react/trusted-html.ts');
-  expect(trustedHtml('<b>x</b>')).toBe('<b>x</b>');
+  const {trustedDrawing, trustedFormula} = await import('../../src/react/trusted-html.ts');
+  expect(trustedFormula('<b>x</b>')).toBe('<b>x</b>');
+  expect(trustedDrawing('<svg><g id="a"/></svg>')).toBe('<svg><g id="a"/></svg>');
+  expect(() => trustedDrawing('<svg><script>alert(1)</script></svg>')).toThrow(TypeError);
 });

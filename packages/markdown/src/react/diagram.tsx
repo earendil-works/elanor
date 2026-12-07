@@ -5,7 +5,7 @@ import {CodeBlock} from './code-block.tsx';
 import type {MarkdownDiagramProps} from './components.ts';
 import {useDrawing} from './drawing.ts';
 import {checkedSvg} from './svg-check.ts';
-import {trustedHtml} from './trusted-html.ts';
+import {trustedDrawing} from './trusted-html.ts';
 
 import styles from './markdown.module.css';
 
@@ -51,7 +51,12 @@ export function Diagram({source, engine, label = 'Diagram'}: DiagramProps) {
   // Checked once for each drawing, not each time the engine gives it at once. A drawing that fails
   // was reported when it was drawn.
   const checked = useMemo(() => (svg === null ? null : checkedSvg(svg, prefix)), [svg, prefix]);
-  return checked !== null && checked.risk === null ? (
+  // The guard at the page checks it again, as it goes in.
+  const inserted = useMemo(
+    () => (checked?.risk === null ? trustedDrawing(checked.svg) : null),
+    [checked],
+  );
+  return checked !== null && checked.risk === null && inserted !== null ? (
     // A picture: its name and description are the drawing's own, its title's and its `desc`'s.
     <figure
       className={styles.diagram}
@@ -61,7 +66,7 @@ export function Diagram({source, engine, label = 'Diagram'}: DiagramProps) {
       aria-describedby={checked.describedBy ?? undefined}
       data-state="drawn"
       data-reveal="whole"
-      dangerouslySetInnerHTML={{__html: trustedHtml(checked.svg)}}
+      dangerouslySetInnerHTML={{__html: inserted}}
     />
   ) : (
     <CodeBlock

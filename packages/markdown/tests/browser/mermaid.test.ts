@@ -83,6 +83,8 @@ test.each(Object.entries(diagrams))(
     expect(svg).toMatch(/^<svg id="mermaid-[a-z\d]+-\d+"/);
     expect(svgRisk(svg ?? '')).toBeNull();
     expect(notInert(svg ?? '', svgMarkup)).toBeNull();
+    // As written again, it passes the check at the page too.
+    expect(svgRisk(checkedSvg(svg ?? '', 'p-').svg ?? '<script>')).toBeNull();
   },
 );
 
@@ -198,6 +200,8 @@ const engines = {Pele: peleDiagrams(async () => pele), Mermaid: engine};
 async function shown(drawer: DiagramEngine, source: string, prefix: string, page: Element) {
   const checked = checkedSvg((await drawer.draw(source)) ?? '', prefix);
   expect(checked.risk).toBeNull();
+  // As written again, it passes the check at the page too.
+  expect(svgRisk(checked.svg ?? '<script>')).toBeNull();
   const figure = document.createElement('figure');
   figure.innerHTML = checked.svg ?? '';
   page.append(figure);

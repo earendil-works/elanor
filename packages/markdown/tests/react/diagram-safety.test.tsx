@@ -93,6 +93,8 @@ test.each(Object.entries(diagrams))('Pele’s %s passes the check', async (_, so
   const svg = await engine.draw(source);
   expect(svg).not.toBeNull();
   expect(svgRisk(svg ?? '')).toBeNull();
+  // As written again, it passes the check at the page too.
+  expect(svgRisk(checkedSvg(svg ?? '', 'p-').svg ?? '<script>')).toBeNull();
 });
 
 /** Mermaid written to attack: links, markup in labels, styles and directives. */
