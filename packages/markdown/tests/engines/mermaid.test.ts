@@ -175,9 +175,9 @@ test('links go to web and mail addresses only; anything else is text', () => {
 test('a drawing loses its filters, animations and HTML text', () => {
   expect(
     withoutRejected(
-      '<svg id="m"><style>#m{fill:red;}@keyframes dash{to{stroke-dashoffset:0;}}#m .a{animation:dash 1s;}</style><defs><filter id="m-shadow"><feDropShadow dx="4"></feDropShadow></filter></defs><switch><foreignObject><div>Go</div></foreignObject><text>Go</text></switch></svg>',
+      '<svg id="m"><style>#m{fill:red;}@keyframes dash{to{stroke-dashoffset:0;}}#m .a{animation:dash 1s;stroke:red}#m .b{fill:red; animation-name: dash; animation-duration:1s}#m .c{--edge-animation:dash}</style><defs><filter id="m-shadow"><feDropShadow dx="4"></feDropShadow></filter></defs><switch><foreignObject><div>Go</div></foreignObject><text>Go</text></switch></svg>',
     ),
   ).toBe(
-    '<svg id="m"><style>#m{fill:red;}#m .a{animation:dash 1s;}</style><defs></defs><text>Go</text></svg>',
+    '<svg id="m"><style>#m{fill:red;}#m .a{stroke:red}#m .b{fill:red;  }#m .c{--edge-animation:dash}</style><defs></defs><text>Go</text></svg>',
   );
 });

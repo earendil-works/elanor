@@ -83,6 +83,13 @@ test('a diagram is in Elanor’s colors and typeface, its text at 14 pixels', as
   expect(svg).toContain('>Answer<');
 });
 
+test('an animated edge draws still: its animation would run the page’s keyframes', async () => {
+  const svg = (await engine.draw('flowchart LR\n  A e1@--> B\n  e1@{ animate: true }')) ?? '';
+  expect(svg).toMatch(/^<svg /);
+  expect(svg).toContain('edge-animation');
+  expect(svg).not.toMatch(/[{;\s]animation(?:-[a-z-]+)?\s*:|@keyframes/);
+});
+
 test('a source Mermaid can’t draw stays as written', async () => {
   expect(await engine.draw('flowchart LR\n  A -->')).toBeNull();
   expect(await engine.draw('not a diagram')).toBeNull();
