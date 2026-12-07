@@ -5,7 +5,7 @@ import {expect, test, vi} from 'vitest';
 import {useScrollAreaParts} from '../src/scroll-area/scroll-area-parts.ts';
 import {hydrate, renderHtml} from './render.tsx';
 
-/** A line wider than its 100 pixels, with both scrollbars. */
+/** A line wider than its 100 pixels, with both scrollbars and the corner. */
 function Line() {
   const ScrollArea = useScrollAreaParts();
   return (
@@ -21,6 +21,7 @@ function Line() {
       <ScrollArea.Scrollbar orientation="horizontal">
         <ScrollArea.Thumb />
       </ScrollArea.Scrollbar>
+      <ScrollArea.Corner />
     </ScrollArea.Root>
   );
 }
@@ -29,6 +30,7 @@ test('renders the static parts on the server, which scroll natively', () => {
   const root = renderHtml(renderToString(<Line />)).firstElementChild;
   const viewport = root?.firstElementChild;
   expect(root?.getAttribute('data-elanor')).toBe('scroll-area');
+  expect(root?.querySelector(':scope > [data-elanor-scroll-area-corner]')).not.toBeNull();
   expect(viewport instanceof HTMLElement && getComputedStyle(viewport).overflowX).toBe('auto');
   expect(viewport?.hasAttribute('data-fade')).toBe(true);
 });

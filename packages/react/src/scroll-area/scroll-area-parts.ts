@@ -1,8 +1,10 @@
+import {ScrollArea as BaseScrollArea} from '@base-ui/react/scroll-area';
 import type {ComponentType} from 'react';
 
 import {useHydrating} from '../utils/use-hydrating.ts';
 import {
   ScrollAreaStaticContent,
+  ScrollAreaStaticCorner,
   ScrollAreaStaticRoot,
   ScrollAreaStaticScrollbar,
   ScrollAreaStaticThumb,
@@ -26,6 +28,8 @@ export interface ScrollAreaParts {
   readonly Content: ComponentType<ScrollAreaStaticPartProps>;
   readonly Scrollbar: ComponentType<ScrollAreaStaticScrollbarProps>;
   readonly Thumb: ComponentType<ScrollAreaStaticPartProps>;
+  /** Where the two scrollbars meet; render it with both. */
+  readonly Corner: ComponentType<ScrollAreaStaticPartProps>;
 }
 
 const staticParts: ScrollAreaParts = {
@@ -34,6 +38,7 @@ const staticParts: ScrollAreaParts = {
   Content: ScrollAreaStaticContent,
   Scrollbar: ScrollAreaStaticScrollbar,
   Thumb: ScrollAreaStaticThumb,
+  Corner: ScrollAreaStaticCorner,
 };
 
 const reactParts: ScrollAreaParts = {
@@ -42,6 +47,7 @@ const reactParts: ScrollAreaParts = {
   Content: ScrollAreaContent,
   Scrollbar: ScrollAreaScrollbar,
   Thumb: ScrollAreaThumb,
+  Corner: BaseScrollArea.Corner,
 };
 
 /**
