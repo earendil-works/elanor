@@ -56,19 +56,36 @@ Define the object outside your component. A new object renders every block again
 
 - `CodeBlock` takes a `highlighter`: `highlighterEngine` around a function like `CodeHighlighter`, such as `shikiHighlighter` or `highlightsHighlighter` from `@earendil-works/elanor-code-themes`. It colors only the language names you list, as a fence writes them: list both `ts` and `typescript`, for instance. While the block is open, only its complete lines get colors, one request at a time: the next colors the lines that came meanwhile.
 - `Formula` takes an `engine`: `katexMath` with KaTeX, or `mathEngine` with a renderer of your own. Copied text gives each formula as its TeX with its delimiters, `$…$` in a line and `$$…$$` on its own, and keeps paragraphs, list items and table rows on lines of their own, table cells a tab apart.
-- `Diagram` takes an `engine`: `peleDiagrams` with Pele, or `diagramEngine` with a drawer of your own. A drawn diagram is a picture, named by its drawing's title, such as Mermaid's `accTitle`, or by its `label`, "Diagram" by default. Pass `label` in the page's language.
+- `Diagram` takes an `engine`: `peleDiagrams` with Pele, `mermaidDiagrams` with Mermaid, or `diagramEngine` with a drawer of your own. A drawn diagram is a picture, named by its drawing's title, such as Mermaid's `accTitle`, or by its `label`, "Diagram" by default. Pass `label` in the page's language.
 
-Markdown bundles no library. Each engine loads its library when a part first needs it, from the function you give it: install KaTeX, Pele, Shiki or Highlights yourself, and load KaTeX's CSS, `katex/dist/katex.min.css`. Their tests run with KaTeX 0.19, Pele 1, Shiki 4 and Highlights 0.6. In development, another KaTeX or Pele version warns in the console.
+Markdown bundles no library. Each engine loads its library when a part first needs it, from the function you give it: install KaTeX, Pele, Mermaid, Shiki or Highlights yourself, and load KaTeX's CSS, `katex/dist/katex.min.css`. Their tests run with KaTeX 0.19, Pele 1, Mermaid 12, Shiki 4 and Highlights 0.6. In development, another KaTeX, Pele or Mermaid version warns in the console.
 
 What an engine draws comes from the text, which may come from anyone:
 
 - KaTeX trusts no command that reaches outside a formula, such as `\href` or `\includegraphics`: a formula with one stays as its TeX. So does a formula past 1,000 macro expansions, and sizes larger than 20 em shrink to 20 em.
 - Pele links only to web and mail addresses and draws no pictures.
+- Mermaid draws at its strict security level: labels as text without HTML, and no click callbacks. A diagram's own settings, such as an `%%{init: …}%%` directive, can't change that. Its links go only to web and mail addresses.
 - `Diagram` checks each drawing before it shows it. A drawing with a script, an event handler, `foreignObject`, a style that loads something or styles more than the drawing, or a link that isn't to a web or mail address shows its source instead. It gives the drawing's ids a prefix of their own, so a drawing can't name the page's elements.
 
 On a page that enforces Trusted Types, `Formula` and `Diagram` insert what an engine drew through a policy named `elanor-markdown`. List it in the page's CSP: `trusted-types elanor-markdown`, with `'allow-duplicates'` when more than one copy of the package loads, such as after a hot reload.
 
 Each engine keeps what it made, not the module: make one for each app, or one for each request on a server. A highlighter or diagram engine keeps the last 256 finished blocks or drawings, or as many as its `size` option says. A math engine keeps its renderer and draws each formula again, as that's fast. What an engine has shows at once on mount. Otherwise the source shows until it answers, and for what it can't draw. A failed engine keeps the source and reports the error.
+
+### Diagram engines
+
+Both draw Mermaid's syntax. Pele is a smaller drawer of its own. Mermaid is the original, with every kind of diagram as Mermaid's documentation shows it.
+
+|                                | Pele                                                    | Mermaid                                                                         |
+| ------------------------------ | ------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Loads before the first diagram | About 57 KB, compressed                                 | About 200 KB, compressed                                                        |
+| Colors                         | Elanor's tokens as CSS variables: it follows the scheme | Elanor's tokens as the page has them when it draws: a drawing keeps them        |
+| Draws                          | Anywhere, also on a server                              | In a browser only, as it measures text in the page. Elsewhere, the source shows |
+
+Mermaid computes shades from its colors, so it can't take CSS variables. To follow a change of scheme, keep an engine for each scheme, as here: each keeps its drawings in its colors.
+
+<Demo example="./examples/mermaid.tsx" />
+
+Mermaid keeps one configuration for the page, and `mermaidDiagrams` sets it before each diagram. Don't use the same Mermaid for drawings of your own with other settings.
 
 ## Tables
 
