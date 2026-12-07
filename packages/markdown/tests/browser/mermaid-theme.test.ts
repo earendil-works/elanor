@@ -23,7 +23,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-test('copies style as the page does, without its handlers, and skip what styles nothing', async () => {
+test('copies style as the page does, without its handlers, and skips what styles nothing', async () => {
   inHead(
     [
       '<style media="screen" onload="parent.copiedHandler=1">:root{--semantic-font-family-ui:Georgia}</style>',
