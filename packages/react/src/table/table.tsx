@@ -1,4 +1,5 @@
 import type {
+  CSSProperties,
   HTMLAttributes,
   TableHTMLAttributes,
   TdHTMLAttributes,
@@ -62,6 +63,28 @@ export function TableRow({ref, spannedEdges, className, ...props}: TableRowProps
   );
 }
 
+/**
+ * How narrow a cell may get when the table is short of room; without one, the browser shares the
+ * room by how much text each column has. `nowrap` keeps the text on one line. A number lets it
+ * wrap, its lines no shorter than that many `ch` (the width of "0" in the body text). Give a
+ * column's cells the same measure, its header cell too. A number takes the cell's `::before`: put
+ * a label of your own on an element inside the cell.
+ */
+export type TableCellMeasure = 'nowrap' | number;
+
+/** `data-measure` and, for a number, the minimum line length the stylesheet reads. */
+function measureAttributes(
+  measure: TableCellMeasure | undefined,
+  style: CSSProperties | undefined,
+) {
+  if (measure === undefined || measure === 'nowrap') return {'data-measure': measure, style};
+  const measured: CSSProperties & Record<'--table-cell-measure', string> = {
+    '--table-cell-measure': `${measure}ch`,
+    ...style,
+  };
+  return {'data-measure': measure, style: measured};
+}
+
 export interface TableHeaderCellProps extends Omit<
   ThHTMLAttributes<HTMLTableCellElement>,
   'align'
@@ -69,12 +92,22 @@ export interface TableHeaderCellProps extends Omit<
   readonly ref?: Ref<HTMLTableCellElement> | undefined;
   /** Inline alignment of the header text. Match the column's cells. */
   readonly align?: 'start' | 'center' | 'end';
+  /** How narrow the cell may get: `nowrap`, or its shortest line in `ch`. Renders `data-measure`. */
+  readonly measure?: TableCellMeasure | undefined;
 }
 
-export function TableHeaderCell({ref, align = 'start', className, ...props}: TableHeaderCellProps) {
+export function TableHeaderCell({
+  ref,
+  align = 'start',
+  measure,
+  className,
+  style,
+  ...props
+}: TableHeaderCellProps) {
   return (
     <th
       {...props}
+      {...measureAttributes(measure, style)}
       ref={ref}
       data-align={align}
       className={classes(styles.cell, styles.headerCell, className)}
@@ -86,10 +119,27 @@ export interface TableCellProps extends Omit<TdHTMLAttributes<HTMLTableCellEleme
   readonly ref?: Ref<HTMLTableCellElement> | undefined;
   /** Inline alignment of the cell content. Use `end` for numbers. */
   readonly align?: 'start' | 'center' | 'end';
+  /** How narrow the cell may get: `nowrap`, or its shortest line in `ch`. Renders `data-measure`. */
+  readonly measure?: TableCellMeasure | undefined;
 }
 
-export function TableCell({ref, align = 'start', className, ...props}: TableCellProps) {
-  return <td {...props} ref={ref} data-align={align} className={classes(styles.cell, className)} />;
+export function TableCell({
+  ref,
+  align = 'start',
+  measure,
+  className,
+  style,
+  ...props
+}: TableCellProps) {
+  return (
+    <td
+      {...props}
+      {...measureAttributes(measure, style)}
+      ref={ref}
+      data-align={align}
+      className={classes(styles.cell, className)}
+    />
+  );
 }
 
 export interface TableCellPrimaryProps extends HTMLAttributes<HTMLSpanElement> {

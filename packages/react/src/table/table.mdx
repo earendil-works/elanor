@@ -33,6 +33,16 @@ The parts render native table elements. Container scrolls wide tables horizontal
 
 Cells align to the top, so short cells line up with the first line of taller ones. Table text uses `semantic.typography.primary`, the UI style by default and the prose style inside long-form content (`data-text-context="prose"`), like [Text](/components/text/).
 
+## Column widths
+
+By default, the browser shares a table's width by how much text each column has, so a column of short names can shrink to its longest word beside a column of sentences. Set `measure` on a column's cells to say how narrow it may get. With `measure="nowrap"`, the text stays on one line. With a number, the text wraps, its lines no shorter than that many `ch`, the width of "0" in the body text, so a bold header cell doesn't widen its column. Give every cell of the column the same measure, the header cell too. A table whose columns don't fit then scrolls sideways.
+
+A number measure takes the cell's `::before`. To add a label in a cell with one, such as a column name in a stacked layout on narrow screens, put it on an element inside the cell.
+
+<Demo example="./examples/column-widths.tsx" />
+
+Elanor doesn't measure the text. Pick the measure from your data, such as `nowrap` for a column whose texts are all short. When rows arrive while the table shows, as in a streamed reply, update the measure as they come: a column can change from `nowrap` to a number once its text gets long.
+
 ## Two-line cells
 
 `CellPrimary` and `CellSecondary` stack a main value over supporting text in one cell.

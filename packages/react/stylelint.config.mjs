@@ -86,6 +86,8 @@ const strictConfig = createStrictConfig({
     '--icon-button-fill-active',
     // Internal: the inline direction of ScrollArea.Viewport's `fade`.
     '--scroll-area-fade-x-direction',
+    // Internal: Table.Cell's and Table.HeaderCell's `measure` prop, in `ch`.
+    '--table-cell-measure',
   ],
 });
 

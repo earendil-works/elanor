@@ -43,6 +43,23 @@
     text-align: end;
   }
 
+  /*
+   * `measure`: how narrow a cell may get when the table is short of room. The browser's automatic
+   * layout keeps a column at least as wide as its widest cell's minimum, then shares the rest.
+   */
+  .cell[data-measure='nowrap'] {
+    white-space: nowrap;
+  }
+
+  /* An empty line as long as the measure, in the body weight, so a bold header cell's wider `ch`
+     doesn't widen its column. */
+  .cell[data-measure]:not([data-measure='nowrap'])::before {
+    content: '';
+    display: block;
+    inline-size: var(--table-cell-measure);
+    font-weight: var(--semantic-typography-primary-font-weight);
+  }
+
   .headerCell {
     font-weight: var(--semantic-font-weight-ui-emphasis);
   }
