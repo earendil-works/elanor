@@ -7,7 +7,7 @@ import {afterEach, expect, test, vi} from 'vitest';
 
 import {diagramEngine, peleDiagrams} from '../../src/engines/index.ts';
 import {Diagram} from '../../src/react/index.ts';
-import {svgRisk} from '../../src/react/svg-check.ts';
+import {checkedSvg, svgRisk} from '../../src/react/svg-check.ts';
 import {notInert, type InertMarkup} from '../support/attacks.ts';
 import {mount, settle} from './client.tsx';
 
@@ -203,4 +203,67 @@ test('a drawing that fails the check shows its source, and the failure is report
   const again = await mount(<Diagram source="graph TD" engine={hostile} />);
   expect(again.container.querySelector('pre')?.getAttribute('data-state')).toBe('source');
   await again.unmount();
+});
+
+test('a drawing it passes, it writes again with its ids prefixed and its links without an opener', () => {
+  expect(
+    checkedSvg(
+      '<svg aria-labelledby="t  d" role="img"><title id="t">T</title><desc ID="d">D</desc><defs><linearGradient id="g"/></defs><rect fill="url(#g)" style="stroke:url(\'#g\')"/><use xlink:href=" #g"/><a href="https://example.com" rel="opener" target="_blank"><text>x</text></a><a href="#t"><text>y</text></a></svg>',
+      'p-',
+    ),
+  ).toEqual({
+    svg: '<svg aria-labelledby="p-t p-d" role="img"><title id="p-t">T</title><desc ID="p-d">D</desc><defs><linearGradient id="p-g"/></defs><rect fill="url(#p-g)" style="stroke:url(\'#p-g\')"/><use xlink:href="#p-g"/><a href="https://example.com" target="_blank" rel="noopener noreferrer"><text>x</text></a><a href="#p-t" rel="noopener noreferrer"><text>y</text></a></svg>',
+    risk: null,
+  });
+});
+
+test('two drawings on a page keep their own labels', async () => {
+  const titled = (title: string) =>
+    `flowchart LR\n  accTitle: ${title}\n  accDescr: About ${title}\n  A --> B`;
+  const mounted = await mount(
+    <>
+      <Diagram source={titled('First')} engine={engine} />
+      <Diagram source={titled('Second')} engine={engine} />
+    </>,
+  );
+  await settle();
+  const labels = [...mounted.container.querySelectorAll('figure > svg')].map((svg) =>
+    ['aria-labelledby', 'aria-describedby'].map(
+      (name) => document.getElementById(svg.getAttribute(name) ?? '')?.textContent,
+    ),
+  );
+  expect(labels).toEqual([
+    ['First', 'About First'],
+    ['Second', 'About Second'],
+  ]);
+  await mounted.unmount();
+});
+
+test('a drawing’s ids and references name nothing outside it', async () => {
+  const page = document.createElement('div');
+  page.innerHTML = '<p id="root">page</p><p id="x">page</p>';
+  document.body.append(page);
+  const custom = diagramEngine(
+    async () =>
+      '<svg aria-labelledby="root"><g id="root"/><use href="#x"/><rect fill="url(#x)"/><a href="#root"><text>x</text></a></svg>',
+  );
+  const mounted = await mount(<Diagram source="graph TD" engine={custom} />);
+  await settle();
+  const figure = mounted.container.querySelector('figure');
+  expect(figure?.getAttribute('data-state')).toBe('drawn');
+  expect(document.querySelectorAll('#root, #x')).toHaveLength(2);
+  const svg = figure?.querySelector('svg');
+  const reference = (value: string | null | undefined) => value?.match(/#([^)]+)/)?.[1] ?? value;
+  const names = [
+    svg?.getAttribute('aria-labelledby'),
+    reference(figure?.querySelector('use')?.getAttribute('href')),
+    reference(figure?.querySelector('rect')?.getAttribute('fill')),
+    reference(figure?.querySelector('a')?.getAttribute('href')),
+  ];
+  for (const name of names) {
+    expect(page.contains(document.getElementById(name ?? ''))).toBe(false);
+  }
+  expect(figure?.querySelector('g')?.id).toBe(names[0]);
+  await mounted.unmount();
+  page.remove();
 });

@@ -2,6 +2,10 @@
 // text says, and the text may come from anyone. It accepts only plain markup: start and end tags of
 // still SVG elements, double-quoted attributes and text, so that it reads the markup as the page's
 // parser does. It parses nothing else: anything else rejects the drawing, which shows its source.
+//
+// A drawing it accepts it writes again with each id prefixed, and each reference to one, so that the
+// drawing's ids are its own: two drawings on a page keep their own labels and gradients, and a
+// drawing can't name the page's elements. Its links get `rel="noopener noreferrer"`.
 
 /** Still SVG: no scripts, `foreignObject`, styles, pictures, filters or animations. */
 const elements = new Set([
@@ -108,12 +112,65 @@ function attributeRisk(element: string, name: string, value: string): string | n
   return null;
 }
 
+/** Attributes whose value is a list of ids in the drawing. */
+const idReferences = new Set([
+  'aria-activedescendant',
+  'aria-controls',
+  'aria-describedby',
+  'aria-details',
+  'aria-errormessage',
+  'aria-flowto',
+  'aria-labelledby',
+  'aria-owns',
+]);
+
+const fragment = /^[\0-\x20]*#/;
+const localUrl = /url\(\s*(['"]?)\s*#/gi;
+
+/** `value` as a double-quoted attribute's value. */
+function escaped(value: string): string {
+  return value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
+}
+
 /**
- * What in `svg` could run or load something, or `null` when it's still markup alone: SVG elements
- * from a list, no event handlers, links only to web and mail addresses, references only within the
- * drawing, and no CSS that loads anything.
+ * The attribute as the drawing writes it again, with `prefix` before each id it names; or `null`
+ * to drop it. `value` is as written, which `attributeRisk` accepted.
  */
-export function svgRisk(svg: string): string | null {
+function rewritten(element: string, name: string, value: string, prefix: string): string | null {
+  const lower = name.toLowerCase();
+  if (lower === 'id') return `${name}="${prefix}${value}"`;
+  // Its own replaces it.
+  if (element === 'a' && lower === 'rel') return null;
+  const read = decoded(value) ?? '';
+  if (idReferences.has(lower)) {
+    const ids = read.split(/[ \t\n\r\f]+/).filter((id) => id !== '');
+    return `${name}="${escaped(ids.map((id) => prefix + id).join(' '))}"`;
+  }
+  if (lower.slice(lower.lastIndexOf(':') + 1) === 'href') {
+    return fragment.test(read)
+      ? `${name}="${escaped(read.replace(fragment, `#${prefix}`))}"`
+      : `${name}="${value}"`;
+  }
+  localUrl.lastIndex = 0;
+  if (!localUrl.test(read)) return `${name}="${value}"`;
+  return `${name}="${escaped(read.replaceAll(localUrl, (_, quote: string) => `url(${quote}#${prefix}`))}"`;
+}
+
+/** A drawing that passed the check, written again; or why it failed. */
+export type CheckedSvg =
+  | {readonly svg: string; readonly risk: null}
+  | {readonly svg: null; readonly risk: string};
+
+/**
+ * `svg` written again with `prefix` before each id and each reference to one, its links with
+ * `rel="noopener noreferrer"`; or what in it could run or load something. It passes when it's still
+ * markup alone: SVG elements from a list, no event handlers, links only to web and mail addresses,
+ * references only within the drawing, and no CSS that loads anything. `prefix`: letters, digits,
+ * `_` and `-`, its own for each drawing on the page.
+ */
+export function checkedSvg(svg: string, prefix: string): CheckedSvg {
+  const fail = (risk: string) => ({svg: null, risk}) as const;
+  const written: string[] = [];
   let at = 0;
   const matchAt = (pattern: RegExp) => {
     pattern.lastIndex = at;
@@ -122,21 +179,36 @@ export function svgRisk(svg: string): string | null {
     return match;
   };
   while (at < svg.length) {
-    if (matchAt(text) !== null) continue;
-    const end = matchAt(endTag);
-    if (end !== null) {
-      if (!elements.has(end[1]?.toLowerCase() ?? '')) return `the element ${end[1]}`;
+    const run = matchAt(text) ?? matchAt(endTag);
+    if (run !== null) {
+      const element = run[1];
+      if (element !== undefined && !elements.has(element.toLowerCase())) {
+        return fail(`the element ${element}`);
+      }
+      written.push(run[0]);
       continue;
     }
     const start = matchAt(startTag);
     const element = start?.[1]?.toLowerCase();
-    if (element === undefined) return `the markup at ${at}`;
-    if (!elements.has(element)) return `the element ${start?.[1]}`;
+    if (element === undefined) return fail(`the markup at ${at}`);
+    if (!elements.has(element)) return fail(`the element ${start?.[1]}`);
+    written.push(start?.[0] ?? '');
     for (let found = matchAt(attribute); found !== null; found = matchAt(attribute)) {
-      const risk = attributeRisk(element, found[1] ?? '', found[2] ?? '');
-      if (risk !== null) return risk;
+      const [, name = '', value = ''] = found;
+      const risk = attributeRisk(element, name, value);
+      if (risk !== null) return fail(risk);
+      const kept = rewritten(element, name, value, prefix);
+      if (kept !== null) written.push(` ${kept}`);
     }
-    if (matchAt(tagEnd) === null) return `the markup at ${at}`;
+    if (element === 'a') written.push(' rel="noopener noreferrer"');
+    const end = matchAt(tagEnd);
+    if (end === null) return fail(`the markup at ${at}`);
+    written.push(end[0]);
   }
-  return null;
+  return {svg: written.join(''), risk: null};
+}
+
+/** What in `svg` could run or load something, or `null` when `checkedSvg` passes it. */
+export function svgRisk(svg: string): string | null {
+  return checkedSvg(svg, '').risk;
 }

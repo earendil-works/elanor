@@ -64,7 +64,7 @@ What an engine draws comes from the text, which may come from anyone:
 
 - KaTeX trusts no command that reaches outside a formula, such as `\href` or `\includegraphics`: a formula with one stays as its TeX. So does a formula past 1,000 macro expansions, and sizes larger than 20 em shrink to 20 em.
 - Pele links only to web and mail addresses and draws no pictures.
-- `Diagram` checks each drawing before it shows it. A drawing with a script, an event handler, `foreignObject`, a style that loads something or a link that isn't to a web or mail address shows its source instead.
+- `Diagram` checks each drawing before it shows it. A drawing with a script, an event handler, `foreignObject`, a style that loads something or a link that isn't to a web or mail address shows its source instead. It gives the drawing's ids a prefix of their own, so a drawing can't name the page's elements.
 
 Each engine keeps what it made, not the module: make one for each app, or one for each request on a server. A highlighter or diagram engine keeps the last 256 finished blocks or drawings, or as many as its `size` option says. A math engine keeps its renderer and draws each formula again, as that's fast. What an engine has shows at once on mount. Otherwise the source shows until it answers, and for what it can't draw. A failed engine keeps the source and reports the error.
 
