@@ -19,20 +19,31 @@ function parts(container: Element) {
 }
 
 describe('CodeSnippet', () => {
-  test('renders the code in a static scroll area on the server, actions beside it', () => {
-    const container = renderHtml(
-      renderToString(
-        <CodeSnippet actions={<button type="button">Copy</button>}>{line}</CodeSnippet>,
-      ),
-    );
-    const {scrollArea, viewport, actions} = parts(container);
-    expect(scrollArea.getAttribute('data-elanor')).toBe('scroll-area');
-    expect(scrollArea.getAttribute('dir')).toBe('ltr');
-    expect(viewport.querySelector('code')?.textContent).toBe(line);
-    expect(scrollArea.querySelector(':scope > [data-orientation="horizontal"]')).not.toBeNull();
-    expect(actions?.textContent).toBe('Copy');
-    expect(scrollArea.contains(actions)).toBe(false);
-  });
+  test.each([
+    {fade: undefined, fades: 0},
+    {fade: false, fades: 0},
+    {fade: true, fades: 1},
+  ])(
+    'renders the code in a static scroll area on the server, actions beside it (fade $fade)',
+    ({fade, fades}) => {
+      const container = renderHtml(
+        renderToString(
+          <CodeSnippet fade={fade} actions={<button type="button">Copy</button>}>
+            {line}
+          </CodeSnippet>,
+        ),
+      );
+      const {scrollArea, viewport, actions} = parts(container);
+      expect(scrollArea.getAttribute('data-elanor')).toBe('scroll-area');
+      expect(scrollArea.getAttribute('dir')).toBe('ltr');
+      expect(viewport.querySelector('code')?.textContent).toBe(line);
+      expect(scrollArea.querySelector(':scope > [data-orientation="horizontal"]')).not.toBeNull();
+      expect(actions?.textContent).toBe('Copy');
+      expect(scrollArea.contains(actions)).toBe(false);
+      expect(container.querySelectorAll('[data-fade]')).toHaveLength(fades);
+      expect(container.querySelector('[fade]')).toBeNull();
+    },
+  );
 
   test('renders the React scroll area in the browser, with highlighted lines', async () => {
     const {container} = render(
