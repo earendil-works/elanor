@@ -6,23 +6,10 @@ import {readdirSync, readFileSync} from 'node:fs';
 import {expect, test} from 'vitest';
 
 import {parse} from '../src/core/index.ts';
-import {attacks, notInert, type InertMarkup} from './support/attacks.ts';
-import {toHtml} from './support/to-html.ts';
+import {attacks, notInert} from './support/attacks.ts';
+import {toHtml, toHtmlMarkup as markup} from './support/to-html.ts';
 
 const html = (markdown: string) => toHtml(parse(markdown));
-
-// What `toHtml` writes, and nothing else.
-const markup: InertMarkup = {
-  tags: new Set(
-    'p h1 h2 h3 h4 h5 h6 hr blockquote ul ol li pre code em strong del a img br table thead tbody tr th td input kbd sub sup u mark small span div'.split(
-      ' ',
-    ),
-  ),
-  attributes: (name) =>
-    'href src alt title align class start type checked disabled data-math data-diagram data-open data-local'
-      .split(' ')
-      .includes(name),
-};
 
 test.each(attacks)('%s', (markdown, expected) => {
   const output = html(markdown);
