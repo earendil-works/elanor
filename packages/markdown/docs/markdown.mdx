@@ -50,24 +50,23 @@ Define the object outside your component. A new object renders every block again
 
 ## Code, formulas and diagrams
 
-`CodeBlock`, `Formula` and `Diagram` render code blocks, formulas and diagrams. Without an engine, they show the source as written. Markdown bundles no highlighter, renderer or drawer: make an engine from yours with `@earendil-works/elanor-markdown/engines`, and give it to them in components of your own.
+`CodeBlock`, `Formula` and `Diagram` render code blocks, formulas and diagrams. Without an engine, they show the source as written. Give them engines from `@earendil-works/elanor-markdown/engines` in components of your own:
 
-```tsx
-import {mathEngine} from '@earendil-works/elanor-markdown/engines';
-import {Formula, type MarkdownMathProps} from '@earendil-works/elanor-markdown/react';
+<Demo example="./examples/engines.tsx" />
 
-const formulas = mathEngine(loadKatex);
+- `CodeBlock` takes a `highlighter`: `highlighterEngine` around a function like `CodeHighlighter`, such as `shikiHighlighter` or `highlightsHighlighter` from `@earendil-works/elanor-code-themes`. While the block is open, only its complete lines get colors.
+- `Formula` takes an `engine`: `katexMath` with KaTeX, or `mathEngine` with a renderer of your own. Copied text gives each formula as its TeX with its delimiters, `$…$` in a line and `$$…$$` on its own, and keeps paragraphs, list items and table rows on lines of their own, table cells a tab apart.
+- `Diagram` takes an `engine`: `peleDiagrams` with Pele, or `diagramEngine` with a drawer of your own.
 
-function DrawnFormula(props: MarkdownMathProps) {
-  return <Formula {...props} engine={formulas} />;
-}
-```
+Markdown bundles no library. Each engine loads its library when a part first needs it, from the function you give it: install KaTeX, Pele, Shiki or Highlights yourself, and load KaTeX's CSS, `katex/dist/katex.min.css`. Their tests run with KaTeX 0.19, Pele 1, Shiki 4 and Highlights 0.6. In development, another KaTeX or Pele version warns in the console.
 
-- `CodeBlock` takes a `highlighter` made by `highlighterEngine` from a function like `CodeHighlighter`. While the block is open, only its complete lines get colors.
-- `Formula` takes an `engine` made by `mathEngine` from a function that loads a renderer once. Copied text gives each formula as its TeX with its delimiters, `$…$` in a line and `$$…$$` on its own, and keeps paragraphs, list items and table rows on lines of their own, table cells a tab apart.
-- `Diagram` takes an `engine` made by `diagramEngine` from a function that draws a Mermaid source as SVG.
+What an engine draws comes from the text, which may come from anyone:
 
-Each engine keeps what it made, not the module: make one for each app, or one for each request on a server. A highlighter or diagram engine keeps the last 256 finished blocks or drawings, or as many as its `size` option says. A math engine keeps its renderer, and draws each formula again, as that's fast. What an engine has shows at once on mount. Otherwise the source shows until it answers, and for what it can't draw. A failed engine keeps the source and reports the error.
+- KaTeX trusts no command that reaches outside a formula, such as `\href` or `\includegraphics`: a formula with one stays as its TeX. So does a formula past 1,000 macro expansions, and sizes larger than 20 em shrink to 20 em.
+- Pele links only to web and mail addresses and draws no pictures.
+- `Diagram` checks each drawing before it shows it. A drawing with a script, an event handler, `foreignObject`, a style that loads something or a link that isn't to a web or mail address shows its source instead.
+
+Each engine keeps what it made, not the module: make one for each app, or one for each request on a server. A highlighter or diagram engine keeps the last 256 finished blocks or drawings, or as many as its `size` option says. A math engine keeps its renderer and draws each formula again, as that's fast. What an engine has shows at once on mount. Otherwise the source shows until it answers, and for what it can't draw. A failed engine keeps the source and reports the error.
 
 ## Task lists
 

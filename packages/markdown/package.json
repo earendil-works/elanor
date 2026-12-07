@@ -65,6 +65,7 @@
   },
   "devDependencies": {
     "@earendil-works/design-tokens": "workspace:*",
+    "@earendil-works/elanor-code-themes": "workspace:*",
     "@earendil-works/elanor-react": "workspace:*",
     "@earendil-works/stylelint-plugin-design-tokens": "workspace:*",
     "@rollup/plugin-swc": "0.4.1",
@@ -80,6 +81,7 @@
     "react-dom": "^19.3.0",
     "rollup": "4.64.0",
     "rollup-plugin-postcss": "4.0.2",
+    "shiki": "4.4.3",
     "stylelint": "^17.15.0",
     "typescript": "^7.0.2",
     "vitest": "^5.0.4"
