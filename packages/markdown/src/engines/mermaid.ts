@@ -82,6 +82,13 @@ function configWith(themeVariables: MermaidThemeVariables): MermaidConfig {
   };
 }
 
+/** Mermaid's own theme in `scheme`, for a diagram drawn without Elanor's tokens. */
+const mermaidTheme = (scheme: MermaidScheme): MermaidThemeVariables => ({
+  darkMode: scheme === 'dark',
+  fontFamily: 'sans-serif',
+  fontSize: '14px',
+});
+
 /** Mermaid's `info` diagram is its version. */
 async function versionOf(mermaid: Mermaid, id: string): Promise<string | undefined> {
   const {svg} = await mermaid.render(id, 'info');
@@ -158,17 +165,15 @@ export function mermaidDiagrams(
   const themeIn = async (scheme: MermaidScheme) => {
     const read = unreadable ? null : await theme(scheme);
     unreadable = read === null;
-    return {
-      variables: read ?? {darkMode: scheme === 'dark', fontFamily: 'sans-serif', fontSize: '14px'},
-      read: read !== null,
-    } as const;
+    return {variables: read ?? mermaidTheme(scheme), read: read !== null} as const;
   };
 
   const library = loadedOnce(async () => {
     const mermaid = await load();
     if (inDevelopment()) {
       const version = await inTurn(async () => {
-        mermaid.initialize(configWith((await themeIn('light')).variables));
+        // Mermaid's version is the same in any colors: no theme to wait for.
+        mermaid.initialize(configWith(mermaidTheme('light')));
         return versionOf(mermaid, nextId()).catch(() => undefined);
       });
       warnIfUntested('Mermaid', version, testedMermaid);
