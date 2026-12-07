@@ -5,6 +5,7 @@ import markedCjkFriendly from 'marked-cjk-friendly';
 import {cjkAutolinks} from './cjk.ts';
 import {
   maxAddressLength,
+  maxEmailLocalLength,
   maxInlineLength,
   maxInlineNesting,
   maxNesting,
@@ -12,6 +13,9 @@ import {
 } from './limits.ts';
 import {mathRules} from './math.ts';
 import {strictStrikethrough} from './strikethrough.ts';
+import {textRule} from './text-rule.ts';
+
+const webAddressStart = /^(?:https?:\/\/|ftp:\/\/|www\.|mailto:|xmpp:)/i;
 
 /** marked's rules held to the limits of limits.ts. */
 const boundedRules: MarkedExtension = {
@@ -24,7 +28,20 @@ const boundedRules: MarkedExtension = {
         source.slice(0, lineBreak < 0 ? maxQuoteLength : lineBreak),
       );
     },
+    // Text up to where the changed text rule ends it.
+    inlineText(source) {
+      const text = textRule(this.rules.inline.text).exec(source)?.[0];
+      return text === undefined ? undefined : Tokenizer.prototype.inlineText.call(this, text);
+    },
+    // marked's rule looks for an email address's `@` to the end of a run of characters an address may
+    // have: only an address with a scheme, or an `@` close ahead, is looked for.
     url(source) {
+      if (
+        !webAddressStart.test(source) &&
+        !source.slice(0, maxEmailLocalLength + 1).includes('@')
+      ) {
+        return undefined;
+      }
       const address = this.rules.inline.url.exec(source)?.[0];
       return address !== undefined && address.length > maxAddressLength ? undefined : false;
     },
