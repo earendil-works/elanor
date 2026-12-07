@@ -48,7 +48,7 @@ export type ComposerSuggestionResults<I> = {
 };
 
 export interface ComposerSuggestionPickDetails {
-  /** The key press, pointer release or click that picked the item. */
+  /** The key press or click that picked the item. */
   readonly event: MouseEvent | KeyboardEvent;
 }
 
@@ -63,8 +63,6 @@ export interface ComposerSuggestionStatusState {
 const LOADING_DELAY = 1000;
 /** Milliseconds of pause in typing before `Composer.SuggestionStatus` speaks. */
 const STATUS_PAUSE = 500;
-/** Milliseconds within which the click after a picking release arrives. */
-const CLICK_AFTER_RELEASE = 500;
 
 type Place = {readonly character: string; readonly start: number};
 
@@ -774,37 +772,6 @@ export function ComposerSuggestionGroupLabel({
   });
 }
 
-/**
- * Items a press started on. The release picks, since the press's start is cancelled to keep the
- * focus in the prompt; a press that scrolls the list is cancelled.
- */
-const pressedItems = new WeakSet<Element>();
-
-/**
- * The picking release unmounts the popup, and the browser, Chromium on Android at least, then sends
- * the click that follows to whatever is under it; this swallows that click.
- */
-function swallowNextClick(item: Element): void {
-  const document = item.ownerDocument;
-  const stop = () => {
-    clearTimeout(timer);
-    document.removeEventListener('click', swallow, true);
-    document.removeEventListener('pointerdown', disarm, true);
-  };
-  const swallow = (event: MouseEvent) => {
-    event.preventDefault();
-    event.stopPropagation();
-    stop();
-  };
-  // A new press elsewhere, such as a quick tap on Send, gets its own click.
-  const disarm = (event: PointerEvent) => {
-    if (!(event.target instanceof Node && item.contains(event.target))) stop();
-  };
-  const timer = setTimeout(stop, CLICK_AFTER_RELEASE);
-  document.addEventListener('click', swallow, true);
-  document.addEventListener('pointerdown', disarm, true);
-}
-
 export interface ComposerSuggestionItemState {
   /** The item Enter or Tab picks. */
   readonly highlighted: boolean;
@@ -856,28 +823,15 @@ export function ComposerSuggestionItem({
         'aria-selected': highlighted,
         'aria-disabled': stale || disabled || undefined,
         className: styles.item,
+        // Keeps the focus and the caret in the prompt.
         onPointerDown: (event) => {
-          if (event.button !== 0) return;
-          event.preventDefault();
-          if (!disabled) pressedItems.add(event.currentTarget);
-        },
-        onPointerUp: (event) => {
-          const item = event.currentTarget;
-          if (!pressedItems.delete(item)) return;
-          // A touch stays captured by the item it started on, so check where it ended.
-          const under = item.ownerDocument.elementFromPoint(event.clientX, event.clientY);
-          if (under && item.contains(under) && pick(index, event.nativeEvent))
-            swallowNextClick(item);
-        },
-        onPointerCancel: (event) => {
-          pressedItems.delete(event.currentTarget);
+          if (event.button === 0) event.preventDefault();
         },
         onPointerMove: (event) => {
           if (event.pointerType === 'mouse' && !highlighted) highlight(index, event.nativeEvent);
         },
-        // A click without a press, such as from a screen reader.
         onClick: (event) => {
-          if (event.detail === 0) pick(index, event.nativeEvent);
+          pick(index, event.nativeEvent);
         },
       },
       props,
