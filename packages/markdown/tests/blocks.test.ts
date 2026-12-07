@@ -61,8 +61,12 @@ test('each block knows the task items before it', () => {
   expect(open.taskOffset).toBe(4);
 });
 
-test('a text with \\r line breaks settles only once it is complete', () => {
-  const text = 'One.\r\n\r\nTwo.\r\n\r\nThree.\r\n\r\nFour';
-  expect(sources(text)).toEqual({settled: [], open: text});
-  expect(sources(text, false)).toEqual({settled: [text], open: ''});
+test('a text with \\r\\n or \\r line breaks settles as one with \\n', () => {
+  expect(sources('One.\r\n\r\nTwo.\r\rThree')).toEqual({
+    settled: ['One.\n\n'],
+    open: 'Two.\n\nThree',
+  });
+  const blocks = new MarkdownBlocks();
+  blocks.update('One.\r\n\r', true);
+  expect(blocks.update('One.\r\n\r\nTwo.\r\n\r\nThree', true).settled[0]?.source).toBe('One.\n\n');
 });

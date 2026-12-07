@@ -35,3 +35,9 @@ describe.each(corpus)('%s', (file) => {
     expect(() => noPrefixShowsHalfFormulaOrDiagram(core, text)).not.toThrow();
   });
 });
+
+test('a text with \\r\\n line breaks streams as one with \\n', () => {
+  const text = readFileSync(new URL('setup-steps.md', directory), 'utf8').replaceAll('\n', '\r\n');
+  expect(() => settledBlocksNeverChange(core, text)).not.toThrow();
+  expect(() => streamingEndsAsWhole(core, text)).not.toThrow();
+});

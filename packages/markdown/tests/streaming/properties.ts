@@ -65,7 +65,7 @@ export function settledBlocksNeverChange(streaming: Streaming, text: string): vo
       );
     }
     const sources = update.settled.map((block) => block.source).join('') + update.open.source;
-    if (sources !== prefix.text) {
+    if (sources !== prefix.text.replaceAll(/\r\n?/g, '\n')) {
       throw new Error(`The blocks don't add up to the text ${at(prefix.text)}`);
     }
     if (!prefix.writing && update.open.source !== '') {
