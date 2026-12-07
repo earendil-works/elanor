@@ -45,10 +45,15 @@ import styles from './markdown.module.css';
 /** Where a link opens: a new tab, which gets neither this page nor its address. */
 const newTab = {target: '_blank', rel: 'noreferrer noopener'} as const;
 
+// A web address checked by ./core starts with its scheme.
+const mailAddress = /^mailto:/i;
+
 function MarkdownLink({target, title, children}: MarkdownLinkProps) {
   if (target.kind === 'local') return children;
+  // A mail address opens the mail app, not a page: it needs no tab.
+  const opens = mailAddress.test(target.href) ? {} : newTab;
   return (
-    <Link href={target.href} title={title ?? undefined} data-reveal="whole" {...newTab}>
+    <Link href={target.href} title={title ?? undefined} data-reveal="whole" {...opens}>
       {children}
     </Link>
   );

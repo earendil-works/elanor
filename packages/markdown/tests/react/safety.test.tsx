@@ -1,5 +1,6 @@
 // The text written to attack a renderer (support/attacks.ts), rendered by React with Elanor's
-// components: inert, and every link opens in a new tab that gets neither the page nor its address.
+// components: inert, and every link to a page opens in a new tab that gets neither this page nor its
+// address.
 import {renderToStaticMarkup} from 'react-dom/server';
 import {expect, test} from 'vitest';
 
@@ -25,7 +26,8 @@ test.each(attacks)('%s', (text) => {
   const output = renderToStaticMarkup(<Markdown text={text} />);
   expect(notInert(output, markup)).toBeNull();
   for (const [link] of output.matchAll(/<a [^>]*>/g)) {
-    expect(link).toMatch(/ target="_blank" rel="noreferrer noopener"/);
+    if (/ href="mailto:/i.test(link)) expect(link).not.toMatch(/ target=/);
+    else expect(link).toMatch(/ target="_blank" rel="noreferrer noopener"/);
   }
 });
 
