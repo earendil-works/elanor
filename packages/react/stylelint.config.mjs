@@ -66,5 +66,11 @@ export default createStrictConfig({
     // Internal: SearchableDropdown.Popup's kept size while filtering.
     '--searchable-dropdown-popup-block-size',
     '--searchable-dropdown-popup-inline-size',
+    // Internal: the icon color and the action fills Notice.Root sets per `semantic`.
+    '--notice-icon',
+    '--notice-hover',
+    '--notice-active',
+    // Internal: the glint's direction, -1 in right-to-left.
+    '--notice-direction',
   ],
 });
