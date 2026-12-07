@@ -63,7 +63,9 @@ const endsInBlankLine = /\n[ \t]*\n\s*$/;
 /**
  * How many of `blocks`, from the first, have settled: each ends in a blank line and two blocks follow
  * it. Until then, what arrives can still make it part of a list (`1. a`, then `2. b`), a heading
- * (`Title`, then `===`) or a table.
+ * (`Title`, then `===`) or a table. The blank line is the safe boundary: without one, marked's lazy
+ * continuation lines (a quote's, a list item's) and HTML blocks, which end only at a blank line, can
+ * still take in what follows. (No text tried so far fails without it: tests/blocks.test.ts.)
  */
 function settledCount(blocks: readonly LexedBlock[]): number {
   let count = 0;
