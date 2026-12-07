@@ -1,4 +1,4 @@
-import {useEffect, useId, useMemo} from 'react';
+import {useEffect, useId, useMemo, useRef} from 'react';
 
 import type {DiagramEngine} from '../engines/index.ts';
 import {CodeBlock} from './code-block.tsx';
@@ -58,13 +58,25 @@ export function Diagram({source, engine, label = 'Diagram'}: DiagramProps) {
     if (checked?.risk !== null) return null;
     try {
       return {html: trustedDrawing(checked.svg)};
-    } catch (refusal) {
-      return {refusal};
+    } catch (thrown) {
+      // Whatever the page's policy throws, an error that says so.
+      return {
+        refusal:
+          thrown instanceof Error
+            ? thrown
+            : new Error('The page refused a diagram’s drawing, so it shows as its source.', {
+                cause: thrown,
+              }),
+      };
     }
   }, [checked]);
-  const refusal = inserted !== null && 'refusal' in inserted ? inserted.refusal : undefined;
+  const refusal = inserted !== null && 'refusal' in inserted ? inserted.refusal : null;
+  // Reported once, also where StrictMode runs the effect twice as the diagram mounts.
+  const reported = useRef<Error | null>(null);
   useEffect(() => {
-    if (refusal !== undefined) reportError(refusal);
+    if (refusal === null || reported.current === refusal) return;
+    reported.current = refusal;
+    reportError(refusal);
   }, [refusal]);
   return checked !== null && checked.risk === null && inserted !== null && 'html' in inserted ? (
     // A picture: its name and description are the drawing's own, its title's and its `desc`'s.
