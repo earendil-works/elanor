@@ -1,0 +1,65 @@
+{
+  "name": "@earendil-works/elanor-markdown",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Markdown for Elanor: a safe, streaming-aware parser and its React rendering with Elanor components.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/earendil-works/elanor.git",
+    "directory": "packages/markdown"
+  },
+  "homepage": "https://github.com/earendil-works/elanor/tree/main/packages/markdown#readme",
+  "bugs": {
+    "url": "https://github.com/earendil-works/elanor/issues"
+  },
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "exports": {
+    "./core": {
+      "source": "./src/core/index.ts",
+      "types": "./dist/core/index.d.ts",
+      "import": "./dist/core/index.js",
+      "default": "./dist/core/index.js"
+    },
+    "./react": {
+      "source": "./src/react/index.ts",
+      "types": "./dist/react/index.d.ts",
+      "import": "./dist/react/index.js",
+      "default": "./dist/react/index.js"
+    },
+    "./engines": {
+      "source": "./src/engines/index.ts",
+      "types": "./dist/engines/index.d.ts",
+      "import": "./dist/engines/index.js",
+      "default": "./dist/engines/index.js"
+    }
+  },
+  "scripts": {
+    "clean": "rm -rf dist",
+    "build": "pnpm run clean && tsc -p tsconfig.build.json",
+    "check": "pnpm run lint && pnpm run check:types && pnpm run test",
+    "check:types": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.build.json --noEmit",
+    "lint": "oxlint . --max-warnings 0 --report-unused-disable-directives",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "marked": "^18.0.11"
+  },
+  "peerDependencies": {
+    "@earendil-works/elanor-react": "workspace:^",
+    "react": "^19.2.0"
+  },
+  "devDependencies": {
+    "@earendil-works/elanor-react": "workspace:*",
+    "react": "^19.3.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.0.4"
+  }
+}
