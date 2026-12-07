@@ -50,7 +50,7 @@
   .root:has(> .bubble) > .footer {
     grid-area: footer;
     margin-block-start: var(--semantic-dimension-space-gap-x-small);
-    padding-inline: var(--semantic-dimension-space-padding-large);
+    padding-inline: var(--semantic-dimension-space-padding-x-large);
   }
 
   .root[data-align='end']:has(> .bubble) > .footer {
@@ -65,7 +65,7 @@
 
   /*
    * Prose takes the UI typeface, as in the composer. Skeletons need another color: the bubble's
-   * fill is theirs.
+   * fill is theirs. The text sits 16px inside the sides, as the composer's inside its frame.
    */
   .bubble {
     --semantic-typography-prose-primary-font-family: var(--semantic-font-family-ui);
@@ -78,7 +78,7 @@
     gap: var(--semantic-dimension-space-gap-x-small);
     min-inline-size: 0;
     padding-block: var(--semantic-dimension-space-padding-medium);
-    padding-inline: var(--semantic-dimension-space-padding-large);
+    padding-inline: var(--semantic-dimension-space-padding-x-large);
     border-radius: var(--semantic-dimension-radius-large);
     background: var(--semantic-color-background-fill-secondary);
     color: var(--semantic-color-text-primary);
@@ -326,7 +326,7 @@
   .info {
     position: absolute;
     inset-block-end: var(--semantic-dimension-space-padding-medium);
-    inset-inline-end: var(--semantic-dimension-space-padding-large);
+    inset-inline-end: var(--semantic-dimension-space-padding-x-large);
     display: flex;
     align-items: baseline;
     color: var(--semantic-color-text-secondary);
