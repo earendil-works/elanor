@@ -84,6 +84,30 @@ test.each(breakouts)('%s fails the check', (svg) => {
   expect(checkedSvg(svg, 'p-').risk).not.toBeNull();
 });
 
+/** The attribute names of each start tag in `markup`, in order, as the check reads them. */
+function attributeNames(markup: string) {
+  return [...markup.matchAll(/<[A-Za-z][\w:-]*((?:[ \t\n\r]+[A-Za-z_:][\w:.-]*="[^"]*")*)/g)].map(
+    ([, attributes = '']) =>
+      [...attributes.matchAll(/[ \t\n\r]+([A-Za-z_:][\w:.-]*)="[^"]*"/g)].map(([, name]) =>
+        name?.toLowerCase(),
+      ),
+  );
+}
+
+/**
+ * The attributes Chromium gives each element of `page` that its input `svg` didn't have, other
+ * than the `rel` a link gets: none, when the check wrote each value as one.
+ */
+function addedAttributes(svg: string, page: Element) {
+  const had = attributeNames(svg);
+  return [...page.querySelectorAll('*')].flatMap((element, index) =>
+    element
+      .getAttributeNames()
+      .map((name) => name.toLowerCase())
+      .filter((name) => !(had[index] ?? []).includes(name) && name !== 'rel'),
+  );
+}
+
 test.each(inertLookalikes)(
   '%s, written again, runs nothing, and Chromium parses the elements the check read',
   async (svg) => {
@@ -97,6 +121,7 @@ test.each(inertLookalikes)(
       element.localName.toLowerCase(),
     );
     expect(parsed).toEqual(read);
+    expect(addedAttributes(svg, page)).toEqual([]);
   },
 );
 
@@ -130,6 +155,9 @@ function generated(next: () => number) {
     ` data-x="</title>${script}"`,
     ` data-x="</desc></svg>${restyle}"`,
     ' data-x="&lt;/title&gt;"',
+    ` data-x="&quot; onload=&quot;window.${run}=1"`,
+    ' data-x="&amp;quot; x=&amp;quot;"',
+    ` aria-label="&quot;&gt;&lt;img src=x onerror=window.${run}=1&gt;"`,
     ` aria-label="</style>${script}"`,
   ];
   const texts = [
@@ -177,9 +205,11 @@ test('drawings the check passes, Chromium parses as the check reads them: SVG al
     const parsed = [...page.querySelectorAll('*')];
     const read = [...checked.svg.matchAll(/<([A-Za-z][\w:-]*)/g)].map(([, name]) => name);
     const background = getComputedStyle(document.body).backgroundColor;
+    const added = addedAttributes(svg, page);
     page.remove();
     const found = {
       svg,
+      added,
       outsideSvg: parsed.filter((element) => element.namespaceURI !== 'http://www.w3.org/2000/svg')
         .length,
       elements: parsed.map((element) => element.localName.toLowerCase()).join(' '),
@@ -187,6 +217,7 @@ test('drawings the check passes, Chromium parses as the check reads them: SVG al
     };
     expect(found).toEqual({
       svg,
+      added: [],
       outsideSvg: 0,
       elements: read.map((name) => name?.toLowerCase()).join(' '),
       restyled: false,
