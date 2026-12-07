@@ -127,6 +127,12 @@
               "$value": "{primitive.dimension.16000}",
               "$description": "Component token for the maximum block size of the media of a file card. The card truncates taller content and shows its Show more row."
             }
+          },
+          "markdown": {
+            "image": {
+              "$value": "{primitive.dimension.12000}",
+              "$description": "Component token for the maximum block size of a picture in Markdown text. A taller picture scales down to it, keeping its shape."
+            }
           }
         },
         "minHeight": {
