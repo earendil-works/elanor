@@ -1,6 +1,5 @@
 // The streaming properties (properties.ts) over each answer in tests/corpus, streamed one character
-// at a time. Those that need `repairOpenEnd` fail until it lands; flip their `test.fails` to `test`
-// then.
+// at a time.
 import {readdirSync, readFileSync} from 'node:fs';
 
 import {describe, expect, test} from 'vitest';
@@ -27,11 +26,11 @@ describe.each(corpus)('%s', (file) => {
     expect(() => streamingEndsAsWhole(core, text)).not.toThrow();
   });
 
-  test.fails('no prefix shows syntax or an unsafe link (pending: repairOpenEnd)', () => {
+  test('no prefix shows syntax or an unsafe link', () => {
     expect(() => noPrefixShowsSyntax(core, text)).not.toThrow();
   });
 
-  test.fails('no prefix shows half a formula or diagram (pending: repairOpenEnd)', () => {
+  test('no prefix shows half a formula or diagram', () => {
     expect(() => noPrefixShowsHalfFormulaOrDiagram(core, text)).not.toThrow();
   });
 });

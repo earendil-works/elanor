@@ -4,7 +4,7 @@
 // src/core/limits.ts: removing one makes its tests fail.
 import {expect, test} from 'vitest';
 
-import {parse} from '../src/core/index.ts';
+import {parse, repairOpenEnd} from '../src/core/index.ts';
 import type {BlockNode, InlineNode} from '../src/core/index.ts';
 import {
   maxAddressLength,
@@ -194,4 +194,25 @@ test('a file reference as long as the limit is text', () => {
   expect(paragraphChildren(reference(maxReferenceLength))).toEqual([
     {type: 'text', value: reference(maxReferenceLength)},
   ]);
+});
+
+test.each([
+  ['unclosed brackets', '[a '.repeat(30_000)],
+  ['emphasis openings', '**a '.repeat(25_000)],
+  ['backticks', '`a '.repeat(30_000)],
+  [
+    'backtick runs of every length',
+    Array.from({length: 440}, (_, i) => '`'.repeat(i + 1)).join(' x '),
+  ],
+  ['dollars before letters', '$a '.repeat(30_000)],
+  ['lines opening display formulas', '$$ a\n'.repeat(20_000)],
+  ['file references in one word', '@a:b@'.repeat(20_000)],
+  ['unfinished tags', '<a '.repeat(30_000)],
+  ['spaces before the last word', `${' '.repeat(99_000)}x`],
+  ['blank lines in a fence', `\`\`\`\n${'\n'.repeat(99_000)}x`],
+  ['a long word before the last', `${'a'.repeat(99_000)} b`],
+  ['list items opening emphasis', '- **a\n'.repeat(16_000)],
+  ['table rows', '| a |\n'.repeat(16_000)],
+])('the open rest repairs in time: %s', (_, source) => {
+  expect(timed(() => repairOpenEnd(source))).toBeLessThan(budget);
 });
