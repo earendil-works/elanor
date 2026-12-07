@@ -7,3 +7,5 @@ export type {Katex, KatexOptions} from './katex.ts';
 export type {EngineOptions} from './kept.ts';
 export {mathEngine} from './math.ts';
 export type {MathEngine, MathRenderer} from './math.ts';
+export {peleDiagrams} from './pele.ts';
+export type {Pele, PeleOptions} from './pele.ts';
