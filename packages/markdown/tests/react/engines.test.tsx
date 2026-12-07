@@ -111,7 +111,7 @@ test('a diagram shows its source as a code block until drawn, and when it can’
   drawings.get('graph TD')?.resolve('<svg></svg>');
   await settle();
   expect(drawn.container.innerHTML).toMatch(
-    /^<figure class="[^"]*" role="img" aria-label="Diagram" data-state="drawn" data-reveal="whole"><svg><\/svg><\/figure>$/,
+    /^<figure class="[^"]*" style="contain: paint;" role="img" aria-label="Diagram" data-state="drawn" data-reveal="whole"><svg><\/svg><\/figure>$/,
   );
   await drawn.unmount();
 
@@ -131,7 +131,7 @@ test('a diagram drawn before shows at once on mount, but only from its own engin
 
   // The first render, before any effect.
   expect(html(<Diagram source="a" engine={engine} />)).toBe(
-    '<figure role="img" aria-label="Diagram" data-state="drawn" data-reveal="whole"><svg data-source="a"></svg></figure>',
+    '<figure style="contain:paint" role="img" aria-label="Diagram" data-state="drawn" data-reveal="whole"><svg data-source="a"></svg></figure>',
   );
   expect(html(<Diagram source="a" engine={diagramEngine(draw)} />)).toMatch(
     /^<pre data-reveal="with-next" data-state="loading">/,

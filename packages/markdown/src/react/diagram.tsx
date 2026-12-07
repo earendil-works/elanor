@@ -32,6 +32,9 @@ export interface DiagramProps extends MarkdownDiagramProps {
  * prefix of their own, so they name nothing outside it, and its links `rel="noopener noreferrer"`.
  * Renders `data-state` (`loading`, `drawn` or `source`) and, drawn, `data-reveal="whole"`.
  */
+/** A diagram's box: nothing the drawing paints shows outside it. */
+const contained = {contain: 'paint'} as const;
+
 export function Diagram({source, engine, label = 'Diagram'}: DiagramProps) {
   // The drawing's ids, its own on the page: React's id, such as `_r_1_`, after a letter, so that
   // each id and a selector of it starts as CSS has it.
@@ -82,6 +85,9 @@ export function Diagram({source, engine, label = 'Diagram'}: DiagramProps) {
     // A picture: its name and description are the drawing's own, its title's and its `desc`'s.
     <figure
       className={styles.diagram}
+      // Contained also without markdown.css, or against a page's rule: what the drawing positions
+      // or transforms stays within this box.
+      style={contained}
       role="img"
       aria-labelledby={checked.labelledBy ?? undefined}
       aria-label={checked.labelledBy === null ? label : undefined}

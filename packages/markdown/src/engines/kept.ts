@@ -13,7 +13,6 @@ export interface EngineOptions {
 export interface Kept<Result> {
   /** The result made for `key`, `null` for one that can't be made, or `undefined` if none yet. */
   readonly peek: (key: string) => Result | null | undefined;
-  /** The result for `key`: the one kept, the one on the way, or the one `make` makes. */
   /**
    * The result for `key`: the one kept, the one on the way, or the one `make` makes, kept unless
    * `keeps` says otherwise.
