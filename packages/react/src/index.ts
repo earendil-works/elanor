@@ -11,6 +11,7 @@ export * as SearchDialog from './search-dialog/index.ts';
 export * as EmptyState from './empty-state/index.ts';
 export * as Field from './field/index.ts';
 export * as Fieldset from './fieldset/index.ts';
+export * as FileCard from './file-card/index.ts';
 export * as FileTree from './file-tree/index.ts';
 export * as Grid from './grid/index.ts';
 export * as ImageGrid from './image-grid/index.ts';
@@ -460,6 +461,16 @@ export type {
   FieldsetRootProps,
   FieldsetRootState,
 } from './fieldset/fieldset.tsx';
+
+export type {
+  FileCardActionsProps,
+  FileCardDescriptionProps,
+  FileCardIconProps,
+  FileCardRootProps,
+  FileCardTitleProps,
+} from './file-card/file-card.tsx';
+export type {FileCardMediaProps} from './file-card/media.tsx';
+export type {FileCardRootState, FileCardStatus} from './file-card/context.ts';
 
 export type {
   FileTreeItemIconProps,

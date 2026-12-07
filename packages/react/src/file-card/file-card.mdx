@@ -1,0 +1,159 @@
+---
+category: content
+---
+
+# File card
+
+A file that the agent made or sent, such as a PDF report or an HTML page, with the file itself below its name. For an attachment in a message, use [Chip](/components/chip/).
+
+<Demo example="./examples/demo.tsx" />
+
+The example is two files in an agent's answer: a PDF report, and release notes taller than the media.
+
+## Usage
+
+```tsx
+import {DownloadIcon, ReplyIcon, WebAssetIcon} from '@earendil-works/elanor-icons-react';
+import {FileCard, IconButton} from '@earendil-works/elanor-react';
+
+<FileCard.Root>
+  <FileCard.Icon>
+    <WebAssetIcon />
+  </FileCard.Icon>
+  <FileCard.Title render={<a href={file.url} />}>Release checklist</FileCard.Title>
+  <FileCard.Description>HTML · version 2</FileCard.Description>
+  <FileCard.Actions>
+    <IconButton
+      density="default"
+      hierarchy="tertiary"
+      aria-label="Add to message"
+      onClick={addToMessage}
+    >
+      <ReplyIcon />
+    </IconButton>
+    <IconButton
+      density="default"
+      hierarchy="tertiary"
+      aria-label="Download Release checklist"
+      onClick={download}
+    >
+      <DownloadIcon />
+    </IconButton>
+  </FileCard.Actions>
+  <FileCard.Media>
+    <iframe title="Release checklist" sandbox="" srcDoc={file.html} height={200} />
+  </FileCard.Media>
+</FileCard.Root>;
+```
+
+- **Root** is the frame, an `article` that its Title names. It holds the `status` of the media and whether it's `expanded`. Without Media, it's as wide as its container up to `semantic.dimension.size.maxWidth.content.small`. With Media, it's as wide as its container.
+- **Icon** shows the file type, such as a page for an HTML file. Screen readers skip it.
+- **Title** is the name of the file, such as "q3-report.pdf". Render it as your link or button to open the file.
+- **Description** is the file type with its size or its version, such as "PDF · 1.2 MB" or "HTML · version 2". Add the version only when the file has more than one, so a person can tell two cards of one file apart.
+- **Actions** holds your icon buttons at the end of the header.
+- **Media** is optional: the file itself below the header, such as an image, a drawing or a page.
+
+The header is one row `semantic.dimension.size.medium` tall: the Title truncates first, and the Description keeps its width.
+
+## Opening the file
+
+FileCard has no `href` or `onOpen`, and it opens nothing itself. Render the Title as your link, or as your `button` with `type="button"` that opens your viewer:
+
+```tsx from="./examples/demo.tsx"
+<FileCard.Title render={<a href="#" />}>q3-report.pdf</FileCard.Title>
+```
+
+A press anywhere on the header outside the Actions opens it. Hover and press underline the Title, and the focus ring surrounds the header. A Title without a link or a button is plain text, and a press on the card opens nothing.
+
+On a touch screen, a tap anywhere on the card opens the file, and a swipe over the Media scrolls the page, also over an `iframe`. Links and buttons in the Media keep their taps, so a picture you wrap in an `ImageViewer.Trigger` still opens. The page in an `iframe` doesn't take touches: a page that needs them, such as a form, opens with the file.
+
+Here the Title is a button that opens the picture in an [Image viewer](/components/image-viewer/), and so does a press on the picture:
+
+<Demo example="./examples/viewer.tsx" />
+
+```tsx from="./examples/viewer.tsx"
+<FileCard.Title
+  render={
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      // The picture grows from the thumbnail, and the focus returns to it on close.
+      onClick={() => viewer.open({pictures, index: 0}, thumbnail.current)}
+    />
+  }
+>
+```
+
+## Actions
+
+FileCard doesn't add a file to a message or download it, and it has no `onAddToMessage` or `onDownload`. Put your [Icon buttons](/components/icon-button/) in Actions, with `density="default"` and `hierarchy="tertiary"`, and do the work in their `onClick`. The last icon ends on the header's content edge.
+
+Name each button. Name the download button "Download" and the whole title, so it differs from the next card's:
+
+```tsx
+<IconButton
+  density="default"
+  hierarchy="tertiary"
+  aria-label={`Download ${file.name}`}
+  onClick={() => download(file)}
+>
+  <DownloadIcon />
+</IconButton>
+```
+
+## Media
+
+Media shows the file as wide as the card. FileCard doesn't render the file: pass your `img`, your `iframe` with its `sandbox`, or your [Prose](/components/prose/), with any margins it needs. An `img` fills the width at its own shape. Give an `iframe` a height: Media doesn't measure the page inside.
+
+Media is at most `semantic.dimension.size.maxHeight.fileCard.media` tall, and never taller than 70% of the window. Taller content fades out at the bottom, and a Show more button below it shows the whole content. Show less cuts it again, and the page scrolls with it, so the button stays under the pointer. The height moves with `semantic.transition.movement.disclosure`, at once when a person prefers reduced motion. The release notes in the example at the top are this tall.
+
+Media limits only the height, so find in page and screen readers get the whole content. When the focus moves to a link or a control past the cut, Media shows the whole content, as Show more does. Root renders `data-overflowing` while the content is taller, and `data-expanded` while Media shows all of it. To keep it open, such as across a reload, control it with `expanded` and `onExpandedChange`, or set `defaultExpanded`.
+
+Pass `showMoreLabel` and `showLessLabel` in your reader's language. Their defaults are "Show more" and "Show less".
+
+## Status
+
+FileCard has no `loading` prop: set the Root's `status` from your content's load and error events.
+
+- `loading`: a [Skeleton](/components/skeleton/) at least `semantic.dimension.size.minHeight.fileCard.media` tall covers the media, and the Root is busy for screen readers. Your content stays mounted under it, so it loads.
+- `loaded`: the content fades in. A card that renders `loaded` doesn't fade, so a conversation opened again doesn't flash.
+- `error`: a text takes the place of the content. The header stays, so a person can still open or download the file.
+
+{/* vale Google.Passive = NO */} {/* Quotes the default error text. */}
+The error text defaults to "This file could not be loaded." Pass `errorLabel` to Media in your reader's language.
+{/* vale Google.Passive = YES */}
+
+<Demo example="./examples/status.tsx" />
+
+```tsx
+const [status, setStatus] = useState<FileCardStatus>('loading');
+
+<FileCard.Root status={status}>
+  <FileCard.Icon>
+    <ImageIcon />
+  </FileCard.Icon>
+  <FileCard.Title render={<a href={file.url} />}>{file.name}</FileCard.Title>
+  <FileCard.Media>
+    <img
+      src={file.url}
+      alt={file.description}
+      onLoad={() => setStatus('loaded')}
+      onError={() => setStatus('error')}
+    />
+  </FileCard.Media>
+</FileCard.Root>;
+```
+
+## Long names
+
+In a narrow container, the Title truncates with an ellipsis, and the Description keeps its width. When a pointer rests on a truncated Title, a tooltip shows the whole name. The Title holds the whole name for keyboards and screen readers, so the tooltip is only for the pointer.
+
+## Accessibility
+
+- Root is an `article` named by its Title. Give the Title an `id` of yours if you need one: the Root's name follows it.
+- Tab reaches the Title, then the Actions, then the content of the Media, then Show more.
+- The Title's link or button opens the file with Enter, and a button also with Space.
+- Show more is a button with `aria-expanded`, and `aria-controls` names the Media.
+- While the content loads, the Root has `aria-busy`, and screen readers skip the placeholder.
+- Screen readers skip the Icon and the fade.
+- In forced colors mode, the border is in the system's text color, and the focus ring in its highlight color.

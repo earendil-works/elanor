@@ -1,8 +1,9 @@
 import {mergeProps} from '@base-ui/react/merge-props';
 import {useRender} from '@base-ui/react/use-render';
-import {useId, useLayoutEffect, useRef, useState} from 'react';
+import {useId, useLayoutEffect, useRef, useState, type FocusEvent} from 'react';
 
-import {durationMs} from '../utils/css.ts';
+import {revealFocusPastCut, useDisclosure} from '../utils/disclosure.ts';
+import {observeSize} from '../utils/observe-size.ts';
 
 import styles from './message.module.css';
 
@@ -21,13 +22,6 @@ export interface MessageTextProps extends useRender.ComponentProps<'div', Messag
   readonly showMoreLabel?: string | undefined;
   /** The button that cuts it again. */
   readonly showLessLabel?: string | undefined;
-}
-
-/** A toggle in progress: the heights it moves between, and Show less's place on screen. */
-interface Toggle {
-  readonly from: number;
-  readonly to: number;
-  readonly buttonTop: number | undefined;
 }
 
 /** A Text's last measured heights: the whole body, room included, and 12 lines. */
@@ -53,40 +47,6 @@ function cutByHeights({body, clip}: Heights): boolean | undefined {
   if (hidden > line * 1.5) return true;
   if (hidden > line / 2) return undefined;
   return false;
-}
-
-const parts = new WeakMap<Element, {readonly measured: Measured; readonly part: keyof Heights}>();
-let observer: ResizeObserver | undefined;
-
-// Module level on purpose: created inside observe(), it would share that call's closure context with
-// the returned cleanup, which holds `body` and `clip`, and keep the first Text's row alive.
-function onResize(entries: readonly ResizeObserverEntry[]): void {
-  const changed = new Set<Measured>();
-  for (const entry of entries) {
-    const owner = parts.get(entry.target);
-    const size = entry.borderBoxSize[0]?.blockSize;
-    if (!owner || size === undefined) continue;
-    const {measured, part} = owner;
-    // Outside the band, a new width at the same heights changes nothing.
-    if (measured.heights[part] === size && cutByHeights(measured.heights) !== undefined) continue;
-    measured.heights[part] = size;
-    changed.add(measured);
-  }
-  for (const measured of changed) measured.decide();
-}
-
-function observe(body: Element, clip: Element, measured: Measured): () => void {
-  observer ??= new ResizeObserver(onResize);
-  parts.set(body, {measured, part: 'body'});
-  parts.set(clip, {measured, part: 'clip'});
-  observer.observe(body);
-  observer.observe(clip);
-  return () => {
-    observer?.unobserve(body);
-    observer?.unobserve(clip);
-    parts.delete(body);
-    parts.delete(clip);
-  };
 }
 
 /**
@@ -118,7 +78,8 @@ function lastLineOverflow(
 /**
  * Any content: text, Chips, Mentions, `Message.Quote`. Past 12 lines it shows 12, the last fading
  * out, with Show more below. Only the height is limited, so find in page, copying and assistive
- * technology get the whole text. Renders a `div` with `data-truncated` and `data-expanded`,
+ * technology get the whole text. When the focus moves to a link or a control past the cut, the
+ * whole text shows, as with Show more. Renders a `div` with `data-truncated` and `data-expanded`,
  * followed by the button.
  */
 export function MessageText({
@@ -137,7 +98,6 @@ export function MessageText({
   const clipRef = useRef<HTMLSpanElement>(null);
   const measuredRef = useRef<Measured>(undefined);
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const toggle = useRef<Toggle>(undefined);
   const [truncated, setTruncated] = useState(false);
   const [expanded, setExpanded] = useState(false);
 
@@ -165,7 +125,19 @@ export function MessageText({
     measured.decide();
     // The observer's updates land a frame later: `flushSync` there would resize ancestors other
     // observers watch and fire "ResizeObserver loop completed" errors.
-    return observe(body, clip, measured);
+    return observeSize([body, clip], (sizes) => {
+      let changed = false;
+      for (const [element, size] of sizes) {
+        const part = element === body ? 'body' : 'clip';
+        // Outside the band, a new width at the same heights changes nothing.
+        if (measured.heights[part] === size && cutByHeights(measured.heights) !== undefined) {
+          continue;
+        }
+        measured.heights[part] = size;
+        changed = true;
+      }
+      if (changed) measured.decide();
+    });
   }, []);
 
   const childrenSeen = useRef(false);
@@ -181,51 +153,16 @@ export function MessageText({
     if (measured && cutByHeights(measured.heights) === undefined) measured.decide();
   }, [children]);
 
-  useLayoutEffect(() => {
-    const text = textRef.current;
-    const button = buttonRef.current;
-    const started = toggle.current;
-    toggle.current = undefined;
-    if (!text || !button || !started) return undefined;
-    const style = getComputedStyle(text);
-    const animation = text.animate(
-      {maxBlockSize: [`${started.from}px`, `${started.to}px`]},
-      {
-        duration: durationMs(
-          style.getPropertyValue('--semantic-transition-movement-disclosure-duration'),
-        ),
-        easing: style.getPropertyValue('--semantic-transition-movement-disclosure-timing-function'),
-      },
-    );
-    let frame = 0;
-    const {buttonTop} = started;
-    if (buttonTop !== undefined) {
-      const scroller = scrollContainer(button);
-      // Every frame of the movement, so Show less stays under the pointer as the text closes.
-      const follow = () => {
-        // Instant, also where the page scrolls smoothly.
-        scroller.scrollBy({
-          top: button.getBoundingClientRect().top - buttonTop,
-          behavior: 'instant',
-        });
-        if (animation.playState === 'running') frame = requestAnimationFrame(follow);
-      };
-      follow();
-    }
-    return () => {
-      cancelAnimationFrame(frame);
-      animation.cancel();
-    };
-  }, [expanded]);
+  const startDisclosure = useDisclosure(textRef, buttonRef, expanded);
 
   const onToggle = () => {
     const {body, clip} = measuredRef.current?.heights ?? {body: 0, clip: 0};
-    toggle.current = {
-      from: expanded ? body : clip,
-      to: expanded ? clip : body,
-      buttonTop: expanded ? buttonRef.current?.getBoundingClientRect().top : undefined,
-    };
+    startDisclosure(expanded ? body : clip, expanded ? clip : body);
     setExpanded(!expanded);
+  };
+
+  const onFocus = (event: FocusEvent<HTMLDivElement>) => {
+    if (truncated && !expanded) revealFocusPastCut(event, () => setExpanded(true));
   };
 
   const element = useRender({
@@ -237,6 +174,7 @@ export function MessageText({
       {
         className: styles.text,
         id: textId,
+        onFocus,
         children: (
           <>
             <span ref={clipRef} className={styles.clip} aria-hidden />
@@ -269,14 +207,4 @@ export function MessageText({
       ) : null}
     </>
   );
-}
-
-/** The nearest ancestor a person can scroll, or the page. */
-function scrollContainer(element: Element): Element {
-  for (let at = element.parentElement; at; at = at.parentElement) {
-    if (at.scrollHeight <= at.clientHeight) continue;
-    const {overflowY} = getComputedStyle(at);
-    if (overflowY === 'auto' || overflowY === 'scroll') return at;
-  }
-  return document.scrollingElement ?? document.documentElement;
 }
