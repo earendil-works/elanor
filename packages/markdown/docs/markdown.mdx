@@ -50,21 +50,24 @@ Define the object outside your component. A new object renders every block again
 
 ## Code, formulas and diagrams
 
-`CodeBlock`, `Formula` and `Diagram` render code blocks, formulas and diagrams. Without a highlighter or an engine, they show the source as written. Markdown bundles no highlighter or engine: give them yours in components of your own.
+`CodeBlock`, `Formula` and `Diagram` render code blocks, formulas and diagrams. Without an engine, they show the source as written. Markdown bundles no highlighter, renderer or drawer: make an engine from yours with `@earendil-works/elanor-markdown/engines`, and give it to them in components of your own.
 
 ```tsx
+import {mathEngine} from '@earendil-works/elanor-markdown/engines';
 import {Formula, type MarkdownMathProps} from '@earendil-works/elanor-markdown/react';
 
+const formulas = mathEngine(loadKatex);
+
 function DrawnFormula(props: MarkdownMathProps) {
-  return <Formula {...props} engine={loadKatex} />;
+  return <Formula {...props} engine={formulas} />;
 }
 ```
 
-- `CodeBlock` takes a `highlighter`, as `useHighlightedCode` does. While the block is open, only its complete lines get colors.
-- `Formula` takes a `MathEngine`: a function that loads a renderer once. Copied text gives each formula as its TeX with its delimiters, `$…$` in a line and `$$…$$` on its own, and keeps paragraphs, list items and table rows on lines of their own, table cells a tab apart.
-- `Diagram` takes a `DiagramEngine`: a function that draws a Mermaid source as SVG.
+- `CodeBlock` takes a `highlighter` made by `highlighterEngine` from a function like `CodeHighlighter`. While the block is open, only its complete lines get colors.
+- `Formula` takes an `engine` made by `mathEngine` from a function that loads a renderer once. Copied text gives each formula as its TeX with its delimiters, `$…$` in a line and `$$…$$` on its own, and keeps paragraphs, list items and table rows on lines of their own, table cells a tab apart.
+- `Diagram` takes an `engine` made by `diagramEngine` from a function that draws a Mermaid source as SVG.
 
-The source shows until the engine answers, and for what it can't draw. A failed engine keeps the source and reports the error.
+Each engine keeps what it made, not the module: make one for each app, or one for each request on a server. A highlighter or diagram engine keeps the last 256 finished blocks or drawings, or as many as its `size` option says. A math engine keeps its renderer, and draws each formula again, as that's fast. What an engine has shows at once on mount. Otherwise the source shows until it answers, and for what it can't draw. A failed engine keeps the source and reports the error.
 
 ## Task lists
 

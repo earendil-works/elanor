@@ -1,22 +1,23 @@
 import {
   CodeSnippet,
   CopyButton,
-  useHighlightedCode,
-  type CodeHighlighter,
   type CodeSnippetProps,
   type HighlightedLines,
 } from '@earendil-works/elanor-react';
 import {useState, type ReactNode} from 'react';
 
+import type {HighlighterEngine} from '../engines/index.ts';
 import type {MarkdownCodeBlockProps} from './components.ts';
+import {useDrawing} from './drawing.ts';
 
 export interface CodeBlockProps
   extends MarkdownCodeBlockProps, Omit<CodeSnippetProps, 'children' | 'actions'> {
   /**
-   * Colors the code by its `language`, after the block mounts. While the block is open, only its
-   * complete lines. Create it once, outside components: a new function highlights again.
+   * Colors the code by its `language`, such as with Shiki: make it with `highlighterEngine`, once,
+   * outside components. While the block is open, only its complete lines. It keeps the colors of
+   * finished blocks, so a block colored before shows them at once, also on mount.
    */
-  readonly highlighter?: CodeHighlighter | undefined;
+  readonly highlighter?: HighlighterEngine<HighlightedLines> | undefined;
 }
 
 /**
@@ -51,7 +52,7 @@ interface HighlightedLinesProps {
   readonly lines: readonly string[];
   readonly open: boolean;
   readonly language: string;
-  readonly highlighter: CodeHighlighter;
+  readonly highlighter: HighlighterEngine<HighlightedLines>;
 }
 
 interface Colored {
@@ -61,7 +62,14 @@ interface Colored {
 
 function Highlighted({lines, open, language, highlighter}: HighlightedLinesProps) {
   const code = (open ? lines.slice(0, -1) : lines).join('\n');
-  const colors = useHighlightedCode(code, language, highlighter);
+  // Lines still being written aren't kept: the next line replaces them.
+  const drawing = useDrawing(
+    highlighter,
+    `${open ? 'open' : 'closed'}:${language}\n${code}`,
+    (engine) => (open ? undefined : engine.peek(code, language)),
+    (engine) => (open ? engine.draft(code, language) : engine.highlight(code, language)),
+  );
+  const colors = drawing.state === 'drawn' ? drawing.result : undefined;
   // While the next line highlights, the lines before it keep their colors: they don't change.
   const [colored, setColored] = useState<Colored>();
   if (colors !== undefined && colored?.colors !== colors) setColored({code, colors});

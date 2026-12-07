@@ -1,95 +1,74 @@
 import {useEffect, useEffectEvent, useState} from 'react';
 
-/** How many drawings each engine keeps: enough for the formulas and diagrams of a conversation. */
-const kept = 256;
-
-/** Drawn markup by engine, and by what was drawn, the least recently used dropped first. */
-const drawings = new WeakMap<WeakKey, Map<string, string | null>>();
-
-function drawingsOf(engine: WeakKey): Map<string, string | null> {
-  let cache = drawings.get(engine);
-  if (cache === undefined) {
-    cache = new Map();
-    drawings.set(engine, cache);
-  }
-  return cache;
-}
-
-function cached(engine: WeakKey, key: string): string | null | undefined {
-  const cache = drawingsOf(engine);
-  const markup = cache.get(key);
-  if (markup !== undefined) {
-    cache.delete(key);
-    cache.set(key, markup);
-  }
-  return markup;
-}
-
-function keep(engine: WeakKey, key: string, markup: string | null): void {
-  const cache = drawingsOf(engine);
-  cache.delete(key);
-  cache.set(key, markup);
-  for (const oldest of cache.keys()) {
-    if (cache.size <= kept) break;
-    cache.delete(oldest);
-  }
-}
-
 /**
- * Where a drawing is: `loading` until the engine answers, `drawn` with its markup, or `source`
+ * Where a drawing is: `loading` until the engine answers, `drawn` with what it made, or `source`
  * when there's no engine, it can't draw this, or it failed.
  */
-export type Drawing =
+export type Drawing<Result> =
   | {readonly state: 'loading'}
-  | {readonly state: 'drawn'; readonly markup: string}
+  | {readonly state: 'drawn'; readonly result: Result}
   | {readonly state: 'source'};
 
-const loading: Drawing = {state: 'loading'};
-const source: Drawing = {state: 'source'};
+const loading = {state: 'loading'} as const;
+const source = {state: 'source'} as const;
 
-const toDrawing = (markup: string | null): Drawing =>
-  markup === null ? source : {state: 'drawn', markup};
-
-interface Drawn {
+interface Drawn<Result> {
   readonly engine: WeakKey;
   readonly key: string;
-  readonly markup: string | null;
+  readonly result: Result | null;
+}
+
+/** What the engine has for this drawing at once; `undefined` also when it fails to tell. */
+function peekNow<Engine, Result>(
+  engine: Engine,
+  peek: (engine: Engine) => Result | null | undefined,
+): Result | null | undefined {
+  try {
+    return peek(engine);
+  } catch {
+    // The effect draws instead, and reports what fails.
+    return undefined;
+  }
 }
 
 /**
- * What `draw` makes of `key` with `engine`. A drawing the engine made before shows at once, also
- * on mount; else the source shows until the engine answers. A failure is reported and keeps the
- * source. `draw` must give the same drawing for the same engine and key.
+ * What `engine` draws for `key`. What `peek` gives at once shows at once, also on mount; else the
+ * source shows until `draw` answers. A failure is reported and keeps the source. `peek` and `draw`
+ * must give the same drawing for the same engine and key.
  */
-export function useDrawing<Engine extends WeakKey>(
+export function useDrawing<Engine extends WeakKey, Result>(
   engine: Engine | undefined,
   key: string,
-  draw: (engine: Engine) => Promise<string | null>,
-): Drawing {
-  const [drawn, setDrawn] = useState<Drawn>();
+  peek: (engine: Engine) => Result | null | undefined,
+  draw: (engine: Engine) => Promise<Result | null>,
+): Drawing<Result> {
+  const [drawn, setDrawn] = useState<Drawn<Result>>();
   const drawNow = useEffectEvent(draw);
 
+  let result: Result | null | undefined = null;
+  if (engine !== undefined) {
+    result = drawn?.engine === engine && drawn.key === key ? drawn.result : peekNow(engine, peek);
+  }
+  const answered = result !== undefined;
+
   useEffect(() => {
-    if (engine === undefined || cached(engine, key) !== undefined) return undefined;
+    if (engine === undefined || answered) return undefined;
     // A drawing that resolves after the key changed must not replace the current one.
     let current = true;
-    drawNow(engine).then(
-      (markup) => {
-        keep(engine, key, markup);
-        if (current) setDrawn({engine, key, markup});
-      },
-      (error) => {
+    const settle = (made: Result | null) => {
+      if (current) setDrawn({engine, key, result: made});
+    };
+    Promise.resolve()
+      .then(() => drawNow(engine))
+      .then(settle, (error) => {
         reportError(error);
-        if (current) setDrawn({engine, key, markup: null});
-      },
-    );
+        settle(null);
+      });
     return () => {
       current = false;
     };
-  }, [engine, key]);
+  }, [engine, key, answered]);
 
-  if (engine === undefined) return source;
-  if (drawn?.engine === engine && drawn.key === key) return toDrawing(drawn.markup);
-  const markup = cached(engine, key);
-  return markup === undefined ? loading : toDrawing(markup);
+  if (result === undefined) return loading;
+  return result === null ? source : {state: 'drawn', result};
 }

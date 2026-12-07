@@ -8,7 +8,7 @@ The package is in development and not published yet.
 
 - `./core` parses Markdown into Elanor's node tree. It splits a text that streams in into settled blocks and an open rest, and repairs the open rest so its markers never show. It imports neither React nor the DOM. It parses each block alone, so a reference link whose definition is in another block stays text.
 - `./react` renders the nodes with Elanor's components. Each construct takes a component of your own in place of the default. Its styles are in `./markdown.css`.
-- `./engines` holds the interfaces for drawing formulas and diagrams. Pass your own loader, such as one for KaTeX or Pele, so the package bundles neither.
+- `./engines` makes the engines that color code and draw formulas and diagrams, from a highlighter, a renderer or a drawer of your own, such as Shiki, KaTeX or Pele. The package bundles none of them. It imports neither React nor the DOM.
 
 ## React
 
@@ -58,15 +58,24 @@ For a text whose pictures you don't load, spread `imageLinks` into your componen
 `CodeBlock`, `Formula` and `Diagram` are the defaults for code blocks, formulas and diagrams. Without a highlighter or an engine they show the source as written. Give them yours in components of your own:
 
 ```tsx
+import {mathEngine} from '@earendil-works/elanor-markdown/engines';
 import {Formula, type MarkdownMathProps} from '@earendil-works/elanor-markdown/react';
 
-// `loadKatex`: your MathEngine, such as one that imports KaTeX when a formula first needs it.
+// `loadKatex`: yours, such as one that imports KaTeX when a formula first needs it.
+const formulas = mathEngine(loadKatex);
+
 function DrawnFormula(props: MarkdownMathProps) {
-  return <Formula {...props} engine={loadKatex} />;
+  return <Formula {...props} engine={formulas} />;
 }
 ```
 
-An engine loads once and draws after the component mounts. Until it answers, and for what it can't draw, the source shows. Each engine function keeps its last 256 drawings, so a formula or diagram drawn before shows at once. The package bundles no engine: `./engines` has their types.
+`./engines` makes each engine from a function of yours:
+
+- `highlighterEngine(highlighter, {size})` for `CodeBlock`'s `highlighter`, from a function like Elanor's `CodeHighlighter`. It keeps the colors of the last `size` finished blocks, 256 by default. It doesn't keep the colors of a block that's still streaming in.
+- `mathEngine(load)` for `Formula`'s `engine`, from a function that loads a renderer. It keeps the renderer, so formulas draw at once after it has loaded. It keeps no formulas: drawing one again takes KaTeX about 10 to 50 microseconds.
+- `diagramEngine(draw, {size})` for `Diagram`'s `engine`, from a function that draws a Mermaid source as SVG. It keeps the last `size` drawings, 256 by default.
+
+Each engine keeps what it made in itself, not in the module: make one for each app, or one for each request on a server. What an engine has shows on mount at once, such as a diagram drawn before. Otherwise the source shows until it answers, and for what it can't draw. A failure keeps the source and reports the error. The package bundles no highlighter, renderer or drawer.
 
 ### Reveal
 

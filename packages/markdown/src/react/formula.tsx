@@ -6,25 +6,11 @@ import {useDrawing} from './drawing.ts';
 
 import styles from './markdown.module.css';
 
-type MathRenderer = Awaited<ReturnType<MathEngine>>;
-
-/** Each engine's renderer, loaded once. A load that failed is tried again by the next formula. */
-const renderers = new WeakMap<MathEngine, Promise<MathRenderer>>();
-
-function rendererOf(engine: MathEngine): Promise<MathRenderer> {
-  let renderer = renderers.get(engine);
-  if (renderer === undefined) {
-    renderer = engine();
-    renderers.set(engine, renderer);
-    renderer.catch(() => renderers.delete(engine));
-  }
-  return renderer;
-}
-
 export interface FormulaProps extends MarkdownMathProps {
   /**
-   * Loads the renderer that draws formulas, such as KaTeX. Define it once, outside components:
-   * its drawings are kept by the function. Without it, the TeX shows as written.
+   * Draws the formula, such as with KaTeX: make it with `mathEngine`, once, outside components.
+   * Once its renderer has loaded, formulas draw at once, also on mount. Without it, the TeX shows
+   * as written.
    */
   readonly engine?: MathEngine | undefined;
 }
@@ -35,8 +21,11 @@ export interface FormulaProps extends MarkdownMathProps {
  * `data-tex` with the TeX and its delimiters, which a copy of the text gives in its place.
  */
 export function Formula({tex, layout, engine}: FormulaProps) {
-  const drawing = useDrawing(engine, `${layout}\n${tex}`, async (loaded) =>
-    (await rendererOf(loaded))(tex, layout),
+  const drawing = useDrawing(
+    engine,
+    `${layout}\n${tex}`,
+    (drawer) => drawer.peek(tex, layout),
+    (drawer) => drawer.draw(tex, layout),
   );
   const delimiter = layout === 'inline' ? '$' : '$$';
   const attributes = {
@@ -47,7 +36,7 @@ export function Formula({tex, layout, engine}: FormulaProps) {
   };
   // A span also for a formula on its own: one in a line of text is inside a paragraph.
   return drawing.state === 'drawn' ? (
-    <span {...attributes} dangerouslySetInnerHTML={{__html: drawing.markup}} />
+    <span {...attributes} dangerouslySetInnerHTML={{__html: drawing.result}} />
   ) : (
     <span {...attributes}>
       <InlineCode>{tex}</InlineCode>
