@@ -7,16 +7,48 @@ import type {
   Ref,
 } from 'react';
 
+import {useScrollAreaParts} from '../scroll-area/scroll-area-parts.ts';
 import {classes} from '../utils/class-names.ts';
 
 import styles from './table.module.css';
 
 export interface TableContainerProps extends HTMLAttributes<HTMLDivElement> {
+  /** The element that scrolls: the scroll area's Viewport. */
   readonly ref?: Ref<HTMLDivElement> | undefined;
+  /** Fades the table out at each edge with more to scroll to, as `ScrollArea.Viewport`'s `fade`. */
+  readonly fade?: boolean | undefined;
 }
 
-export function TableContainer({ref, className, ...props}: TableContainerProps) {
-  return <div {...props} ref={ref} className={classes(styles.container, className)} />;
+/**
+ * Scrolls a table wider than its room sideways, in a scroll area with its own scrollbar.
+ * `className`, `style` and `dir` go to the scroll area's Root, which holds the scrollbars; `ref`
+ * and the other props go to its Viewport, the element that scrolls. While the table overflows, the
+ * Viewport is focusable and, named with `aria-label` or `aria-labelledby`, a region.
+ */
+export function TableContainer({
+  ref,
+  fade,
+  className,
+  style,
+  dir,
+  children,
+  ...props
+}: TableContainerProps) {
+  const ScrollArea = useScrollAreaParts();
+  return (
+    <ScrollArea.Root className={classes(styles.container, className)} style={style} dir={dir}>
+      <ScrollArea.Viewport {...props} ref={ref} fade={fade}>
+        <ScrollArea.Content className={styles.content}>{children}</ScrollArea.Content>
+      </ScrollArea.Viewport>
+      <ScrollArea.Scrollbar orientation="horizontal">
+        <ScrollArea.Thumb />
+      </ScrollArea.Scrollbar>
+      <ScrollArea.Scrollbar>
+        <ScrollArea.Thumb />
+      </ScrollArea.Scrollbar>
+      <ScrollArea.Corner />
+    </ScrollArea.Root>
+  );
 }
 
 export interface TableRootProps extends TableHTMLAttributes<HTMLTableElement> {

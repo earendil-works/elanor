@@ -1,4 +1,4 @@
-import type {CSSProperties} from 'react';
+import {createRef, type CSSProperties} from 'react';
 import {beforeAll, expect, test} from 'vitest';
 import {page} from 'vitest/browser';
 
@@ -100,4 +100,55 @@ test('keeps a column with a numeric measure as wide as that many ch of body text
 test('keeps a nowrap column on one line', async () => {
   const {name} = await renderNarrow();
   expect(lines(name)).toBe(1);
+});
+
+test('styles the scroll area that holds the scrollbars, refers to the viewport and names it while the table overflows', async () => {
+  const ref = createRef<HTMLDivElement>();
+  const {container} = render(
+    <Table.Container
+      ref={ref}
+      aria-label="Releases"
+      className="mine"
+      style={{inlineSize: 100}}
+      dir="rtl"
+    >
+      <Table.Root aria-label="Releases">
+        <Table.Body>
+          <Table.Row>
+            <Table.Cell measure="nowrap">2.4.0, released on March 12, 2025</Table.Cell>
+          </Table.Row>
+        </Table.Body>
+      </Table.Root>
+    </Table.Container>,
+  );
+  const region = page.getByRole('region', {name: 'Releases'});
+  await expect.element(region).toBeInTheDocument();
+  const area = container.firstElementChild;
+  expect(ref.current).toBe(region.element());
+  expect(area?.className).toContain('mine');
+  expect(area?.getAttribute('dir')).toBe('rtl');
+  expect(area?.getBoundingClientRect().width).toBe(100);
+  expect(area?.querySelector(':scope > [data-orientation="horizontal"]')).not.toBeNull();
+  expect(ref.current?.className).not.toContain('mine');
+});
+
+test('keeps what a person typed in its cells when it renders again', async () => {
+  const view = (
+    <Table.Container>
+      <Table.Root aria-label="Releases">
+        <Table.Body>
+          <Table.Row>
+            <Table.Cell>
+              <input aria-label="Note" />
+            </Table.Cell>
+          </Table.Row>
+        </Table.Body>
+      </Table.Root>
+    </Table.Container>
+  );
+  const {rerender} = render(view);
+  const note = page.getByRole('textbox', {name: 'Note'});
+  await note.fill('Ships on Monday');
+  rerender(view);
+  await expect.element(note).toHaveValue('Ships on Monday');
 });
