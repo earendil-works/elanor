@@ -98,7 +98,7 @@ A drawn diagram is a picture (`role="img"`), named by its drawing's title, such 
 
 ### Trusted types
 
-Markdown's text never needs Trusted Types: it renders as React elements. Only a diagram's SVG and a formula's HTML go into the page as markup. On a page that enforces Trusted Types (`require-trusted-types-for 'script'`), give their engines a policy of your own as `trustedTypesPolicy`. `Diagram` passes it a drawing only once checked, and `Formula` the renderer's HTML:
+Markdown's text never needs Trusted Types: it renders as React elements, character references too. Only a diagram's SVG and a formula's HTML go into the page as markup. On a page that enforces Trusted Types (`require-trusted-types-for 'script'`), give their engines a policy of your own as `trustedTypesPolicy`. `Diagram` passes it a drawing only once checked, and `Formula` the renderer's HTML:
 
 ```ts
 // `trustedTypes` and its types come from `@types/trusted-types`: TypeScript's DOM types lack them.
