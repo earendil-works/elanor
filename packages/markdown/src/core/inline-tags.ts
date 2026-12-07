@@ -1,5 +1,5 @@
 // The raw HTML tags drawn as their nodes: written without attributes, opened and closed within the
-// same span of text. All other HTML is text.
+// same span of text, and `<br>`. All other HTML is text.
 import type {InlineNode} from './nodes.ts';
 
 type Children = InlineNode[];
@@ -31,6 +31,11 @@ const tagPattern = /^<(\/?)([A-Za-z]+)\s*>$/;
 
 const isTagName = (name: string): name is InlineTagName =>
   name === 'code' || Object.hasOwn(tagNodes, name);
+
+const breakTag = /^<br\s*\/?>$/i;
+
+/** Whether `html` is `<br>`, `<br/>` or `<br />`, without attributes: a line break. */
+export const isBreakTag = (html: string): boolean => breakTag.test(html.trim());
 
 /** `html` as one of the allowed tags, opening or closing, or `null`. */
 export function inlineTag(html: string): InlineTag | null {
