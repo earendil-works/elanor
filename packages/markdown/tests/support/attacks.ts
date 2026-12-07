@@ -78,6 +78,8 @@ export const attacks: [string, string][] = [
   // Pictures
   ['![x](javascript:alert(1))', '<p>x</p>\n'],
   ['![x](data:image/svg+xml;base64,PHN2ZyBvbmxvYWQ9YWxlcnQoMSk+)', '<p>x</p>\n'],
+  ['![x](mailto:a@example.com)', '<p>x</p>\n'],
+  ['![x](MAILTO:a@example.com)', '<p>x</p>\n'],
   [
     '[![x](https://example.com/a.png)](javascript:alert(1))',
     '<p><img src="https://example.com/a.png" alt="x" /></p>\n',

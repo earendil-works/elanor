@@ -1,6 +1,6 @@
-// Text from anyone renders inert: no script runs, nothing but web and mail addresses becomes a link
-// or a picture, and raw HTML is text. Each case's HTML is written by hand (support/attacks.ts);
-// `notInert` checks every case on its own terms too.
+// Text from anyone renders inert: no script runs, nothing but web and mail addresses becomes a link,
+// nothing but web addresses a picture, and raw HTML is text. Each case's HTML is written by hand
+// (support/attacks.ts); `notInert` checks every case on its own terms too.
 import {readdirSync, readFileSync} from 'node:fs';
 
 import {expect, test} from 'vitest';
@@ -9,7 +9,7 @@ import {parse} from '../src/core/index.ts';
 import {attacks, notInert, type InertMarkup} from './support/attacks.ts';
 import {toHtml} from './support/to-html.ts';
 
-const html = (markdown: string) => toHtml(parse(markdown, {breaks: false, taskOffset: 0}));
+const html = (markdown: string) => toHtml(parse(markdown));
 
 // What `toHtml` writes, and nothing else.
 const markup: InertMarkup = {
