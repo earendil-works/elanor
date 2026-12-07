@@ -2,7 +2,7 @@
 // line or on lines of their own. A ```math block is a code block `parse` reads as a formula. Ported
 // from pi's terminal Markdown (packages/tui/src/components/markdown.ts), without its pending
 // formulas: in a finished text, an opening without its closing delimiter is text.
-import type {TokenizerExtension} from 'marked';
+import type {TokenizerExtension, Tokens} from 'marked';
 
 import type {MathLayout} from './nodes.ts';
 
@@ -44,7 +44,8 @@ function notDollarMath(tex: string, after: string): boolean {
   );
 }
 
-function inlineMath(source: string): InlineMathToken | undefined {
+/** The formula `source` starts with, if it's one. */
+function formula(source: string): InlineMathToken | undefined {
   const delimiter = delimiters.find(({opening}) => source.startsWith(opening));
   if (delimiter === undefined) return undefined;
   const {opening, closing, layout} = delimiter;
@@ -55,6 +56,17 @@ function inlineMath(source: string): InlineMathToken | undefined {
   if (tex.trim() === '' || tex.includes('\n')) return undefined;
   if (opening === '$' && notDollarMath(tex, source.slice(end + 1))) return undefined;
   return {type: 'inlineMath', raw: source.slice(0, end + closing.length), tex, layout};
+}
+
+/**
+ * A formula in a line. `\(` and `\[` surely open one (the Text reveal spec): without a formula after
+ * them they show as written, not as CommonMark's escaped brackets.
+ */
+function inlineMath(source: string): InlineMathToken | Tokens.Text | undefined {
+  const token = formula(source);
+  if (token !== undefined || !/^\\[([]/.test(source)) return token;
+  const opening = source.slice(0, 2);
+  return {type: 'text', raw: opening, text: opening};
 }
 
 const tableDelimiterRow = /^ {0,3}\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/;
