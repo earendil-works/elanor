@@ -154,3 +154,8 @@ export function known(token: Token): ElanorToken {
  * prefixes stay prefixes: a `\r` at the end and the `\n` that follows it make one line break.
  */
 export const normalizeLineBreaks = (text: string): string => text.replace(/\r\n?/g, '\n');
+
+/** `text`'s inline tokens, as a paragraph's. */
+export function lexInline(text: string): Token[] {
+  return new BoundedLexer(markdown.defaults).inlineTokens(text);
+}
