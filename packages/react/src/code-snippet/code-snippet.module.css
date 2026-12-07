@@ -7,7 +7,6 @@
     /* Code clipped at the scroll area's end never touches the actions. */
     gap: var(--semantic-dimension-space-control-gap-medium);
     min-inline-size: 0;
-    margin: 0;
     border-radius: var(--semantic-dimension-radius-small);
     background: var(--semantic-color-background-fill-secondary);
     color: var(--semantic-color-text-code);
@@ -27,6 +26,10 @@
   .content {
     padding-block: var(--semantic-dimension-space-padding-medium);
     padding-inline: var(--semantic-dimension-space-padding-x-large);
+  }
+
+  .pre {
+    margin: 0;
   }
 
   .code {
