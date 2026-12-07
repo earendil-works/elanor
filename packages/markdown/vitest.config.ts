@@ -14,7 +14,7 @@ const holdRequests: BrowserCommand<[pattern: string]> = async ({page}, pattern) 
 const browserConditions = ['source', 'module', 'browser', 'development|production'];
 
 /** A browser for the browser tests: headless, with the commands above. */
-const inBrowser = (browser: 'chromium' | 'firefox') => ({
+const inBrowser = (browser: 'chromium' | 'firefox' | 'webkit') => ({
   enabled: true,
   provider: playwright(),
   headless: true,
@@ -60,6 +60,18 @@ export default defineConfig({
           include: ['tests/browser/mermaid-theme.test.ts'],
           sequence: {groupOrder: 0},
           browser: inBrowser('firefox'),
+        },
+      },
+      {
+        // Where WebKit's HTML parser reads a drawing's markup as the SVG check does, or not.
+        extends: true,
+        optimizeDeps: {include: ['mermaid']},
+        resolve: {conditions: browserConditions},
+        test: {
+          name: 'webkit',
+          include: ['tests/browser/svg-check.test.ts'],
+          sequence: {groupOrder: 0},
+          browser: inBrowser('webkit'),
         },
       },
       {

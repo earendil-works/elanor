@@ -168,4 +168,4 @@ pnpm --filter @earendil-works/elanor-markdown check
 pnpm --filter @earendil-works/elanor-markdown test
 ```
 
-`check` runs oxlint, stylelint and the type checks, `test` the tests, as in the other packages: CI runs each once. The tests in `tests/browser` run in Chromium, with Playwright: install it once with `pnpm --filter @earendil-works/elanor-markdown exec playwright install chromium-headless-shell`. `build` builds core and engines with `tsc`, and the react subpath and its styles with Rollup.
+`check` runs oxlint, stylelint and the type checks, `test` the tests, as in the other packages: CI runs each once. The tests in `tests/browser` run in Chromium, with Playwright, the Mermaid theme's in Firefox too and the SVG check's in WebKit too: install them once with `pnpm --filter @earendil-works/elanor-markdown exec playwright install chromium-headless-shell firefox webkit`. `build` builds core and engines with `tsc`, and the react subpath and its styles with Rollup.
