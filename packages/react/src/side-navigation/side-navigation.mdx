@@ -25,7 +25,7 @@ import {SideNavigation} from '@earendil-works/elanor-react';
 </SideNavigation.Root>;
 ```
 
-Root renders a `nav`. `active` marks the current page with `aria-current="page"`: it gets the active fill and `semantic.color.text.primary` at `semantic.fontWeight.ui.selected`. Other links are `semantic.color.text.secondary`. Groups are optional. Long labels wrap to two lines, then truncate.
+Root renders a `nav`. `active` marks the current page with `aria-current="page"`. `Link` passes its props and ref through, so a router can wrap it. A router link that sets `aria-current="page"` on the active link, like TanStack Router's, marks the current page without `active`. The current page gets the active fill and `semantic.color.text.primary` at `semantic.fontWeight.ui.selected`. Other links are `semantic.color.text.secondary`. Groups are optional. Long labels wrap to two lines, then truncate.
 
 ## Sections
 
