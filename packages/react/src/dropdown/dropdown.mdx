@@ -120,7 +120,7 @@ Put `ScrollUpArrow` before `List` and `ScrollDownArrow` after it in long lists. 
 
 `SearchableDropdown` adds a filter input to the popup, aligned like Dropdown's. Keep `Status` outside the popup so screen readers announce the selection after it closes. For a list that is always visible, see [Searchable list](/components/searchable-list/).
 
-`Input` needs a `placeholder`, such as "Search models", and goes directly inside `InputGroup`. The search icon and the placeholder lie over the start of the input and go with the first character, so the caret and the typed text start where the items' text does. While a person types, the popup keeps its largest size, so the input doesn't move as the list narrows, even in a popup that opens upward, as it often does on a phone with the keyboard up. `Empty` shows where the first item would be.
+`Input` goes directly inside `InputGroup`. Name it with `aria-label`, such as "Search models", because the popup shows no label. Give it a `placeholder` with the same words, so people who use voice control can say what they see. With a visible label, as in Searchable list, use `Field.Label`. The search icon and the placeholder lie over the start of the input and go with the first character, so the caret and the typed text start where the items' text does. While a person types, the popup keeps its largest size, so the input doesn't move as the list narrows, even in a popup that opens upward, as it often does on a phone with the keyboard up. `Empty` shows where the first item would be.
 
 <Demo example="./examples/searchable.tsx" />
 

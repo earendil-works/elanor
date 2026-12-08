@@ -10,19 +10,22 @@ A filter input above a list that is always visible, for picking one item from ma
 
 ## Usage
 
-`inline` and `open` on `SearchableDropdown.Root` render the list in place instead of in a popup. Leave out Trigger, Portal, Positioner, and Popup.
+`inline` and `open` on `SearchableDropdown.Root` render the list in place instead of in a popup. Leave out Trigger, Portal, Positioner, and Popup. Name the input with `Field.Label`.
 
 ```tsx
-<SearchableDropdown.Root inline open items={projects}>
-  <SearchableDropdown.InputGroup>
-    <SearchableDropdown.Input placeholder="Filter projects" />
-  </SearchableDropdown.InputGroup>
-  <SearchableDropdown.Empty />
-  <SearchableDropdown.List>
-    {(item) => <SearchableDropdown.Item value={item} />}
-  </SearchableDropdown.List>
-  <SearchableDropdown.Status />
-</SearchableDropdown.Root>
+<Field.Root>
+  <SearchableDropdown.Root inline open items={projects}>
+    <Field.Label htmlFor={inputId}>Project</Field.Label>
+    <SearchableDropdown.InputGroup>
+      <SearchableDropdown.Input id={inputId} placeholder="Filter projects" />
+    </SearchableDropdown.InputGroup>
+    <SearchableDropdown.Empty />
+    <SearchableDropdown.List>
+      {(item) => <SearchableDropdown.Item value={item} />}
+    </SearchableDropdown.List>
+    <SearchableDropdown.Status />
+  </SearchableDropdown.Root>
+</Field.Root>
 ```
 
 See the [Dropdown API](/components/dropdown/#api) for the parts.

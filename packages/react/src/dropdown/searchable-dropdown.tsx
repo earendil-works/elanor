@@ -90,13 +90,13 @@ export type SearchableDropdownPopupProps = BaseCombobox.Popup.Props;
 export type SearchableDropdownInputGroupProps = BaseCombobox.InputGroup.Props;
 const inputTypes = ['text', 'search'] as const;
 
-export interface SearchableDropdownInputProps extends Omit<
-  BaseCombobox.Input.Props,
-  'type' | 'placeholder'
-> {
+export interface SearchableDropdownInputProps extends Omit<BaseCombobox.Input.Props, 'type'> {
   readonly type?: (typeof inputTypes)[number];
-  /** Shown after the search icon until the first character, such as "Search models". */
-  readonly placeholder: string;
+  /**
+   * Shown after the search icon until the first character, such as "Search models". Without it, only
+   * the icon shows.
+   */
+  readonly placeholder?: string;
 }
 
 export type SearchableDropdownListProps = BaseCombobox.List.Props;
@@ -300,7 +300,8 @@ export function SearchableDropdownInputGroup({
 
 /**
  * The icon and placeholder overlay the input's start, so typed text lines up with the items. Put it
- * directly inside `InputGroup`, which lays the overlay over it.
+ * directly inside `InputGroup`, which lays the overlay over it. Name it with a label or `aria-label`;
+ * don't rely on the placeholder to name it.
  */
 export function SearchableDropdownInput({
   ref,
@@ -318,18 +319,19 @@ export function SearchableDropdownInput({
   return (
     <>
       {/* Before the input so the caret paints above it. The native placeholder stays, transparent,
-          for assistive technology. */}
+          for assistive technology and for `:placeholder-shown`, which Safari before 26.5 matches only
+          for a non-empty placeholder, hence a blank one when none is given. */}
       <span className={styles.placeholder} aria-hidden="true">
         <span className={styles.searchIcon}>
           <SearchIcon />
         </span>
-        <span className={styles.placeholderText}>{placeholder}</span>
+        {placeholder ? <span className={styles.placeholderText}>{placeholder}</span> : null}
       </span>
       <BaseCombobox.Input
         {...props}
         ref={ref}
         type={type}
-        placeholder={placeholder}
+        placeholder={placeholder || ' '}
         className={mergeClassName<BaseCombobox.Input.State>(styles.input, className)}
       />
     </>
