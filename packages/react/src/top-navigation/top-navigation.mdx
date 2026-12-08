@@ -67,7 +67,7 @@ Identity and actions on one row, navigation on the row below.
 
 ## Menu
 
-For narrow screens, `Menu` collapses the navigation into a menu below the bar. `MenuTrigger` shows the menu icon, and the close icon while the menu is open. `MenuPopup` fills the window below `semantic.dimension.size.topNavigation`. It uses Base UI's Dialog without modality: Escape, the trigger, and choosing a link close it, and the bar's other controls, such as a theme switcher, stay usable and leave it open. Put the panels in a `nav` named like the navigation it replaces.
+For narrow screens, `Menu` collapses the navigation into a menu below the bar. `MenuTrigger` shows the menu icon, and the close icon while the menu is open. `MenuPopup` fills the window below `semantic.dimension.size.topNavigation`. It uses Base UI's Dialog without modality: Escape, the trigger, and choosing a link close it, and the bar's other controls, such as a theme switcher, stay usable and leave it open. A link clicked with a modifier key, such as to open a new tab, leaves it open too. Put the panels in a `nav` named like the navigation it replaces.
 
 <Demo example="./examples/menu.tsx" />
 
