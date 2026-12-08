@@ -1,4 +1,5 @@
 import type {Behavior} from '../utils/enhance.ts';
+import {isPlainClick} from '../utils/events.ts';
 
 const focusable =
   'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
@@ -105,9 +106,7 @@ export function createTopNavigationMenu(popup: HTMLElement): Behavior {
       item?.focus({preventScroll: true});
       return;
     }
-    const plain =
-      event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
-    if (plain && event.target.closest('a[href]')) close(false);
+    if (isPlainClick(event) && event.target.closest('a[href]')) close(false);
   }
 
   for (const trigger of triggers) trigger.addEventListener('click', onTriggerClick);

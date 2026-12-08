@@ -8,7 +8,6 @@ import {
   type FormHTMLAttributes,
   type HTMLAttributes,
   type KeyboardEvent,
-  type MouseEvent,
   type ReactNode,
   type Ref,
 } from 'react';
@@ -17,6 +16,7 @@ import {IconButton} from '../icon-button/icon-button.tsx';
 import * as ScrollArea from '../scroll-area/index.ts';
 import type {ScrollAreaRootProps, ScrollAreaRootState} from '../scroll-area/scroll-area.tsx';
 import {classes, mergeClassName} from '../utils/class-names.ts';
+import {isPlainClick} from '../utils/events.ts';
 
 import styles from './search-dialog.module.css';
 
@@ -288,18 +288,6 @@ const renderResultLink: BaseAutocomplete.Item.Props['render'] = ({children, ...p
   <a {...props}>{children}</a>
 );
 
-// Modified clicks open the link elsewhere, such as in a new tab, and leave the search open.
-function isPlainPrimaryClick(event: MouseEvent): boolean {
-  return (
-    !event.defaultPrevented &&
-    event.button === 0 &&
-    !event.altKey &&
-    !event.ctrlKey &&
-    !event.metaKey &&
-    !event.shiftKey
-  );
-}
-
 /**
  * A result, a link: put a `ResultContext`, a `ResultTitle`, and a `ResultExcerpt` inside. The
  * selected one gets the active fill. Choosing it follows the link and closes the dialog. It
@@ -321,7 +309,7 @@ export function SearchDialogResult({
       {...{href}}
       onClick={(event) => {
         onClick?.(event);
-        if (isPlainPrimaryClick(event)) close();
+        if (!event.defaultPrevented && isPlainClick(event)) close();
       }}
       ref={ref}
       value={value ?? href}

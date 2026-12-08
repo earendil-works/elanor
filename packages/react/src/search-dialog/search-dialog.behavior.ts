@@ -1,4 +1,5 @@
 import type {Behavior} from '../utils/enhance.ts';
+import {isPlainClick} from '../utils/events.ts';
 
 export interface SearchDialogStaticResult {
   readonly url: string;
@@ -210,9 +211,11 @@ export function createSearchDialog(
 
   // A plain click follows the link and closes the dialog; a modified one opens it elsewhere.
   function onListClick(event: MouseEvent): void {
-    const plain =
-      event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
-    if (plain && event.target instanceof Element && event.target.closest('[role="option"]')) {
+    if (
+      isPlainClick(event) &&
+      event.target instanceof Element &&
+      event.target.closest('[role="option"]')
+    ) {
       // Closes like Escape, so the modal behavior animates it. `requestClose()` would need
       // Safari 18.4.
       if (dialog.dispatchEvent(new Event('cancel', {cancelable: true}))) dialog.close();
