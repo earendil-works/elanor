@@ -43,7 +43,6 @@ export async function resolveTarget(event, env, lookup = github) {
   assert.equal(env.GITHUB_REF, 'refs/heads/main', 'Publisher must run from main');
   let sha = env.GITHUB_SHA;
   let tag;
-  let snapshot = false;
   if (env.GITHUB_EVENT_NAME === 'workflow_run') {
     const run = event.workflow_run;
     assert.equal(run.head_repository.id, event.repository.id, 'Run must belong to this repository');
@@ -64,10 +63,6 @@ export async function resolveTarget(event, env, lookup = github) {
     }
     assert.equal(object.type, 'commit');
     assert.equal(object.sha, sha, 'Release tag moved since the npm run');
-  } else if (env.GITHUB_EVENT_NAME === 'workflow_dispatch' && event.inputs?.sha) {
-    // Only users with write access can dispatch.
-    sha = event.inputs.sha;
-    snapshot = true;
   } else {
     assert.ok(['push', 'workflow_dispatch'].includes(env.GITHUB_EVENT_NAME));
   }
@@ -77,7 +72,22 @@ export async function resolveTarget(event, env, lookup = github) {
   assert.match(main.object.sha, fullSha);
   const comparison = await lookup(`compare/${main.object.sha}...${sha}`);
   assert.ok(['behind', 'identical'].includes(comparison.status), 'Commit is not on main');
-  return {sha, tag, snapshot};
+  return {sha, tag};
+}
+
+/**
+ * Points Elanor dependencies and peer dependencies at this commit's builds. pkg serves a build as
+ * version `0.0.0-preview.g<sha>`, which no released range such as `^0.1.2` accepts. npm accepts a
+ * URL peer only when it installed that same tarball. The npm releases keep their ranges.
+ */
+export function previewManifest(manifest, names, sha) {
+  const preview = structuredClone(manifest);
+  for (const field of ['dependencies', 'optionalDependencies', 'peerDependencies']) {
+    for (const dependency of Object.keys(preview[field] ?? {})) {
+      if (names.has(dependency)) preview[field][dependency] = `${base}/${dependency}@${sha}`;
+    }
+  }
+  return preview;
 }
 
 export function pack(directory, sha) {
@@ -87,13 +97,8 @@ export function pack(directory, sha) {
   for (const [name, path] of packages) {
     const manifestPath = join(path, 'package.json');
     const original = readFileSync(manifestPath, 'utf8');
-    const manifest = JSON.parse(original);
+    const manifest = previewManifest(JSON.parse(original), names, sha);
     assert.equal(manifest.name, name);
-    for (const field of ['dependencies', 'optionalDependencies']) {
-      for (const dependency of Object.keys(manifest[field] ?? {})) {
-        if (names.has(dependency)) manifest[field][dependency] = `${base}/${dependency}@${sha}`;
-      }
-    }
     try {
       writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
       const result = spawnSync(
@@ -141,17 +146,27 @@ async function pkg(method, path, token, body) {
   );
 }
 
-function summarize(heading, ref, names = packages.map(([name]) => name)) {
+// The registry form locks the commit's tarball URL and checksum, so `npm ci` keeps that build. Releases are
+// named by commit too: npm reads `@vX.Y.Z` as a version, not as pkg's tag.
+export function installCommand(sha, names) {
+  const version = `0.0.0-preview.g${sha}`;
+  return [
+    `npm i --save-exact --@earendil-works:registry=${base} \\`,
+    ...names.map((name, index) => `  ${name}@${version}${index < names.length - 1 ? ' \\' : ''}`),
+  ].join('\n');
+}
+
+function summarize(heading, sha, names = packages.map(([name]) => name)) {
   const lines = [
     '### pkg packages',
     '',
     heading,
     '',
-    '```sh',
-    ...names.map((name) => `npm i ${base}/${name}@${ref}`),
-    '```',
+    'Remove the packages you do not use, and install the rest in one command:',
     '',
-    'Installation requires pkg login. No credentials are embedded in these URLs.',
+    '```sh',
+    installCommand(sha, names),
+    '```',
     '',
   ];
   if (process.env.GITHUB_STEP_SUMMARY) {
@@ -173,53 +188,27 @@ async function release(sha, label, token, call) {
   const missing = configured.filter((name) => !released.includes(name));
   if (missing.length > 0) console.log(`${label} does not include: ${missing.join(', ')}`);
   console.log(`Released ${label}; builds are kept permanently.`);
-  summarize(`\`${label}\` is kept permanently.`, label, released);
+  summarize(`\`${label}\` (\`${sha}\`) is kept permanently.`, sha, released);
 }
 
-const snapshotLabel = (sha) => `main-${sha.slice(0, 12)}`;
-
-// Releases the build main already uploaded; pkg refuses once it has expired (30 days).
-// pkg fixes a label's packages on creation, so only a finished upload may be snapshotted.
-export async function snapshot(
-  {sha, snapshot: requested},
-  call = pkg,
-  getToken = oidcToken,
-  lookup = github,
-) {
+export async function publish(directory, {sha, tag}, run, call = pkg, getToken = oidcToken) {
   assert.match(sha, fullSha);
-  assert.equal(requested, true, 'Snapshots need a main commit SHA');
-  const {workflow_runs: runs} = await lookup(
-    `actions/workflows/preview-packages.yml/runs?head_sha=${sha}&event=push&status=success&per_page=1`,
-  );
-  assert.ok(
-    runs.some((run) => run.head_sha === sha),
-    `No completed main build for ${sha}; wait for its Preview packages run to succeed`,
-  );
-  await release(sha, snapshotLabel(sha), await getToken(), call);
-}
-
-export async function publish(
-  directory,
-  {sha, tag, snapshot: requested},
-  run,
-  call = pkg,
-  getToken = oidcToken,
-) {
-  assert.match(sha, fullSha);
-  assert.notEqual(requested, true, 'Snapshots reuse the existing build');
   if (tag !== undefined) assert.match(tag, releaseTag);
   assert.ok(Number.isSafeInteger(run) && run > 0, 'Invalid workflow run ID');
   // Tag builds pack with the tag's own list, which may lack packages added since.
   const byTarball = new Map(packages.map(([name]) => [tarballName(name), name]));
   const files = readdirSync(directory);
   assert.ok(files.length > 0, 'No tarballs to publish');
-  const tarballs = files.map((file) => {
-    const name = byTarball.get(file);
-    assert.ok(name, `Unexpected artifact: ${file}`);
-    const path = join(directory, tarballName(name));
-    assert.ok(lstatSync(path).isFile(), `Expected a regular tarball: ${name}`);
-    return {name, bytes: readFileSync(path)};
-  });
+  for (const file of files) assert.ok(byTarball.has(file), `Unexpected artifact: ${file}`);
+  // Upload dependencies first: pkg rejects a public build whose same-commit dependency is missing.
+  const tarballs = packages
+    .map(([name]) => name)
+    .filter((name) => files.includes(tarballName(name)))
+    .map((name) => {
+      const path = join(directory, tarballName(name));
+      assert.ok(lstatSync(path).isFile(), `Expected a regular tarball: ${name}`);
+      return {name, bytes: readFileSync(path)};
+    });
   const token = await getToken();
   for (const {name, bytes} of tarballs) {
     await call('PUT', `upload/${sha}/${encodeURIComponent(name)}?event=push`, token, bytes);
@@ -227,10 +216,7 @@ export async function publish(
   }
   if (tag) return release(sha, tag, token, call);
   await call('POST', 'refs', token, JSON.stringify({sha, refs: ['main'], run}));
-  summarize(
-    `Main build \`${sha}\` expires after 30 days. To keep it, run **Preview packages** with this SHA.`,
-    sha,
-  );
+  summarize(`Main build \`${sha}\` expires after 30 days.`, sha);
 }
 
 if (import.meta.main) {
@@ -241,14 +227,11 @@ if (import.meta.main) {
       assert.ok(directory && sha, 'Usage: preview-packages.mjs pack <directory> <sha>');
       pack(resolve(directory), sha);
     } else {
-      assert.ok(['target', 'publish', 'snapshot'].includes(command));
+      assert.ok(['target', 'publish'].includes(command));
       const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
       const target = await resolveTarget(event, process.env);
       if (command === 'target') {
         appendFileSync(process.env.GITHUB_OUTPUT, `sha=${target.sha}\n`);
-      } else if (command === 'snapshot') {
-        assert.equal(directory, undefined, 'Usage: preview-packages.mjs snapshot');
-        await snapshot(target);
       } else {
         assert.ok(directory, 'Usage: preview-packages.mjs publish <directory>');
         await publish(resolve(directory), target, Number(process.env.GITHUB_RUN_ID));
