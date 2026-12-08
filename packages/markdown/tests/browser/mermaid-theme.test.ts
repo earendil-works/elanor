@@ -57,7 +57,7 @@ test('a style sheet that never loads leaves the theme unread at each read, also 
   expect(await elanorTheme('light')).toBeNull();
   expect(await elanorTheme('light')).toBeNull();
   expect(await elanorTheme('dark')).toBeNull();
-}, 10_000);
+});
 
 test('with a style sheet that never loads, both engines draw, one after the other, and no frame stays', async () => {
   await commands.holdRequests('**/held-tokens.css');
@@ -69,4 +69,4 @@ test('with a style sheet that never loads, both engines draw, one after the othe
   ]);
   expect(drawn.map((svg) => svg?.startsWith('<svg'))).toEqual([true, true]);
   expect(document.querySelectorAll('iframe')).toHaveLength(0);
-}, 10_000);
+});
