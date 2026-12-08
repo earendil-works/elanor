@@ -1,4 +1,4 @@
-// @vitest-environment happy-dom
+// @vitest-environment jsdom
 // What a diagram engine draws from a text that may come from anyone: Pele's drawings pass the check
 // at the `Diagram` boundary and are inert; a drawing that could run or load something shows its
 // source instead.
@@ -300,6 +300,9 @@ test('a drawing with a style for itself shows, its ids prefixed from the page’
   expect(figure?.getAttribute('data-state')).toBe('drawn');
   const id = figure?.querySelector('svg')?.id ?? '';
   expect(id).toMatch(/^[A-Za-z][\w-]*-m$/);
+  // Its style is for its root, by the root's prefixed id, and the rest of the drawing stays.
+  expect(figure?.querySelector('style')?.textContent).toBe(`#${id} .a{fill:red}`);
+  expect(figure?.querySelector('g.a')).not.toBeNull();
   expect(reported).not.toHaveBeenCalled();
   await mounted.unmount();
 });

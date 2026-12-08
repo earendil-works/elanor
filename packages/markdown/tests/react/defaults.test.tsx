@@ -1,4 +1,4 @@
-// @vitest-environment happy-dom
+// @vitest-environment jsdom
 // The default components: Elanor's, as Markdown's spec has them. Each case checks what a reader or
 // the app sees: elements, roles, names, links' targets and the attributes Markdown documents, not
 // the markup Elanor's components write around them.

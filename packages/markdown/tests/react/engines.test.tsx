@@ -1,4 +1,4 @@
-// @vitest-environment happy-dom
+// @vitest-environment jsdom
 // Formulas, diagrams and code drawn by engines: the source until the engine answers, then the
 // drawing; what the engine has at once shows on the next mount without waiting. Without an
 // engine, each shows its source, as the server renders it.

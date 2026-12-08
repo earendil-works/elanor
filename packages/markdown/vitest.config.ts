@@ -39,6 +39,8 @@ export default defineConfig({
         test: {
           name: 'unit',
           include: ['tests/**/*.test.{ts,tsx}'],
+          // Component tests run in jsdom, by their `@vitest-environment` comment.
+          setupFiles: ['tests/setup/jsdom.ts'],
           exclude: ['tests/timing/**', 'tests/browser/**'],
           sequence: {groupOrder: 0},
         },

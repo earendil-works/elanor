@@ -1,4 +1,4 @@
-// @vitest-environment happy-dom
+// @vitest-environment jsdom
 // A text the server rendered, hydrated in the page: the same text and the same ids, no mismatch,
 // also for diagrams and formulas the engines draw at once and for task items.
 import {act} from 'react';
