@@ -4,7 +4,9 @@
 // them sets on `window`.
 export const run = 'svgBreakout';
 
-const script = `<img src=x onerror=window.${run}=1>`;
+// A picture of an empty `data:` address fails at once, without asking the network, so its handler
+// runs as soon as the page takes it, also on a loaded machine.
+const script = `<img src=data:, onerror=window.${run}=1>`;
 const restyle = '<style>body{background-color:rgb(255, 0, 0)}</style>';
 
 export const breakouts: readonly string[] = [
