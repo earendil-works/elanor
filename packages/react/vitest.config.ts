@@ -6,11 +6,28 @@ export default defineConfig({
   // Prebundled, so Vite doesn't find them mid-run and reload the page.
   optimizeDeps: {
     include: [
+      '@base-ui/react/autocomplete',
+      '@base-ui/react/button',
+      '@base-ui/react/collapsible',
+      '@base-ui/react/dialog',
       '@base-ui/react/direction-provider',
+      '@base-ui/react/drawer',
+      '@base-ui/react/internals/field-register-control',
+      '@base-ui/react/internals/field-root-context',
+      '@base-ui/react/internals/form-context',
+      '@base-ui/react/internals/labelable-provider',
+      '@base-ui/react/internals/useValueChanged',
       '@base-ui/react/merge-props',
+      '@base-ui/react/popover',
+      '@base-ui/react/progress',
       '@base-ui/react/scroll-area',
+      '@base-ui/react/select',
+      '@base-ui/react/tooltip',
+      '@base-ui/react/use-render',
+      'react-dom',
       'react-dom/client',
       'react-dom/server',
+      'react/jsx-runtime',
       // Vite skips linked workspace packages, and this entry re-exports thousands of modules.
       '@earendil-works/elanor-icons-react',
     ],
