@@ -30,8 +30,12 @@ const inBrowser = (browser: 'chromium' | 'firefox' | 'webkit') => ({
 });
 
 export default defineConfig({
-  // Elanor's components from their source, as the docs read them in development.
+  // Elanor's components from their source, as the docs read them in development: no build first.
+  // Tests in Node resolve through the SSR environment, which takes its own conditions.
   resolve: {conditions: ['source']},
+  environments: {
+    ssr: {resolve: {conditions: ['source', 'node', 'import', 'module', 'development|production']}},
+  },
   test: {
     projects: [
       {

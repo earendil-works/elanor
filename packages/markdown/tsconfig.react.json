@@ -9,6 +9,8 @@
     "jsx": "react-jsx",
     // For `process.env.NODE_ENV`, which bundlers replace, as in React's own code.
     "types": ["node"],
+    // Elanor's components' types from their source: no build of them first.
+    "customConditions": ["source"],
     "allowImportingTsExtensions": true,
     "rewriteRelativeImportExtensions": true
   },
