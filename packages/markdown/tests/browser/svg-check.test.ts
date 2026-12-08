@@ -149,7 +149,7 @@ function random(seed: number) {
   };
 }
 
-const script = `<img src=x onerror=window.${run}=1>`;
+const script = `<img src=data:, onerror=window.${run}=1>`;
 const restyle = '<style>body{background-color:rgb(255, 0, 0)}</style>';
 
 /**
@@ -170,7 +170,7 @@ function generated(next: () => number) {
     ' data-x="&lt;/title&gt;"',
     ` data-x="&quot; onload=&quot;window.${run}=1"`,
     ' data-x="&amp;quot; x=&amp;quot;"',
-    ` aria-label="&quot;&gt;&lt;img src=x onerror=window.${run}=1&gt;"`,
+    ` aria-label="&quot;&gt;&lt;img src=data:, onerror=window.${run}=1&gt;"`,
     ` aria-label="</style>${script}"`,
   ];
   const texts = [
