@@ -274,6 +274,10 @@
 
   .resultExcerpt {
     display: -webkit-box;
+    /* stylelint-disable design-tokens/no-hardcoded-token-values -- Room for glyphs drawn past their advance, such as a serif "f", without moving the text. */
+    margin-inline: -0.15em;
+    padding-inline: 0.15em;
+    /* stylelint-enable design-tokens/no-hardcoded-token-values */
     overflow: hidden;
     color: var(--semantic-color-text-secondary);
     font: var(--semantic-typography-ui-primary);

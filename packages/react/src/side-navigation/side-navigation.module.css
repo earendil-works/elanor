@@ -102,6 +102,10 @@
     display: -webkit-box;
     flex: 1;
     min-inline-size: 0;
+    /* stylelint-disable design-tokens/no-hardcoded-token-values -- Room for glyphs drawn past their advance, such as a serif "f", without moving the text. */
+    margin-inline: -0.15em;
+    padding-inline: 0.15em;
+    /* stylelint-enable design-tokens/no-hardcoded-token-values */
     overflow: hidden;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
