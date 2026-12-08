@@ -58,8 +58,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Install Chromium for browser tests
-        run: pnpm --filter @earendil-works/elanor-react exec playwright install --with-deps chromium-headless-shell
+      # As in ci.yml: React's and Markdown's browser tests need Chromium, Firefox and WebKit.
+      - name: Install Chromium, Firefox and WebKit for browser tests
+        run: pnpm --filter @earendil-works/elanor-react exec playwright install --with-deps chromium-headless-shell firefox webkit
 
       - name: Build
         run: pnpm -r --filter './packages/**' --if-present --workspace-concurrency=1 run build
