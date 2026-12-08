@@ -1,6 +1,6 @@
 import type {Button as BaseButton} from '@base-ui/react/button';
 import {CheckIcon, ContentCopyIcon, ErrorIcon} from '@earendil-works/elanor-icons-react';
-import {useEffect, useRef, useState, useSyncExternalStore, type ReactNode} from 'react';
+import {useEffect, useRef, useState, type ReactNode} from 'react';
 
 import {announce} from '../announce/announce.ts';
 import {Button} from '../button/button.tsx';
@@ -11,6 +11,7 @@ import {
 } from '../icon-button/icon-button.tsx';
 import {classes, mergeClassName} from '../utils/class-names.ts';
 import {durationMs} from '../utils/css.ts';
+import {useHydrating} from '../utils/use-hydrating.ts';
 
 import styles from './copy-button.module.css';
 
@@ -44,10 +45,6 @@ export interface CopyButtonProps extends Omit<IconButtonProps, 'value'> {
 
 type CopyState = 'idle' | 'copied' | 'error';
 
-function subscribeToNothing(): () => void {
-  return () => {};
-}
-
 export function CopyButton({
   ref,
   value,
@@ -69,13 +66,8 @@ export function CopyButton({
 }: CopyButtonProps) {
   const [state, setState] = useState<CopyState>('idle');
   const resetTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  // The behavior's contract is only rendered on the server and dropped once React hydrates, so the
-  // behavior stands down and client renders don't repeat the value in the DOM.
-  const rendersContract = useSyncExternalStore(
-    subscribeToNothing,
-    () => false,
-    () => true,
-  );
+  // Server-only, so the behavior stands down and client renders don't repeat the value in the DOM.
+  const rendersContract = useHydrating();
 
   useEffect(() => () => clearTimeout(resetTimer.current), []);
 

@@ -1,9 +1,9 @@
 import {LinkIcon} from '@earendil-works/elanor-icons-react';
-import {useSyncExternalStore} from 'react';
 
 import {CopyButton} from '../copy-button/copy-button.tsx';
 import {Heading, type HeadingProps} from '../heading/heading.tsx';
 import {classes} from '../utils/class-names.ts';
+import {useHydrating} from '../utils/use-hydrating.ts';
 
 import styles from './linked-heading.module.css';
 
@@ -18,10 +18,6 @@ export type LinkedHeadingProps = HeadingProps & {
   readonly 'data-elanor'?: string;
 };
 
-function subscribeToNothing(): () => void {
-  return () => {};
-}
-
 /**
  * A heading followed by a button that copies the heading's link and moves the page to it. The
  * button shows on hover, on keyboard focus, after a tap or click on the heading, and while it
@@ -35,13 +31,8 @@ export function LinkedHeading({
   className,
   ...props
 }: LinkedHeadingProps) {
-  // Like CopyButton's, the behavior's name is only rendered on the server, so it stands down once
-  // React hydrates.
-  const rendersContract = useSyncExternalStore(
-    subscribeToNothing,
-    () => false,
-    () => true,
-  );
+  // Server-only, so the behavior stands down once React hydrates.
+  const rendersContract = useHydrating();
 
   return (
     <div

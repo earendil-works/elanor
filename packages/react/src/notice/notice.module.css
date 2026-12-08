@@ -1,0 +1,457 @@
+@layer elanor.components {
+  /*
+   * One wrapping row of the parts in markup order. Every line starts after the icon's column; the
+   * icon hangs back into it on the first line. No row gap: the parts carry the space below them, so
+   * a Detail that closes to 0 leaves none behind.
+   */
+  .root {
+    position: relative;
+    isolation: isolate;
+    box-sizing: border-box;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    padding-block: var(--semantic-dimension-space-padding-x-small) 0;
+    /* stylelint-disable design-tokens/token-property-compatibility -- The icon's column. */
+    padding-inline: calc(
+        var(--semantic-dimension-space-padding-x-large) + var(--semantic-dimension-size-icon)
+      )
+      0;
+    /* stylelint-enable design-tokens/token-property-compatibility */
+    overflow: clip;
+    border-radius: var(--semantic-dimension-radius-large);
+    font: var(--semantic-typography-ui-secondary);
+    /* stylelint-disable design-tokens/transition-type-compatibility -- A new kind takes the old one's place: its colors cross-fade with the sign. */
+    transition:
+      background-color var(--semantic-transition-fade-content),
+      color var(--semantic-transition-fade-content),
+      opacity var(--semantic-transition-fade-content);
+    /* stylelint-enable design-tokens/transition-type-compatibility */
+  }
+
+  .root[data-semantic='information'] {
+    --notice-icon: var(--semantic-color-icon-on-secondary-fill-information);
+    --notice-hover: var(--semantic-color-background-fill-ghost-information-hover);
+    --notice-active: var(--semantic-color-background-fill-ghost-information-active);
+
+    background-color: var(--semantic-color-background-fill-secondary-information);
+    color: var(--semantic-color-text-on-secondary-fill-information);
+  }
+
+  .root[data-semantic='warning'] {
+    --notice-icon: var(--semantic-color-icon-on-secondary-fill-warning);
+    --notice-hover: var(--semantic-color-background-fill-ghost-warning-hover);
+    --notice-active: var(--semantic-color-background-fill-ghost-warning-active);
+
+    background-color: var(--semantic-color-background-fill-secondary-warning);
+    color: var(--semantic-color-text-on-secondary-fill-warning);
+  }
+
+  .root[data-semantic='negative'] {
+    --notice-icon: var(--semantic-color-icon-on-secondary-fill-negative);
+    --notice-hover: var(--semantic-color-background-fill-ghost-negative-hover);
+    --notice-active: var(--semantic-color-background-fill-ghost-negative-active);
+
+    background-color: var(--semantic-color-background-fill-secondary-negative);
+    color: var(--semantic-color-text-on-secondary-fill-negative);
+  }
+
+  .root:has(> .close) {
+    /* stylelint-disable design-tokens/token-property-compatibility -- The button's inset, its size and the gap before it. */
+    padding-inline-end: calc(
+      var(--semantic-dimension-space-padding-x-large) -
+        var(--semantic-dimension-space-padding-xx-small) + var(--semantic-dimension-size-small) +
+        var(--semantic-dimension-space-gap-x-small)
+    );
+    /* stylelint-enable design-tokens/token-property-compatibility */
+  }
+
+  .root[data-live] {
+    @starting-style {
+      opacity: var(--semantic-number-opacity-hidden);
+    }
+  }
+
+  /* After the fade, Notice.Root sets the height, then 0, drops its margins and pulls up a flex column's gap with a negative margin. */
+  .root[data-closing] {
+    opacity: var(--semantic-number-opacity-hidden);
+    pointer-events: none;
+    transition:
+      opacity var(--semantic-transition-fade-content),
+      block-size var(--semantic-transition-movement-disclosure),
+      padding-block var(--semantic-transition-movement-disclosure),
+      border-block-width var(--semantic-transition-movement-disclosure),
+      margin-block-start var(--semantic-transition-movement-disclosure),
+      margin-block-end var(--semantic-transition-movement-disclosure);
+  }
+
+  .icon {
+    display: grid;
+    flex: none;
+    inline-size: var(--semantic-dimension-size-icon);
+    block-size: var(--semantic-dimension-size-icon);
+    margin-block: var(--semantic-dimension-space-padding-x-small);
+    margin-inline: calc(-1 * var(--semantic-dimension-size-icon))
+      var(--semantic-dimension-space-gap-small);
+    color: var(--notice-icon);
+    /* stylelint-disable-next-line design-tokens/transition-type-compatibility -- Blends with the fill when the kind changes. */
+    transition: color var(--semantic-transition-fade-content);
+  }
+
+  .icon > svg {
+    grid-area: 1 / 1;
+    inline-size: 100%;
+    block-size: 100%;
+    transition: opacity var(--semantic-transition-fade-content);
+  }
+
+  .root:not([data-semantic='information']) .icon > [data-sign='information'],
+  .root:not([data-semantic='warning']) .icon > [data-sign='warning'],
+  .root:not([data-semantic='negative']) .icon > [data-sign='negative'] {
+    opacity: var(--semantic-number-opacity-hidden);
+  }
+
+  /* The title takes the rest of the line; the actions wrap before it gets narrower than its basis. */
+  .title {
+    box-sizing: border-box;
+    flex: 1 1
+      min(
+        var(--semantic-dimension-size-min-width-notice-title),
+        100% - var(--semantic-dimension-space-gap-small)
+      );
+    min-inline-size: 0;
+    padding-block: var(--semantic-dimension-space-padding-x-small);
+    padding-inline-end: var(--semantic-dimension-space-padding-x-large);
+    margin-block-end: var(--semantic-dimension-space-padding-x-small);
+    overflow-wrap: anywhere;
+  }
+
+  .root:has(> .count, > .close) > .title {
+    padding-inline-end: 0;
+  }
+
+  /* Adds the end padding, so the words keep the minimum width beside the actions. */
+  .root:has(> .actions) > .title {
+    flex-basis: min(
+      var(--semantic-dimension-size-min-width-notice-title) +
+        var(--semantic-dimension-space-padding-medium),
+      100% - var(--semantic-dimension-space-gap-small)
+    );
+    padding-inline-end: var(--semantic-dimension-space-padding-medium);
+  }
+
+  .trigger,
+  .action,
+  .close {
+    margin: 0;
+    border: 0;
+    border-radius: var(--semantic-dimension-radius-small);
+    background: none;
+    /* Like `manipulation`, but Safari still fires `pointercancel` when a touch turns into a
+       scroll (WebKit bug 240917). */
+    touch-action: pan-x pan-y pinch-zoom;
+    -webkit-tap-highlight-color: transparent;
+    cursor: pointer;
+  }
+
+  .trigger {
+    padding: 0;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+  }
+
+  .glue {
+    white-space: nowrap;
+  }
+
+  .arrow {
+    inline-size: var(--semantic-dimension-size-icon);
+    block-size: var(--semantic-dimension-size-icon);
+    margin-inline-start: var(--semantic-dimension-space-gap-xx-small);
+    vertical-align: top;
+    transition: rotate var(--semantic-transition-movement-disclosure);
+  }
+
+  .trigger[data-panel-open] .arrow {
+    rotate: 180deg;
+  }
+
+  /* Shrinks only on a row of its own, where its actions wrap. */
+  .actions {
+    display: flex;
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    gap: var(--semantic-dimension-space-gap-x-small);
+    padding-inline-end: var(--semantic-dimension-space-padding-medium);
+    margin-block-end: var(--semantic-dimension-space-padding-x-small);
+  }
+
+  .root:has(> .close) > .actions {
+    padding-inline-end: 0;
+  }
+
+  .action {
+    padding: var(--semantic-dimension-space-padding-x-small)
+      var(--semantic-dimension-space-padding-medium);
+    color: inherit;
+    font: inherit;
+    white-space: nowrap;
+    user-select: none;
+    transition: background-color var(--semantic-transition-feedback);
+  }
+
+  .close {
+    position: absolute;
+    inset-block-start: calc(
+      var(--semantic-dimension-space-padding-x-small) +
+        var(--semantic-dimension-space-padding-xx-small)
+    );
+    inset-inline-end: calc(
+      var(--semantic-dimension-space-padding-x-large) -
+        var(--semantic-dimension-space-padding-xx-small)
+    );
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    inline-size: var(--semantic-dimension-size-small);
+    block-size: var(--semantic-dimension-size-small);
+    padding: 0;
+    color: var(--notice-icon);
+    user-select: none;
+    /* stylelint-disable-next-line design-tokens/transition-type-compatibility -- Blends with the fill when the kind changes. */
+    transition: color var(--semantic-transition-fade-content);
+  }
+
+  .close::before {
+    position: absolute;
+    inset: 0;
+    z-index: var(--semantic-number-layer-background);
+    inline-size: var(--semantic-dimension-size-icon);
+    block-size: var(--semantic-dimension-size-icon);
+    margin: auto;
+    border-radius: inherit;
+    content: '';
+    pointer-events: none;
+    transition: background-color var(--semantic-transition-feedback);
+  }
+
+  .close > svg {
+    inline-size: var(--semantic-dimension-size-icon);
+    block-size: var(--semantic-dimension-size-icon);
+  }
+
+  @media (hover: hover) {
+    .action:hover:not([data-disabled]),
+    .close:hover:not([data-disabled])::before {
+      background-color: var(--notice-hover);
+    }
+  }
+
+  .action:is(:active, [data-touch-press]):not([data-disabled]),
+  .close:is(:active, [data-touch-press]):not([data-disabled])::before {
+    background-color: var(--notice-active);
+  }
+
+  .trigger[data-disabled],
+  .action[data-disabled],
+  .close[data-disabled] {
+    cursor: not-allowed;
+    opacity: var(--semantic-number-opacity-disabled);
+  }
+
+  /* The touch press; see `useTouchPress`. */
+  @media (pointer: coarse) {
+    .action,
+    .close {
+      scale: var(--semantic-number-scale-rest);
+    }
+
+    .action {
+      transition:
+        background-color var(--semantic-transition-feedback),
+        scale var(--semantic-transition-movement-release);
+    }
+
+    .action:where([data-touch-press]) {
+      transition:
+        background-color var(--semantic-transition-feedback),
+        scale var(--semantic-transition-movement-press);
+    }
+
+    /* stylelint-disable design-tokens/transition-type-compatibility -- The icon blends with the fill when the kind changes. */
+    .close {
+      transition:
+        color var(--semantic-transition-fade-content),
+        scale var(--semantic-transition-movement-release);
+    }
+
+    .close:where([data-touch-press]) {
+      transition:
+        color var(--semantic-transition-fade-content),
+        scale var(--semantic-transition-movement-press);
+    }
+    /* stylelint-enable design-tokens/transition-type-compatibility */
+
+    .action:where([data-touch-press]:not([data-disabled])),
+    .close:where([data-touch-press]:not([data-disabled])) {
+      scale: var(--touch-press-scale);
+    }
+  }
+
+  .trigger:focus-visible,
+  .action:focus-visible,
+  .close:focus-visible {
+    outline: var(--semantic-dimension-border-width-focus-halo) solid
+      var(--semantic-color-focus-halo);
+    outline-offset: 0;
+  }
+
+  .count {
+    flex: none;
+    padding-block: var(--semantic-dimension-space-padding-small);
+    padding-inline: var(--semantic-dimension-space-padding-medium)
+      var(--semantic-dimension-space-padding-x-large);
+    margin-block-end: var(--semantic-dimension-space-padding-x-small);
+    font: var(--semantic-typography-ui-tertiary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .detail {
+    flex: 0 0 100%;
+    block-size: var(--collapsible-panel-height);
+    overflow: hidden;
+    transition: block-size var(--semantic-transition-movement-disclosure);
+  }
+
+  .detail[data-starting-style],
+  .detail[data-ending-style] {
+    block-size: 0;
+  }
+
+  .detailContent {
+    display: flex;
+    flex-direction: column;
+    gap: var(--semantic-dimension-space-gap-xx-small);
+    /* Its own bottom padding and the Root's, which ends where the Detail starts. */
+    padding-block: 0 calc(2 * var(--semantic-dimension-space-padding-x-small));
+    padding-inline: var(--semantic-dimension-space-padding-medium)
+      var(--semantic-dimension-space-padding-x-large);
+    color: var(--semantic-color-text-secondary);
+    font: var(--semantic-typography-ui-tertiary);
+    overflow-wrap: anywhere;
+  }
+
+  /* Clears the action fills, which reach below the title's line. */
+  .root:has(> .actions) .detailContent {
+    padding-block-start: var(--semantic-dimension-space-padding-x-small);
+  }
+
+  /* The Root's end padding already holds the close button's room: end where the title does. */
+  .root:has(> .close) .detailContent {
+    padding-inline-end: 0;
+  }
+
+  .detailContent > * {
+    margin: 0;
+  }
+
+  .detailContent code {
+    font-family: var(--semantic-font-family-code);
+    font-size: inherit;
+  }
+
+  .progress {
+    position: absolute;
+    inset: 0;
+    z-index: var(--semantic-number-layer-background);
+    background-color: var(--semantic-color-background-activity);
+    /* stylelint-disable-next-line design-tokens/no-hardcoded-token-values -- Empty until Notice.Progress animates it, as in the server HTML. */
+    scale: 0 1;
+    transform-origin: left;
+    transition: opacity var(--semantic-transition-fade-content);
+    pointer-events: none;
+  }
+
+  .progress:dir(rtl) {
+    transform-origin: right;
+  }
+
+  .root[data-active] > .progress {
+    opacity: var(--semantic-number-opacity-hidden);
+  }
+
+  .root[data-active]::after {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: var(--semantic-number-layer-background);
+    inline-size: 70%;
+    background-color: var(--semantic-color-background-activity);
+    /* A mask's alpha, not a color. */
+    mask-image: linear-gradient(to right, transparent, #000, transparent);
+    content: '';
+    pointer-events: none;
+    /* stylelint-disable design-tokens/token-property-compatibility -- One cycle: the pass, then the rest. */
+    animation: sweep
+      calc(var(--semantic-transition-sweep-duration) + var(--semantic-duration-sweep-rest))
+      var(--semantic-transition-sweep-timing-function) infinite;
+    /* stylelint-enable design-tokens/token-property-compatibility */
+  }
+
+  .root[data-active]:dir(rtl)::after {
+    --notice-direction: -1;
+  }
+
+  /*
+   * From outside the start edge to outside the end edge (100% / 70% of the glint's width), fading
+   * in and out. The pass ends at 66.667%, its share of the cycle: `transition.sweep` (2400ms) of
+   * itself plus `duration.sweep.rest` (1200ms). Update it when either token changes.
+   */
+  @keyframes sweep {
+    0% {
+      translate: calc(var(--notice-direction, 1) * -100%);
+      opacity: var(--semantic-number-opacity-hidden);
+    }
+
+    16.667%,
+    50% {
+      opacity: var(--semantic-number-opacity-visible);
+    }
+
+    66.667%,
+    100% {
+      translate: calc(var(--notice-direction, 1) * 100% / 0.7);
+      opacity: var(--semantic-number-opacity-hidden);
+    }
+  }
+
+  /* No glint or shade under reduced motion, where `transition.sweep` keeps its timing, or in forced colors. */
+  @media (prefers-reduced-motion: reduce), (forced-colors: active) {
+    .root[data-active]::after,
+    .progress {
+      display: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .root {
+      border: var(--semantic-dimension-border-width-small) solid CanvasText;
+    }
+
+    .action {
+      outline: var(--semantic-dimension-border-width-default) solid ButtonBorder;
+      outline-offset: calc(-1 * var(--semantic-dimension-border-width-default));
+    }
+
+    .close::before {
+      border: var(--semantic-dimension-border-width-small) solid ButtonBorder;
+    }
+
+    .trigger:focus-visible,
+    .action:focus-visible,
+    .close:focus-visible {
+      outline-color: Highlight;
+    }
+  }
+}

@@ -25,6 +25,7 @@ export * as Message from './message/index.ts';
 export * as Meter from './meter/index.ts';
 export * as Modal from './modal/index.ts';
 export * as NavigationMenu from './navigation-menu/index.ts';
+export * as Notice from './notice/index.ts';
 export * as OTPField from './otp-field/index.ts';
 export * as PageHeader from './page-header/index.ts';
 export * as Pagination from './pagination/index.ts';
@@ -619,6 +620,20 @@ export type {
   NavigationMenuTriggerState,
   NavigationMenuViewportProps,
 } from './navigation-menu/navigation-menu.tsx';
+
+export type {
+  NoticeActionProps,
+  NoticeActionsProps,
+  NoticeCloseProps,
+  NoticeCountProps,
+  NoticeDetailProps,
+  NoticeIconProps,
+  NoticeProgressProps,
+  NoticeRootProps,
+  NoticeSemantic,
+  NoticeTitleProps,
+  NoticeTriggerProps,
+} from './notice/notice.tsx';
 
 export type {
   OTPFieldInputProps,
