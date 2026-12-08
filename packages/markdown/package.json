@@ -74,7 +74,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitest/browser-playwright": "5.1.2",
     "autoprefixer": "10.6.1",
-    "happy-dom": "^21.0.4",
+    "jsdom": "31.0.1",
     "katex": "0.19.1",
     "mermaid": "12.4.0",
     "pele": "1.13.0",

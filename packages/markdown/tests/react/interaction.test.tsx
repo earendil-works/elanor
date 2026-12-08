@@ -1,4 +1,4 @@
-// @vitest-environment happy-dom
+// @vitest-environment jsdom
 // What a reader does with a text, and what MarkdownRoot warns about in development.
 import type {ImageViewerHandle} from '@earendil-works/elanor-react';
 import {act} from 'react';

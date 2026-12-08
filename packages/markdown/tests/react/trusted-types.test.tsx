@@ -1,4 +1,4 @@
-// @vitest-environment happy-dom
+// @vitest-environment jsdom
 // Trusted Types are the app's: an engine takes a `trustedTypesPolicy`, such as one the app made
 // with `trustedTypes.createPolicy`, and formulas and diagrams insert what its `createHTML` makes of
 // their markup. A drawing reaches it only checked, its ids prefixed; one that fails never does.

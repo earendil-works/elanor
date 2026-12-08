@@ -1,4 +1,4 @@
-// @vitest-environment happy-dom
+// @vitest-environment jsdom
 // A text that streams in: each block renders again only when it changes, and keeps its elements
 // from open to settled.
 import {expect, test} from 'vitest';

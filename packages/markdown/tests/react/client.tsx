@@ -1,4 +1,4 @@
-// Rendering in a page (happy-dom), for what runs after mounting: effects, engines and updates.
+// Rendering in a page (jsdom), for what runs after mounting: effects, engines and updates.
 import {act, type ReactElement} from 'react';
 import {createRoot, type Root} from 'react-dom/client';
 
