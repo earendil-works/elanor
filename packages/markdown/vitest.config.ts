@@ -13,6 +13,12 @@ const holdRequests: BrowserCommand<[pattern: string]> = async ({page}, pattern) 
  */
 const browserConditions = ['source', 'module', 'browser', 'development|production'];
 
+/**
+ * How long a browser test may take: Mermaid's first drawing loads its chunks, and a held sheet
+ * waits a second for each diagram, so on a loaded machine a test took past the 15 s default.
+ */
+const browserTestTimeout = 30_000;
+
 /** A browser for the browser tests: headless, with the commands above. */
 const inBrowser = (browser: 'chromium' | 'firefox' | 'webkit') => ({
   enabled: true,
@@ -47,6 +53,7 @@ export default defineConfig({
           name: 'browser',
           include: ['tests/browser/**/*.test.ts'],
           sequence: {groupOrder: 0},
+          testTimeout: browserTestTimeout,
           browser: inBrowser('chromium'),
         },
       },
@@ -59,6 +66,7 @@ export default defineConfig({
           name: 'firefox',
           include: ['tests/browser/mermaid-theme.test.ts'],
           sequence: {groupOrder: 0},
+          testTimeout: browserTestTimeout,
           browser: inBrowser('firefox'),
         },
       },
@@ -71,6 +79,7 @@ export default defineConfig({
           name: 'webkit',
           include: ['tests/browser/svg-check.test.ts'],
           sequence: {groupOrder: 0},
+          testTimeout: browserTestTimeout,
           browser: inBrowser('webkit'),
         },
       },
