@@ -188,3 +188,62 @@ test.each<{
   await userEvent.keyboard(keys);
   expect(onSubmit.mock.calls.map(([value]) => value)).toEqual(submits ? [['Ship it']] : []);
 });
+
+const people = ['Ann', 'Max', 'Mia', 'Mo'];
+
+/** Suggests people at `@`; picking one inserts its chip, spaced. */
+function People() {
+  const {insert} = Composer.useActions();
+  const match = Composer.useSuggestionMatch(mentions);
+  const items = people.filter((name) => match && name.toLowerCase().startsWith(match.query));
+  return (
+    <Composer.Suggestions
+      match={match}
+      results={match ? {match, items} : undefined}
+      onItemPick={(name, picked, {event}) =>
+        insert(
+          {id: name, label: name},
+          {at: picked.range, reason: 'item-press', event, space: true},
+        )
+      }
+    >
+      <Composer.SuggestionPortal>
+        <Composer.SuggestionPositioner>
+          <Composer.SuggestionPopup>
+            <Composer.SuggestionList aria-label="People">
+              {items.map((name, index) => (
+                <Composer.SuggestionItem key={name} index={index}>
+                  {name}
+                </Composer.SuggestionItem>
+              ))}
+            </Composer.SuggestionList>
+          </Composer.SuggestionPopup>
+        </Composer.SuggestionPositioner>
+      </Composer.SuggestionPortal>
+    </Composer.Suggestions>
+  );
+}
+
+test.each<{
+  readonly how: string;
+  readonly keys?: string;
+  readonly click?: string;
+  readonly picks: string;
+}>([
+  {how: 'the arrow and Enter', keys: '{ArrowDown}{Enter}', picks: 'Mia'},
+  {how: 'a click', click: 'Mia', picks: 'Mia'},
+])('picks a suggestion by $how', async ({keys, click, picks}) => {
+  const {container} = render(
+    <Composer.Root toText={toText}>
+      <Composer.Prompt aria-label="Message" />
+      <People />
+      <Draft />
+    </Composer.Root>,
+  );
+  await userEvent.type(page.getByRole('textbox', {name: 'Message'}), 'Ask @m');
+  await expect.element(page.getByRole('option', {name: 'Mia'})).toBeVisible();
+  if (keys) await userEvent.keyboard(keys);
+  if (click) await userEvent.click(page.getByRole('option', {name: click}));
+  await expect.poll(() => draftIn(container).text).toBe(`Ask @${picks} `);
+  await expect.element(page.getByRole('listbox', {name: 'People'})).not.toBeInTheDocument();
+});
