@@ -488,15 +488,15 @@ function endHold(source: string, start: number, cut: number): number {
 const maxPasses = 4;
 
 /**
- * The block where a text being written grows (the last of `MarkdownBlocks`' `open`), repaired so its
- * syntax never
- * shows. Held back: half a link or file chip (`[text](…`), a mention or file reference being typed
- * (`@devb`), a table's header until the row of dashes below it is complete and each row until its
- * line is, a fence's opening line, a closing fence half typed, a formula opening without its
- * closing delimiter (`$$`, `\(`, `\[`, `$` before a backslash or a letter), an open ```mermaid or
- * ```math block, an unfinished tag (`<kb`), a line of only block markers (`- `, `> `) and a line
- * under text that may become a setext underline. Closed: code, emphasis and strikethrough opened in
- * the block, emphasis in the list item, being written; one opened right at the end is held instead.
+ * The block where a text being written grows (the last of `MarkdownBlocks`' `open`), repaired so
+ * its syntax never shows. Held back: half a link or file chip (`[text](…`), a mention or file
+ * reference being typed (`@devb`), a table's header until the row of dashes below it is complete
+ * and each row until its line is, a fence's opening line, a closing fence half typed, a formula
+ * opening without its closing delimiter (`$$`, `\(`, `\[`, `$` before a backslash or a letter), an
+ * open ```mermaid or ```math block, an unfinished tag (`<kb`), a line of only block markers (`- `,
+ * `> `) and a line under text that may become a setext underline. Closed: code, emphasis and
+ * strikethrough opened in the block, emphasis in the list item, being written; one opened right at
+ * the end is held instead.
  */
 export function repairOpenEnd(source: string): RepairedEnd {
   // What a pass keeps may end in something to hold too (the `~` of `~[docs`): passes go on while

@@ -185,11 +185,10 @@ interface BlocksState {
 }
 
 /**
- * A text's blocks as it grows (an answer being written): settled blocks keep their identity in later
- * updates, and so do open blocks until they change, so a memoized `MarkdownBlock` renders each once.
- * Render settled and open blocks in one list keyed by `start`: a block keeps its element from open to
- * settled. A text that doesn't
- * continue the last one starts over.
+ * A text's blocks as it grows (an answer being written): settled blocks keep their identity in
+ * later updates, and so do open blocks until they change, so a memoized `MarkdownBlock` renders
+ * each once. Render settled and open blocks in one list keyed by `start`: a block keeps its element
+ * from open to settled. A text that doesn't continue the last one starts over.
  */
 export function useMarkdownBlocks(text: string): MarkdownBlocksUpdate {
   const [state, setState] = useState<BlocksState>(() => {
