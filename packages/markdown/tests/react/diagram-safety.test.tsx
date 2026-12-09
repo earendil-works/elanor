@@ -157,6 +157,7 @@ const hostileDrawings = [
   '<svg><a href="&#106avascript:alert(1)"><text>x</text></a></svg>',
   '<svg><a href="data:text/html,x"><text>x</text></a></svg>',
   '<svg><a href="//example.com"><text>x</text></a></svg>',
+  '<svg><a href="/settings"><text>x</text></a></svg>',
   '<svg><a xlink:href="javascript:alert(1)"><text>x</text></a></svg>',
   '<svg><a XLINK:HREF="javascript:alert(1)"><text>x</text></a></svg>',
   '<svg><a href="https://example.com" ping="https://example.com/track"><text>x</text></a></svg>',

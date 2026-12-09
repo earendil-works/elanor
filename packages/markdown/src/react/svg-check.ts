@@ -13,6 +13,8 @@
 // drawing can't name the page's elements. Its links get `rel="noopener noreferrer"`. A `style`
 // passes with plain rules for the drawing alone, each selector starting with its root's id.
 
+import {linkTarget} from '../core/safety.ts';
+
 /** Still SVG: no scripts, `foreignObject`, pictures, filters or animations. Styles: `checkedStyle`. */
 const elements = new Set([
   'svg',
@@ -82,15 +84,14 @@ function decoded(value: string): string | undefined {
   return valid ? result : undefined;
 }
 
-/** Whether a link or reference goes only to a web or mail address, or within the drawing. */
+/**
+ * Whether a link or reference goes only within the drawing, or a link only to a web or mail
+ * address, read as the text's links are.
+ */
 function allowedAddress(element: string, value: string): boolean {
-  // As a browser reads an address: without tabs and line breaks, and from its first character
-  // past a space or a control character.
-  const address = value.replaceAll(/[\t\n\r]/g, '');
-  let first = 0;
-  while (first < address.length && address.charCodeAt(first) <= 0x20) first += 1;
-  if (address.startsWith('#', first)) return true;
-  return element === 'a' && /^(?:https?|mailto):/i.test(address.slice(first));
+  const target = linkTarget(value);
+  if (target?.kind === 'local') return target.raw.startsWith('#');
+  return element === 'a' && target !== null;
 }
 
 /** CSS that loads something: any `url()` but one within the drawing, `image()` and the like. */
