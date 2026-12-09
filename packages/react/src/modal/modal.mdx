@@ -67,4 +67,12 @@ import {createModal, enhance} from '@earendil-works/elanor-react';
 enhance({modal: createModal});
 ```
 
-The popup is a native modal dialog: the browser traps focus, makes the page inert, and returns focus when it closes. Its buttons open and close it through invoker commands, also without the behavior. The behavior animates opening and closing like the React parts and closes it on Escape and on a press on the backdrop. To close it from a script, call the dialog's `requestClose()`, which closes it the same way as Escape. Give `StaticRoot` an `id` to open the dialog from other buttons too, with `commandfor` and `command="show-modal"`.
+The popup is a native modal dialog: the browser traps focus, makes the page inert, and returns focus when it closes. The behavior makes its buttons open and close it. Without the behavior, the buttons work through invoker commands, which need Chrome 135, Firefox 144 or Safari 26.2. The behavior animates opening and closing like the React parts and closes it on Escape and on a press on the backdrop. Give `StaticRoot` an `id` to open the dialog from other buttons too, with `commandfor` and `command="show-modal"`.
+
+To close the dialog from your code the same way as Escape, dispatch a cancelable `cancel` event on it, and close it yourself if no listener canceled the event:
+
+```ts
+if (dialog.dispatchEvent(new Event('cancel', {cancelable: true}))) dialog.close();
+```
+
+The dialog's `requestClose()` does the same, but it needs Chrome 134, Firefox 139 or Safari 18.4.

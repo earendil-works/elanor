@@ -2,7 +2,8 @@ import type {Behavior} from '../utils/enhance.ts';
 
 /**
  * Opens and closes a server-rendered `Modal.StaticPopup` without React, animating both. Without
- * the behavior, its buttons open and close the native dialog through invoker commands.
+ * the behavior, its buttons work through invoker commands, which need Chrome 135, Firefox 144 or
+ * Safari 26.2. Your code closes it like Escape by dispatching a cancelable `cancel` event.
  */
 export function createModal(element: HTMLElement): Behavior {
   if (!(element instanceof HTMLDialogElement)) {
@@ -62,7 +63,7 @@ export function createModal(element: HTMLElement): Behavior {
     else close();
   }
 
-  // Escape.
+  // Escape, or a `cancel` event your code dispatches.
   function onCancel(event: Event): void {
     event.preventDefault();
     close();
