@@ -60,6 +60,18 @@ test.each<[string, string, UrlTransform, string]>([
     '<p><img src="https://proxy.example/?url=https%3A%2F%2Fattacker.example%2Fp.png%3Fd%3DSECRET" alt="p" /></p>\n',
   ],
   [
+    'a path on the site, percent-encoded: a space',
+    '[a](a)',
+    () => '/a b',
+    '<p><a href="/a%20b">a</a></p>\n',
+  ],
+  [
+    'a path on the site, percent-encoded: a quote',
+    '![x](x)',
+    () => '/x"',
+    '<p><img src="/x%22" alt="x" /></p>\n',
+  ],
+  [
     'a path on the site keeps `..` in its query',
     '![c](c.png)',
     () => '/files/raw?path=../c.png',
