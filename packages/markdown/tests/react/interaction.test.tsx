@@ -4,7 +4,8 @@ import type {ImageViewerHandle} from '@earendil-works/elanor-react';
 import {act} from 'react';
 import {afterEach, expect, test, vi} from 'vitest';
 
-import {Markdown, type MarkdownTasks} from '../../src/react/index.ts';
+import type {UrlTransform} from '../../src/core/index.ts';
+import {Markdown, type MarkdownProps, type MarkdownTasks} from '../../src/react/index.ts';
 import {mount} from './client.tsx';
 import {plainComponents} from './support.tsx';
 
@@ -73,13 +74,26 @@ test('a press on a picture opens the viewer with the text’s pictures', async (
   await mounted.unmount();
 });
 
-test('a new `components` object each render is warned about', async () => {
+const keepAddress: UrlTransform = (_url, _kind, defaultUrl) => defaultUrl;
+
+test.each<[string, MarkdownProps, MarkdownProps]>([
+  [
+    'components',
+    {text: 'a', components: {...plainComponents}},
+    {text: 'a', components: plainComponents},
+  ],
+  [
+    'urlTransform',
+    {text: 'a', urlTransform: (url, kind, defaultUrl) => keepAddress(url, kind, defaultUrl)},
+    {text: 'a', urlTransform: keepAddress},
+  ],
+])('a new `%s` each render is warned about', async (prop, first, stable) => {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-  const mounted = await mount(<Markdown text="a" components={{...plainComponents}} />);
-  await mounted.render(<Markdown text="a" components={plainComponents} />);
-  await mounted.render(<Markdown text="b" components={plainComponents} />);
+  const mounted = await mount(<Markdown {...first} />);
+  await mounted.render(<Markdown {...stable} />);
+  await mounted.render(<Markdown {...stable} text="b" />);
   expect(warn).toHaveBeenCalledTimes(1);
-  expect(warn.mock.calls[0]?.[0]).toMatch(/`components` changed/);
+  expect(warn.mock.calls[0]?.[0]).toMatch(new RegExp(`\`${prop}\` changed`));
   await mounted.unmount();
 });
 

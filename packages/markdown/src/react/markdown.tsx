@@ -10,6 +10,7 @@ import {
   parseBlock,
   type MarkdownBlock as Block,
   type MarkdownBlocksUpdate,
+  type UrlTransform,
 } from '../core/index.ts';
 import type {MarkdownComponents} from './components.ts';
 import {
@@ -129,6 +130,11 @@ export interface MarkdownRootProps {
    * conversation, with its `ImageViewer.Root`. Without it, the text renders a viewer of its own.
    */
   readonly viewer?: ImageViewerHandle | undefined;
+  /**
+   * Decides each link's and picture's address, within Elanor's checks: see `UrlTransform`. Define
+   * the function outside your component: a new one renders every block again.
+   */
+  readonly urlTransform?: UrlTransform | undefined;
 }
 
 /**
@@ -140,6 +146,7 @@ export function MarkdownRoot({
   components,
   tasks,
   viewer,
+  urlTransform,
   children,
 }: MarkdownRootProps) {
   useIdentityWarning(
@@ -148,13 +155,18 @@ export function MarkdownRoot({
     'MarkdownRoot: `components` changed, so every block renders again. Define the object outside your component.',
   );
   useIdentityWarning(
+    urlTransform,
+    always,
+    'MarkdownRoot: `urlTransform` changed, so every block renders again. Define the function outside your component.',
+  );
+  useIdentityWarning(
     tasks,
     sameTicks,
     'MarkdownRoot: `tasks` changed while its ticks did not, so every task item renders again. Pass a new object only when a tick changes.',
   );
   const blocks = useMemo(
-    () => ({components: {...markdownComponents, ...components}, breaks}),
-    [components, breaks],
+    () => ({components: {...markdownComponents, ...components}, breaks, urlTransform}),
+    [components, breaks, urlTransform],
   );
   const ownTasks = useOwnTasks();
   const [ownViewer] = useState(ImageViewer.createHandle);
@@ -223,8 +235,8 @@ export const MarkdownBlock = memo(function MarkdownBlock({
   block,
   open = false,
 }: MarkdownBlockProps) {
-  const {components, breaks} = useMarkdownBlocksContext('MarkdownBlock');
-  const {nodes, held} = parseBlock(block, {breaks, open});
+  const {components, breaks, urlTransform} = useMarkdownBlocksContext('MarkdownBlock');
+  const {nodes, held} = parseBlock(block, {breaks, open, urlTransform});
   return renderBlocks(nodes, {
     components,
     complete: !open,
