@@ -82,8 +82,8 @@ function transformed(url: string | null, schemes: ReadonlySet<string>): SafeHref
 /**
  * An app's say in each address of a text: a link's (written, from a reference definition, or an
  * autolink) or a picture's. `url`: the address as the text has it, its character references
- * decoded. `defaultUrl`: what Elanor would make of it, or `null` when it would make no link or
- * picture of it. Return `defaultUrl` to keep it, another address in its place, or `null` for none:
+ * decoded; a bare `www.…` as `http://www.…`, an email address as `mailto:…`. `defaultUrl`: what
+ * Elanor would make of it, or `null` when it would make no link or picture of it. Return `defaultUrl` to keep it, another address in its place, or `null` for none:
  * a link then shows its label, a picture its description, and a local link stays local.
  *
  * Elanor checks what it returns as it checks the text's addresses: a link goes only to a web or mail
