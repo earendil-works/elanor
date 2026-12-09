@@ -1,13 +1,21 @@
 import type {ClipboardEventHandler, ComponentType, ReactNode} from 'react';
 
 import type {
-  HeadingDepth,
-  LinkTarget,
-  ListItemTask,
-  MathLayout,
-  SafeHref,
+  CodeBlockNode,
+  DiagramNode,
+  FileReferenceNode,
+  HeadingNode,
+  ImageNode,
+  InlineCodeNode,
+  LinkNode,
+  ListItemNode,
+  MathNode,
+  MentionNode,
   TableAlign,
 } from '../core/index.ts';
+
+/** A node's fields as props: everything but its `type` and its `children`. */
+type NodeProps<Node> = Omit<Node, 'type' | 'children'>;
 
 /** The props of a construct that holds other content. */
 export interface MarkdownContentProps {
@@ -22,10 +30,7 @@ export interface MarkdownRootComponentProps extends MarkdownContentProps {
   readonly onCopy: ClipboardEventHandler<HTMLElement>;
 }
 
-/** `depth`: the number of `#`, or 1 and 2 for a heading underlined with `=` and `-`. */
-export interface MarkdownHeadingProps extends MarkdownContentProps {
-  readonly depth: HeadingDepth;
-}
+export interface MarkdownHeadingProps extends MarkdownContentProps, NodeProps<HeadingNode> {}
 
 /**
  * `loose`: the items are separated by blank lines, and their paragraphs render as `paragraph`. In
@@ -37,10 +42,7 @@ export type MarkdownListProps = MarkdownContentProps &
     | {readonly ordered: true; readonly loose: boolean; readonly start: number}
   );
 
-/** `task`: the item's checkbox as written (`- [ ]`, `- [x]`), or `null` for an item without one. */
-export interface MarkdownListItemProps extends MarkdownContentProps {
-  readonly task: ListItemTask | null;
-}
+export interface MarkdownListItemProps extends MarkdownContentProps, NodeProps<ListItemNode> {}
 
 /** A table: its head row, and its body rows, which may be none. */
 export interface MarkdownTableProps {
@@ -65,57 +67,21 @@ export interface MarkdownTableCellProps extends MarkdownContentProps {
   readonly columnWidth: number;
 }
 
-/**
- * A fenced or indented code block. `code`: its text. `language`: the first word of its fence's info
- * string. `open`: its closing fence hasn't arrived, so more code may follow.
- */
-export interface MarkdownCodeBlockProps {
-  readonly code: string;
-  readonly language: string | null;
-  readonly open: boolean;
-}
+export type MarkdownCodeBlockProps = NodeProps<CodeBlockNode>;
 
-/** A formula in TeX, without its delimiters, in a line of text or on a line of its own. */
-export interface MarkdownMathProps {
-  readonly tex: string;
-  readonly layout: MathLayout;
-}
+export type MarkdownMathProps = NodeProps<MathNode>;
 
-/** A ```mermaid block's source. */
-export interface MarkdownDiagramProps {
-  readonly source: string;
-}
+export type MarkdownDiagramProps = NodeProps<DiagramNode>;
 
-export interface MarkdownInlineCodeProps {
-  readonly code: string;
-}
+export type MarkdownInlineCodeProps = NodeProps<InlineCodeNode>;
 
-/**
- * `target`: a web or mail address (`kind: 'web'`), or a local path, fragment or query as written
- * (`kind: 'local'`), which is never an address to open.
- */
-export interface MarkdownLinkProps extends MarkdownContentProps {
-  readonly target: LinkTarget;
-  readonly title: string | null;
-}
+export interface MarkdownLinkProps extends MarkdownContentProps, NodeProps<LinkNode> {}
 
-/** A picture. `alt`: its description, as plain text. */
-export interface MarkdownImageProps {
-  readonly src: SafeHref;
-  readonly alt: string;
-  readonly title: string | null;
-}
+export type MarkdownImageProps = NodeProps<ImageNode>;
 
-/** `@name`: a person or an agent the text names, without the `@`. */
-export interface MarkdownMentionProps {
-  readonly name: string;
-}
+export type MarkdownMentionProps = NodeProps<MentionNode>;
 
-/** `@place:path`: a file the text names, on a machine or uploaded. */
-export interface MarkdownFileReferenceProps {
-  readonly place: string;
-  readonly path: string;
-}
+export type MarkdownFileReferenceProps = NodeProps<FileReferenceNode>;
 
 /**
  * What each construct renders as, by its node type. Every entry gets Elanor's props for it, its
