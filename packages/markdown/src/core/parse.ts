@@ -21,7 +21,7 @@ import type {
   TableRowNode,
 } from './nodes.ts';
 import {decodeReferences} from './references.ts';
-import {linkTarget, safeSrc} from './safety.ts';
+import {linkTarget, safeSrc, type UrlTransform} from './safety.ts';
 import {textWidth} from './text-width.ts';
 
 export interface ParseOptions {
@@ -35,11 +35,14 @@ export interface ParseOptions {
    * `text`'s task items are numbered from there. 0, the default, for a whole text.
    */
   readonly taskOffset?: number | undefined;
+  /** Decides each link's and picture's address: see `UrlTransform`. */
+  readonly urlTransform?: UrlTransform | undefined;
 }
 
-/** The next task item's number, counted across the blocks of one `parse`. */
-interface TaskCounter {
-  next: number;
+/** What one `parse` reads with: its `urlTransform`, and the next task item's number. */
+interface Reading {
+  readonly urlTransform: UrlTransform | undefined;
+  nextTask: number;
 }
 
 /**
@@ -89,7 +92,7 @@ function tagPairs(
 }
 
 /** `tokens` as nodes, inside `outerTags` allowed tags. */
-function inline(tokens: readonly Token[], outerTags = 0): InlineNode[] {
+function inline(tokens: readonly Token[], reading: Reading, outerTags = 0): InlineNode[] {
   const nodes: InlineNode[] = [];
   const pairs = tagPairs(tokens, outerTags);
   // A paired tag's node holds the tokens up to its closing tag.
@@ -98,11 +101,11 @@ function inline(tokens: readonly Token[], outerTags = 0): InlineNode[] {
     const pair = pairs.get(index);
     if (index <= closed) continue;
     if (pair === undefined) {
-      for (const node of inlineNodes(known(token))) append(nodes, node);
+      for (const node of inlineNodes(known(token), reading)) append(nodes, node);
     } else {
       const inner = tokens.slice(index + 1, pair.close);
       const source = decodeReferences(inner.map((child) => child.raw).join(''));
-      append(nodes, inlineTagNode(pair.name, inline(inner, outerTags + 1), source));
+      append(nodes, inlineTagNode(pair.name, inline(inner, reading, outerTags + 1), source));
       closed = pair.close;
     }
   }
@@ -143,7 +146,7 @@ function plainText(nodes: readonly InlineNode[]): string {
 const title = (value: string | null | undefined) =>
   value === null || value === undefined || value === '' ? null : decodeReferences(value);
 
-function inlineNodes(token: ElanorToken): InlineNode[] {
+function inlineNodes(token: ElanorToken, reading: Reading): InlineNode[] {
   switch (token.type) {
     case 'text':
       // marked decodes numeric character references only: decode the source, once.
@@ -154,11 +157,11 @@ function inlineNodes(token: ElanorToken): InlineNode[] {
     case 'html':
       return [isBreakTag(token.text) ? {type: 'break'} : {type: 'text', value: token.text}];
     case 'strong':
-      return [{type: 'strong', children: inline(token.tokens)}];
+      return [{type: 'strong', children: inline(token.tokens, reading)}];
     case 'em':
-      return [{type: 'emphasis', children: inline(token.tokens)}];
+      return [{type: 'emphasis', children: inline(token.tokens, reading)}];
     case 'del':
-      return [{type: 'strikethrough', children: inline(token.tokens)}];
+      return [{type: 'strikethrough', children: inline(token.tokens, reading)}];
     case 'codespan':
       return [{type: 'inlineCode', code: token.text}];
     case 'br':
@@ -170,18 +173,19 @@ function inlineNodes(token: ElanorToken): InlineNode[] {
     case 'fileReference':
       return [{type: 'fileReference', place: token.place, path: token.path}];
     case 'link': {
-      const children = inline(token.tokens);
+      const children = inline(token.tokens, reading);
       // An autolink's address is literal; a written one may hold character references.
       const target = linkTarget(
         token.autolink === true ? token.href : decodeReferences(token.href),
+        reading.urlTransform,
       );
       return target === null
         ? children
         : [{type: 'link', target, title: title(token.title), children}];
     }
     case 'image': {
-      const alt = plainText(inline(token.tokens));
-      const src = safeSrc(decodeReferences(token.href));
+      const alt = plainText(inline(token.tokens, reading));
+      const src = safeSrc(decodeReferences(token.href), reading.urlTransform);
       return src === null
         ? [{type: 'text', value: alt}]
         : [{type: 'image', src, alt, title: title(token.title)}];
@@ -213,7 +217,7 @@ function trimText(token: Token, trim: (raw: string) => string): Token {
 }
 
 /** Spaces and tabs at a paragraph's start, and spaces, tabs and line breaks at its end, don't show. */
-function paragraph(tokens: readonly Token[]): ParagraphNode {
+function paragraph(tokens: readonly Token[], reading: Reading): ParagraphNode {
   const trimmed = [...tokens];
   const first = trimmed[0];
   if (first !== undefined) trimmed[0] = trimText(first, (raw) => raw.replace(/^[ \t]+/, ''));
@@ -221,7 +225,7 @@ function paragraph(tokens: readonly Token[]): ParagraphNode {
   if (last !== undefined) {
     trimmed[trimmed.length - 1] = trimText(last, (raw) => raw.replace(/[ \t\n]+$/, ''));
   }
-  return {type: 'paragraph', children: inline(trimmed)};
+  return {type: 'paragraph', children: inline(trimmed, reading)};
 }
 
 function headingDepth(depth: number): HeadingDepth {
@@ -274,13 +278,13 @@ function codeBlock(token: Tokens.Code): BlockNode {
 
 const alignments = {left: 'start', center: 'center', right: 'end'} as const;
 
-function tableRow(cells: readonly Tokens.TableCell[]): TableRowNode {
+function tableRow(cells: readonly Tokens.TableCell[], reading: Reading): TableRowNode {
   return {
     type: 'tableRow',
     children: cells.map((cell) => ({
       type: 'tableCell',
       align: (cell.align === null ? null : alignments[cell.align]) satisfies TableAlign,
-      children: inline(cell.tokens),
+      children: inline(cell.tokens, reading),
     })),
   };
 }
@@ -296,13 +300,13 @@ function columnWidths(rows: readonly TableRowNode[]): number[] {
   return widths;
 }
 
-function listItem(item: Tokens.ListItem, tasks: TaskCounter): ListItemNode {
+function listItem(item: Tokens.ListItem, reading: Reading): ListItemNode {
   // Numbered before its nested items, in the order the text has them.
-  const task = item.task ? {checked: item.checked === true, index: tasks.next++} : null;
-  return {type: 'listItem', task, children: blocks(item.tokens, tasks)};
+  const task = item.task ? {checked: item.checked === true, index: reading.nextTask++} : null;
+  return {type: 'listItem', task, children: blocks(item.tokens, reading)};
 }
 
-function blockNodes(token: ElanorToken, tasks: TaskCounter): BlockNode[] {
+function blockNodes(token: ElanorToken, reading: Reading): BlockNode[] {
   switch (token.type) {
     // `def`: a link reference definition, whose links marked has resolved. `checkbox`: a task item's
     // box, which its list item has.
@@ -313,19 +317,25 @@ function blockNodes(token: ElanorToken, tasks: TaskCounter): BlockNode[] {
     // `text`: a tight list item's paragraph.
     case 'paragraph':
     case 'text':
-      return [paragraph(token.tokens ?? [])];
+      return [paragraph(token.tokens ?? [], reading)];
     case 'heading':
-      return [{type: 'heading', depth: headingDepth(token.depth), children: inline(token.tokens)}];
+      return [
+        {
+          type: 'heading',
+          depth: headingDepth(token.depth),
+          children: inline(token.tokens, reading),
+        },
+      ];
     case 'hr':
       return [{type: 'thematicBreak'}];
     case 'blockMath':
       return [{type: 'math', tex: token.tex, layout: 'display'}];
     case 'blockquote':
-      return [{type: 'blockquote', children: blocks(token.tokens, tasks)}];
+      return [{type: 'blockquote', children: blocks(token.tokens, reading)}];
     case 'code':
       return [codeBlock(token)];
     case 'list': {
-      const children = token.items.map((item) => listItem(item, tasks));
+      const children = token.items.map((item) => listItem(item, reading));
       return [
         token.ordered
           ? {type: 'list', ordered: true, start: Number(token.start), loose: token.loose, children}
@@ -333,8 +343,8 @@ function blockNodes(token: ElanorToken, tasks: TaskCounter): BlockNode[] {
       ];
     }
     case 'table': {
-      const head = tableRow(token.header);
-      const body = token.rows.map(tableRow);
+      const head = tableRow(token.header, reading);
+      const body = token.rows.map((row) => tableRow(row, reading));
       return [{type: 'table', head, body, columnWidths: columnWidths([head, ...body])}];
     }
     // Raw HTML shows as written. `<br>` on a line of its own is a line break between the blocks; a
@@ -342,7 +352,7 @@ function blockNodes(token: ElanorToken, tasks: TaskCounter): BlockNode[] {
     case 'html': {
       const html = token.text.replace(/\n+$/, '');
       if (isBreakTag(html)) return [{type: 'break'}];
-      if (onlyAllowedTags(html)) return [paragraph(lexInline(html))];
+      if (onlyAllowedTags(html)) return [paragraph(lexInline(html), reading)];
       return [{type: 'paragraph', children: [{type: 'text', value: html}]}];
     }
     case 'list_item':
@@ -363,16 +373,16 @@ function blockNodes(token: ElanorToken, tasks: TaskCounter): BlockNode[] {
   }
 }
 
-function blocks(tokens: readonly Token[], tasks: TaskCounter): BlockNode[] {
-  return tokens.flatMap((token) => blockNodes(known(token), tasks));
+function blocks(tokens: readonly Token[], reading: Reading): BlockNode[] {
+  return tokens.flatMap((token) => blockNodes(known(token), reading));
 }
 
 /**
  * `text`'s blocks: CommonMark with GitHub's tables, task lists, strikethrough and autolinks, and
  * formulas and Mermaid diagrams. Raw HTML stays text, except a few inline tags, and only web and mail
- * addresses become links.
+ * addresses become links, and the paths on the page's own site a `urlTransform` gives.
  */
 export function parse(text: string, options: ParseOptions = {}): readonly BlockNode[] {
-  const {breaks = false, taskOffset = 0} = options;
-  return blocks(lex(normalizeLineBreaks(text), breaks), {next: taskOffset});
+  const {breaks = false, taskOffset = 0, urlTransform} = options;
+  return blocks(lex(normalizeLineBreaks(text), breaks), {urlTransform, nextTask: taskOffset});
 }

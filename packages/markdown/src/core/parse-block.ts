@@ -1,14 +1,10 @@
 import type {MarkdownBlock, MarkdownBlockPart} from './blocks.ts';
 import type {BlockNode, ListNode, TableNode} from './nodes.ts';
-import {parse} from './parse.ts';
+import {parse, type ParseOptions} from './parse.ts';
 import {repairOpenEnd} from './repair.ts';
 
-export interface ParseBlockOptions {
-  /**
-   * A single line break in a paragraph breaks the line, as people expect in chat. Else, as by
-   * default, it's a space.
-   */
-  readonly breaks?: boolean | undefined;
+/** `parse`'s options, but `taskOffset`, which the block has. */
+export interface ParseBlockOptions extends Omit<ParseOptions, 'taskOffset'> {
   /**
    * The block is where a text being written grows: the last open block, while it's written. Its end
    * is repaired, as `repairOpenEnd` repairs it: a long list's or table's last part.
@@ -64,9 +60,10 @@ function joined(
 }
 
 /** `block` as a whole: repaired, when open, and parsed. */
-function parseWhole(block: MarkdownBlock, breaks: boolean, open: boolean): ParsedBlock {
+function parseWhole(block: MarkdownBlock, options: ParseBlockOptions): ParsedBlock {
+  const {breaks, open = false, urlTransform} = options;
   const {text, held} = open ? repairOpenEnd(block.source) : {text: block.source, held: ''};
-  return {nodes: parse(text, {breaks, taskOffset: block.taskOffset}), held};
+  return {nodes: parse(text, {breaks, taskOffset: block.taskOffset, urlTransform}), held};
 }
 
 /**
@@ -77,19 +74,17 @@ function parseWhole(block: MarkdownBlock, breaks: boolean, open: boolean): Parse
  * parts parses whole.
  */
 export function parseBlock(block: MarkdownBlock, options: ParseBlockOptions = {}): ParsedBlock {
-  const {breaks = false, open = false} = options;
+  const {breaks = false, open = false, urlTransform} = options;
   const {parts} = block;
-  if (parts === undefined) return parseWhole(block, breaks, open);
+  if (parts === undefined) return parseWhole(block, options);
   const {head, complete, last} = parts;
-  const nodes = complete.flatMap((part) => onlyPartNode(part.nodes(breaks)) ?? []);
+  const nodes = complete.flatMap((part) => onlyPartNode(part.nodes(breaks, urlTransform)) ?? []);
   const lastRead = head + last.source;
   const repaired = open ? repairOpenEnd(lastRead) : {text: lastRead, held: ''};
-  const lastNodes = parse(repaired.text, {breaks, taskOffset: last.taskOffset});
+  const lastNodes = parse(repaired.text, {breaks, taskOffset: last.taskOffset, urlTransform});
   const lastNode = onlyPartNode(lastNodes);
   if (nodes.length < complete.length || (lastNode === undefined && lastNodes.length > 0))
-    return parseWhole(block, breaks, open);
+    return parseWhole(block, options);
   const node = joined(lastNode === undefined ? nodes : [...nodes, lastNode], complete);
-  return node === undefined
-    ? parseWhole(block, breaks, open)
-    : {nodes: [node], held: repaired.held};
+  return node === undefined ? parseWhole(block, options) : {nodes: [node], held: repaired.held};
 }

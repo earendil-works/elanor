@@ -191,9 +191,10 @@ export interface LinkNode {
 }
 
 /**
- * Where a link goes. `web`: a web or mail address, which a link opens. `local`: a relative or
- * absolute path, a `#fragment`, a `?query` or a Windows path, as written; Elanor shows its label as
- * text and never uses it as an address, but the app may draw it, as a file chip for instance.
+ * Where a link goes. `web`: a web or mail address, or a path on the page's own site that an app's
+ * `urlTransform` gave, which a link opens. `local`: a relative or absolute path, a `#fragment`, a
+ * `?query` or a Windows path, as written; Elanor shows its label as text and never uses it as an
+ * address, but the app may draw it, as a file chip for instance.
  */
 export type LinkTarget = WebLinkTarget | LocalLinkTarget;
 
