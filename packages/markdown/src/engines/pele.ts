@@ -1,9 +1,5 @@
 import {diagramEngine, type DiagramEngine, type DiagramEngineOptions} from './diagram.ts';
 import {loadedOnce} from './once.ts';
-import {inDevelopment, warnIfUntested} from './untested.ts';
-
-/** The Pele version `peleDiagrams` is tested with; another warns in development. */
-const testedPele = '1';
 
 /** The options `peleDiagrams` gives Pele. */
 export interface PeleOptions {
@@ -27,12 +23,6 @@ const options: PeleOptions = {
   images: false,
 };
 
-/** Pele's `info` diagram is its name and version. */
-async function versionOf(pele: Pele): Promise<string | undefined> {
-  const {svg} = await pele.renderAsync('info', options);
-  return /\bv(\d+\.\d+\.\d+)\b/.exec(svg)?.[1];
-}
-
 /**
  * A diagram engine drawing with Pele, which `load` loads when a diagram first needs it, such as
  * `() => import('pele/lazy')`. Pele loads each kind of diagram when one first needs it. A source
@@ -43,13 +33,7 @@ export function peleDiagrams(
   load: () => Promise<Pele>,
   kept?: DiagramEngineOptions,
 ): DiagramEngine {
-  const library = loadedOnce(async () => {
-    const pele = await load();
-    if (inDevelopment()) {
-      warnIfUntested('Pele', await versionOf(pele).catch(() => undefined), testedPele);
-    }
-    return pele;
-  });
+  const library = loadedOnce(load);
 
   return diagramEngine(async (source) => {
     const pele = await library.get();

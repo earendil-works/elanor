@@ -44,25 +44,25 @@ test('an error that isn’t Pele’s is thrown', async () => {
   const failure = new Error('broken');
   const broken: Pele = {
     PeleError: pele.PeleError,
-    renderAsync: async (source) => {
-      if (source === 'info') return {svg: '<svg>Pele v1.13.0</svg>'};
+    renderAsync: async () => {
       throw failure;
     },
   };
   await expect(peleDiagrams(async () => broken).draw('graph TD')).rejects.toBe(failure);
 });
 
-test('in development, another Pele version warns once', async () => {
+test('Pele draws only the text’s diagrams, and warns about nothing', async () => {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-  await engine().draw('flowchart LR\n  A --> B');
-  expect(warn).not.toHaveBeenCalled();
-
-  const older: Pele = {
+  const drawn: string[] = [];
+  const stub: Pele = {
     PeleError: pele.PeleError,
-    renderAsync: async (source) => ({svg: source === 'info' ? '<svg>Pele v0.9.2</svg>' : '<svg/>'}),
+    renderAsync: async (source) => {
+      drawn.push(source);
+      return {svg: '<svg/>'};
+    },
   };
-  const other = peleDiagrams(async () => older);
+  const other = peleDiagrams(async () => stub);
   await Promise.all([other.draw('a'), other.draw('b')]);
-  expect(warn).toHaveBeenCalledOnce();
-  expect(warn.mock.calls[0]?.[0]).toContain('Pele 1, not 0.9.2');
+  expect(drawn).toEqual(['a', 'b']);
+  expect(warn).not.toHaveBeenCalled();
 });

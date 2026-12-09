@@ -58,7 +58,6 @@ test.each([
 test('an error that isn’t a parse error is thrown', async () => {
   const failure = new Error('broken');
   const broken: Katex = {
-    version: katex.version,
     ParseError: katex.ParseError,
     renderToString: () => {
       throw failure;
@@ -67,13 +66,9 @@ test('an error that isn’t a parse error is thrown', async () => {
   await expect(katexMath(async () => broken).draw('x', 'inline')).rejects.toBe(failure);
 });
 
-test('in development, another KaTeX version warns once', async () => {
+test('another KaTeX version draws without a warning', async () => {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-  await engine().draw('x', 'inline');
-  expect(warn).not.toHaveBeenCalled();
-
   const other = katexMath(async () => ({...katex, version: '0.12.0'}));
-  await Promise.all([other.draw('x', 'inline'), other.draw('y', 'inline')]);
-  expect(warn).toHaveBeenCalledOnce();
-  expect(warn.mock.calls[0]?.[0]).toContain('KaTeX 0.19, not 0.12.0');
+  expect(await other.draw('x', 'inline')).toContain('class="katex"');
+  expect(warn).not.toHaveBeenCalled();
 });

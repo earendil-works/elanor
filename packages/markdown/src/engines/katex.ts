@@ -1,9 +1,5 @@
 import {mathEngine, type MathEngine} from './math.ts';
 import type {TrustedTypesOptions} from './trusted-types.ts';
-import {warnIfUntested} from './untested.ts';
-
-/** The KaTeX version `katexMath` is tested with; another warns in development. */
-const testedKatex = '0.19';
 
 /**
  * The largest size, in ems, that a formula can ask for, such as with `\rule` or `\kern`; larger
@@ -36,7 +32,6 @@ export interface KatexOptions {
 
 /** What `katexMath` uses of KaTeX: its default export. Tested with KaTeX 0.19. */
 export interface Katex {
-  readonly version: string;
   readonly ParseError: abstract new (...args: never) => Error;
   readonly renderToString: (tex: string, options: KatexOptions) => string;
 }
@@ -50,7 +45,6 @@ export interface Katex {
 export function katexMath(load: () => Promise<Katex>, options?: TrustedTypesOptions): MathEngine {
   return mathEngine(async () => {
     const katex = await load();
-    warnIfUntested('KaTeX', katex.version, testedKatex);
     return (tex, layout) => {
       // KaTeX draws an untrusted command's name in red; the formula stays as its TeX instead.
       let reachesOutside = false;

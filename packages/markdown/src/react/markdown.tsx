@@ -12,7 +12,7 @@ import {
   type MarkdownBlock as Block,
   type MarkdownBlocksUpdate,
 } from '../core/index.ts';
-import {inDevelopment} from '../engines/untested.ts';
+import {inDevelopment} from '../engines/development.ts';
 import type {MarkdownComponents} from './components.ts';
 import {
   MarkdownBlocksContext,

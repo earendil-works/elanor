@@ -64,7 +64,7 @@ Define the object outside your component. A new object renders every block again
 - `Formula` takes an `engine`: `katexMath` with KaTeX, or `mathEngine` with a renderer of your own. Copied text gives each formula as its TeX with its delimiters, `$…$` in a line and `$$…$$` on its own, and keeps paragraphs, list items and table rows on lines of their own, table cells a tab apart.
 - `Diagram` takes an `engine`: `peleDiagrams` with Pele, or `diagramEngine` with a drawer of your own. A drawn diagram is a picture (`role="img"`), named by its drawing's title, such as an `accTitle`, or by its `label`, "Diagram" by default. Pass `label` in the page's language.
 
-Markdown bundles no library and depends on none: each adapter describes the part of its library it uses. Each engine loads its library when a part first needs it, from the function you give it. Install KaTeX, Pele, Shiki or Highlights yourself, and load KaTeX's CSS, `katex/dist/katex.min.css`. Their tests run with KaTeX 0.19, Pele 1, Shiki 4 and Highlights 0.6. In development, another KaTeX or Pele version warns in the console.
+Markdown bundles no library and depends on none: each adapter describes the part of its library it uses. Each engine loads its library when a part first needs it, from the function you give it. Install KaTeX, Pele, Shiki or Highlights yourself, and load KaTeX's CSS, `katex/dist/katex.min.css`. Their tests run with KaTeX 0.19, Pele 1, Shiki 4 and Highlights 0.6.
 
 ### Engines
 
