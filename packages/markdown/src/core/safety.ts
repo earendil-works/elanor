@@ -45,6 +45,8 @@ function browserAddress(href: string): string {
 
 const driveLetter = /^[A-Za-z]:[\\/]/;
 const anotherHost = /^[\\/]{2}/;
+/** A `.` or `..` segment, its dots percent-encoded or not: `/..//host` resolves to `//host`. */
+const dotSegment = /(?:^|[\\/])(?:\.|%2e){1,2}(?:[\\/]|$)/i;
 
 const percentEncoded = (address: string) =>
   address.replace(encoded, (character) =>
@@ -68,9 +70,12 @@ function checked(href: string, schemes: ReadonlySet<string>): SafeHref | null {
 function transformed(url: string | null, schemes: ReadonlySet<string>): SafeHref | null {
   if (url === null) return null;
   const address = browserAddress(url);
-  if (!address.startsWith('/') || anotherHost.test(address)) return checked(url, schemes);
+  const path = address.split(/[?#]/, 1)[0] ?? '';
+  if (!path.startsWith('/') || anotherHost.test(path) || dotSegment.test(path))
+    return checked(url, schemes);
   // SAFETY: the address starts with one `/`, not `//` nor `/\`, which a browser reads as another
-  // host: a path on the page's own site. Encoding leaves a `/`.
+  // host, and has no `.` or `..` segment, which could resolve to them: a path on the page's own
+  // site. Encoding leaves a `/`.
   return percentEncoded(address) as SafeHref;
 }
 
@@ -83,8 +88,8 @@ function transformed(url: string | null, schemes: ReadonlySet<string>): SafeHref
  *
  * Elanor checks what it returns as it checks the text's addresses: a link goes only to a web or mail
  * address, a picture loads only from a web address, and either may go to a path on the page's own
- * site (`/files/chart.png`, never `//host`). Anything else counts as `null`. A diagram's links don't
- * go through it.
+ * site (`/files/chart.png`, never `//host`, nor with a `.` or `..` segment). Anything else counts as
+ * `null`. A diagram's links don't go through it.
  *
  * It runs as each block parses, again with each update while a text streams in: keep it pure and
  * cheap. What it throws, `parse` throws; `MarkdownRoot` reports it and makes no address.
