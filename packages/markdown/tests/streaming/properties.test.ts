@@ -74,7 +74,15 @@ const standIn: Streaming = {
   createBlocks: settlingAll(atBlankLines),
   parse: paragraphs,
   repairOpenEnd: (source) => ({text: source, held: ''}),
+  parseBlock: (block) => paragraphs(block.source),
 };
+
+/** The stand-in with another parser, which shows each block with it too. */
+const parsing = (parse: Streaming['parse']): Streaming => ({
+  ...standIn,
+  parse,
+  parseBlock: (block) => parse(block.source),
+});
 
 describe('settled blocks never change', () => {
   test('fails when a block settles before the list it belongs to is complete', () => {
@@ -106,10 +114,9 @@ describe('settled blocks never change', () => {
 
 describe('streaming ends as the whole text parsed once', () => {
   test('fails when a list is cut into blocks at its blank lines', () => {
-    const listsAcrossBlankLines: Streaming = {
-      ...standIn,
-      parse: (text) => paragraphs(text.replaceAll(/\n\n(?=\d+\. )/g, '\n')),
-    };
+    const listsAcrossBlankLines = parsing((text) =>
+      paragraphs(text.replaceAll(/\n\n(?=\d+\. )/g, '\n')),
+    );
     expect(() => streamingEndsAsWhole(listsAcrossBlankLines, '1. a\n\n2. b\n')).toThrow(
       'Streamed:\n<p>1. a</p>\n<p>2. b</p>\n\ndiffers from the whole text parsed once:\n<p>1. a\n2. b</p>\n',
     );
@@ -136,15 +143,12 @@ describe('no prefix shows syntax or an unsafe link', () => {
   test('fails when a link goes to something other than a web or mail address', () => {
     // SAFETY: deliberately not safe, a parser's mistake the property has to catch.
     const href = 'javascript:alert(1)' as SafeHref;
-    const linksAnything: Streaming = {
-      ...standIn,
-      parse: () => [
-        {
-          type: 'paragraph',
-          children: [{type: 'link', target: {kind: 'web', href}, title: null, children: []}],
-        },
-      ],
-    };
+    const linksAnything = parsing(() => [
+      {
+        type: 'paragraph',
+        children: [{type: 'link', target: {kind: 'web', href}, title: null, children: []}],
+      },
+    ]);
     expect(() => noPrefixShowsSyntax(linksAnything, 'a')).toThrow(
       'Shows a link to javascript:alert(1) after "a" (1)',
     );
@@ -163,20 +167,18 @@ describe('no prefix shows half a formula or diagram', () => {
   });
 
   test('fails when a mermaid block shows before its closing fence', () => {
-    const fences: Streaming = {
-      ...standIn,
-      parse: (text) =>
-        text.startsWith('```mermaid')
-          ? [
-              {
-                type: 'codeBlock',
-                code: '',
-                language: 'mermaid',
-                open: !text.trimEnd().endsWith('\n```'),
-              },
-            ]
-          : paragraphs(text),
-    };
+    const fences = parsing((text) =>
+      text.startsWith('```mermaid')
+        ? [
+            {
+              type: 'codeBlock',
+              code: '',
+              language: 'mermaid',
+              open: !text.trimEnd().endsWith('\n```'),
+            },
+          ]
+        : paragraphs(text),
+    );
     expect(() => noPrefixShowsHalfFormulaOrDiagram(fences, '```mermaid\ngraph TD\n```\n')).toThrow(
       'Shows an open ```mermaid block after "```mermaid" (10)',
     );
@@ -187,8 +189,15 @@ describe('no prefix shows half a formula or diagram', () => {
   });
 });
 
-const unrepaired: Streaming = {...core, repairOpenEnd: (source) => ({text: source, held: ''})};
+/** Elanor's parser with another repair, which shows the growing block repaired by it. */
+const repairing = (repair: Streaming['repairOpenEnd']): Streaming => ({
+  ...core,
+  repairOpenEnd: repair,
+  parseBlock: (block, growing) =>
+    core.parse(growing ? repair(block.source).text : block.source, {taskOffset: block.taskOffset}),
+});
 
+const unrepaired = repairing((source) => ({text: source, held: ''}));
 describe('no prefix shows what the whole text has not', () => {
   test('fails when a line under text shows as a heading before it turns out to start a list', () => {
     expect(() => noPrefixShowsWhatTheEndHasNot(unrepaired, 'Title\n- item\n')).toThrow(
@@ -217,10 +226,7 @@ describe('no prefix shows what the whole text has not', () => {
 
 describe("repairs keep the author's characters", () => {
   test('fails when a repair changes what was written', () => {
-    const rewriting: Streaming = {
-      ...core,
-      repairOpenEnd: (source) => ({text: source.toUpperCase(), held: ''}),
-    };
+    const rewriting = repairing((source) => ({text: source.toUpperCase(), held: ''}));
     expect(() => repairKeepsTheAuthorsCharacters(rewriting, 'ab')).toThrow('Shows "A" for "a"');
   });
 
@@ -233,20 +239,14 @@ describe("repairs keep the author's characters", () => {
 
 describe('repairing a repaired text changes nothing', () => {
   test('fails when a repair adds to what it added', () => {
-    const adding: Streaming = {
-      ...core,
-      repairOpenEnd: (source) => ({text: `${source}*`, held: ''}),
-    };
+    const adding = repairing((source) => ({text: `${source}*`, held: ''}));
     expect(() => repairIsIdempotent(adding, 'a')).toThrow('Repairs "a*" again into');
   });
 });
 
 describe('the whole text shows as written', () => {
   test('fails when a repair holds the end of a complete text', () => {
-    const holding: Streaming = {
-      ...core,
-      repairOpenEnd: (source) => ({text: source.slice(0, -1), held: source.slice(-1)}),
-    };
+    const holding = repairing((source) => ({text: source.slice(0, -1), held: source.slice(-1)}));
     expect(() => wholeTextShowsAsWritten(holding, 'Done.\n')).toThrow(
       'Repairs the complete text into {"text":"Done.","held":"\\n"}',
     );

@@ -16,9 +16,16 @@ export interface Streaming {
   readonly createBlocks: () => {update(text: string): MarkdownBlocksUpdate};
   readonly parse: (text: string, options?: ParseOptions) => readonly BlockNode[];
   readonly repairOpenEnd: (source: string) => RepairedEnd;
+  /** A block as it shows, repaired when it's where the text grows. */
+  readonly parseBlock: (block: MarkdownBlock, growing: boolean) => readonly BlockNode[];
 }
 
-export const core: Streaming = {createBlocks: () => new MarkdownBlocks(), parse, repairOpenEnd};
+export const core: Streaming = {
+  createBlocks: () => new MarkdownBlocks(),
+  parse,
+  repairOpenEnd,
+  parseBlock: (block, growing) => parseBlock(block, {open: growing}).nodes,
+};
 
 /** Each prefix of `text` while it's written, then `text` once it's complete. */
 function* stream(text: string): Generator<{text: string; writing: boolean}> {
@@ -28,21 +35,10 @@ function* stream(text: string): Generator<{text: string; writing: boolean}> {
 
 const at = (prefix: string) => `after ${JSON.stringify(prefix.slice(-24))} (${prefix.length})`;
 
-/**
- * A block as it shows, repaired when it's where the text grows: by `parseBlock`, which reads a long
- * list or table in parts, or for a stand-in, its source repaired and parsed whole.
- */
-const parsedBlock = (streaming: Streaming, block: MarkdownBlock, growing = false) =>
-  streaming.parse === parse && streaming.repairOpenEnd === repairOpenEnd
-    ? parseBlock(block, {open: growing}).nodes
-    : streaming.parse(growing ? streaming.repairOpenEnd(block.source).text : block.source, {
-        taskOffset: block.taskOffset,
-      });
-
 /** What shows: each block, the last open one repaired while the text is written. */
 const shown = (streaming: Streaming, {settled, open}: MarkdownBlocksUpdate, writing: boolean) => {
   const growing = writing ? open.at(-1) : undefined;
-  return [...settled, ...open].flatMap((block) => parsedBlock(streaming, block, block === growing));
+  return [...settled, ...open].flatMap((block) => streaming.parseBlock(block, block === growing));
 };
 
 /**
@@ -94,10 +90,13 @@ export function streamingEndsAsWhole(streaming: Streaming, text: string): void {
     const update = blocks.update(prefix.text);
     // Blocks parsed once stay as they were parsed, even if they changed after settling.
     for (const block of update.settled.slice(parsed.length))
-      parsed.push([...parsedBlock(streaming, block)]);
+      parsed.push([...streaming.parseBlock(block, false)]);
     open = update.open;
   }
-  const streamed = [...parsed.flat(), ...open.flatMap((block) => parsedBlock(streaming, block))];
+  const streamed = [
+    ...parsed.flat(),
+    ...open.flatMap((block) => streaming.parseBlock(block, false)),
+  ];
   const whole = streaming.parse(text);
   if (JSON.stringify(streamed) !== JSON.stringify(whole)) {
     throw new Error(
@@ -181,7 +180,7 @@ export function noPrefixShowsHalfFormulaOrDiagram(streaming: Streaming, text: st
   for (const prefix of stream(text)) {
     const growing = blocks.update(prefix.text).open.at(-1);
     if (!prefix.writing || growing === undefined) continue;
-    const nodes = parsedBlock(streaming, growing, true);
+    const nodes = streaming.parseBlock(growing, true);
     for (const node of blockNodes(nodes)) {
       const shows = halfFormulaOrDiagram(node);
       if (shows !== null) throw new Error(`Shows ${shows} ${at(prefix.text)}`);
