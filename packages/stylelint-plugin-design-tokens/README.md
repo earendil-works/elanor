@@ -61,7 +61,8 @@ Checks cover paint, borders, outlines, spacing, sizing, radii, typography, opaci
 - Margins: spacing or size tokens. Sizes (`width`, `height`, `inline-size`, `block-size`, and their minimums and maximums): size tokens or border widths, plus spacing inside `calc()` where it adjusts another value, such as `calc(100dvh - 2 * var(--padding-token))`. Breakpoints are thresholds, not sizes. `semantic.dimension.size.maxWidth` tokens are maximums: they belong in `max-inline-size` or `max-width`, or as the cap in `inline-size: min(token, …)`.
 - `box-shadow`: shadow tokens, or the border roles (border widths with border, fill/background, or focus colors) for inset borders.
 - Spacing, radii, layers, and opacity keep their own roles. A matching value alone does not make a token compatible.
-- Padding also accepts top-level `calc(var(--padding-token) - var(--border-width-token))` for border compensation, without fallbacks.
+- Padding also accepts a padding less one or more border widths in a top-level `calc()` for border compensation, such as `calc(var(--padding-token) - var(--border-width-token))`, without fallbacks. A border-compensated padding may be the base, as in `calc(calc(var(--padding-token) - var(--border-width-token)) - var(--border-width-token))`.
+- Radii (`border-radius` and its longhands) also accept a radius less border widths and paddings in a top-level `calc()` for concentric corners, such as `calc(var(--radius-token) - var(--border-width-token) - var(--padding-token))`, without fallbacks. A subtracted padding may itself be border-compensated. A compensated radius may be the base, as in `calc(calc(var(--radius-token) - var(--border-width-token)) - var(--padding-token))`.
 
 ### Transitions
 

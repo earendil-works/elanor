@@ -1,5 +1,5 @@
 import {minimatch} from 'minimatch';
-import valueParser, {type Node} from 'postcss-value-parser';
+import valueParser, {type FunctionNode, type Node} from 'postcss-value-parser';
 import type {Rule} from 'stylelint';
 
 import type {CatalogueToken} from '../catalogue.js';
@@ -192,60 +192,129 @@ function significantNodes(nodes: Node[]): Node[] {
   return nodes.filter((node) => node.type !== 'space' && node.type !== 'comment');
 }
 
-/** Resolves a bare var() operand; fallbacks remain subject to normal validation. */
-function operandToken(
-  node: Node,
-  tokens: ReadonlyMap<string, CatalogueToken>,
-): CatalogueToken | undefined {
-  if (node.type !== 'function' || node.value.toLowerCase() !== 'var') return;
-  const args = significantNodes(node.nodes);
-  if (args.length !== 1 || args[0]?.type !== 'word') return;
-  return tokens.get(args[0].value);
+/** What a compensating `calc()` operand measures, by its semantic role. */
+type Measure = 'padding' | 'borderWidth' | 'radius';
+
+/**
+ * What a compensating `calc(base - subtracted - …)` may subtract from each measure: from a
+ * padding, the border it sits inside; from a radius, the border and padding between it and an
+ * outer radius, so the corners are concentric.
+ */
+const SUBTRACTABLE = {
+  padding: ['borderWidth'],
+  radius: ['borderWidth', 'padding'],
+  borderWidth: [],
+} satisfies Record<Measure, Measure[]>;
+
+/** The properties a compensating `calc()` at the top level of their value may set. */
+const COMPENSATED_PROPERTIES: Array<{property: RegExp; measure: Measure}> = [
+  {
+    property: /^padding(?:-(?:top|right|bottom|left|(?:block|inline)(?:-start|-end)?))?$/,
+    measure: 'padding',
+  },
+  {
+    property: /^border(?:-(?:top|bottom|start|end)-(?:left|right|start|end))?-radius$/,
+    measure: 'radius',
+  },
+];
+
+function measureOf(token: CatalogueToken): Measure | undefined {
+  if (token.tier !== 'semantic' || token.type !== 'dimension') return;
+  const path = rolePath(token);
+  if (DEFAULT_ROLES['padding*']!.some((prefix) => matchesRolePrefix(path, prefix)))
+    return 'padding';
+  if (matchesRolePrefix(path, 'semantic.dimension.borderWidth.')) return 'borderWidth';
+  if (matchesRolePrefix(path, 'semantic.dimension.radius.')) return 'radius';
 }
 
-/** Recognizes only top-level calc(padding token - border-width token) values. */
-function compensatedBorderOperands(
+/** Measures a compensating `calc()` operand: a bare var() of a token, or a compensating `calc()`. */
+function operandMeasure(
+  node: Node,
+  tokens: ReadonlyMap<string, CatalogueToken>,
+): Measure | undefined {
+  if (node.type !== 'function') return;
+  const name = node.value.toLowerCase();
+  if (name === 'calc') return compensatingCalc(node, tokens)?.measure;
+  if (name !== 'var') return;
+  const args = significantNodes(node.nodes);
+  if (args.length !== 1 || args[0]?.type !== 'word') return;
+  const token = tokens.get(args[0].value);
+  return token && measureOf(token);
+}
+
+/**
+ * A recognized compensating `calc()`: its base's measure and the subtracted operands it
+ * exempts.
+ */
+interface Compensation {
+  measure: Measure;
+  subtracted: ReadonlySet<Node>;
+}
+
+/** Recognizes `calc(base - subtracted - …)` with the subtractions its base's measure allows. */
+function compensatingCalc(
+  calc: FunctionNode,
+  tokens: ReadonlyMap<string, CatalogueToken>,
+): Compensation | undefined {
+  const [base, ...subtractions] = significantNodes(calc.nodes);
+  if (!base) return;
+  // A compensating base keeps its subtractions, as if flattened into this calc().
+  const baseCalc =
+    base.type === 'function' && base.value.toLowerCase() === 'calc'
+      ? compensatingCalc(base, tokens)
+      : undefined;
+  const measure = baseCalc ? baseCalc.measure : operandMeasure(base, tokens);
+  if (!measure || subtractions.length === 0 || subtractions.length % 2 !== 0) return;
+  const subtractable: readonly Measure[] = SUBTRACTABLE[measure];
+  const subtracted = new Set(baseCalc?.subtracted);
+  for (let index = 0; index < subtractions.length; index += 2) {
+    const [operator, operand] = subtractions.slice(index, index + 2);
+    if (operator?.type !== 'word' || operator.value !== '-' || !operand) return;
+    const operandMeasured = operandMeasure(operand, tokens);
+    if (!operandMeasured || !subtractable.includes(operandMeasured)) return;
+    subtracted.add(operand);
+  }
+  return {measure, subtracted};
+}
+
+/**
+ * Finds the subtracted operands of compensating `calc()`s at the top level of a padding or
+ * radius.
+ *
+ * @param nodes The value's nodes.
+ * @param property The normalized CSS property name.
+ * @param tokens The catalogue's tokens by CSS variable.
+ * @returns The subtracted operands, which pass the property's roles.
+ */
+function compensatedOperands(
   nodes: Node[],
+  property: string,
   tokens: ReadonlyMap<string, CatalogueToken>,
 ): Set<Node> {
   const operands = new Set<Node>();
+  const measure = COMPENSATED_PROPERTIES.find(({property: pattern}) =>
+    pattern.test(property),
+  )?.measure;
+  if (!measure) return operands;
   for (const node of nodes) {
     if (node.type !== 'function' || node.value.toLowerCase() !== 'calc') continue;
-    const expression = significantNodes(node.nodes);
-    const [left, operator, right] = expression;
-    if (
-      expression.length !== 3 ||
-      !left ||
-      !right ||
-      operator?.type !== 'word' ||
-      operator.value !== '-'
-    )
-      continue;
-    const padding = operandToken(left, tokens);
-    const border = operandToken(right, tokens);
-    if (
-      padding?.tier !== 'semantic' ||
-      padding.type !== 'dimension' ||
-      border?.tier !== 'semantic' ||
-      border.type !== 'dimension'
-    )
-      continue;
-    if (
-      DEFAULT_ROLES['padding*']!.some((prefix) => matchesRolePrefix(rolePath(padding), prefix)) &&
-      matchesRolePrefix(rolePath(border), 'semantic.dimension.borderWidth.')
-    ) {
-      // Track the operand occurrence, not its name: other uses must still be checked.
-      operands.add(right);
-    }
+    const compensating = compensatingCalc(node, tokens);
+    // Track the operand occurrence, not its name: other uses must still be checked.
+    if (compensating?.measure === measure)
+      for (const operand of compensating.subtracted) operands.add(operand);
   }
   return operands;
 }
 
-/** Where a value node sits: its nearest transform function with roles, and whether it is inside `calc()`. */
+/**
+ * Where a value node sits: its nearest transform function with roles, whether it is inside
+ * `calc()` or `min()`, and whether it's subtracted in a compensating `calc()`.
+ */
 interface NodeContext {
   transformFunction: string | undefined;
   inCalc: boolean;
   inMin: boolean;
+  compensated: boolean;
 }
 
 /**
@@ -253,24 +322,29 @@ interface NodeContext {
  *
  * @param nodes The nodes to walk.
  * @param context The context of the nodes.
+ * @param subtracted The operands compensating `calc()`s subtract.
  * @param visit The callback for each node.
  */
 function walkWithContext(
   nodes: Node[],
   context: NodeContext,
+  subtracted: ReadonlySet<Node>,
   visit: (node: Node, context: NodeContext) => void,
 ): void {
   for (const node of nodes) {
-    visit(node, context);
+    const nodeContext = subtracted.has(node) ? {...context, compensated: true} : context;
+    visit(node, nodeContext);
     if (node.type !== 'function') continue;
     const name = node.value.toLowerCase();
     walkWithContext(
       node.nodes,
       {
+        ...nodeContext,
         transformFunction: name in TRANSFORM_FUNCTION_ROLES ? name : context.transformFunction,
         inCalc: context.inCalc || name === 'calc',
         inMin: context.inMin || name === 'min',
       },
+      subtracted,
       visit,
     );
   }
@@ -307,15 +381,12 @@ export const rule: Rule<true, RuleOptions> = (primary, options) => (root, result
       SIZE_PROPERTY.test(property) &&
       valuesFor(property, options.semanticRoles ?? {}) === undefined;
     const parsed = valueParser(declaration.value);
-    const compensatedBorders =
-      /^padding(?:-(?:top|right|bottom|left|(?:block|inline)(?:-start|-end)?))?$/.test(property)
-        ? compensatedBorderOperands(parsed.nodes, catalogue.tokensByVariable)
-        : new Set<Node>();
 
     walkWithContext(
       parsed.nodes,
-      {transformFunction: undefined, inCalc: false, inMin: false},
-      (node, {transformFunction, inCalc, inMin}) => {
+      {transformFunction: undefined, inCalc: false, inMin: false, compensated: false},
+      compensatedOperands(parsed.nodes, property, catalogue.tokensByVariable),
+      (node, {transformFunction, inCalc, inMin, compensated}) => {
         if (node.type !== 'function' || node.value.toLowerCase() !== 'var') return;
         const variable = node.nodes.find(
           (child) => child.type === 'word' && child.value.startsWith('--'),
@@ -362,7 +433,7 @@ export const rule: Rule<true, RuleOptions> = (primary, options) => (root, result
         if (
           token.tier === 'semantic' &&
           expectedRoles &&
-          !compensatedBorders.has(node) &&
+          !compensated &&
           !expectedRoles.some((prefix) => matchesRolePrefix(rolePath(token), prefix))
         ) {
           report(

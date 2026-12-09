@@ -32,6 +32,17 @@ async function lint(
   return result.results[0]?.warnings ?? [];
 }
 
+async function expectWarnings(
+  code: string,
+  ruleName: string,
+  warnings: Array<{line: number; text: string}>,
+) {
+  const actual = await lint(code, ruleName);
+  expect(actual.map(({line, text}) => ({line, text}))).toEqual(
+    warnings.map(({line, text}) => ({line, text: `${text} (${ruleName})`})),
+  );
+}
+
 describe('shared strict configuration', () => {
   it('loads all rules and accepts a valid CSS Module', async () => {
     const code = await readFile('tests/fixtures/valid.module.css', 'utf8');
@@ -284,6 +295,7 @@ describe(tokenPropertyCompatibilityName, () => {
         padding: ${compensatedPadding};
         padding-inline: calc(var(--semantic-dimension-space-control-padding-inline-small) - ${border});
         padding-block: calc(var(--semantic-dimension-space-control-padding-block-small) - ${border});
+        padding-inline-start: calc(${padding} - ${border} - ${border});
       }`,
       config: createStrictConfig({catalogue}),
     });
@@ -490,6 +502,58 @@ describe(`${tokenPropertyCompatibilityName} for motion`, () => {
     expect(text).toContain('expected semantic.dimension.travel.');
     expect(text).toContain('expected semantic.number.scale.');
     expect(warnings).toHaveLength(5);
+  });
+});
+
+describe(`${tokenPropertyCompatibilityName} for concentric radii`, () => {
+  const longhandRoles =
+    'expected semantic.color.border. or semantic.color.background. or semantic.color.focusRing. or semantic.dimension.borderWidth. or semantic.dimension.radius.';
+
+  it.each([
+    {
+      name: 'accepts a radius less border widths and paddings',
+      code: `.a {
+        border-radius: calc(var(--semantic-dimension-radius-small) - var(--semantic-dimension-border-width-default));
+        border-start-start-radius: calc(var(--semantic-dimension-radius-large) - var(--semantic-dimension-border-width-small) - var(--semantic-dimension-space-padding-small));
+      }`,
+      warnings: [],
+    },
+    {
+      name: 'accepts a radius less a border, then a padding',
+      code: `.a {
+        border-radius: calc(calc(var(--semantic-dimension-radius-small) - var(--semantic-dimension-border-width-default)) - var(--semantic-dimension-space-padding-small));
+      }`,
+      warnings: [],
+    },
+    {
+      name: 'rejects reversed subtraction, addition, other roles and calc() below the top level',
+      code: `.a {
+        border-radius: calc(var(--semantic-dimension-border-width-default) - var(--semantic-dimension-radius-small));
+        border-end-end-radius: calc(var(--semantic-dimension-radius-small) + var(--semantic-dimension-space-padding-small));
+        border-start-end-radius: calc(var(--semantic-dimension-radius-small) - var(--semantic-dimension-space-gap-small));
+        border-end-start-radius: max(0px, calc(var(--semantic-dimension-radius-small) - var(--semantic-dimension-space-padding-small)));
+      }`,
+      warnings: [
+        {
+          line: 2,
+          text: 'Semantic token "--semantic-dimension-border-width-default" has the wrong role for "border-radius" (expected semantic.dimension.radius.).',
+        },
+        {
+          line: 3,
+          text: `Semantic token "--semantic-dimension-space-padding-small" has the wrong role for "border-end-end-radius" (${longhandRoles}).`,
+        },
+        {
+          line: 4,
+          text: `Semantic token "--semantic-dimension-space-gap-small" has the wrong role for "border-start-end-radius" (${longhandRoles}).`,
+        },
+        {
+          line: 5,
+          text: `Semantic token "--semantic-dimension-space-padding-small" has the wrong role for "border-end-start-radius" (${longhandRoles}).`,
+        },
+      ],
+    },
+  ])('$name', async ({code, warnings}) => {
+    await expectWarnings(code, tokenPropertyCompatibilityName, warnings);
   });
 });
 
