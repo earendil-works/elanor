@@ -25,7 +25,7 @@ import {type BlockMathToken, type InlineMathToken, mathRules} from './math.ts';
 import {type FileReferenceToken, type MentionToken, referenceRules} from './mentions.ts';
 import {SearchBudget} from './search-budget.ts';
 import {strictStrikethrough} from './strikethrough.ts';
-import {textRule} from './text-rule.ts';
+import {textRules} from './text-rule.ts';
 
 const webAddressStart = /^(?:https?:\/\/|ftp:\/\/|www\.|mailto:|xmpp:)/i;
 
@@ -59,10 +59,11 @@ const boundedRules: MarkedExtension = {
       }
       return end < 0 ? false : Tokenizer.prototype.table.call(this, source.slice(0, end + 1));
     },
-    // Text up to where the lexer's changed text rule ends it.
+    // Text up to where the changed text rule ends it: marked's rule for the options, as its lexer
+    // picks `inline.breaks` or `inline.gfm`.
     inlineText(source) {
-      if (!(this.lexer instanceof BoundedLexer)) throw new Error('Lex with the bounded lexer.');
-      const text = this.lexer.changedTextRule(this.rules.inline.text).exec(source)?.[0];
+      const rule = this.options.breaks === true ? textRules.breaks : textRules.gfm;
+      const text = rule.exec(source)?.[0];
       return text === undefined ? undefined : Tokenizer.prototype.inlineText.call(this, text);
     },
     // marked's rule looks for an email address's `@` to the end of a run of characters an address may
@@ -111,7 +112,6 @@ class BoundedLexer extends Lexer {
   #inlineNesting = 0;
   /** The search budget of the paragraph it reads, which the rules that search ahead spend. */
   readonly searchBudget = new SearchBudget();
-  #textRule: RegExp | undefined;
 
   override blockTokens(src: string, tokens?: Token[], lastParagraphClipped?: boolean): Token[];
   override blockTokens(
@@ -134,12 +134,6 @@ class BoundedLexer extends Lexer {
     } finally {
       this.#nesting--;
     }
-  }
-
-  /** marked's text rule for this lexer's options, `rule`, changed (text-rule.ts): made once. */
-  changedTextRule(rule: RegExp): RegExp {
-    this.#textRule ??= textRule(rule);
-    return this.#textRule;
   }
 
   override inlineTokens(src: string, tokens: Token[] = []): Token[] {

@@ -5,6 +5,8 @@
 // - It looks only `maxEmailLocalLength` characters ahead for an email address's `@`. marked looks
 //   to the end of a run of characters an address may have, at every stop in the run, which takes
 //   time in the square of the run's length (`._a._a…`).
+import {Lexer} from 'marked';
+
 import {maxEmailLocalLength} from './limits.ts';
 
 const patches = [
@@ -14,11 +16,8 @@ const patches = [
   {find: '[A-Za-z0-9.+-]+(?=@)', replace: `[A-Za-z0-9.+-]{1,${maxEmailLocalLength}}(?=@)`},
 ];
 
-/**
- * marked's text rule `rule` (it has one with and one without `breaks`), changed. The bounded lexer
- * makes its own as it starts.
- */
-export function textRule(rule: RegExp): RegExp {
+/** marked's text rule `rule`, changed. */
+function changed(rule: RegExp): RegExp {
   let source = rule.source;
   for (const {find, replace} of patches) {
     if (!source.includes(find)) throw new Error(`marked's text rule changed: ${rule.source}`);
@@ -26,3 +25,9 @@ export function textRule(rule: RegExp): RegExp {
   }
   return new RegExp(source, rule.flags);
 }
+
+// Constants derived from marked's rules, like marked's `inline.gfm` and `inline.breaks`.
+export const textRules = {
+  gfm: changed(Lexer.rules.inline.gfm.text),
+  breaks: changed(Lexer.rules.inline.breaks.text),
+} as const;
