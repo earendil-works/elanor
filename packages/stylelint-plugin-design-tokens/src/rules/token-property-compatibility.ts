@@ -307,13 +307,20 @@ function compensatedOperands(
 }
 
 /**
+ * Dimension tokens inside these pass with any role, because they place the gradient's stops, size
+ * and position.
+ */
+const GRADIENT_FUNCTION = /^(?:repeating-)?(?:linear|radial|conic)-gradient$/;
+
+/**
  * Where a value node sits: its nearest transform function with roles, whether it is inside
- * `calc()` or `min()`, and whether it's subtracted in a compensating `calc()`.
+ * `calc()`, `min()` or a gradient, and whether it's subtracted in a compensating `calc()`.
  */
 interface NodeContext {
   transformFunction: string | undefined;
   inCalc: boolean;
   inMin: boolean;
+  inGradient: boolean;
   compensated: boolean;
 }
 
@@ -343,6 +350,7 @@ function walkWithContext(
         transformFunction: name in TRANSFORM_FUNCTION_ROLES ? name : context.transformFunction,
         inCalc: context.inCalc || name === 'calc',
         inMin: context.inMin || name === 'min',
+        inGradient: context.inGradient || GRADIENT_FUNCTION.test(name),
       },
       subtracted,
       visit,
@@ -384,9 +392,15 @@ export const rule: Rule<true, RuleOptions> = (primary, options) => (root, result
 
     walkWithContext(
       parsed.nodes,
-      {transformFunction: undefined, inCalc: false, inMin: false, compensated: false},
+      {
+        transformFunction: undefined,
+        inCalc: false,
+        inMin: false,
+        inGradient: false,
+        compensated: false,
+      },
       compensatedOperands(parsed.nodes, property, catalogue.tokensByVariable),
-      (node, {transformFunction, inCalc, inMin, compensated}) => {
+      (node, {transformFunction, inCalc, inMin, inGradient, compensated}) => {
         if (node.type !== 'function' || node.value.toLowerCase() !== 'var') return;
         const variable = node.nodes.find(
           (child) => child.type === 'word' && child.value.startsWith('--'),
@@ -434,6 +448,7 @@ export const rule: Rule<true, RuleOptions> = (primary, options) => (root, result
           token.tier === 'semantic' &&
           expectedRoles &&
           !compensated &&
+          !(inGradient && token.type === 'dimension') &&
           !expectedRoles.some((prefix) => matchesRolePrefix(rolePath(token), prefix))
         ) {
           report(

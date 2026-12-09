@@ -557,6 +557,44 @@ describe(`${tokenPropertyCompatibilityName} for concentric radii`, () => {
   });
 });
 
+describe(`${tokenPropertyCompatibilityName} for gradients`, () => {
+  it.each([
+    {
+      name: 'accepts dimension tokens inside gradients',
+      code: `.a {
+        background: linear-gradient(to right, var(--semantic-color-border-secondary) var(--semantic-dimension-border-width-default), transparent var(--semantic-dimension-border-width-default));
+        background: repeating-radial-gradient(var(--semantic-color-background-canvas) 0 var(--semantic-dimension-space-gap-small), transparent 0 var(--semantic-dimension-size-x-small));
+        border-image: radial-gradient(circle var(--semantic-dimension-size-x-small) at var(--semantic-dimension-space-gap-small) 0, var(--semantic-color-border-secondary), transparent) 1;
+      }`,
+      warnings: [],
+    },
+    {
+      name: 'still checks colors in gradients and dimensions outside them',
+      code: `.a {
+        background: conic-gradient(var(--semantic-color-text-primary), transparent);
+        background-color: var(--semantic-dimension-border-width-default);
+        background: var(--semantic-dimension-border-width-default);
+      }`,
+      warnings: [
+        {
+          line: 2,
+          text: 'Semantic token "--semantic-color-text-primary" has the wrong role for "background" (expected semantic.color.background. or semantic.color.border.).',
+        },
+        {
+          line: 3,
+          text: 'Token "--semantic-dimension-border-width-default" has type "dimension", which is incompatible with "background-color" (expected color).',
+        },
+        {
+          line: 4,
+          text: 'Semantic token "--semantic-dimension-border-width-default" has the wrong role for "background" (expected semantic.color.background. or semantic.color.border.).',
+        },
+      ],
+    },
+  ])('$name', async ({code, warnings}) => {
+    await expectWarnings(code, tokenPropertyCompatibilityName, warnings);
+  });
+});
+
 describe(transitionTypeCompatibilityName, () => {
   it('accepts the transition type each property needs', async () => {
     expect(
