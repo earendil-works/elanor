@@ -1,4 +1,3 @@
-// marked's lexer as Elanor reads Markdown: GFM with Elanor's rules, within the limits of limits.ts.
 import {
   Lexer,
   Marked,
@@ -10,6 +9,8 @@ import {
 } from 'marked';
 
 import {cjkAutolinks, cjkEmphasis} from './cjk.ts';
+// marked's lexer as Elanor reads Markdown: GFM with Elanor's rules, within the limits of limits.ts.
+import {delimiterRow} from './delimiter-row.ts';
 import {
   maxAddressLength,
   maxEmailLocalLength,
@@ -25,9 +26,6 @@ import {type FileReferenceToken, type MentionToken, referenceRules} from './ment
 import {startSearchBudget} from './search-budget.ts';
 import {strictStrikethrough} from './strikethrough.ts';
 import {textRule} from './text-rule.ts';
-
-/** A table's delimiter row, such as `| :-- | --: |`. */
-const delimiterRow = /^ {0,3}\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/;
 
 const webAddressStart = /^(?:https?:\/\/|ftp:\/\/|www\.|mailto:|xmpp:)/i;
 

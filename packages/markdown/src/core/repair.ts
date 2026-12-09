@@ -6,6 +6,7 @@
 // Repairs only cut a tail off (held) or add closing markers (before the text's trailing spaces):
 // the author's characters stay as written. Each search goes forward once, so a repair takes time in
 // proportion to the block's length.
+import {delimiterRow} from './delimiter-row.ts';
 import {inlineTag} from './inline-tags.ts';
 import {known, lexBlocks} from './lexer.ts';
 import {displayFormulaLength, inlineFormulaLength} from './math.ts';
@@ -86,7 +87,6 @@ function fenceHold(source: string, start: number): number | null | undefined {
   return partial?.[0] === fence.marker[0] ? source.length - lastLine.length : null;
 }
 
-const delimiterRow = /^[ \t]*\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/;
 const quoteMarkers = /^[ \t>]*/;
 
 /**

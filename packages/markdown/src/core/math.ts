@@ -1,3 +1,5 @@
+import {type MarkedExtension, Tokenizer} from 'marked';
+
 // Formulas in Markdown, as marked extensions: `$…$` and `\(…\)` in a line, `$$…$$` and `\[…\]` in a
 // line or on lines of their own. A ```math block is a code block `parse` reads as a formula. Ported
 // from pi's terminal Markdown (packages/tui/src/components/markdown.ts), without its pending
@@ -5,8 +7,7 @@
 //
 // Every search is bounded (limits.ts), so a text full of openings without closing delimiters takes
 // time in proportion to its length.
-import {type MarkedExtension, Tokenizer} from 'marked';
-
+import {delimiterRow} from './delimiter-row.ts';
 import {maxDisplayFormulaLength, maxInlineFormulaLength, maxParagraphLookahead} from './limits.ts';
 import type {MathLayout} from './nodes.ts';
 
@@ -75,20 +76,18 @@ function inlineMath(source: string): InlineMathToken | undefined {
   return {type: 'inlineMath', raw: source.slice(0, end + closing.length), tex, layout};
 }
 
-const tableDelimiterRow = /^ {0,3}\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$/;
-
 /**
  * Whether `source` has a GFM table's header and delimiter rows. A pipe-free delimiter row needs a
  * pipe in the header: without one, it's a thematic break.
  */
 function hasTableStart(source: string): boolean {
   const lines = source.split('\n');
-  return lines.some((delimiterRow, index) => {
+  return lines.some((delimiter, index) => {
     const header = lines[index - 1];
     return (
       header !== undefined &&
-      (delimiterRow.includes('|') || header.includes('|')) &&
-      tableDelimiterRow.test(delimiterRow)
+      (delimiter.includes('|') || header.includes('|')) &&
+      delimiterRow.test(delimiter)
     );
   });
 }

@@ -335,7 +335,7 @@ test('a prefix that wouldn’t start an id is a mistake', () => {
   expect(checkedSvg('<svg id="m"/>', 'r1-').svg).toBe('<svg id="r1-m"/>');
 });
 
-test('a drawing that fails the check shows its source, and the failure is reported', async () => {
+test('a drawing that fails the check shows its source, reported by each diagram that shows it', async () => {
   const reported = vi.fn<typeof reportError>();
   vi.stubGlobal('reportError', reported);
   const hostile = diagramEngine(async () => '<svg onload="alert(1)"></svg>');
@@ -346,9 +346,10 @@ test('a drawing that fails the check shows its source, and the failure is report
   expect(reported).toHaveBeenCalledOnce();
   await mounted.unmount();
 
-  // The engine kept the drawing: on the next mount, the check rejects it at once.
+  // The engine kept the drawing: on the next mount, the check rejects it at once, and says why.
   const again = await mount(<Diagram source="graph TD" engine={hostile} />);
   expect(again.container.querySelector('pre')?.getAttribute('data-state')).toBe('source');
+  expect(reported).toHaveBeenCalledTimes(2);
   await again.unmount();
 });
 

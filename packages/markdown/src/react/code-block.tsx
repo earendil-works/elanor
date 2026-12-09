@@ -76,13 +76,6 @@ function useDraft(
 ): Draft | undefined {
   const [draft, setDraft] = useState<Draft>();
   const drafting = useRef(false);
-  const mounted = useRef(false);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
   useEffect(() => {
     // No complete line yet: nothing to color.
     if (code === null || code === '' || drafting.current) return;
@@ -92,7 +85,8 @@ function useDraft(
     drafting.current = true;
     const done = (colors: HighlightedLines | null) => {
       drafting.current = false;
-      if (mounted.current) setDraft({engine, language, code, colors});
+      // After an unmount, React ignores the update.
+      setDraft({engine, language, code, colors});
     };
     engine.draft(code, language).then(done, (error) => {
       reportError(error);

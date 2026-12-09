@@ -4,7 +4,7 @@ import type {DiagramEngine} from '../engines/index.ts';
 import {CodeBlock} from './code-block.tsx';
 import type {MarkdownDiagramProps} from './components.ts';
 import {useDrawing} from './drawing.ts';
-import {useInserted} from './inserted.ts';
+import {useInserted, useReportedOnce} from './inserted.ts';
 import {checkedSvg, svgRisk} from './svg-check.ts';
 
 import styles from './markdown.module.css';
@@ -49,21 +49,24 @@ export function Diagram({source, engine, label = 'Diagram'}: DiagramProps) {
     engine,
     source,
     (drawer) => drawer.peek(source),
-    async (drawer) => {
-      const svg = await drawer.draw(source);
-      const risk = svg === null ? null : checkedSvg(svg, prefix).risk;
-      if (risk === null) return svg;
-      reportError(new Error(`A diagram's drawing has ${risk}, so it shows as its source.`));
-      return null;
-    },
+    (drawer) => drawer.draw(source),
   );
   const svg = drawing.state === 'drawn' ? drawing.result : null;
   // Checked once for each drawing, not each time the engine gives it at once. A drawing that fails
-  // was reported when it was drawn.
+  // shows its source, and each diagram that shows it reports why once.
   const checked = useMemo(() => (svg === null ? null : checkedSvg(svg, prefix)), [svg, prefix]);
-  // As it goes in, the check runs again on what it wrote, so that nothing it missed in writing
-  // reaches the page; then the engine's Trusted Types policy makes it insertable. Should either
-  // refuse it, the source shows, and the refusal is reported once.
+  const failure = useMemo(
+    () =>
+      checked === null || checked.risk === null
+        ? null
+        : new Error(`A diagram's drawing has ${checked.risk}, so it shows as its source.`),
+    [checked],
+  );
+  useReportedOnce(failure);
+  // Defence in depth: as it goes in, the check reads what it wrote itself, a string the drawing
+  // didn't give, so that nothing a slip in writing let through reaches the page. Then the engine's
+  // Trusted Types policy makes it insertable. Should either refuse it, the source shows, and the
+  // refusal is reported once.
   const inserted = useInserted(
     checked?.risk === null ? checked.svg : null,
     engine?.trustedTypesPolicy,

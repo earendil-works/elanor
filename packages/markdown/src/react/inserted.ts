@@ -60,12 +60,19 @@ export function useInserted(
       return {html: null, refusal};
     }
   }, [markup, policy, check, refused]);
-  const refusal = inserted?.refusal ?? null;
+  useReportedOnce(inserted?.refusal ?? null);
+  return inserted;
+}
+
+/**
+ * Reports `error` once, also where StrictMode runs effects twice as the part mounts: each error
+ * object once for each part that shows it.
+ */
+export function useReportedOnce(error: Error | null): void {
   const reported = useRef<Error | null>(null);
   useEffect(() => {
-    if (refusal === null || reported.current === refusal) return;
-    reported.current = refusal;
-    reportError(refusal);
-  }, [refusal]);
-  return inserted;
+    if (error === null || reported.current === error) return;
+    reported.current = error;
+    reportError(error);
+  }, [error]);
 }
