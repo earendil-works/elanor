@@ -65,3 +65,12 @@ test('a text with \\r\\n line breaks streams as one with \\n', () => {
   expect(() => settledBlocksNeverChange(core, text)).not.toThrow();
   expect(() => streamingEndsAsWhole(core, text)).not.toThrow();
 });
+
+// A table at its limit of cells (src/core/limits.ts) has its last rows show as text, which the
+// properties about what shows would take for syntax: only those about what it ends as apply.
+test('a table past its limit of rows streams as the whole text', () => {
+  const text = `|${'h|'.repeat(64)}\n|${'-|'.repeat(64)}\n${'| b |\n'.repeat(320)}\nDone.\n`;
+  expect(() => settledBlocksNeverChange(core, text)).not.toThrow();
+  expect(() => streamingEndsAsWhole(core, text)).not.toThrow();
+  expect(() => flickeringWritingEndsAsWhole(core, text)).not.toThrow();
+});
