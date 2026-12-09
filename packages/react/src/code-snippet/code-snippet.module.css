@@ -1,6 +1,7 @@
 @layer elanor.components {
   /* Code and actions align to the top, so a multi-line block keeps its action on the first line. */
   .root {
+    position: relative;
     box-sizing: border-box;
     display: flex;
     align-items: flex-start;
@@ -51,12 +52,48 @@
     transition: opacity var(--semantic-transition-fade);
   }
 
-  /* With a mouse, actions show on hover, on keyboard focus, and while a copy button reports a copy
-     or a failure; touch screens always show them. */
+  /* With a mouse, actions show on hover and on keyboard focus, and fade out when the pointer leaves,
+     even while a copy button reports a copy. They reserve no room: they cover the end of the first
+     line on the snippet's fill, which starts with a fade, so the code runs the full width. The button
+     keeps the same distance to the end edge as to the top. Touch screens always show them, beside
+     the code. */
   @media (hover: hover) {
-    .root:not(:hover, :focus-within)
-      .actions:not(:has([data-copy-state]:not([data-copy-state='idle']))) {
+    .root:not(:hover, :has(:focus-visible)) .actions {
       opacity: var(--semantic-number-opacity-hidden);
+    }
+
+    .actions {
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline-end: 0;
+      box-sizing: content-box;
+      padding-block: var(--semantic-dimension-space-padding-medium);
+      padding-inline: var(--semantic-dimension-space-padding-small);
+      border-start-end-radius: inherit;
+      border-end-end-radius: inherit;
+      background: var(--semantic-color-background-fill-secondary);
+    }
+
+    .actions::before {
+      position: absolute;
+      inset-block: 0;
+      inset-inline-end: 100%;
+      inline-size: var(--semantic-dimension-size-x-small);
+      background: linear-gradient(
+        to right,
+        transparent,
+        var(--semantic-color-background-fill-secondary)
+      );
+      content: '';
+      pointer-events: none;
+    }
+
+    .actions:dir(rtl)::before {
+      background: linear-gradient(
+        to left,
+        transparent,
+        var(--semantic-color-background-fill-secondary)
+      );
     }
   }
 }
