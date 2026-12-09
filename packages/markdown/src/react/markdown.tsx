@@ -12,7 +12,6 @@ import {
   type MarkdownBlock as Block,
   type MarkdownBlocksUpdate,
 } from '../core/index.ts';
-import {inDevelopment} from '../engines/development.ts';
 import type {MarkdownComponents} from './components.ts';
 import {
   MarkdownBlocksContext,
@@ -24,6 +23,7 @@ import {
 } from './context.ts';
 import {copyFormulasAsTex} from './copy-tex.ts';
 import {markdownComponents} from './defaults.tsx';
+import {inDevelopment} from './development.ts';
 import {renderBlocks} from './render.tsx';
 
 /** Warns in development when `value` gets a new identity while `same` says nothing changed. */
