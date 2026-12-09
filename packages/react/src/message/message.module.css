@@ -268,9 +268,11 @@
 
   /* A status's fixed room before the time. */
   .bubble:has(> .info > .status) {
+    /* stylelint-disable design-tokens/token-property-compatibility -- A status's icon and gap. */
     --message-status-room: calc(
       var(--semantic-dimension-size-icon-small) + var(--semantic-dimension-space-gap-small)
     );
+    /* stylelint-enable design-tokens/token-property-compatibility */
   }
 
   /*

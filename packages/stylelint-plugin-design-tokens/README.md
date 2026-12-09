@@ -65,6 +65,10 @@ Checks cover paint, borders, outlines, spacing, sizing, radii, typography, opaci
 - Padding also accepts a padding less one or more border widths in a top-level `calc()` for border compensation, such as `calc(var(--padding-token) - var(--border-width-token))`, without fallbacks. A border-compensated padding may be the base, as in `calc(calc(var(--padding-token) - var(--border-width-token)) - var(--border-width-token))`.
 - Radii (`border-radius` and its longhands) also accept a radius less border widths and paddings in a top-level `calc()` for concentric corners, such as `calc(var(--radius-token) - var(--border-width-token) - var(--padding-token))`, without fallbacks. A subtracted padding may itself be border-compensated. A compensated radius may be the base, as in `calc(calc(var(--radius-token) - var(--border-width-token)) - var(--padding-token))`.
 
+### Custom properties
+
+`token-property-compatibility` checks the tokens a property reads through the stylesheet's own custom properties, through chains and fallbacks, as if the property held their values. The stylesheet can assign a custom property in several rules or at-rules. The rule checks each assignment against every property that reads the custom property. It reports a misused token where it's assigned and names the property that reads it, with the chain of custom properties in between. Padding and radius compensation work through custom properties too, as the base, a subtracted operand or the whole value, but not in a fallback: the rule checks a compensating `calc()` there like any other value. It doesn't resolve custom properties the stylesheet doesn't assign, such as runtime variables set by a component library.
+
 ### Transitions
 
 | Transitioned property                                                                                                           | Needs                          |

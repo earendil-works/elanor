@@ -1,4 +1,5 @@
 import {minimatch} from 'minimatch';
+import type {Declaration, Root} from 'postcss';
 import valueParser, {type FunctionNode, type Node} from 'postcss-value-parser';
 import type {Rule} from 'stylelint';
 
@@ -227,139 +228,206 @@ function measureOf(token: CatalogueToken): Measure | undefined {
   if (matchesRolePrefix(path, 'semantic.dimension.radius.')) return 'radius';
 }
 
-/** Measures a compensating `calc()` operand: a bare var() of a token, or a compensating `calc()`. */
-function operandMeasure(
-  node: Node,
-  tokens: ReadonlyMap<string, CatalogueToken>,
-): Measure | undefined {
-  if (node.type !== 'function') return;
-  const name = node.value.toLowerCase();
-  if (name === 'calc') return compensatingCalc(node, tokens)?.measure;
-  if (name !== 'var') return;
-  const args = significantNodes(node.nodes);
-  if (args.length !== 1 || args[0]?.type !== 'word') return;
-  const token = tokens.get(args[0].value);
-  return token && measureOf(token);
-}
-
-/**
- * A recognized compensating `calc()`: its base's measure and the subtracted operands it
- * exempts.
- */
-interface Compensation {
-  measure: Measure;
-  subtracted: ReadonlySet<Node>;
-}
-
-/** Recognizes `calc(base - subtracted - …)` with the subtractions its base's measure allows. */
-function compensatingCalc(
-  calc: FunctionNode,
-  tokens: ReadonlyMap<string, CatalogueToken>,
-): Compensation | undefined {
-  const [base, ...subtractions] = significantNodes(calc.nodes);
-  if (!base) return;
-  // A compensating base keeps its subtractions, as if flattened into this calc().
-  const baseCalc =
-    base.type === 'function' && base.value.toLowerCase() === 'calc'
-      ? compensatingCalc(base, tokens)
-      : undefined;
-  const measure = baseCalc ? baseCalc.measure : operandMeasure(base, tokens);
-  if (!measure || subtractions.length === 0 || subtractions.length % 2 !== 0) return;
-  const subtractable: readonly Measure[] = SUBTRACTABLE[measure];
-  const subtracted = new Set(baseCalc?.subtracted);
-  for (let index = 0; index < subtractions.length; index += 2) {
-    const [operator, operand] = subtractions.slice(index, index + 2);
-    if (operator?.type !== 'word' || operator.value !== '-' || !operand) return;
-    const operandMeasured = operandMeasure(operand, tokens);
-    if (!operandMeasured || !subtractable.includes(operandMeasured)) return;
-    subtracted.add(operand);
-  }
-  return {measure, subtracted};
-}
-
-/**
- * Finds the subtracted operands of compensating `calc()`s at the top level of a padding or
- * radius.
- *
- * @param nodes The value's nodes.
- * @param property The normalized CSS property name.
- * @param tokens The catalogue's tokens by CSS variable.
- * @returns The subtracted operands, which pass the property's roles.
- */
-function compensatedOperands(
-  nodes: Node[],
-  property: string,
-  tokens: ReadonlyMap<string, CatalogueToken>,
-): Set<Node> {
-  const operands = new Set<Node>();
-  const measure = COMPENSATED_PROPERTIES.find(({property: pattern}) =>
-    pattern.test(property),
-  )?.measure;
-  if (!measure) return operands;
-  for (const node of nodes) {
-    if (node.type !== 'function' || node.value.toLowerCase() !== 'calc') continue;
-    const compensating = compensatingCalc(node, tokens);
-    // Track the operand occurrence, not its name: other uses must still be checked.
-    if (compensating?.measure === measure)
-      for (const operand of compensating.subtracted) operands.add(operand);
-  }
-  return operands;
-}
-
 /**
  * Dimension tokens inside these pass with any role, because they place the gradient's stops, size
  * and position.
  */
 const GRADIENT_FUNCTION = /^(?:repeating-)?(?:linear|radial|conic)-gradient$/;
 
-/**
- * Where a value node sits: its nearest transform function with roles, whether it is inside
- * `calc()`, `min()` or a gradient, and whether it's subtracted in a compensating `calc()`.
- */
+/** Where a token sits once the custom properties it's read through are substituted. */
 interface NodeContext {
+  /** The nearest transform function with roles. */
   transformFunction: string | undefined;
   inCalc: boolean;
   inMin: boolean;
   inGradient: boolean;
+  /** The measure a compensating `calc()` here must have; only at the top level of a value. */
+  compensable: Measure | undefined;
+  /** Whether it's subtracted in a compensating `calc()`. */
   compensated: boolean;
 }
 
+interface TokenUse {
+  token: CatalogueToken;
+  context: NodeContext;
+  /** The declaration that writes the token: the checked one, or an assignment it reads. */
+  declaration: Declaration;
+  /** The stylesheet's own custom properties it's read through, outermost first. */
+  through: readonly string[];
+}
+
+type TokenSource = Pick<TokenUse, 'declaration' | 'through'>;
+
 /**
- * Walks value nodes, passing each node its context.
- *
- * @param nodes The nodes to walk.
- * @param context The context of the nodes.
- * @param subtracted The operands compensating `calc()`s subtract.
- * @param visit The callback for each node.
+ * A recognized compensating `calc()`: its base, the base's measure, and the subtracted operands
+ * it exempts.
  */
-function walkWithContext(
-  nodes: Node[],
-  context: NodeContext,
-  subtracted: ReadonlySet<Node>,
-  visit: (node: Node, context: NodeContext) => void,
-): void {
-  for (const node of nodes) {
-    const nodeContext = subtracted.has(node) ? {...context, compensated: true} : context;
-    visit(node, nodeContext);
-    if (node.type !== 'function') continue;
-    const name = node.value.toLowerCase();
-    walkWithContext(
-      node.nodes,
-      {
-        ...nodeContext,
-        transformFunction: name in TRANSFORM_FUNCTION_ROLES ? name : context.transformFunction,
-        inCalc: context.inCalc || name === 'calc',
-        inMin: context.inMin || name === 'min',
-        inGradient: context.inGradient || GRADIENT_FUNCTION.test(name),
-      },
-      subtracted,
-      visit,
-    );
-  }
+interface Compensation {
+  base: Node;
+  measure: Measure;
+  subtracted: ReadonlySet<Node>;
+}
+
+/** A value the stylesheet assigns to one of its own custom properties. */
+interface Assignment {
+  declaration: Declaration;
+  nodes: Node[];
 }
 
 /**
- * Creates a Stylelint rule that enforces token type and semantic role compatibility.
+ * Creates a resolver for the tokens a declaration uses, directly or through every value the
+ * stylesheet assigns to its own (non-token) custom properties, in any rule or at-rule. Custom
+ * properties the stylesheet doesn't assign come from outside it and aren't resolved.
+ *
+ * @param root The stylesheet.
+ * @param tokens The catalogue's tokens by CSS variable.
+ * @returns A function listing the token uses of a declaration's value.
+ */
+function tokenResolver(
+  root: Root,
+  tokens: ReadonlyMap<string, CatalogueToken>,
+): (declaration: Declaration, property: string) => Generator<TokenUse> {
+  const assignments = new Map<string, Assignment[]>();
+  root.walkDecls(/^--/, (declaration) => {
+    if (tokens.has(declaration.prop)) return;
+    const assignment = {declaration, nodes: valueParser(declaration.value).nodes};
+    const values = assignments.get(declaration.prop);
+    if (values) values.push(assignment);
+    else assignments.set(declaration.prop, [assignment]);
+  });
+
+  /**
+   * Measures a compensating `calc()` operand: a bare var() of a token, of a custom property
+   * every assignment of which is one such operand that measures the same, or a compensating
+   * `calc()` itself.
+   */
+  const operandMeasure = (node: Node): Measure | undefined => {
+    if (node.type !== 'function') return;
+    const name = node.value.toLowerCase();
+    if (name === 'calc') return compensatingCalc(node)?.measure;
+    if (name !== 'var') return;
+    const args = significantNodes(node.nodes);
+    if (args.length !== 1 || args[0]?.type !== 'word') return;
+    const variable = args[0].value;
+    const token = tokens.get(variable);
+    return token ? measureOf(token) : customPropertyMeasure(variable);
+  };
+
+  // A custom property's measure doesn't depend on who reads it.
+  const measured = new Map<string, Measure | undefined>();
+  const customPropertyMeasure = (variable: string): Measure | undefined => {
+    if (measured.has(variable)) return measured.get(variable);
+    // Until it's measured, a cycle back to it measures nothing.
+    measured.set(variable, undefined);
+    const measures = new Set(
+      (assignments.get(variable) ?? []).map(({nodes}) => {
+        const [operand, ...rest] = significantNodes(nodes);
+        return operand && rest.length === 0 ? operandMeasure(operand) : undefined;
+      }),
+    );
+    const [measure, ...others] = measures;
+    const result = others.length === 0 ? measure : undefined;
+    measured.set(variable, result);
+    return result;
+  };
+
+  /** Recognizes `calc(base - subtracted - …)` with the subtractions its base's measure allows. */
+  const compensatingCalc = (calc: FunctionNode): Compensation | undefined => {
+    const [base, ...subtractions] = significantNodes(calc.nodes);
+    const measure = base && operandMeasure(base);
+    if (!measure || subtractions.length === 0 || subtractions.length % 2 !== 0) return;
+    const subtractable: readonly Measure[] = SUBTRACTABLE[measure];
+    const subtracted = new Set<Node>();
+    for (let index = 0; index < subtractions.length; index += 2) {
+      const [operator, operand] = subtractions.slice(index, index + 2);
+      if (operator?.type !== 'word' || operator.value !== '-' || !operand) return;
+      const operandMeasured = operandMeasure(operand);
+      if (!operandMeasured || !subtractable.includes(operandMeasured)) return;
+      subtracted.add(operand);
+    }
+    return {base, measure, subtracted};
+  };
+
+  return function* (declaration, property) {
+    // Each assignment is walked once per context: a second walk yields the misuses already
+    // reported, and a cycle ends.
+    const walked = new Map<Assignment, Set<string>>();
+
+    function* uses(
+      nodes: Node[],
+      context: NodeContext,
+      source: TokenSource,
+      compensation?: Compensation,
+    ): Generator<TokenUse> {
+      for (const node of nodes) {
+        if (node.type !== 'function') continue;
+        // The base keeps the measure, so a compensated base keeps its subtractions.
+        const nodeContext = compensation?.subtracted.has(node)
+          ? {...context, compensated: true}
+          : node === compensation?.base
+            ? {...context, compensable: compensation.measure}
+            : context;
+        const name = node.value.toLowerCase();
+        if (name === 'var') {
+          const variable = node.nodes.find(
+            (child) => child.type === 'word' && child.value.startsWith('--'),
+          )?.value;
+          const token = variable === undefined ? undefined : tokens.get(variable);
+          if (token) {
+            yield {token, context: nodeContext, ...source};
+          } else if (variable !== undefined) {
+            const key = JSON.stringify(nodeContext);
+            for (const assignment of assignments.get(variable) ?? []) {
+              const contexts = walked.get(assignment) ?? new Set<string>();
+              if (contexts.has(key)) continue;
+              walked.set(assignment, contexts.add(key));
+              yield* uses(assignment.nodes, nodeContext, {
+                declaration: assignment.declaration,
+                through: [...source.through, variable],
+              });
+            }
+          }
+          yield* uses(node.nodes, {...nodeContext, compensable: undefined}, source);
+          continue;
+        }
+        const compensating =
+          name === 'calc' && nodeContext.compensable ? compensatingCalc(node) : undefined;
+        yield* uses(
+          node.nodes,
+          {
+            ...nodeContext,
+            transformFunction: name in TRANSFORM_FUNCTION_ROLES ? name : context.transformFunction,
+            inCalc: context.inCalc || name === 'calc',
+            inMin: context.inMin || name === 'min',
+            inGradient: context.inGradient || GRADIENT_FUNCTION.test(name),
+            compensable: undefined,
+          },
+          source,
+          compensating?.measure === nodeContext.compensable ? compensating : undefined,
+        );
+      }
+    }
+
+    yield* uses(
+      valueParser(declaration.value).nodes,
+      {
+        transformFunction: undefined,
+        inCalc: false,
+        inMin: false,
+        inGradient: false,
+        compensable: COMPENSATED_PROPERTIES.find(({property: pattern}) => pattern.test(property))
+          ?.measure,
+        compensated: false,
+      },
+      {declaration, through: []},
+    );
+  };
+}
+
+/**
+ * Creates a Stylelint rule that enforces token type and semantic role compatibility, also for
+ * tokens a property reads through the stylesheet's own custom properties. Those are reported
+ * where they're assigned.
  *
  * Foundation and ignored files are excluded from enforcement.
  *
@@ -378,89 +446,75 @@ export const rule: Rule<true, RuleOptions> = (primary, options) => (root, result
     valuesFor('transform', options.semanticRoles ?? {}) === undefined
       ? TRANSFORM_FUNCTION_ROLES
       : {};
+  const tokenUses = tokenResolver(root, catalogue.tokensByVariable);
+  // A misuse read through several places or chains is reported at its assignment once.
+  const reported = new Map<Declaration, Set<string>>();
+  const reportOnce = (use: TokenUse, misuse: string): void => {
+    const misuses = reported.get(use.declaration) ?? new Set<string>();
+    if (misuses.has(misuse)) return;
+    reported.set(use.declaration, misuses.add(misuse));
+    const reading = use.through.length
+      ? `, which reads it through ${use.through.map((name) => `"${name}"`).join(' → ')}`
+      : '';
+    report(result, ruleName, use.declaration, `${misuse}${reading}.`, use.token.cssVariable);
+  };
 
-  root.walkDecls((declaration) => {
-    if (declaration.prop.startsWith('--')) return;
-    const property = declaration.prop.toLowerCase();
+  root.walkDecls((checked) => {
+    if (checked.prop.startsWith('--')) return;
+    const property = checked.prop.toLowerCase();
     const expectedTypes = valuesFor(property, typeMap);
     const propertyRoles = valuesFor(property, roleMap);
     // A configured role for this size replaces the defaults, including the calc() exception.
     const sizeCalcApplies =
       SIZE_PROPERTY.test(property) &&
       valuesFor(property, options.semanticRoles ?? {}) === undefined;
-    const parsed = valueParser(declaration.value);
 
-    walkWithContext(
-      parsed.nodes,
-      {
-        transformFunction: undefined,
-        inCalc: false,
-        inMin: false,
-        inGradient: false,
-        compensated: false,
-      },
-      compensatedOperands(parsed.nodes, property, catalogue.tokensByVariable),
-      (node, {transformFunction, inCalc, inMin, inGradient, compensated}) => {
-        if (node.type !== 'function' || node.value.toLowerCase() !== 'var') return;
-        const variable = node.nodes.find(
-          (child) => child.type === 'word' && child.value.startsWith('--'),
-        )?.value;
-        if (!variable) return;
-        const token = catalogue.tokensByVariable.get(variable);
-        if (!token) return;
-        const functionRoles =
-          property === 'transform' && transformFunction
-            ? transformFunctionRoles[transformFunction]
-            : undefined;
-        // Spacing may adjust a size inside calc(), such as subtracting an inset.
-        const sizeRoles =
-          propertyRoles && inCalc && sizeCalcApplies
-            ? [...propertyRoles, ...SIZE_CALC_ROLES]
-            : propertyRoles;
-        const expectedRoles =
-          functionRoles && functionRoles.type === token.type ? functionRoles.roles : sizeRoles;
-        if (
-          token.tier === 'semantic' &&
-          matchesRolePrefix(rolePath(token), MAX_WIDTH_ROLE) &&
-          !MAX_WIDTH_PROPERTY.test(property) &&
-          !(CAPPED_WIDTH_PROPERTY.test(property) && inMin)
-        ) {
-          report(
-            result,
-            ruleName,
-            declaration,
-            `Token "${variable}" is a maximum inline size; use it in "max-inline-size" or as the cap in "inline-size: min(…)", not in "${property}".`,
-            variable,
-          );
-          return;
-        }
-        if (expectedTypes && !expectedTypes.includes(token.type)) {
-          report(
-            result,
-            ruleName,
-            declaration,
-            `Token "${variable}" has type "${token.type}", which is incompatible with "${property}" (expected ${expectedTypes.join(', ')}).`,
-            variable,
-          );
-          return;
-        }
-        if (
-          token.tier === 'semantic' &&
-          expectedRoles &&
-          !compensated &&
-          !(inGradient && token.type === 'dimension') &&
-          !expectedRoles.some((prefix) => matchesRolePrefix(rolePath(token), prefix))
-        ) {
-          report(
-            result,
-            ruleName,
-            declaration,
-            `Semantic token "${variable}" has the wrong role for "${property}" (expected ${expectedRoles.join(' or ')}).`,
-            variable,
-          );
-        }
-      },
-    );
+    for (const use of tokenUses(checked, property)) {
+      const {token, context} = use;
+      const variable = token.cssVariable;
+      const functionRoles =
+        property === 'transform' && context.transformFunction
+          ? transformFunctionRoles[context.transformFunction]
+          : undefined;
+      // Spacing may adjust a size inside calc(), such as subtracting an inset.
+      const sizeRoles =
+        propertyRoles && context.inCalc && sizeCalcApplies
+          ? [...propertyRoles, ...SIZE_CALC_ROLES]
+          : propertyRoles;
+      const expectedRoles =
+        functionRoles && functionRoles.type === token.type ? functionRoles.roles : sizeRoles;
+      if (
+        token.tier === 'semantic' &&
+        matchesRolePrefix(rolePath(token), MAX_WIDTH_ROLE) &&
+        !MAX_WIDTH_PROPERTY.test(property) &&
+        !(CAPPED_WIDTH_PROPERTY.test(property) && context.inMin)
+      ) {
+        reportOnce(
+          use,
+          `Token "${variable}" is a maximum inline size; use it in "max-inline-size" or as the cap in "inline-size: min(…)", not in "${property}"`,
+        );
+        continue;
+      }
+      if (expectedTypes && !expectedTypes.includes(token.type)) {
+        reportOnce(
+          use,
+          `Token "${variable}" has type "${token.type}", which is incompatible with "${property}" (expected ${expectedTypes.join(', ')})`,
+        );
+        continue;
+      }
+      if (
+        token.tier === 'semantic' &&
+        expectedRoles &&
+        !context.compensated &&
+        !(context.inGradient && token.type === 'dimension') &&
+        !expectedRoles.some((prefix) => matchesRolePrefix(rolePath(token), prefix))
+      ) {
+        reportOnce(
+          use,
+          `Semantic token "${variable}" has the wrong role for "${property}" (expected ${expectedRoles.join(' or ')})`,
+        );
+      }
+    }
   });
 };
 

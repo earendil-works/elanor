@@ -13,16 +13,19 @@
   .panel,
   .inputGroup,
   .scroll {
+    /* stylelint-disable-next-line design-tokens/token-property-compatibility -- The frame's border, subtracted from the padding. */
     --composer-border: var(--semantic-dimension-border-width-small);
     --composer-radius: var(--semantic-dimension-radius-large);
     --composer-padding: calc(
       var(--semantic-dimension-space-padding-small) - var(--composer-border)
     );
-    /* IconButton's default density: the icon centred in `size.medium`. */
+    /* stylelint-disable design-tokens/token-property-compatibility -- IconButton's default density: the icon centred in `size.medium`. */
     --composer-icon-inset: calc(
       (var(--semantic-dimension-size-medium) - var(--semantic-dimension-size-icon)) / 2
     );
+    /* stylelint-enable design-tokens/token-property-compatibility */
     --composer-prompt-padding: var(--semantic-dimension-space-padding-small);
+    /* stylelint-disable-next-line design-tokens/token-property-compatibility -- The text's indent to the icons' keyline. */
     --composer-indent: calc(var(--composer-icon-inset) + var(--semantic-dimension-size-icon) / 5);
   }
 
