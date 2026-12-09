@@ -174,3 +174,5 @@ Someone may write text to make a parser slow or crash. `./core` reads it within 
 | A table of 20,000 cells, its header's included                                     | The rows past it as text                            |
 
 `src/core/limits.ts` in the package gives the reason for each.
+
+While a text streams in, `./core` reads a long list or table at the top level in parts, and with each update only its last part again. Any other block it reads whole with each update, so one that grows long takes time in the square of its length to stream: a list of 400 items nested in one item of another, streamed in 20-character chunks, takes about 3 seconds.
