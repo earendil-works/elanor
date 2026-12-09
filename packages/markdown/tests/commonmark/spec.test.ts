@@ -6,8 +6,8 @@
 //
 // Elanor makes links only to web and mail addresses, so an example compares as Elanor shows it
 // (elanor-html.ts): a local link keeps its address, as the spec's link without its title, and any
-// other link shows its label. An example excluded for safety renders inert; other excluded examples
-// don't run.
+// other link shows its label. An example excluded for safety renders inert; another excluded example
+// must still differ, so a stale exclusion fails.
 import {readFileSync} from 'node:fs';
 
 import {expect, test} from 'vitest';
@@ -48,6 +48,18 @@ test.each(examples.filter((example) => excluded.get(example.id)?.startsWith('saf
     expect(notInert(html(example), toHtmlMarkup)).toBeNull();
   },
 );
+
+/** Whether `example` is excluded for a reason other than safety: it doesn't run. */
+const differsOnPurpose = (example: Example) => {
+  const reason = excluded.get(example.id);
+  return reason !== undefined && !reason.startsWith('safety:');
+};
+
+// An exclusion whose example passes is stale: the example joins the passing ones instead.
+test.each(examples.filter(differsOnPurpose))('$id ($section) still differs', (example) => {
+  const {actual, expected} = compared(example);
+  expect(actual).not.toBe(expected);
+});
 
 test('excluded.json names only examples the specs have', () => {
   const ids = new Set(examples.map((example) => example.id));
