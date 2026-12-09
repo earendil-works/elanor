@@ -76,5 +76,9 @@ export default createStrictConfig({
     '--button-fill',
     '--button-fill-hover',
     '--button-fill-active',
+    // Internal: IconButton's fills, set per hierarchy.
+    '--icon-button-fill',
+    '--icon-button-fill-hover',
+    '--icon-button-fill-active',
   ],
 });
