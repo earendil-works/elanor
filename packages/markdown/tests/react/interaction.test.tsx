@@ -11,6 +11,7 @@ import {plainComponents} from './support.tsx';
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 const checkboxes = (container: HTMLElement) =>
@@ -96,6 +97,33 @@ test.each<[string, MarkdownProps, MarkdownProps]>([
   expect(warn.mock.calls[0]?.[0]).toMatch(new RegExp(`\`${prop}\` changed`));
   await mounted.unmount();
 });
+
+const failure = new Error('Invalid URL');
+
+test.each<[string, UrlTransform, Error[]]>([
+  [
+    'throws',
+    () => {
+      throw failure;
+    },
+    [failure],
+  ],
+  // From JavaScript, a transform may give anything.
+  ['gives what isn’t a string', () => JSON.parse('42'), []],
+])(
+  'a `urlTransform` that %s makes no address; the text renders',
+  async (_, urlTransform, reports) => {
+    const reported = vi.fn<typeof reportError>();
+    vi.stubGlobal('reportError', reported);
+    const text = '[a](https://example.com/a) and [b](https://example.com/b)';
+    const mounted = await mount(<Markdown text={text} writing urlTransform={urlTransform} />);
+    await mounted.render(<Markdown text={`${text}.`} urlTransform={urlTransform} />);
+    expect(mounted.container.querySelectorAll('a')).toHaveLength(0);
+    expect(mounted.container.textContent).toBe('a and b.');
+    expect(reported.mock.calls).toEqual(reports.map((error) => [error]));
+    await mounted.unmount();
+  },
+);
 
 test('a new `tasks` object without a new tick is warned about, one with a new tick isn’t', async () => {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});

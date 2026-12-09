@@ -18,6 +18,7 @@ import {
   MarkdownPicturesContext,
   MarkdownTasksContext,
   useMarkdownBlocksContext,
+  type MarkdownBlocksContextValue,
   type MarkdownPictures,
   type MarkdownTasks,
 } from './context.ts';
@@ -40,6 +41,38 @@ function useIdentityWarning<Value>(
       console.warn(message);
     }
   }, [value, same, message]);
+}
+
+/**
+ * `urlTransform` as the blocks parse with it, so that a mistake in it leaves the text rendering: an
+ * error it throws, or a result that isn't a string, makes no address. `reportFailures` reports each
+ * error, by its message, once, after the block that met it rendered: a server, which runs no effects,
+ * reports none.
+ */
+function guarded(
+  urlTransform: UrlTransform | undefined,
+): Pick<MarkdownBlocksContextValue, 'urlTransform' | 'reportFailures'> {
+  if (urlTransform === undefined) return {urlTransform, reportFailures: () => {}};
+  const reported = new Set<string>();
+  const failures: Error[] = [];
+  return {
+    urlTransform: (url, kind, defaultUrl) => {
+      try {
+        const result = urlTransform(url, kind, defaultUrl);
+        // From JavaScript, it may give anything: a string is its own `String()`, nothing else is.
+        return String(result) === result ? result : null;
+      } catch (thrown) {
+        const error =
+          thrown instanceof Error ? thrown : new Error('`urlTransform` threw.', {cause: thrown});
+        if (!reported.has(error.message)) failures.push(error);
+        reported.add(error.message);
+        return null;
+      }
+    },
+    reportFailures: () => {
+      for (const error of failures.splice(0)) reportError(error);
+    },
+  };
 }
 
 const always = () => true;
@@ -131,8 +164,9 @@ export interface MarkdownRootProps {
    */
   readonly viewer?: ImageViewerHandle | undefined;
   /**
-   * Decides each link's and picture's address, within Elanor's checks: see `UrlTransform`. Define
-   * the function outside your component: a new one renders every block again.
+   * Decides each link's and picture's address, within Elanor's checks: see `UrlTransform`. What it
+   * throws is reported, and makes no address. Define the function outside your component: a new
+   * one renders every block again.
    */
   readonly urlTransform?: UrlTransform | undefined;
 }
@@ -165,7 +199,7 @@ export function MarkdownRoot({
     'MarkdownRoot: `tasks` changed while its ticks did not, so every task item renders again. Pass a new object only when a tick changes.',
   );
   const blocks = useMemo(
-    () => ({components: {...markdownComponents, ...components}, breaks, urlTransform}),
+    () => ({components: {...markdownComponents, ...components}, breaks, ...guarded(urlTransform)}),
     [components, breaks, urlTransform],
   );
   const ownTasks = useOwnTasks();
@@ -235,8 +269,11 @@ export const MarkdownBlock = memo(function MarkdownBlock({
   block,
   open = false,
 }: MarkdownBlockProps) {
-  const {components, breaks, urlTransform} = useMarkdownBlocksContext('MarkdownBlock');
+  const {components, breaks, urlTransform, reportFailures} =
+    useMarkdownBlocksContext('MarkdownBlock');
   const {nodes, held} = parseBlock(block, {breaks, open, urlTransform});
+  // After every render: each one parses.
+  useEffect(reportFailures);
   return renderBlocks(nodes, {
     components,
     complete: !open,

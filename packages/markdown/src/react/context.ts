@@ -8,6 +8,8 @@ export interface MarkdownBlocksContextValue {
   readonly components: MarkdownComponents;
   readonly breaks: boolean;
   readonly urlTransform: UrlTransform | undefined;
+  /** Reports what `urlTransform` threw since the last call, each error once. */
+  readonly reportFailures: () => void;
 }
 
 /**

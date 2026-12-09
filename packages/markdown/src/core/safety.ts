@@ -85,6 +85,9 @@ function transformed(url: string | null, schemes: ReadonlySet<string>): SafeHref
  * address, a picture loads only from a web address, and either may go to a path on the page's own
  * site (`/files/chart.png`, never `//host`). Anything else counts as `null`. A diagram's links don't
  * go through it.
+ *
+ * It runs as each block parses, again with each update while a text streams in: keep it pure and
+ * cheap. What it throws, `parse` throws; `MarkdownRoot` reports it and makes no address.
  */
 export type UrlTransform = (
   url: string,
