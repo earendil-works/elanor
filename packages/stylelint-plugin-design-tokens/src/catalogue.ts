@@ -20,12 +20,15 @@ export interface TokenCatalogue {
 
 export interface LoadedCatalogue extends TokenCatalogue {
   tokensByVariable: ReadonlyMap<string, CatalogueToken>;
+  /** The prefixes of the tokens' CSS variables, one per tier, such as `--semantic-`. */
+  namespaces: readonly string[];
 }
 
 const cache = new Map<string, LoadedCatalogue>();
 
 /**
- * Loads a generated token catalogue and indexes its tokens by CSS variable.
+ * Loads a generated token catalogue, indexes its tokens by CSS variable and collects the
+ * namespaces of their CSS variables.
  *
  * Catalogues are cached by absolute path after their first load.
  *
@@ -45,6 +48,11 @@ export function loadCatalogue(filename: string): LoadedCatalogue {
   const loaded: LoadedCatalogue = {
     ...catalogue,
     tokensByVariable: new Map(catalogue.tokens.map((token) => [token.cssVariable, token])),
+    namespaces: [
+      ...new Set(
+        catalogue.tokens.flatMap((token) => /^--[^-]+-/.exec(token.cssVariable)?.[0] ?? []),
+      ),
+    ],
   };
   cache.set(absolutePath, loaded);
   return loaded;

@@ -1,6 +1,4 @@
 @layer elanor.components {
-  /* stylelint-disable design-tokens/no-non-token-custom-properties -- The fills, the edge and the remove button's size, set per variant, semantic, state and density. */
-
   /*
    * No fixed height, so chips grow with larger type: block padding and the text's line set it, or
    * the remove button where there is one. The edge is an inset shadow, so it takes no room. The
@@ -302,6 +300,4 @@
       forced-color-adjust: none;
     }
   }
-
-  /* stylelint-enable design-tokens/no-non-token-custom-properties */
 }

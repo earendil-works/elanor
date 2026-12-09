@@ -208,7 +208,7 @@
   }
 
   .rows {
-    /* stylelint-disable-next-line design-tokens/no-non-token-custom-properties -- Group preview column, set inline by token-area.tsx. */
+    /* The group preview column; token-area.tsx sets it per group. */
     --preview-size: calc(var(--semantic-dimension-size-x-large) * 2);
 
     container: token-rows / inline-size;
@@ -274,13 +274,11 @@
     .row,
     .entryHeader {
       column-gap: 0;
-      /* stylelint-disable design-tokens/no-non-token-custom-properties -- Group preview column, set inline by token-area.tsx. */
       grid-template-columns: calc(
           var(--semantic-dimension-size-icon) + var(--semantic-dimension-space-gap-small)
         ) minmax(0, 3fr) var(--semantic-dimension-space-gap-medium) minmax(0, 2fr) var(
           --semantic-dimension-space-gap-medium
         ) var(--preview-size) var(--semantic-dimension-space-padding-x-large);
-      /* stylelint-enable design-tokens/no-non-token-custom-properties */
     }
 
     .row {
@@ -452,7 +450,6 @@
   /* Wraps within the column, so the line spacing shows. */
   .lines {
     display: block;
-    /* stylelint-disable-next-line design-tokens/no-non-token-custom-properties -- Group preview column, set inline by token-area.tsx. */
     max-inline-size: min(100%, var(--preview-size));
     overflow: hidden;
     color: var(--semantic-color-text-primary);
@@ -495,7 +492,6 @@
 
   .gap[data-direction='column'] {
     flex-direction: column;
-    /* stylelint-disable-next-line design-tokens/no-non-token-custom-properties -- Group preview column, set inline by token-area.tsx. */
     inline-size: min(100%, var(--preview-size));
   }
 

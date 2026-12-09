@@ -115,18 +115,25 @@
     }
   }
 
-  /* stylelint-disable design-tokens/no-non-token-custom-properties -- Locally derived Base UI stack geometry. */
   .popup[data-stacked][data-swipe-direction='down'] {
+    /* stylelint-disable-next-line design-tokens/no-hardcoded-token-values -- The bounds of Base UI's swipe progress, not design values. */
     --stack-progress: clamp(0, var(--drawer-swipe-progress), 1);
-    --stack-scale: clamp(0, calc(1 - (var(--nested-drawers) - var(--stack-progress)) * 0.05), 1);
-    /* stylelint-disable design-tokens/token-property-compatibility -- A static stacking offset, not travel. */
+    --stack-scale: clamp(
+      0,
+      calc(
+        var(--semantic-number-scale-rest) - (var(--nested-drawers) - var(--stack-progress)) * 0.05
+      ),
+      var(--semantic-number-scale-rest)
+    );
+    /* stylelint-disable design-tokens/token-property-compatibility, design-tokens/no-hardcoded-token-values -- A static stacking offset, not travel, and its 0px floor. */
     --stack-peek: max(
       0px,
       calc(
         (var(--nested-drawers) - var(--stack-progress)) * var(--semantic-dimension-space-gap-medium)
       )
     );
-    /* stylelint-enable design-tokens/token-property-compatibility */
+    /* stylelint-enable design-tokens/token-property-compatibility, design-tokens/no-hardcoded-token-values */
+    /* stylelint-disable-next-line design-tokens/no-hardcoded-token-values -- A fallback until Base UI measures the drawers, not a design value. */
     --stack-height: var(--drawer-frontmost-height, var(--drawer-height, 0px));
 
     height: var(--drawer-height, auto);
@@ -144,7 +151,6 @@
     height: var(--drawer-frontmost-height, var(--drawer-height));
     overflow: hidden;
   }
-  /* stylelint-enable design-tokens/no-non-token-custom-properties */
 
   .backdrop {
     transition: opacity var(--semantic-transition-fade);

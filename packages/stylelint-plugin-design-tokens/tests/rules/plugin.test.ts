@@ -12,13 +12,14 @@ import plugin, {
   tokenPropertyCompatibilityName,
   transitionTypeCompatibilityName,
 } from '../../src/index.js';
+import type {RuleOptions} from '../../src/options.js';
 
 const catalogue = path.resolve('../design-tokens/dist/radius/tokens.catalog.json');
 
 async function lint(
   code: string,
   ruleName: string,
-  options: Record<string, unknown> = {},
+  options: Partial<RuleOptions> = {},
   codeFilename = '/consumer/src/component.module.css',
 ) {
   const result = await stylelint.lint({
@@ -36,8 +37,9 @@ async function expectWarnings(
   code: string,
   ruleName: string,
   warnings: Array<{line: number; text: string}>,
+  options: Partial<RuleOptions> = {},
 ) {
-  const actual = await lint(code, ruleName);
+  const actual = await lint(code, ruleName, options);
   expect(actual.map(({line, text}) => ({line, text}))).toEqual(
     warnings.map(({line, text}) => ({line, text: `${text} (${ruleName})`})),
   );
@@ -114,13 +116,13 @@ describe(noNonTokenCustomPropertiesName, () => {
       `
       @property --local-color { syntax: "<color>"; inherits: true; initial-value: red; }
       @supports (--supports-local: red) { .b { color: var(--semantic-color-text-primary); } }
-      .a { --card-gap: 1rem; color: var(--missing, var(--also-missing, #fff)); }
+      .a { --semantic-card-gap: 1rem; color: var(--missing, var(--also-missing, #fff)); }
     `,
       noNonTokenCustomPropertiesName,
     );
     expect(warnings.map((warning) => warning.text).join('\n')).toContain('--local-color');
     expect(warnings.map((warning) => warning.text).join('\n')).toContain('--supports-local');
-    expect(warnings.map((warning) => warning.text).join('\n')).toContain('--card-gap');
+    expect(warnings.map((warning) => warning.text).join('\n')).toContain('--semantic-card-gap');
     expect(warnings.map((warning) => warning.text).join('\n')).toContain('--also-missing');
     expect(warnings.every((warning) => warning.text.includes('radius'))).toBe(true);
   });
@@ -151,6 +153,77 @@ describe(noNonTokenCustomPropertiesName, () => {
         '/consumer/styles/foundation.css',
       ),
     ).toHaveLength(0);
+  });
+});
+
+describe(`${noNonTokenCustomPropertiesName} for the stylesheet's own custom properties`, () => {
+  const unknown = (name: string): string => `Unknown custom property "${name}" for brand "radius".`;
+
+  it.each([
+    {
+      name: 'accepts a custom property the stylesheet assigns, in any rule or at-rule',
+      code: `.a { gap: var(--chip-gap); }
+      @media (hover: hover) { .a:hover { --chip-gap: var(--chip-gap-wide); } }
+      .b { --chip-gap-wide: var(--semantic-dimension-space-gap-medium); }`,
+      warnings: [],
+    },
+    {
+      name: 'reports a misspelled token it reads',
+      code: `.a {
+        --chip-fill: var(--semantic-color-background-canvas-hovr);
+        background: var(--chip-fill);
+      }`,
+      warnings: [{line: 2, text: unknown('--semantic-color-background-canvas-hovr')}],
+    },
+    {
+      name: 'reports a misspelled custom property it reads',
+      code: `.a {
+        --chip-fil: var(--semantic-color-background-canvas);
+        background: var(--chip-fill);
+      }`,
+      warnings: [
+        {line: 2, text: unknown('--chip-fil')},
+        {line: 3, text: unknown('--chip-fill')},
+      ],
+    },
+    {
+      name: 'counts a container style query as a read',
+      code: `.a { --theme: dark; }
+      @container style(--theme: dark) { .b { color: var(--semantic-color-text-primary); } }`,
+      warnings: [],
+    },
+    {
+      name: 'reports a custom property the stylesheet assigns but never reads',
+      code: `.a {
+        --chip-fil: red;
+        color: var(--chip-fill);
+      }`,
+      options: {allowCustomProperties: ['--chip-fill']},
+      warnings: [{line: 2, text: unknown('--chip-fil')}],
+    },
+    {
+      name: 'reports a name in a token namespace that the catalogue lacks, though assigned',
+      code: `.a {
+        --semantic-color-background-canvass: var(--semantic-color-background-canvas);
+        --chip-fill: var(--semantic-color-background-canvass);
+        background: var(--chip-fill);
+      }`,
+      warnings: [
+        {line: 2, text: unknown('--semantic-color-background-canvass')},
+        {line: 3, text: unknown('--semantic-color-background-canvass')},
+      ],
+    },
+    {
+      name: 'accepts an allow-listed custom property set outside the stylesheet',
+      code: `.a {
+        --chip-gap: var(--vendor-gap);
+        gap: var(--chip-gap);
+      }`,
+      options: {allowCustomProperties: ['--vendor-*']},
+      warnings: [],
+    },
+  ])('$name', async ({code, options, warnings}) => {
+    await expectWarnings(code, noNonTokenCustomPropertiesName, warnings, options);
   });
 });
 
@@ -281,6 +354,245 @@ describe(noHardcodedTokenValuesName, () => {
         noHardcodedTokenValuesName,
       ),
     ).toHaveLength(0);
+  });
+});
+
+describe(`${noHardcodedTokenValuesName} through custom properties`, () => {
+  const token = 'use a radius design token.';
+
+  it.each([
+    {
+      name: 'reports a literal at the assignment',
+      code: `.a {
+        --chip-gap: 8px;
+        gap: var(--chip-gap);
+      }`,
+      warnings: [
+        {
+          line: 2,
+          text: `Unexpected hardcoded dimension value "8px" for "gap", which reads it through "--chip-gap"; ${token}`,
+        },
+      ],
+    },
+    {
+      name: 'follows a chain across rules and at-rules',
+      code: `.a { gap: var(--chip-gap); }
+      @media (hover: hover) { .a:hover { --chip-gap: var(--chip-gap-wide); } }
+      .b { --chip-gap-wide: 1rem; }`,
+      warnings: [
+        {
+          line: 3,
+          text: `Unexpected hardcoded dimension value "1rem" for "gap", which reads it through "--chip-gap" → "--chip-gap-wide"; ${token}`,
+        },
+      ],
+    },
+    {
+      name: 'follows fallbacks',
+      code: `.a {
+        --chip-gap: var(--chip-custom, 8px);
+        --chip-edge: #fff;
+        gap: var(--chip-gap);
+        border-color: var(--chip-custom, var(--chip-edge));
+      }`,
+      warnings: [
+        {
+          line: 2,
+          text: `Unexpected hardcoded dimension value "8px" for "gap", which reads it through "--chip-gap"; ${token}`,
+        },
+        {
+          line: 3,
+          text: `Unexpected hardcoded color value "#fff" for "border-color", which reads it through "--chip-edge"; ${token}`,
+        },
+      ],
+    },
+    {
+      name: 'stops at a cycle',
+      code: `.a {
+        --a: var(--b);
+        --b: var(--a, 8px);
+        gap: var(--a);
+      }`,
+      warnings: [
+        {
+          line: 3,
+          text: `Unexpected hardcoded dimension value "8px" for "gap", which reads it through "--a" → "--b"; ${token}`,
+        },
+      ],
+    },
+    {
+      name: 'checks a value as the property that reads it, and not when nothing reads it',
+      code: `.a {
+        --unread: 8px;
+        --level: 10;
+        z-index: var(--level);
+        flex-grow: var(--level);
+      }`,
+      warnings: [
+        {
+          line: 3,
+          text: `Unexpected hardcoded number value "10" for "z-index", which reads it through "--level"; ${token}`,
+        },
+      ],
+    },
+    {
+      name: 'accepts a lone number read as a factor in calc()',
+      code: `.a {
+        --direction: -1;
+        --grow: 1.1;
+        transform: translateX(calc(var(--direction) * var(--semantic-dimension-travel-press))) scale(var(--grow));
+      }`,
+      warnings: [
+        {
+          line: 3,
+          text: `Unexpected hardcoded number value "1.1" for "transform", which reads it through "--grow"; ${token}`,
+        },
+      ],
+    },
+    {
+      name: 'reports a number read as a factor of a product without a token',
+      code: `.a {
+        --n: 0.5;
+        opacity: calc(var(--n) * 1);
+      }`,
+      warnings: [
+        {line: 3, text: `Unexpected hardcoded number value "1"; ${token}`},
+        {
+          line: 2,
+          text: `Unexpected hardcoded number value "0.5" for "opacity", which reads it through "--n"; ${token}`,
+        },
+      ],
+    },
+    {
+      name: 'reports a number multiplying a custom property without a token',
+      code: `.a {
+        --one: 1;
+        opacity: calc(0.5 * var(--one));
+      }`,
+      warnings: [
+        {line: 3, text: `Unexpected hardcoded number value "0.5"; ${token}`},
+        {
+          line: 2,
+          text: `Unexpected hardcoded number value "1" for "opacity", which reads it through "--one"; ${token}`,
+        },
+      ],
+    },
+    {
+      name: 'checks a number read in a fallback like a fallback',
+      code: `.a {
+        --two: 2;
+        transform: translateX(calc(var(--external, var(--two)) * var(--semantic-dimension-travel-press)));
+      }`,
+      warnings: [
+        {
+          line: 2,
+          text: `Unexpected hardcoded number value "2" for "transform", which reads it through "--two"; ${token}`,
+        },
+      ],
+    },
+    {
+      name: 'accepts the unit of a token factor read through a custom property',
+      code: `.a {
+        --unit: 1em;
+        --step: 2em;
+        font-size: calc(var(--semantic-number-font-scale-inline-code) * var(--unit));
+        margin: calc(var(--semantic-number-font-scale-inline-code) * var(--step));
+      }`,
+      warnings: [
+        {
+          line: 3,
+          text: `Unexpected hardcoded dimension value "2em" for "margin", which reads it through "--step"; ${token}`,
+        },
+      ],
+    },
+    {
+      name: 'counts a token in a fallback for a factor',
+      code: `.a {
+        --scale: 0.5;
+        --one: 1;
+        opacity: calc(var(--scale) * var(--one, var(--semantic-number-opacity-disabled)));
+      }`,
+      warnings: [
+        {
+          line: 3,
+          text: `Unexpected hardcoded number value "1" for "opacity", which reads it through "--one"; ${token}`,
+        },
+      ],
+    },
+    {
+      name: 'checks a number read both as a factor and as a value',
+      code: `.a {
+        --k: 2;
+        transform: translateX(calc(var(--k) * var(--semantic-dimension-travel-press))) scale(var(--k));
+      }`,
+      warnings: [
+        {
+          line: 2,
+          text: `Unexpected hardcoded number value "2" for "transform", which reads it through "--k"; ${token}`,
+        },
+      ],
+    },
+    {
+      name: 'checks an @property initial value as an assignment',
+      code: `@property --g { syntax: "<length>"; inherits: false; initial-value: 8px; }
+      .a { gap: var(--g); }`,
+      warnings: [
+        {
+          line: 1,
+          text: `Unexpected hardcoded dimension value "8px" for "gap", which reads it through "--g"; ${token}`,
+        },
+      ],
+    },
+    {
+      name: 'checks a value read in the font shorthand by the part it fills',
+      code: `.a {
+        --family: Inter;
+        --leading: 1.5;
+        font: 16px/var(--leading) var(--family);
+      }`,
+      warnings: [
+        {line: 4, text: `Unexpected hardcoded dimension value "16px"; ${token}`},
+        {
+          line: 3,
+          text: `Unexpected hardcoded number value "1.5" for "font", which reads it through "--leading"; ${token}`,
+        },
+        {
+          line: 2,
+          text: `Unexpected hardcoded fontFamily value "Inter" for "font", which reads it through "--family"; ${token}`,
+        },
+      ],
+    },
+    {
+      name: 'reports a literal read by several declarations once',
+      code: `.a { --x: 8px; }
+      .b { gap: var(--x); }
+      .c { gap: var(--x); }`,
+      warnings: [
+        {
+          line: 1,
+          text: `Unexpected hardcoded dimension value "8px" for "gap", which reads it through "--x"; ${token}`,
+        },
+      ],
+    },
+    {
+      name: 'reports a literal once per property that reads it',
+      code: `.a {
+        --x: 8px;
+        gap: var(--x);
+        padding: var(--x);
+      }`,
+      warnings: [
+        {
+          line: 2,
+          text: `Unexpected hardcoded dimension value "8px" for "gap", which reads it through "--x"; ${token}`,
+        },
+        {
+          line: 2,
+          text: `Unexpected hardcoded dimension value "8px" for "padding", which reads it through "--x"; ${token}`,
+        },
+      ],
+    },
+  ])('$name', async ({code, warnings}) => {
+    await expectWarnings(code, noHardcodedTokenValuesName, warnings);
   });
 });
 
@@ -693,6 +1005,15 @@ describe(`${tokenPropertyCompatibilityName} through custom properties`, () => {
           text: 'Semantic token "--semantic-dimension-border-width-small" has the wrong role for "margin-inline" (expected semantic.dimension.space. or semantic.dimension.size.), which reads it through "--padding" → "--border".',
         },
       ],
+    },
+    {
+      name: 'measures a registered custom property by its assignments, not its initial value',
+      code: `@property --p { syntax: "<length>"; inherits: false; initial-value: 0px; }
+      .a {
+        --p: var(--semantic-dimension-border-width-default);
+        padding: calc(var(--semantic-dimension-space-padding-medium) - var(--p));
+      }`,
+      warnings: [],
     },
     {
       name: 'accepts compatible tokens and ignores properties set outside the stylesheet',
