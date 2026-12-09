@@ -10,6 +10,11 @@ const strictConfig = createStrictConfig({
 
 export default {
   ...strictConfig,
+  rules: {
+    ...strictConfig.rules,
+    // `astro.config.ts` adds these prefixes with autoprefixer.
+    'property-no-vendor-prefix': true,
+  },
   overrides: [
     {
       files: ['**/*.astro'],

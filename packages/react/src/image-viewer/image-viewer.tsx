@@ -138,9 +138,6 @@ export function ImageViewerRoot<Item extends ImageViewerItem>({
   const open = (openProp ?? ownOpen) && picture !== undefined;
 
   const surface = useRef<HTMLDivElement>(null);
-  const setSurface = useCallback((element: HTMLDivElement | null) => {
-    surface.current = element;
-  }, []);
 
   const change = (next: boolean, details: ImageViewerRootChangeEventDetails) => {
     // On touch the picture's menu doesn't take focus, so its Escape reaches the dialog too.
@@ -210,7 +207,7 @@ export function ImageViewerRoot<Item extends ImageViewerItem>({
               focusable(opened.origin) ??
               finalFocus?.() ??
               null,
-            setSurface,
+            surface,
           },
         };
 
@@ -248,7 +245,7 @@ export interface ImageViewerTriggerProps<
  * `type="button"` and `aria-haspopup="dialog"`.
  */
 export function ImageViewerTrigger<Item extends ImageViewerItem>({
-  ref,
+  ref = null,
   render,
   handle,
   pictures,
@@ -271,7 +268,7 @@ export function ImageViewerTrigger<Item extends ImageViewerItem>({
   return useRender({
     defaultTagName: 'button',
     render,
-    ref: useMergedRef(ref, register),
+    ref: [ref, register],
     props: mergeProps<'button'>(
       {
         // Only on the default element: even `type: undefined` overrides a `render` element's.
@@ -379,10 +376,10 @@ export interface ImageViewerPictureProps extends Omit<
  * menu, render Picture as the `ContextMenu.Trigger` (`render={<ImageViewer.Picture />}`), so a
  * long press doesn't move the picture and Escape closes only the menu.
  */
-export function ImageViewerPicture({ref, render, ...props}: ImageViewerPictureProps) {
+export function ImageViewerPicture({ref = null, render, ...props}: ImageViewerPictureProps) {
   const {state, actions, meta} = useImageViewerContext('ImageViewer.Picture');
   const {popup, backdrop} = useImageViewerPopupContext('ImageViewer.Picture');
-  const surface = useRef<HTMLDivElement>(null);
+  const {surface} = meta;
   const track = useRef<HTMLDivElement>(null);
   const slot = useRef<HTMLDivElement>(null);
   const zoom = useRef<HTMLDivElement>(null);
@@ -414,7 +411,7 @@ export function ImageViewerPicture({ref, render, ...props}: ImageViewerPicturePr
     });
     gestures.current = attached;
     return attached.detach;
-  }, [backdrop, popup]);
+  }, [backdrop, popup, surface]);
 
   useLayoutEffect(() => gestures.current?.reset(), [state.position]);
 
@@ -437,7 +434,7 @@ export function ImageViewerPicture({ref, render, ...props}: ImageViewerPicturePr
   return useRender({
     defaultTagName: 'div',
     render,
-    ref: useMergedRef(useMergedRef(ref, surface), meta.setSurface),
+    ref: [ref, surface],
     props: mergeProps<'div'>(
       {
         className: styles.picture,

@@ -99,7 +99,10 @@ export function SideNavigationItem({ref, className, ...props}: SideNavigationIte
 
 export interface SideNavigationLinkProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
   readonly ref?: Ref<HTMLAnchorElement> | undefined;
-  /** Marks the current page and sets `aria-current="page"`. */
+  /**
+   * Marks the current page and sets `aria-current="page"`. A router link that sets
+   * `aria-current="page"` itself marks the current page without it.
+   */
   readonly active?: boolean;
   /** Decorative icon before the label. */
   readonly iconStart?: ReactNode;
@@ -120,6 +123,7 @@ export function SideNavigationLink({
   ...props
 }: SideNavigationLinkProps) {
   const compact = useContext(CompactContext);
+  const current = active || props['aria-current'] === 'page';
   const compactLabel =
     props['aria-label'] ??
     (typeof children === 'string' || typeof children === 'number' ? String(children) : undefined);
@@ -140,7 +144,7 @@ export function SideNavigationLink({
         ref={ref}
         aria-label={compact ? compactLabel : props['aria-label']}
         aria-current={active ? 'page' : props['aria-current']}
-        data-active={active ? '' : undefined}
+        data-active={current ? '' : undefined}
         data-compact={compact ? '' : undefined}
         className={classes(styles.link, className)}
       >

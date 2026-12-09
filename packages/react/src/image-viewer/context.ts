@@ -1,4 +1,4 @@
-import {createContext, use} from 'react';
+import {createContext, use, type RefObject} from 'react';
 
 import type {ImageViewerCloseReason} from './gestures.ts';
 import type {ImageViewerItem} from './handle.ts';
@@ -39,7 +39,7 @@ export interface ImageViewerContextValue {
     /** The current picture's thumbnail, else the origin, else Root's `finalFocus`. */
     readonly focusTarget: () => HTMLElement | null;
     /** The Picture's element: while its menu is open, Escape is the menu's. */
-    readonly setSurface: (element: HTMLDivElement | null) => void;
+    readonly surface: RefObject<HTMLDivElement | null>;
   };
 }
 

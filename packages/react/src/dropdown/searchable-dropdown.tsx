@@ -16,6 +16,7 @@ import {
 import {defaultCheck, listStyles, POPUP_SIDE_OFFSET} from './dropdown-list.tsx';
 import type {DropdownTriggerDensity, DropdownTriggerVariant} from './dropdown.tsx';
 
+import triggerStyles from './dropdown-trigger.module.css';
 import styles from './searchable-dropdown.module.css';
 
 export type {
@@ -157,7 +158,7 @@ export function SearchableDropdownLabel({ref, className, ...props}: SearchableDr
     <BaseCombobox.Label
       {...props}
       ref={ref}
-      className={mergeClassName<BaseCombobox.Label.State>(styles.label, className)}
+      className={mergeClassName<BaseCombobox.Label.State>(triggerStyles.label, className)}
     />
   );
 }
@@ -171,7 +172,7 @@ export function SearchableDropdownPrefix({
 }: SearchableDropdownPrefixProps) {
   return (
     // As in Dropdown.Prefix: hidden from the value, with the colon outside the name.
-    <span className={styles.prefix} aria-hidden="true">
+    <span className={triggerStyles.prefix} aria-hidden="true">
       <BaseCombobox.Label
         {...props}
         // Base UI's label cancels `pointerdown`, which stops the trigger from opening.
@@ -199,7 +200,7 @@ export function SearchableDropdownTrigger({
       ref={mergedRef}
       data-density={density}
       data-variant={variant}
-      className={mergeClassName<BaseCombobox.Trigger.State>(styles.trigger, className)}
+      className={mergeClassName<BaseCombobox.Trigger.State>(triggerStyles.trigger, className)}
     />
   );
 }
@@ -214,7 +215,7 @@ export function SearchableDropdownIcon({
     <BaseCombobox.Icon
       {...props}
       ref={ref}
-      className={mergeClassName<BaseCombobox.Icon.State>(styles.icon, className)}
+      className={mergeClassName<BaseCombobox.Icon.State>(triggerStyles.icon, className)}
     >
       {children ?? <KeyboardArrowDownIcon />}
     </BaseCombobox.Icon>

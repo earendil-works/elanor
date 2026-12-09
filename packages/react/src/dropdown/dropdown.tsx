@@ -13,6 +13,7 @@ import {
 } from './dropdown-control.tsx';
 import {defaultCheck, listStyles, POPUP_SIDE_OFFSET} from './dropdown-list.tsx';
 
+import triggerStyles from './dropdown-trigger.module.css';
 import styles from './dropdown.module.css';
 
 export type {
@@ -134,7 +135,7 @@ export function DropdownLabel({ref, className, ...props}: DropdownLabelProps) {
     <BaseSelect.Label
       {...props}
       ref={ref}
-      className={mergeClassName<BaseSelect.Label.State>(styles.label, className)}
+      className={mergeClassName<BaseSelect.Label.State>(triggerStyles.label, className)}
     />
   );
 }
@@ -144,7 +145,7 @@ export function DropdownPrefix({ref, className, onPointerDown, ...props}: Dropdo
   return (
     // The trigger is named by `aria-labelledby`, so its content hides the prefix to read as the
     // value alone. The colon is drawn on this wrapper, outside the name.
-    <span className={styles.prefix} aria-hidden="true">
+    <span className={triggerStyles.prefix} aria-hidden="true">
       <BaseSelect.Label
         {...props}
         // Base UI's label cancels `pointerdown`, which stops the trigger from opening.
@@ -172,7 +173,7 @@ export function DropdownTrigger({
       ref={mergedRef}
       data-density={density}
       data-variant={variant}
-      className={mergeClassName<BaseSelect.Trigger.State>(styles.trigger, className)}
+      className={mergeClassName<BaseSelect.Trigger.State>(triggerStyles.trigger, className)}
     />
   );
 }
@@ -182,7 +183,7 @@ export function DropdownIcon({ref, className, children, ...props}: DropdownIconP
     <BaseSelect.Icon
       {...props}
       ref={ref}
-      className={mergeClassName<BaseSelect.Icon.State>(styles.icon, className)}
+      className={mergeClassName<BaseSelect.Icon.State>(triggerStyles.icon, className)}
     >
       {children ?? defaultDownArrow}
     </BaseSelect.Icon>

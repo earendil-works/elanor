@@ -823,10 +823,6 @@ export function ComposerSuggestionItem({
         'aria-selected': highlighted,
         'aria-disabled': stale || disabled || undefined,
         className: styles.item,
-        // Keeps the focus and the caret in the prompt.
-        onPointerDown: (event) => {
-          if (event.button === 0) event.preventDefault();
-        },
         onPointerMove: (event) => {
           if (event.pointerType === 'mouse' && !highlighted) highlight(index, event.nativeEvent);
         },

@@ -25,6 +25,7 @@ import {
 import {flushSync} from 'react-dom';
 
 import {classes, mergeClassName} from '../utils/class-names.ts';
+import {isPlainClick} from '../utils/events.ts';
 import {useMergedRef} from '../utils/refs.ts';
 
 import styles from './top-navigation-menu.module.css';
@@ -319,7 +320,10 @@ export interface TopNavigationMenuLinkProps extends AnchorHTMLAttributes<HTMLAnc
   readonly active?: boolean;
 }
 
-/** A link in the menu. Choosing it closes the menu. */
+/**
+ * A link in the menu. A plain click closes the menu. A click with a modifier key, such as one that
+ * opens a new tab, leaves it open.
+ */
 export function TopNavigationMenuLink({
   ref,
   active = false,
@@ -341,7 +345,7 @@ export function TopNavigationMenuLink({
       className={classes(styles.link, className)}
       onClick={(event) => {
         onClick?.(event);
-        close();
+        if (isPlainClick(event)) close();
       }}
     >
       <span className={styles.label}>{children}</span>
