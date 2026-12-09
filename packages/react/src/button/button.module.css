@@ -74,38 +74,56 @@
   }
 
   .root[data-hierarchy='primary'][data-semantic='neutral'] {
-    background: var(--semantic-color-background-fill-primary);
+    --button-fill: var(--semantic-color-background-fill-primary);
+    --button-fill-hover: var(--semantic-color-background-fill-primary-hover);
+    --button-fill-active: var(--semantic-color-background-fill-primary-active);
+
     color: var(--semantic-color-text-on-primary-fill);
   }
 
   .root[data-hierarchy='primary'][data-semantic='negative'] {
-    background: var(--semantic-color-background-fill-primary-negative);
+    --button-fill: var(--semantic-color-background-fill-primary-negative);
+    --button-fill-hover: var(--semantic-color-background-fill-primary-negative-hover);
+    --button-fill-active: var(--semantic-color-background-fill-primary-negative-active);
+
     color: var(--semantic-color-text-on-primary-fill);
   }
 
   .root[data-hierarchy='primary'][data-semantic='positive'] {
-    background: var(--semantic-color-background-fill-primary-positive);
+    --button-fill: var(--semantic-color-background-fill-primary-positive);
+    --button-fill-hover: var(--semantic-color-background-fill-primary-positive-hover);
+    --button-fill-active: var(--semantic-color-background-fill-primary-positive-active);
+
     color: var(--semantic-color-text-on-primary-fill);
   }
 
   .root[data-hierarchy='secondary'][data-semantic='neutral'] {
+    --button-fill: var(--semantic-color-background-fill-ghost);
+    --button-fill-hover: var(--semantic-color-background-fill-ghost-hover);
+    --button-fill-active: var(--semantic-color-background-fill-ghost-active);
+
     box-shadow: inset 0 0 0 var(--semantic-dimension-border-width-default)
       var(--semantic-color-border-information);
-    background: var(--semantic-color-background-fill-ghost);
     color: var(--semantic-color-text-information);
   }
 
   .root[data-hierarchy='secondary'][data-semantic='negative'] {
+    --button-fill: var(--semantic-color-background-fill-ghost-negative);
+    --button-fill-hover: var(--semantic-color-background-fill-ghost-negative-hover);
+    --button-fill-active: var(--semantic-color-background-fill-ghost-negative-active);
+
     box-shadow: inset 0 0 0 var(--semantic-dimension-border-width-default)
       var(--semantic-color-border-negative);
-    background: var(--semantic-color-background-fill-ghost-negative);
     color: var(--semantic-color-text-negative);
   }
 
   .root[data-hierarchy='secondary'][data-semantic='positive'] {
+    --button-fill: var(--semantic-color-background-fill-ghost-positive);
+    --button-fill-hover: var(--semantic-color-background-fill-ghost-positive-hover);
+    --button-fill-active: var(--semantic-color-background-fill-ghost-positive-active);
+
     box-shadow: inset 0 0 0 var(--semantic-dimension-border-width-default)
       var(--semantic-color-border-positive);
-    background: var(--semantic-color-background-fill-ghost-positive);
     color: var(--semantic-color-text-positive);
   }
 
@@ -114,91 +132,39 @@
   }
 
   .root[data-hierarchy='tertiary'][data-semantic='neutral'] {
-    background: var(--semantic-color-background-fill-ghost);
+    --button-fill: var(--semantic-color-background-fill-ghost);
+    --button-fill-hover: var(--semantic-color-background-fill-ghost-hover);
+    --button-fill-active: var(--semantic-color-background-fill-ghost-active);
   }
 
   .root[data-hierarchy='tertiary'][data-semantic='negative'] {
-    background: var(--semantic-color-background-fill-ghost-negative);
+    --button-fill: var(--semantic-color-background-fill-ghost-negative);
+    --button-fill-hover: var(--semantic-color-background-fill-ghost-negative-hover);
+    --button-fill-active: var(--semantic-color-background-fill-ghost-negative-active);
+
     color: var(--semantic-color-text-negative);
   }
 
   .root[data-hierarchy='tertiary'][data-semantic='positive'] {
-    background: var(--semantic-color-background-fill-ghost-positive);
+    --button-fill: var(--semantic-color-background-fill-ghost-positive);
+    --button-fill-hover: var(--semantic-color-background-fill-ghost-positive-hover);
+    --button-fill-active: var(--semantic-color-background-fill-ghost-positive-active);
+
     color: var(--semantic-color-text-positive);
   }
 
+  .root {
+    background: var(--button-fill);
+  }
+
   @media (hover: hover) {
-    .root[data-hierarchy='primary'][data-semantic='neutral']:hover:not([data-disabled]) {
-      background: var(--semantic-color-background-fill-primary-hover);
-    }
-
-    .root[data-hierarchy='primary'][data-semantic='negative']:hover:not([data-disabled]) {
-      background: var(--semantic-color-background-fill-primary-negative-hover);
-    }
-
-    .root[data-hierarchy='primary'][data-semantic='positive']:hover:not([data-disabled]) {
-      background: var(--semantic-color-background-fill-primary-positive-hover);
-    }
-
-    .root[data-hierarchy='secondary'][data-semantic='neutral']:hover:not([data-disabled]) {
-      background: var(--semantic-color-background-fill-ghost-hover);
-    }
-
-    .root[data-hierarchy='secondary'][data-semantic='negative']:hover:not([data-disabled]) {
-      background: var(--semantic-color-background-fill-ghost-negative-hover);
-    }
-
-    .root[data-hierarchy='secondary'][data-semantic='positive']:hover:not([data-disabled]) {
-      background: var(--semantic-color-background-fill-ghost-positive-hover);
-    }
-
-    .root[data-hierarchy='tertiary'][data-semantic='neutral']:hover:not([data-disabled]) {
-      background: var(--semantic-color-background-fill-ghost-hover);
-    }
-
-    .root[data-hierarchy='tertiary'][data-semantic='negative']:hover:not([data-disabled]) {
-      background: var(--semantic-color-background-fill-ghost-negative-hover);
-    }
-
-    .root[data-hierarchy='tertiary'][data-semantic='positive']:hover:not([data-disabled]) {
-      background: var(--semantic-color-background-fill-ghost-positive-hover);
+    .root:hover:not([data-disabled]) {
+      background: var(--button-fill-hover);
     }
   }
 
-  .root[data-hierarchy='primary'][data-semantic='neutral']:active:not([data-disabled]) {
-    background: var(--semantic-color-background-fill-primary-active);
-  }
-
-  .root[data-hierarchy='primary'][data-semantic='negative']:active:not([data-disabled]) {
-    background: var(--semantic-color-background-fill-primary-negative-active);
-  }
-
-  .root[data-hierarchy='primary'][data-semantic='positive']:active:not([data-disabled]) {
-    background: var(--semantic-color-background-fill-primary-positive-active);
-  }
-
-  .root[data-hierarchy='secondary'][data-semantic='neutral']:active:not([data-disabled]) {
-    background: var(--semantic-color-background-fill-ghost-active);
-  }
-
-  .root[data-hierarchy='secondary'][data-semantic='negative']:active:not([data-disabled]) {
-    background: var(--semantic-color-background-fill-ghost-negative-active);
-  }
-
-  .root[data-hierarchy='secondary'][data-semantic='positive']:active:not([data-disabled]) {
-    background: var(--semantic-color-background-fill-ghost-positive-active);
-  }
-
-  .root[data-hierarchy='tertiary'][data-semantic='neutral']:active:not([data-disabled]) {
-    background: var(--semantic-color-background-fill-ghost-active);
-  }
-
-  .root[data-hierarchy='tertiary'][data-semantic='negative']:active:not([data-disabled]) {
-    background: var(--semantic-color-background-fill-ghost-negative-active);
-  }
-
-  .root[data-hierarchy='tertiary'][data-semantic='positive']:active:not([data-disabled]) {
-    background: var(--semantic-color-background-fill-ghost-positive-active);
+  .root:active:not([data-disabled]) {
+    background: var(--button-fill-active);
   }
 
   /* The touch press; see `useTouchPress`. */

@@ -72,5 +72,13 @@ export default createStrictConfig({
     '--notice-active',
     // Internal: the glint's direction, -1 in right-to-left.
     '--notice-direction',
+    // Internal: Button's fills, set per hierarchy and semantic.
+    '--button-fill',
+    '--button-fill-hover',
+    '--button-fill-active',
+    // Internal: IconButton's fills, set per hierarchy.
+    '--icon-button-fill',
+    '--icon-button-fill-hover',
+    '--icon-button-fill-active',
   ],
 });
