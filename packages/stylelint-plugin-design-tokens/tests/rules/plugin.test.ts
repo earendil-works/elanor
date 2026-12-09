@@ -32,6 +32,17 @@ async function lint(
   return result.results[0]?.warnings ?? [];
 }
 
+async function expectWarnings(
+  code: string,
+  ruleName: string,
+  warnings: Array<{line: number; text: string}>,
+) {
+  const actual = await lint(code, ruleName);
+  expect(actual.map(({line, text}) => ({line, text}))).toEqual(
+    warnings.map(({line, text}) => ({line, text: `${text} (${ruleName})`})),
+  );
+}
+
 describe('shared strict configuration', () => {
   it('loads all rules and accepts a valid CSS Module', async () => {
     const code = await readFile('tests/fixtures/valid.module.css', 'utf8');
@@ -284,6 +295,7 @@ describe(tokenPropertyCompatibilityName, () => {
         padding: ${compensatedPadding};
         padding-inline: calc(var(--semantic-dimension-space-control-padding-inline-small) - ${border});
         padding-block: calc(var(--semantic-dimension-space-control-padding-block-small) - ${border});
+        padding-inline-start: calc(${padding} - ${border} - ${border});
       }`,
       config: createStrictConfig({catalogue}),
     });
@@ -490,6 +502,342 @@ describe(`${tokenPropertyCompatibilityName} for motion`, () => {
     expect(text).toContain('expected semantic.dimension.travel.');
     expect(text).toContain('expected semantic.number.scale.');
     expect(warnings).toHaveLength(5);
+  });
+});
+
+describe(`${tokenPropertyCompatibilityName} through custom properties`, () => {
+  const backgroundRoles = 'expected semantic.color.background. or semantic.color.border.';
+
+  it.each([
+    {
+      name: 'reports a wrong role at the assignment',
+      code: `.a {
+        --chip-fill: var(--semantic-color-text-primary);
+        background: var(--chip-fill);
+      }`,
+      warnings: [
+        {
+          line: 2,
+          text: `Semantic token "--semantic-color-text-primary" has the wrong role for "background" (${backgroundRoles}), which reads it through "--chip-fill".`,
+        },
+      ],
+    },
+    {
+      name: 'follows a chain across rules and at-rules',
+      code: `.a { background: var(--chip-fill); }
+      @media (hover: hover) { .a:hover { --chip-fill: var(--chip-fill-hover); } }
+      .b { --chip-fill-hover: var(--semantic-color-text-primary); }`,
+      warnings: [
+        {
+          line: 3,
+          text: `Semantic token "--semantic-color-text-primary" has the wrong role for "background" (${backgroundRoles}), which reads it through "--chip-fill" → "--chip-fill-hover".`,
+        },
+      ],
+    },
+    {
+      name: 'follows a fallback',
+      code: `.a {
+        --chip-fill: var(--chip-custom, var(--semantic-color-text-primary));
+        background: var(--chip-fill);
+      }`,
+      warnings: [
+        {
+          line: 2,
+          text: `Semantic token "--semantic-color-text-primary" has the wrong role for "background" (${backgroundRoles}), which reads it through "--chip-fill".`,
+        },
+      ],
+    },
+    {
+      name: 'follows fallbacks of fallbacks',
+      code: `.a {
+        --chip-fill: var(--chip-custom, var(--chip-theme, var(--chip-default)));
+        --chip-default: var(--semantic-color-text-primary);
+        background: var(--chip-fill);
+      }`,
+      warnings: [
+        {
+          line: 3,
+          text: `Semantic token "--semantic-color-text-primary" has the wrong role for "background" (${backgroundRoles}), which reads it through "--chip-fill" → "--chip-default".`,
+        },
+      ],
+    },
+    {
+      name: 'stops at a cycle',
+      code: `.a {
+        --a: var(--b);
+        --b: var(--a, var(--semantic-color-text-primary));
+        background: var(--a);
+      }`,
+      warnings: [
+        {
+          line: 3,
+          text: `Semantic token "--semantic-color-text-primary" has the wrong role for "background" (${backgroundRoles}), which reads it through "--a" → "--b".`,
+        },
+      ],
+    },
+    {
+      name: 'checks a custom property reached again through a cycle in another context',
+      code: `.b { --x: var(--v); }
+        .a {
+          --v: var(--semantic-dimension-space-gap-small) translateX(var(--x));
+          transform: var(--v) translateX(var(--x));
+        }`,
+      warnings: [
+        {
+          line: 3,
+          text: 'Semantic token "--semantic-dimension-space-gap-small" has the wrong role for "transform" (expected semantic.dimension.travel.), which reads it through "--v" → "--x" → "--v".',
+        },
+      ],
+    },
+    {
+      name: 'checks a custom property against each property that reads it',
+      code: `.a {
+        --tone: var(--semantic-color-text-primary);
+        color: var(--tone);
+        background: var(--tone);
+        border-color: var(--tone);
+      }
+      .b { background: var(--tone); }`,
+      warnings: [
+        {
+          line: 2,
+          text: `Semantic token "--semantic-color-text-primary" has the wrong role for "background" (${backgroundRoles}), which reads it through "--tone".`,
+        },
+        {
+          line: 2,
+          text: 'Semantic token "--semantic-color-text-primary" has the wrong role for "border-color" (expected semantic.color.border. or semantic.color.background. or semantic.color.focusRing.), which reads it through "--tone".',
+        },
+      ],
+    },
+    {
+      name: 'reports a misuse reached through two chains once',
+      code: `.a {
+        --tone: var(--semantic-color-text-primary);
+        --fill: var(--tone);
+        background: var(--fill), var(--tone);
+      }`,
+      warnings: [
+        {
+          line: 2,
+          text: `Semantic token "--semantic-color-text-primary" has the wrong role for "background" (${backgroundRoles}), which reads it through "--fill" → "--tone".`,
+        },
+      ],
+    },
+    {
+      name: 'reports a wrong type',
+      code: `.a {
+        --space: var(--semantic-color-text-primary);
+        gap: var(--space);
+      }`,
+      warnings: [
+        {
+          line: 2,
+          text: 'Token "--semantic-color-text-primary" has type "color", which is incompatible with "gap" (expected dimension), which reads it through "--space".',
+        },
+      ],
+    },
+    {
+      name: 'applies the roles of the transform function that reads it',
+      code: `.a {
+        --lift: var(--semantic-dimension-space-gap-small);
+        transform: translateY(var(--lift));
+      }`,
+      warnings: [
+        {
+          line: 2,
+          text: 'Semantic token "--semantic-dimension-space-gap-small" has the wrong role for "transform" (expected semantic.dimension.travel.), which reads it through "--lift".',
+        },
+      ],
+    },
+    {
+      name: 'rejects a maximum inline size outside min()',
+      code: `.a {
+        --cap: var(--semantic-dimension-size-max-width-modal);
+        inline-size: min(var(--cap), 100%);
+        block-size: var(--cap);
+      }`,
+      warnings: [
+        {
+          line: 2,
+          text: 'Token "--semantic-dimension-size-max-width-modal" is a maximum inline size; use it in "max-inline-size" or as the cap in "inline-size: min(…)", not in "block-size", which reads it through "--cap".',
+        },
+      ],
+    },
+    {
+      name: 'accepts spacing in a size only inside calc()',
+      code: `.a {
+        --step: calc(var(--semantic-dimension-size-x-small) + var(--semantic-dimension-space-gap-x-small));
+        --gap: var(--semantic-dimension-space-gap-x-small);
+        inline-size: var(--step);
+        min-inline-size: calc(2 * var(--gap));
+        block-size: var(--gap);
+      }`,
+      warnings: [
+        {
+          line: 3,
+          text: 'Semantic token "--semantic-dimension-space-gap-x-small" has the wrong role for "block-size" (expected semantic.dimension.size. or semantic.dimension.borderWidth.), which reads it through "--gap".',
+        },
+      ],
+    },
+    {
+      name: 'accepts border compensation in padding, not in margins',
+      code: `.a {
+        --border: var(--semantic-dimension-border-width-small);
+        --padding: calc(var(--semantic-dimension-space-padding-small) - var(--border));
+        padding: var(--padding);
+        margin-inline: calc(-1 * var(--padding));
+      }`,
+      warnings: [
+        {
+          line: 2,
+          text: 'Semantic token "--semantic-dimension-border-width-small" has the wrong role for "margin-inline" (expected semantic.dimension.space. or semantic.dimension.size.), which reads it through "--padding" → "--border".',
+        },
+      ],
+    },
+    {
+      name: 'accepts compatible tokens and ignores properties set outside the stylesheet',
+      code: `.a {
+        --chip-fill: var(--semantic-color-background-canvas);
+        background: var(--chip-fill);
+        inline-size: var(--anchor-width);
+      }
+      .a:hover { --chip-fill: var(--chip-fill-hover); }
+      .b { --chip-fill-hover: var(--semantic-color-background-fill-secondary-hover); }`,
+      warnings: [],
+    },
+  ])('$name', async ({code, warnings}) => {
+    await expectWarnings(code, tokenPropertyCompatibilityName, warnings);
+  });
+});
+
+describe(`${tokenPropertyCompatibilityName} for concentric radii`, () => {
+  const longhandRoles =
+    'expected semantic.color.border. or semantic.color.background. or semantic.color.focusRing. or semantic.dimension.borderWidth. or semantic.dimension.radius.';
+
+  it.each([
+    {
+      name: 'accepts a radius less border widths and paddings',
+      code: `.a {
+        border-radius: calc(var(--semantic-dimension-radius-small) - var(--semantic-dimension-border-width-default));
+        border-start-start-radius: calc(var(--semantic-dimension-radius-large) - var(--semantic-dimension-border-width-small) - var(--semantic-dimension-space-padding-small));
+      }`,
+      warnings: [],
+    },
+    {
+      name: 'accepts a radius less a border, then a padding',
+      code: `.a {
+        border-radius: calc(calc(var(--semantic-dimension-radius-small) - var(--semantic-dimension-border-width-default)) - var(--semantic-dimension-space-padding-small));
+      }`,
+      warnings: [],
+    },
+    {
+      name: 'accepts a radius less border widths and paddings through custom properties',
+      code: `.a {
+        --border: var(--semantic-dimension-border-width-small);
+        --radius: var(--semantic-dimension-radius-large);
+        --padding: calc(var(--semantic-dimension-space-padding-small) - var(--border));
+        border-radius: calc(var(--radius) - var(--border) - var(--padding));
+      }`,
+      warnings: [],
+    },
+    {
+      name: 'accepts a radius less a border, then a padding, through a custom property',
+      code: `.a {
+        --radius: calc(var(--semantic-dimension-radius-small) - var(--semantic-dimension-border-width-default));
+        border-radius: calc(var(--radius) - var(--semantic-dimension-space-padding-small));
+      }`,
+      warnings: [],
+    },
+    {
+      name: 'rejects reversed subtraction, addition, other roles and calc() below the top level',
+      code: `.a {
+        border-radius: calc(var(--semantic-dimension-border-width-default) - var(--semantic-dimension-radius-small));
+        border-end-end-radius: calc(var(--semantic-dimension-radius-small) + var(--semantic-dimension-space-padding-small));
+        border-start-end-radius: calc(var(--semantic-dimension-radius-small) - var(--semantic-dimension-space-gap-small));
+        border-end-start-radius: max(0px, calc(var(--semantic-dimension-radius-small) - var(--semantic-dimension-space-padding-small)));
+      }`,
+      warnings: [
+        {
+          line: 2,
+          text: 'Semantic token "--semantic-dimension-border-width-default" has the wrong role for "border-radius" (expected semantic.dimension.radius.).',
+        },
+        {
+          line: 3,
+          text: `Semantic token "--semantic-dimension-space-padding-small" has the wrong role for "border-end-end-radius" (${longhandRoles}).`,
+        },
+        {
+          line: 4,
+          text: `Semantic token "--semantic-dimension-space-gap-small" has the wrong role for "border-start-end-radius" (${longhandRoles}).`,
+        },
+        {
+          line: 5,
+          text: `Semantic token "--semantic-dimension-space-padding-small" has the wrong role for "border-end-start-radius" (${longhandRoles}).`,
+        },
+      ],
+    },
+    {
+      name: 'does not exempt other readers of a subtracted custom property',
+      code: `.a {
+        --edge: var(--semantic-dimension-border-width-default);
+        border-radius: calc(var(--semantic-dimension-radius-small) - var(--edge));
+        margin: var(--edge);
+      }`,
+      warnings: [
+        {
+          line: 2,
+          text: 'Semantic token "--semantic-dimension-border-width-default" has the wrong role for "margin" (expected semantic.dimension.space. or semantic.dimension.size.), which reads it through "--edge".',
+        },
+      ],
+    },
+  ])('$name', async ({code, warnings}) => {
+    await expectWarnings(code, tokenPropertyCompatibilityName, warnings);
+  });
+});
+
+describe(`${tokenPropertyCompatibilityName} for gradients`, () => {
+  it.each([
+    {
+      name: 'accepts dimension tokens inside gradients',
+      code: `.a {
+        background: linear-gradient(to right, var(--semantic-color-border-secondary) var(--semantic-dimension-border-width-default), transparent var(--semantic-dimension-border-width-default));
+        background: repeating-radial-gradient(var(--semantic-color-background-canvas) 0 var(--semantic-dimension-space-gap-small), transparent 0 var(--semantic-dimension-size-x-small));
+        border-image: radial-gradient(circle var(--semantic-dimension-size-x-small) at var(--semantic-dimension-space-gap-small) 0, var(--semantic-color-border-secondary), transparent) 1;
+      }`,
+      warnings: [],
+    },
+    {
+      name: 'accepts dimension tokens inside gradients through custom properties',
+      code: `.a {
+        --guide: linear-gradient(to right, var(--semantic-color-border-secondary) var(--edge), transparent var(--edge));
+        --edge: var(--semantic-dimension-border-width-default);
+        background: var(--guide) repeat-x;
+      }`,
+      warnings: [],
+    },
+    {
+      name: 'still checks colors in gradients and dimensions outside them',
+      code: `.a {
+        background: conic-gradient(var(--semantic-color-text-primary), transparent);
+        background-color: var(--semantic-dimension-border-width-default);
+        background: var(--semantic-dimension-border-width-default);
+      }`,
+      warnings: [
+        {
+          line: 2,
+          text: 'Semantic token "--semantic-color-text-primary" has the wrong role for "background" (expected semantic.color.background. or semantic.color.border.).',
+        },
+        {
+          line: 3,
+          text: 'Token "--semantic-dimension-border-width-default" has type "dimension", which is incompatible with "background-color" (expected color).',
+        },
+        {
+          line: 4,
+          text: 'Semantic token "--semantic-dimension-border-width-default" has the wrong role for "background" (expected semantic.color.background. or semantic.color.border.).',
+        },
+      ],
+    },
+  ])('$name', async ({code, warnings}) => {
+    await expectWarnings(code, tokenPropertyCompatibilityName, warnings);
   });
 });
 

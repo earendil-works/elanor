@@ -276,10 +276,7 @@
     border-radius: var(--semantic-dimension-radius-full);
   }
 
-  /*
-   * The chip's radius minus the edge: concentric corners. The `calc` passes
-   * token-property-compatibility only because `--chip-edge-width` stands in for the border token.
-   */
+  /* The chip's radius minus the edge, for concentric corners. */
   .root[data-variant='outline'] > .remove::before {
     inset: var(--chip-edge-width);
     border-radius: calc(var(--semantic-dimension-radius-small) - var(--chip-edge-width));

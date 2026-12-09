@@ -119,12 +119,14 @@
   .popup[data-stacked][data-swipe-direction='down'] {
     --stack-progress: clamp(0, var(--drawer-swipe-progress), 1);
     --stack-scale: clamp(0, calc(1 - (var(--nested-drawers) - var(--stack-progress)) * 0.05), 1);
+    /* stylelint-disable design-tokens/token-property-compatibility -- A static stacking offset, not travel. */
     --stack-peek: max(
       0px,
       calc(
         (var(--nested-drawers) - var(--stack-progress)) * var(--semantic-dimension-space-gap-medium)
       )
     );
+    /* stylelint-enable design-tokens/token-property-compatibility */
     --stack-height: var(--drawer-frontmost-height, var(--drawer-height, 0px));
 
     height: var(--drawer-height, auto);
