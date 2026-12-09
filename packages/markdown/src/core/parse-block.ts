@@ -1,4 +1,4 @@
-import {type BlockPart, type MarkdownBlock, partsOf} from './blocks.ts';
+import type {MarkdownBlock, MarkdownBlockPart} from './blocks.ts';
 import type {BlockNode, ListNode, TableNode} from './nodes.ts';
 import {parse} from './parse.ts';
 import {repairOpenEnd} from './repair.ts';
@@ -24,22 +24,10 @@ export interface ParsedBlock {
 
 type PartNode = ListNode | TableNode;
 
-/** Each complete part's node, parsed once, with the `breaks` it was parsed with. */
-const partNodes = new WeakMap<BlockPart, {readonly breaks: boolean; readonly node: PartNode}>();
-
 /** The list or table `nodes` hold, when it's their only node. */
 function onlyPartNode(nodes: readonly BlockNode[]): PartNode | undefined {
   const [node, ...more] = nodes;
   return more.length === 0 && (node?.type === 'list' || node?.type === 'table') ? node : undefined;
-}
-
-/** A complete part's list or table, parsed from `read` once. */
-function completePartNode(part: BlockPart, read: string, breaks: boolean): PartNode | undefined {
-  const parsed = partNodes.get(part);
-  if (parsed?.breaks === breaks) return parsed.node;
-  const node = onlyPartNode(parse(read, {breaks, taskOffset: part.taskOffset}));
-  if (node !== undefined) partNodes.set(part, {breaks, node});
-  return node;
 }
 
 /** marked's rule: an item that ends in a blank line, another item after it, makes its list loose. */
@@ -50,7 +38,10 @@ const blankLineAtEnd = (source: string) =>
   endsInBlankLine.test(source.slice(source.trimEnd().length));
 
 /** The list or table that `nodes`, its parts' in order, make together. */
-function joined(nodes: readonly PartNode[], parts: readonly BlockPart[]): PartNode | undefined {
+function joined(
+  nodes: readonly PartNode[],
+  parts: readonly MarkdownBlockPart[],
+): PartNode | undefined {
   const [first] = nodes;
   if (first?.type === 'table') {
     const tables = nodes.filter((node) => node.type === 'table');
@@ -80,25 +71,21 @@ function parseWhole(block: MarkdownBlock, breaks: boolean, open: boolean): Parse
 
 /**
  * A block from `MarkdownBlocks`, parsed: what `parse` makes of its source, repaired when it's `open`
- * as `repairOpenEnd` repairs it. A long list or table, which `MarkdownBlocks` reads in parts, is
- * parsed in them: each complete part once, and only its last part again, so a list or table that
- * grows as it's written takes time in proportion to its length.
+ * as `repairOpenEnd` repairs it. A long list or table, which `MarkdownBlocks` reads in parts (the
+ * block's `parts`), is parsed in them: each complete part once, and only its last part again, so a
+ * list or table that grows as it's written takes time in proportion to its length. A block without
+ * parts parses whole.
  */
 export function parseBlock(block: MarkdownBlock, options: ParseBlockOptions = {}): ParsedBlock {
   const {breaks = false, open = false} = options;
-  const parts = partsOf(block);
+  const {parts} = block;
   if (parts === undefined) return parseWhole(block, breaks, open);
   const {head, complete, last} = parts;
-  // Every part after the first, a table's rows, is read after the table's header.
-  const read = (source: string, index: number) => (index === 0 ? source : head + source);
-  const completeNodes = complete.map((part, index) =>
-    completePartNode(part, read(part.source, index), breaks),
-  );
-  const lastRead = read(last.source, complete.length);
+  const nodes = complete.flatMap((part) => onlyPartNode(part.nodes(breaks)) ?? []);
+  const lastRead = head + last.source;
   const repaired = open ? repairOpenEnd(lastRead) : {text: lastRead, held: ''};
   const lastNodes = parse(repaired.text, {breaks, taskOffset: last.taskOffset});
   const lastNode = onlyPartNode(lastNodes);
-  const nodes = completeNodes.filter((node) => node !== undefined);
   if (nodes.length < complete.length || (lastNode === undefined && lastNodes.length > 0))
     return parseWhole(block, breaks, open);
   const node = joined(lastNode === undefined ? nodes : [...nodes, lastNode], complete);

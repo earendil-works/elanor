@@ -3,6 +3,8 @@ import type {Token} from 'marked';
 import {delimiterRow} from './delimiter-row.ts';
 import {known, lexBlocks, normalizeLineBreaks} from './lexer.ts';
 import {maxTableCells} from './limits.ts';
+import type {BlockNode} from './nodes.ts';
+import {parse} from './parse.ts';
 
 /**
  * A top-level block of a text: its source, where it starts in the text, and how many task items come
@@ -13,6 +15,12 @@ export interface MarkdownBlock {
   readonly source: string;
   readonly start: number;
   readonly taskOffset: number;
+  /**
+   * A long list or table in parts, as `MarkdownBlocks` reads it, so that `parseBlock` parses each
+   * complete part once: they belong to this `source`. A block without parts, such as one built by
+   * hand, parses whole.
+   */
+  readonly parts?: MarkdownBlockParts | undefined;
 }
 
 /**
@@ -26,27 +34,42 @@ export interface MarkdownBlocksUpdate {
   readonly open: readonly MarkdownBlock[];
 }
 
-/** A run of a long list's items or a long table's rows, and the task items before it. */
-export interface BlockPart {
+/**
+ * A complete run of a long list's items or a long table's rows: its source, after `head` (a table's
+ * header and delimiter row, for its parts after the first), and the task items before it. It keeps
+ * its nodes once parsed, so each later version of its block parses it once.
+ */
+export class MarkdownBlockPart {
   readonly source: string;
   readonly taskOffset: number;
+  readonly head: string;
+  readonly #nodes = new Map<boolean, readonly BlockNode[]>();
+
+  constructor(source: string, taskOffset: number, head: string) {
+    this.source = source;
+    this.taskOffset = taskOffset;
+    this.head = head;
+  }
+
+  /** The part's nodes, parsed once for each value of `breaks`. */
+  nodes(breaks: boolean): readonly BlockNode[] {
+    const parsed =
+      this.#nodes.get(breaks) ??
+      parse(this.head + this.source, {breaks, taskOffset: this.taskOffset});
+    this.#nodes.set(breaks, parsed);
+    return parsed;
+  }
 }
 
 /**
- * A long list or table in parts, which `parseBlock` parses one at a time: every part but `last` is
- * complete and parsed once. A table's parts after the first are parsed after `head`, its header and
- * delimiter row; a list's `head` is empty.
+ * A long list's or table's parts: the complete ones, and the last, which still grows. The last is
+ * parsed after `head`, a table's header and delimiter row; a list's `head` is empty.
  */
-export interface BlockParts {
+export interface MarkdownBlockParts {
   readonly head: string;
-  readonly complete: readonly BlockPart[];
-  readonly last: BlockPart;
+  readonly complete: readonly MarkdownBlockPart[];
+  readonly last: {readonly source: string; readonly taskOffset: number};
 }
-
-const blockParts = new WeakMap<MarkdownBlock, BlockParts>();
-
-/** `block`'s parts, when `MarkdownBlocks` read it as a long list or table. */
-export const partsOf = (block: MarkdownBlock): BlockParts | undefined => blockParts.get(block);
 
 /**
  * How long the complete items or rows of a list's or table's last part grow before they become a
@@ -64,7 +87,7 @@ interface Parted {
   readonly kind: 'list' | 'table';
   readonly ordered: boolean;
   readonly head: string;
-  readonly complete: readonly BlockPart[];
+  readonly complete: readonly MarkdownBlockPart[];
   /** How much of its source and how many of its task items and rows the complete parts hold. */
   readonly length: number;
   readonly tasks: number;
@@ -221,7 +244,10 @@ function cutParts(lexed: LexedBlock, start: number, taskOffset: number): Parted 
   const source = read.slice(after, cut.end);
   return {
     ...from,
-    complete: [...from.complete, {source, taskOffset: from.taskOffset + from.tasks}],
+    complete: [
+      ...from.complete,
+      new MarkdownBlockPart(source, from.taskOffset + from.tasks, after === 0 ? '' : from.head),
+    ],
     length: from.length + source.length,
     tasks: from.tasks + cut.tasks,
     rows: from.rows + cut.rows,
@@ -326,11 +352,15 @@ export class MarkdownBlocks {
     // Only the rule settles a block, also at the end of a text: it may go on after all.
     const settling = settledCount(blocks);
     // A block that didn't change since the last update is the same object, also as it settles.
-    const blockAt = (source: string, start: number, taskOffset: number): MarkdownBlock => {
+    const blockAt = (
+      source: string,
+      start: number,
+      taskOffset: number,
+      parts?: MarkdownBlockParts,
+    ): MarkdownBlock => {
       const before = this.#open.get(start);
-      return before?.source === source && before.taskOffset === taskOffset
-        ? before
-        : {source, start, taskOffset};
+      if (before?.source === source && before.taskOffset === taskOffset) return before;
+      return parts === undefined ? {source, start, taskOffset} : {source, start, taskOffset, parts};
     };
     const settled = [...this.#settled];
     for (const {source, tasks} of blocks.slice(0, settling)) {
@@ -348,7 +378,6 @@ export class MarkdownBlocks {
     let start = this.#settledLength;
     let taskOffset = this.#settledTasks;
     for (const [index, lexed] of openBlocks.entries()) {
-      const block = blockAt(lexed.source, start, taskOffset);
       const parted = index === partedIndex ? cutParts(lexed, start, taskOffset) : undefined;
       if (parted !== undefined) {
         this.#parted = {
@@ -357,15 +386,19 @@ export class MarkdownBlocks {
             .slice(0, index)
             .map(({source, tasks, token}) => ({source, tasks, token})),
         };
-        const last = lexed.source.slice(parted.length);
-        if (parted.complete.length > 0 && !blockParts.has(block)) {
-          blockParts.set(block, {
-            head: parted.head,
-            complete: parted.complete,
-            last: {source: last, taskOffset: taskOffset + parted.tasks},
-          });
-        }
       }
+      const parts =
+        parted === undefined || parted.complete.length === 0
+          ? undefined
+          : {
+              head: parted.head,
+              complete: parted.complete,
+              last: {
+                source: lexed.source.slice(parted.length),
+                taskOffset: taskOffset + parted.tasks,
+              },
+            };
+      const block = blockAt(lexed.source, start, taskOffset, parts);
       open.push(block);
       start += lexed.source.length;
       taskOffset += lexed.tasks;

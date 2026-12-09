@@ -30,7 +30,7 @@ Use the three parts yourself to put the blocks in a list of your own, such as a 
 
 The package has three subpaths:
 
-- `./core` parses Markdown into Elanor's node tree, without React or the DOM. It splits a text that streams in into its top-level blocks, settled or still open, and repairs the block that grows. `parseBlock` parses a block as it shows: a long list or table in parts, so streaming one takes time in proportion to its length. It parses each block alone, so a reference link whose definition is in another block stays text.
+- `./core` parses Markdown into Elanor's node tree, without React or the DOM. It splits a text that streams in into its top-level blocks, settled or still open, and repairs the block that grows. `parseBlock` parses a block as it shows: a long list or table in the parts the block carries, so streaming one takes time in proportion to its length. A copy of a block keeps its parts, and a block built by hand parses whole. It parses each block alone, so a reference link whose definition is in another block stays text.
 - `./react` renders the nodes with Elanor's components. Its styles are in `./markdown.css`.
 - `./engines` makes the engines that color code and draw formulas and diagrams, without React or the DOM.
 
