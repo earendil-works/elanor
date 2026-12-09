@@ -23,7 +23,7 @@ export default createStrictConfig({
   ),
   foundationFiles: ['**/tokens.css', '**/foundation/**'],
   ignoreFiles: ['**/tests/fixtures/**'],
-  allowCustomProperties: [], // Third-party variables only, e.g. '--vendor-*'.
+  allowCustomProperties: [], // Set outside the stylesheet that reads them, e.g. '--vendor-*'.
 });
 ```
 
@@ -31,13 +31,13 @@ Choose `radius`, `pi`, `earendil`, `lefos`, or `elanor`. Variables from other br
 
 ## Rules
 
-| Rule                             | Checks                                                                                                                                                               |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `no-non-token-custom-properties` | Declarations, `var()` references, and `@property` names must exist in the catalogue or `allowCustomProperties`. The rule rejects local proxies such as `--card-gap`. |
-| `no-hardcoded-token-values`      | Tokenizable literals must use tokens. Checks shorthands, functions, gradients, shadows, fallbacks, and [custom properties](#custom-properties). No autofix.          |
-| `token-property-compatibility`   | Token types and roles must match the CSS property. `propertyTypes` and `semanticRoles` entries replace the defaults for the properties they name.                    |
-| `transition-type-compatibility`  | Each transitioned property uses the transition type it needs. The rule rejects `all`. See [Transitions](#transitions).                                               |
-| `prefer-semantic-token`          | Only `foundationFiles` may use primitive tokens.                                                                                                                     |
+| Rule                             | Checks                                                                                                                                                       |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `no-non-token-custom-properties` | Declarations, `var()` references, and `@property` names must exist in the catalogue or `allowCustomProperties`, or the stylesheet must assign and read them. |
+| `no-hardcoded-token-values`      | Tokenizable literals must use tokens. Checks shorthands, functions, gradients, shadows, fallbacks, and [custom properties](#custom-properties). No autofix.  |
+| `token-property-compatibility`   | Token types and roles must match the CSS property. `propertyTypes` and `semanticRoles` entries replace the defaults for the properties they name.            |
+| `transition-type-compatibility`  | Each transitioned property uses the transition type it needs. The rule rejects `all`. See [Transitions](#transitions).                                       |
+| `prefer-semantic-token`          | Only `foundationFiles` may use primitive tokens.                                                                                                             |
 
 Rule names use the `design-tokens/` prefix. CSS and CSS Modules follow the same rules.
 
@@ -70,7 +70,8 @@ Checks cover paint, borders, outlines, spacing, sizing, radii, typography, opaci
 `no-hardcoded-token-values` and `token-property-compatibility` check the values a property reads through the stylesheet's own custom properties, through chains and fallbacks, as if the property held them. The stylesheet can assign a custom property in several rules or at-rules, and as the `initial-value` of its `@property`. The rules check each assignment against every property that reads the custom property. They report a problem where it's assigned and name the property that reads it, with the chain of custom properties in between. They don't resolve custom properties the stylesheet doesn't assign, such as runtime variables set by a component library.
 
 - An `@property` `initial-value` can't hold a token, because it doesn't allow `var()`. If a checked property reads the registered property, give it an initial value the rule accepts, or disable the rule there with a reason.
-- `no-hardcoded-token-values` doesn't check a custom property that nothing in the stylesheet reads: without a property, its value has no category, and it may be a count or a factor. A value counts as inline in the part of the value it fills: a lone number read as a factor of a token in `calc()`, such as `--direction: -1` in `calc(var(--direction) * var(--travel-token))`, passes, and a value read in the `font` shorthand counts as the weight, size, line height or family it stands for. A custom property read in a fallback counts as a fallback.
+- `no-hardcoded-token-values` doesn't check a custom property that nothing in the stylesheet reads, because without a reading property its value has no category. It may be a count or a factor. The rule checks a value read through a custom property as the part of the value it fills. A lone number read as a factor of a token in `calc()`, such as `--direction: -1` in `calc(var(--direction) * var(--travel-token))`, passes. A value read in the `font` shorthand counts as the weight, size, line height or family it stands for. A custom property read in a fallback counts as a fallback.
+- `no-non-token-custom-properties` accepts the names the stylesheet assigns, such as `--chip-fill: …` in any rule or at-rule. It reports a name the stylesheet reads but doesn't assign, such as `var(--chip-fill)` where the stylesheet assigns a misspelled `--chip-fil`. It also reports a name the stylesheet assigns but never reads in a `var()` or a container `style()` query, such as that `--chip-fil`. A name in a token tier's namespace, such as `--semantic-` or `--primitive-`, is never the stylesheet's own. The rule reports it if the catalogue lacks it, even where it's assigned. Custom properties set or read outside the stylesheet, by a component library, a script, or another stylesheet, need `allowCustomProperties`.
 - In `token-property-compatibility`, padding and radius compensation work through custom properties too, as the base, a subtracted operand or the whole value, but not in a fallback: the rule checks a compensating `calc()` there like any other value.
 
 ### Transitions

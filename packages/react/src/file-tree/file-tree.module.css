@@ -1,5 +1,4 @@
 @layer elanor.components {
-  /* stylelint-disable design-tokens/no-non-token-custom-properties -- Private --file-tree-step and --file-tree-indent. */
   .root {
     /*
      * One tile per level, painted repeat-x. Override with any image (for example a hand-drawn SVG)

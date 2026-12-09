@@ -34,9 +34,8 @@ export default createStrictConfig({
     '--active-entry-height',
     // TableOfContents.Menu sets how far content has scrolled beneath its sticky bar (0 to 1).
     '--sticky-progress',
-    // FileTree.Item sets its depth; FileTree.Root exposes the indentation guide image for overriding.
+    // FileTree.Item sets its depth.
     '--file-tree-level',
-    '--file-tree-guide',
     // Composer.Panel's distance from the frame's edge to the text, for hanging the panel by it.
     '--composer-text-inset',
     // Set by you on Composer.Panel to hang it out of its container.
@@ -45,9 +44,8 @@ export default createStrictConfig({
     '--composer-footer-inset',
     // Internal: Composer.Prompt's `maxRows` prop sets it on the prompt's scroll area.
     '--composer-prompt-max-rows',
-    // Internal: Message.Root's `time` as a CSS string and a status's width, for the text's room.
+    // Internal: Message.Root's `time` as a CSS string.
     '--message-time',
-    '--message-status-room',
     // Internal: `useTouchPress` sets them on the pressed control.
     '--touch-press-scale',
     '--touch-press-scale-in',
@@ -58,27 +56,10 @@ export default createStrictConfig({
     '--image-viewer-from-transform',
     '--image-viewer-from-clip',
     '--image-viewer-zoom',
-    // Internal: the controls' distance from the screen edges, outside the safe area.
-    '--image-viewer-edge-block',
-    '--image-viewer-edge-inline',
     // Base UI's ScrollArea.Viewport: the distance (px) to the end of its content; Ticker.Detail's fade.
     '--scroll-area-overflow-y-end',
     // Internal: SearchableDropdown.Popup's kept size while filtering.
     '--searchable-dropdown-popup-block-size',
     '--searchable-dropdown-popup-inline-size',
-    // Internal: the icon color and the action fills Notice.Root sets per `semantic`.
-    '--notice-icon',
-    '--notice-hover',
-    '--notice-active',
-    // Internal: the glint's direction, -1 in right-to-left.
-    '--notice-direction',
-    // Internal: Button's fills, set per hierarchy and semantic.
-    '--button-fill',
-    '--button-fill-hover',
-    '--button-fill-active',
-    // Internal: IconButton's fills, set per hierarchy.
-    '--icon-button-fill',
-    '--icon-button-fill-hover',
-    '--icon-button-fill-active',
   ],
 });

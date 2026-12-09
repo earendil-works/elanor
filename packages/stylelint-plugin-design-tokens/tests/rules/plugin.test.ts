@@ -12,13 +12,14 @@ import plugin, {
   tokenPropertyCompatibilityName,
   transitionTypeCompatibilityName,
 } from '../../src/index.js';
+import type {RuleOptions} from '../../src/options.js';
 
 const catalogue = path.resolve('../design-tokens/dist/radius/tokens.catalog.json');
 
 async function lint(
   code: string,
   ruleName: string,
-  options: Record<string, unknown> = {},
+  options: Partial<RuleOptions> = {},
   codeFilename = '/consumer/src/component.module.css',
 ) {
   const result = await stylelint.lint({
@@ -36,8 +37,9 @@ async function expectWarnings(
   code: string,
   ruleName: string,
   warnings: Array<{line: number; text: string}>,
+  options: Partial<RuleOptions> = {},
 ) {
-  const actual = await lint(code, ruleName);
+  const actual = await lint(code, ruleName, options);
   expect(actual.map(({line, text}) => ({line, text}))).toEqual(
     warnings.map(({line, text}) => ({line, text: `${text} (${ruleName})`})),
   );
@@ -114,13 +116,13 @@ describe(noNonTokenCustomPropertiesName, () => {
       `
       @property --local-color { syntax: "<color>"; inherits: true; initial-value: red; }
       @supports (--supports-local: red) { .b { color: var(--semantic-color-text-primary); } }
-      .a { --card-gap: 1rem; color: var(--missing, var(--also-missing, #fff)); }
+      .a { --semantic-card-gap: 1rem; color: var(--missing, var(--also-missing, #fff)); }
     `,
       noNonTokenCustomPropertiesName,
     );
     expect(warnings.map((warning) => warning.text).join('\n')).toContain('--local-color');
     expect(warnings.map((warning) => warning.text).join('\n')).toContain('--supports-local');
-    expect(warnings.map((warning) => warning.text).join('\n')).toContain('--card-gap');
+    expect(warnings.map((warning) => warning.text).join('\n')).toContain('--semantic-card-gap');
     expect(warnings.map((warning) => warning.text).join('\n')).toContain('--also-missing');
     expect(warnings.every((warning) => warning.text.includes('radius'))).toBe(true);
   });
@@ -151,6 +153,77 @@ describe(noNonTokenCustomPropertiesName, () => {
         '/consumer/styles/foundation.css',
       ),
     ).toHaveLength(0);
+  });
+});
+
+describe(`${noNonTokenCustomPropertiesName} for the stylesheet's own custom properties`, () => {
+  const unknown = (name: string): string => `Unknown custom property "${name}" for brand "radius".`;
+
+  it.each([
+    {
+      name: 'accepts a custom property the stylesheet assigns, in any rule or at-rule',
+      code: `.a { gap: var(--chip-gap); }
+      @media (hover: hover) { .a:hover { --chip-gap: var(--chip-gap-wide); } }
+      .b { --chip-gap-wide: var(--semantic-dimension-space-gap-medium); }`,
+      warnings: [],
+    },
+    {
+      name: 'reports a misspelled token it reads',
+      code: `.a {
+        --chip-fill: var(--semantic-color-background-canvas-hovr);
+        background: var(--chip-fill);
+      }`,
+      warnings: [{line: 2, text: unknown('--semantic-color-background-canvas-hovr')}],
+    },
+    {
+      name: 'reports a misspelled custom property it reads',
+      code: `.a {
+        --chip-fil: var(--semantic-color-background-canvas);
+        background: var(--chip-fill);
+      }`,
+      warnings: [
+        {line: 2, text: unknown('--chip-fil')},
+        {line: 3, text: unknown('--chip-fill')},
+      ],
+    },
+    {
+      name: 'counts a container style query as a read',
+      code: `.a { --theme: dark; }
+      @container style(--theme: dark) { .b { color: var(--semantic-color-text-primary); } }`,
+      warnings: [],
+    },
+    {
+      name: 'reports a custom property the stylesheet assigns but never reads',
+      code: `.a {
+        --chip-fil: red;
+        color: var(--chip-fill);
+      }`,
+      options: {allowCustomProperties: ['--chip-fill']},
+      warnings: [{line: 2, text: unknown('--chip-fil')}],
+    },
+    {
+      name: 'reports a name in a token namespace that the catalogue lacks, though assigned',
+      code: `.a {
+        --semantic-color-background-canvass: var(--semantic-color-background-canvas);
+        --chip-fill: var(--semantic-color-background-canvass);
+        background: var(--chip-fill);
+      }`,
+      warnings: [
+        {line: 2, text: unknown('--semantic-color-background-canvass')},
+        {line: 3, text: unknown('--semantic-color-background-canvass')},
+      ],
+    },
+    {
+      name: 'accepts an allow-listed custom property set outside the stylesheet',
+      code: `.a {
+        --chip-gap: var(--vendor-gap);
+        gap: var(--chip-gap);
+      }`,
+      options: {allowCustomProperties: ['--vendor-*']},
+      warnings: [],
+    },
+  ])('$name', async ({code, options, warnings}) => {
+    await expectWarnings(code, noNonTokenCustomPropertiesName, warnings, options);
   });
 });
 

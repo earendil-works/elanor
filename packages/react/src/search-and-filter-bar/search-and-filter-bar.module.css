@@ -128,8 +128,6 @@
     }
   }
 
-  /* stylelint-disable design-tokens/no-non-token-custom-properties -- Local properties that
-     each tracks mode sets and the bar's parts read. */
   /* Tracks: one row, then two rows, then the drawer, by the bar's width and number of filters.
      Each mode sets these properties and the parts read them. Container queries can't read
      properties, so the widths below come from the 11.75rem filter minimum, the 16rem search
@@ -315,7 +313,6 @@
       --tracks-search-basis: 100%;
     }
   }
-  /* stylelint-enable design-tokens/no-non-token-custom-properties */
 
   .drawerContent {
     display: grid;

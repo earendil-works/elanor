@@ -115,7 +115,6 @@
     }
   }
 
-  /* stylelint-disable design-tokens/no-non-token-custom-properties -- Locally derived Base UI stack geometry. */
   .popup[data-stacked][data-swipe-direction='down'] {
     /* stylelint-disable-next-line design-tokens/no-hardcoded-token-values -- The bounds of Base UI's swipe progress, not design values. */
     --stack-progress: clamp(0, var(--drawer-swipe-progress), 1);
@@ -152,7 +151,6 @@
     height: var(--drawer-frontmost-height, var(--drawer-height));
     overflow: hidden;
   }
-  /* stylelint-enable design-tokens/no-non-token-custom-properties */
 
   .backdrop {
     transition: opacity var(--semantic-transition-fade);
