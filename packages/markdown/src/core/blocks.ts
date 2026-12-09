@@ -44,9 +44,11 @@ export class MarkdownBlockPart {
   readonly source: string;
   readonly taskOffset: number;
   readonly head: string;
-  #parsed:
-    | {breaks: boolean; urlTransform: UrlTransform | undefined; nodes: readonly BlockNode[]}
-    | undefined;
+  /** Its nodes for each value of `breaks`, parsed with the last `urlTransform` it was given. */
+  readonly #parsed = new Map<
+    boolean,
+    {readonly urlTransform: UrlTransform | undefined; readonly nodes: readonly BlockNode[]}
+  >();
 
   constructor(source: string, taskOffset: number, head: string) {
     this.source = source;
@@ -54,16 +56,16 @@ export class MarkdownBlockPart {
     this.head = head;
   }
 
-  /** The part's nodes, parsed again only for another `breaks` or `urlTransform` than the last. */
+  /** The part's nodes, parsed once for each `breaks`, and again for another `urlTransform`. */
   nodes(breaks: boolean, urlTransform: UrlTransform | undefined): readonly BlockNode[] {
-    const parsed = this.#parsed;
-    if (parsed?.breaks === breaks && parsed.urlTransform === urlTransform) return parsed.nodes;
+    const parsed = this.#parsed.get(breaks);
+    if (parsed !== undefined && parsed.urlTransform === urlTransform) return parsed.nodes;
     const nodes = parse(this.head + this.source, {
       breaks,
       taskOffset: this.taskOffset,
       urlTransform,
     });
-    this.#parsed = {breaks, urlTransform, nodes};
+    this.#parsed.set(breaks, {urlTransform, nodes});
     return nodes;
   }
 }
