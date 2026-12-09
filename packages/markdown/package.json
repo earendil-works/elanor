@@ -76,7 +76,6 @@
     "autoprefixer": "10.6.1",
     "jsdom": "31.0.1",
     "katex": "0.19.1",
-    "mermaid": "12.4.0",
     "pele": "1.13.0",
     "playwright": "1.65.1",
     "postcss": "8.5.29",

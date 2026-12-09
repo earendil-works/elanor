@@ -1,6 +1,5 @@
 // A page that enforces Trusted Types (`require-trusted-types-for 'script'`), as a header would make
 // it, and Markdown on it: its text, a formula and a diagram, drawn with the engines a test gives.
-import mermaid from 'mermaid';
 import {createElement} from 'react';
 import {flushSync} from 'react-dom';
 import {createRoot} from 'react-dom/client';
@@ -9,7 +8,6 @@ import {expect, vi} from 'vitest';
 import {
   diagramEngine,
   mathEngine,
-  mermaidDiagrams,
   type DiagramEngine,
   type MathEngine,
   type TrustedTypesPolicy,
@@ -50,10 +48,6 @@ export function stubEngines(policy?: TrustedTypesPolicy) {
     diagrams: diagramEngine(async () => '<svg id="m"><g class="diagram"/></svg>', options),
   };
 }
-
-/** Mermaid's engine for the light scheme, with `policy`. */
-export const mermaidEngine = (policy?: TrustedTypesPolicy) =>
-  mermaidDiagrams(async () => mermaid, {trustedTypesPolicy: policy}).light;
 
 const text = 'Text &copy; 2025.\n\n$$\nx\n$$\n\n```mermaid\nflowchart LR\n  A --> B\n```\n';
 

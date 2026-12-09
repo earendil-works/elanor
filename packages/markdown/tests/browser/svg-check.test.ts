@@ -1,10 +1,8 @@
 // The SVG check against the browser's own reading, in Chromium and WebKit: a style that would reach
-// past its drawing in the page fails the check, every style the check passes selects, as the page
-// reads it, only within its drawing, and every drawing it passes parses as the check read it.
-import mermaid from 'mermaid';
+// past its drawing in the page fails the check, and every drawing it passes parses as the check
+// read it.
 import {expect, test, vi} from 'vitest';
 
-import {mermaidDiagrams} from '../../src/engines/index.ts';
 import {checkedSvg} from '../../src/react/svg-check.ts';
 import {breakouts, inertLookalikes, run} from '../support/svg-breakouts.ts';
 
@@ -30,37 +28,6 @@ test.each(restyling)('%j restyles the page, and fails the check', (svg) => {
   expect(checkedSvg(svg, 'p-').risk).not.toBeNull();
   expect(pageBackground('<svg></svg>')).not.toBe('rgb(255, 0, 0)');
 });
-
-const sources = [
-  'flowchart LR\n  A --> B\n  classDef hot fill:#f00,stroke:#333\n  class A hot',
-  'sequenceDiagram\n  A->>B: Hello\n  Note over A,B: A note',
-  'classDiagram\n  Animal <|-- Dog',
-  'stateDiagram-v2\n  [*] --> Still\n  Still --> [*]',
-  'erDiagram\n  CUSTOMER ||--o{ ORDER : places',
-  'pie title Pets\n  "Dogs" : 386\n  "Cats" : 85',
-  'gitGraph\n  commit\n  branch develop\n  commit',
-];
-
-test.each(sources)(
-  'the style of Mermaid’s %j selects, as the page reads it, only in its drawing',
-  async (source) => {
-    const svg = (await mermaidDiagrams(async () => mermaid).light.draw(source)) ?? '';
-    const checked = checkedSvg(svg, 'p-');
-    const drawing = new DOMParser().parseFromString(checked.svg ?? '', 'image/svg+xml');
-    const root = drawing.documentElement.id;
-    const css = drawing.querySelector('style')?.textContent ?? '';
-    const sheet = new CSSStyleSheet();
-    sheet.replaceSync(css);
-    const selectors = [...sheet.cssRules].flatMap((rule) =>
-      rule instanceof CSSStyleRule
-        ? rule.selectorText.split(',')
-        : [`not a style rule: ${rule.cssText}`],
-    );
-    expect(selectors.length).toBeGreaterThan(0);
-    for (const selector of selectors)
-      expect(selector.trim()).toMatch(new RegExp(`^#${root}(?=$|[ >.:\\[])`));
-  },
-);
 
 /** How many times `effects` has run: each run's script sets a name of its own. */
 let runs = 0;

@@ -1,11 +1,5 @@
 import {playwright} from '@vitest/browser-playwright';
 import {defineConfig} from 'vitest/config';
-import type {BrowserCommand} from 'vitest/node';
-
-/** Holds the page's requests to addresses matching `pattern`: they never answer. */
-const holdRequests: BrowserCommand<[pattern: string]> = async ({page}, pattern) => {
-  await page.route(pattern, () => {});
-};
 
 /**
  * How the browser tests resolve packages: as a bundler for browsers does, each package's
@@ -14,19 +8,18 @@ const holdRequests: BrowserCommand<[pattern: string]> = async ({page}, pattern) 
 const browserConditions = ['source', 'module', 'browser', 'development|production'];
 
 /**
- * How long a browser test may take: Mermaid's first drawing loads its chunks, and a held sheet
- * waits a second for each diagram, so on a loaded machine a test took past the 15 s default.
+ * How long a browser test may take: Pele's first drawing loads its chunks, so on a loaded machine
+ * a test took past the 15 s default.
  */
 const browserTestTimeout = 30_000;
 
-/** A browser for the browser tests: headless, with the commands above. */
-const inBrowser = (browser: 'chromium' | 'firefox' | 'webkit') => ({
+/** A browser for the browser tests: headless. */
+const inBrowser = (browser: 'chromium' | 'webkit') => ({
   enabled: true,
   provider: playwright(),
   headless: true,
   screenshotFailures: false,
   instances: [{browser}],
-  commands: {holdRequests},
 });
 
 export default defineConfig({
@@ -50,10 +43,10 @@ export default defineConfig({
         },
       },
       {
-        // What needs a browser's layout, such as Mermaid measuring its text.
+        // What needs a browser's parser, layout or CSS.
         extends: true,
-        // Mermaid, Pele and what they load for each kind of diagram, bundled before the tests run.
-        optimizeDeps: {include: ['mermaid', 'pele/lazy']},
+        // Pele and what it loads for each kind of diagram, bundled before the tests run.
+        optimizeDeps: {include: ['pele/lazy']},
         resolve: {conditions: browserConditions},
         test: {
           name: 'browser',
@@ -64,22 +57,8 @@ export default defineConfig({
         },
       },
       {
-        // Where Firefox loads, or fails, a style sheet otherwise than Chromium: Mermaid's theme.
-        extends: true,
-        optimizeDeps: {include: ['mermaid']},
-        resolve: {conditions: browserConditions},
-        test: {
-          name: 'firefox',
-          include: ['tests/browser/mermaid-theme.test.ts'],
-          sequence: {groupOrder: 0},
-          testTimeout: browserTestTimeout,
-          browser: inBrowser('firefox'),
-        },
-      },
-      {
         // Where WebKit's HTML parser reads a drawing's markup as the SVG check does, or not.
         extends: true,
-        optimizeDeps: {include: ['mermaid']},
         resolve: {conditions: browserConditions},
         test: {
           name: 'webkit',

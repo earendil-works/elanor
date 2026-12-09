@@ -1,15 +1,9 @@
 // A page that enforces Trusted Types with a default policy, which takes any string: formulas and
-// diagrams draw without an engine's policy, Mermaid's too, and the default policy sees each markup
-// as it's tried, before it goes in.
+// diagrams draw without an engine's policy, and the default policy sees each markup as it's tried,
+// before it goes in.
 import {beforeAll, expect, test, vi} from 'vitest';
 
-import {
-  createPolicy,
-  enforceTrustedTypes,
-  mermaidEngine,
-  shown,
-  stubEngines,
-} from './enforcing-page.ts';
+import {createPolicy, enforceTrustedTypes, shown, stubEngines} from './enforcing-page.ts';
 
 const passed = vi.fn<(html: string) => string>((html) => html);
 
@@ -31,9 +25,4 @@ test('without an engine’s policy, a formula and a diagram draw through the def
   expect(
     passed.mock.calls.filter(([html]) => html === '<b class="formula">x</b>').length,
   ).toBeGreaterThanOrEqual(2);
-});
-
-test('Mermaid draws through the default policy', async () => {
-  const {states} = await shown({diagrams: mermaidEngine()});
-  expect(states.at(-1)).toBe('drawn');
 });

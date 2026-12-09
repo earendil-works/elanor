@@ -13,15 +13,8 @@ export interface EngineOptions {
 export interface Kept<Result> {
   /** The result made for `key`, `null` for one that can't be made, or `undefined` if none yet. */
   readonly peek: (key: string) => Result | null | undefined;
-  /**
-   * The result for `key`: the one kept, the one on the way, or the one `make` makes, kept unless
-   * `keeps` says otherwise.
-   */
-  readonly get: (
-    key: string,
-    make: () => Promise<Result | null>,
-    keeps?: () => boolean,
-  ) => Promise<Result | null>;
+  /** The result for `key`: the one kept, the one on the way, or the one `make` makes, kept. */
+  readonly get: (key: string, make: () => Promise<Result | null>) => Promise<Result | null>;
 }
 
 export function kept<Result>({size = defaultSize}: EngineOptions = {}): Kept<Result> {
@@ -47,7 +40,7 @@ export function kept<Result>({size = defaultSize}: EngineOptions = {}): Kept<Res
     return result;
   };
 
-  const get = (key: string, make: () => Promise<Result | null>, keeps = () => true) => {
+  const get = (key: string, make: () => Promise<Result | null>) => {
     const result = peek(key);
     if (result !== undefined) return Promise.resolve(result);
     const already = coming.get(key);
@@ -58,7 +51,7 @@ export function kept<Result>({size = defaultSize}: EngineOptions = {}): Kept<Res
     making.then(
       (madeNow) => {
         coming.delete(key);
-        if (keeps()) keep(key, madeNow);
+        keep(key, madeNow);
       },
       () => {
         // A failure isn't kept: whoever asked gets it, and the next request tries again.
