@@ -126,6 +126,11 @@ function tableEnd(source: string, start: number): TableEnd {
  */
 const markersOnly =
   /^(?:(?:[ \t]*(?:>|[-*+]|\d{1,9}[.)]|#{1,6}|\[[ xX]?\]?)(?=[ \t]|$))+|[ \t]*([-*_])(?:[ \t]*\1)*)[ \t]*$/;
+/**
+ * A link reference definition (`[r]: https://…`), in a quote or a list item too: until its line
+ * ends, its references would link to half an address.
+ */
+const definition = /^[ \t>]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)?\[[^\]\n]+\]:/;
 /** A line under text that may become a setext heading's underline. */
 const underline = /^ {0,3}(?:-+|=+)[ \t]*$/;
 
@@ -440,7 +445,8 @@ function repairOnce(source: string): RepairedEnd {
   if (
     lastLineStart >= block.start &&
     cut > lastLineStart &&
-    markersOnly.test(source.slice(lastLineStart, cut))
+    (markersOnly.test(source.slice(lastLineStart, cut)) ||
+      (!source.includes('\n', lastLineStart) && definition.test(source.slice(lastLineStart))))
   ) {
     cut = lastLineStart;
   }
@@ -494,9 +500,9 @@ const maxPasses = 4;
  * and each row until its line is, a fence's opening line, a closing fence half typed, a formula
  * opening without its closing delimiter (`$$`, `\(`, `\[`, `$` before a backslash or a letter), an
  * open ```mermaid or ```math block, an unfinished tag (`<kb`), a line of only block markers (`- `,
- * `> `) and a line under text that may become a setext underline. Closed: code, emphasis and
- * strikethrough opened in the block, emphasis in the list item, being written; one opened right at
- * the end is held instead.
+ * `> `), a link reference definition until its line ends, and a line under text that may become a
+ * setext underline. Closed: code, emphasis and strikethrough opened in the block, emphasis in the
+ * list item, being written; one opened right at the end is held instead.
  */
 export function repairOpenEnd(source: string): RepairedEnd {
   // What a pass keeps may end in something to hold too (the `~` of `~[docs`): passes go on while

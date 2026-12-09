@@ -67,6 +67,7 @@ test.each([
   ['See [a](b) and more', shows('See [a](b) and more')],
   [`Range [0, 1) ${'x'.repeat(200)}`, shows(`Range [0, 1) ${'x'.repeat(200)}`)],
   ['Range [0, 1)\nand more', shows('Range [0, 1)\nand more')],
+  ['- See [the report][r]\n- [r]: https:', shows('- See [the report][r]\n', '- [r]: https:')],
 ])('holds half a link: %j', (source, expected) => {
   expect(repairOpenEnd(source)).toEqual(expected);
 });
