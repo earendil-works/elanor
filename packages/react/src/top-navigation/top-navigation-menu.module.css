@@ -1,24 +1,8 @@
 @layer elanor.components {
-  .trigger {
-    display: grid;
-    flex: none;
-    place-items: center;
-    inline-size: var(--semantic-dimension-size-large);
-    block-size: var(--semantic-dimension-size-large);
-    padding: 0;
-    border: 0;
-    border-radius: var(--semantic-dimension-radius-small);
-    background: var(--semantic-color-background-fill-ghost-neutral);
-    color: var(--semantic-color-icon-secondary);
-    cursor: pointer;
-  }
-
   /* The menu icon turns into the close icon while the menu is open. */
   .openIcon,
   .closeIcon {
     grid-area: 1 / 1;
-    inline-size: var(--semantic-dimension-size-icon);
-    block-size: var(--semantic-dimension-size-icon);
   }
 
   .closeIcon,
@@ -32,19 +16,6 @@
 
   .trigger[data-popup-open] {
     color: var(--semantic-color-icon-primary);
-  }
-
-  @media (hover: hover) {
-    .trigger:hover {
-      background: var(--semantic-color-background-fill-ghost-neutral-hover);
-      color: var(--semantic-color-icon-primary);
-    }
-  }
-
-  .trigger:focus-visible {
-    outline: var(--semantic-dimension-border-width-focus-halo) solid
-      var(--semantic-color-focus-halo);
-    outline-offset: calc(-1 * var(--semantic-dimension-border-width-focus-halo));
   }
 
   /* The open menu fills the window below the top navigation. Its panels fill the menu, so the
