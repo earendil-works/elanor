@@ -14,18 +14,15 @@ const patches = [
   {find: '[A-Za-z0-9.+-]+(?=@)', replace: `[A-Za-z0-9.+-]{1,${maxEmailLocalLength}}(?=@)`},
 ];
 
-const patched = new WeakMap<RegExp, RegExp>();
-
-/** marked's text rule `rule` (it has one with and one without `breaks`), changed. */
+/**
+ * marked's text rule `rule` (it has one with and one without `breaks`), changed. The bounded lexer
+ * makes its own as it starts.
+ */
 export function textRule(rule: RegExp): RegExp {
-  const known = patched.get(rule);
-  if (known !== undefined) return known;
   let source = rule.source;
   for (const {find, replace} of patches) {
     if (!source.includes(find)) throw new Error(`marked's text rule changed: ${rule.source}`);
     source = source.replaceAll(find, replace);
   }
-  const changed = new RegExp(source, rule.flags);
-  patched.set(rule, changed);
-  return changed;
+  return new RegExp(source, rule.flags);
 }
