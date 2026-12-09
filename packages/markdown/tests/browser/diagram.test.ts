@@ -1,17 +1,17 @@
-// `Diagram` with Mermaid in a page, through React's own ids: Mermaid's drawing, with its style,
-// shows, passing the check and the guard at the page.
-import mermaid from 'mermaid';
+// `Diagram` in a page: Pele's drawing shows through React's own ids, passing the check and the guard
+// at the page, and no drawing paints outside its box.
+import * as pele from 'pele/lazy';
 import {createElement, StrictMode} from 'react';
 import {flushSync} from 'react-dom';
 import {createRoot} from 'react-dom/client';
 import {expect, test, vi} from 'vitest';
 
-import {diagramEngine, mermaidDiagrams} from '../../src/engines/index.ts';
+import {diagramEngine, peleDiagrams} from '../../src/engines/index.ts';
 import {Diagram} from '../../src/react/index.ts';
 
-test('a Mermaid diagram draws through Diagram, its style and all', async () => {
+test('a Pele diagram draws through Diagram, its ids prefixed with React’s', async () => {
   const reported = vi.spyOn(globalThis, 'reportError');
-  const {light} = mermaidDiagrams(async () => mermaid);
+  const engine = peleDiagrams(async () => pele);
   const page = document.createElement('div');
   document.body.append(page);
   const root = createRoot(page);
@@ -20,7 +20,10 @@ test('a Mermaid diagram draws through Diagram, its style and all', async () => {
       createElement(
         StrictMode,
         null,
-        createElement(Diagram, {source: 'flowchart LR\n  A --> B', engine: light}),
+        createElement(Diagram, {
+          source: 'sequenceDiagram\n  accTitle: Greeting\n  A->>B: Hello',
+          engine,
+        }),
       ),
     );
   });
@@ -31,10 +34,11 @@ test('a Mermaid diagram draws through Diagram, its style and all', async () => {
   );
   const figure = page.querySelector('figure');
   expect(figure?.getAttribute('data-state')).toBe('drawn');
-  // Its style is for its root, by the root's prefixed id.
-  const id = figure?.querySelector('svg')?.id ?? '';
-  expect(id).toMatch(/^[A-Za-z][\w-]*-mermaid-/);
-  expect(figure?.querySelector('style')?.textContent).toContain(`#${id} `);
+  const ids = [...(figure?.querySelectorAll('[id]') ?? [])].map((element) => element.id);
+  expect(ids.length).toBeGreaterThan(0);
+  for (const id of ids) expect(id).toMatch(/^d[\w-]+-/);
+  const name = figure?.getAttribute('aria-labelledby')?.split(' ')[0] ?? '';
+  expect(document.getElementById(name)?.textContent).toBe('Greeting');
   expect(reported).not.toHaveBeenCalled();
   root.unmount();
   page.remove();

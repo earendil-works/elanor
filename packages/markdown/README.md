@@ -8,7 +8,7 @@ The package is in development and not published yet.
 
 - `./core` parses Markdown into Elanor's node tree. It splits a text that streams in into its top-level blocks, settled or still open, and repairs the block that grows so its markers never show. It imports neither React nor the DOM. It parses each block alone, so a reference link whose definition is in another block stays text.
 - `./react` renders the nodes with Elanor's components. Each construct takes a component of your own in place of the default. Its styles are in `./markdown.css`.
-- `./engines` makes the engines that color code and draw formulas and diagrams: with KaTeX, Pele or Mermaid, or from a highlighter, a renderer or a drawer of your own. The package bundles none of them. It imports neither React nor the DOM.
+- `./engines` makes the engines that color code and draw formulas and diagrams: with KaTeX or Pele, or from a highlighter, a renderer or a drawer of your own. The package bundles none of them. It imports neither React nor the DOM.
 
 ## React
 
@@ -78,9 +78,8 @@ function DrawnFormula(props: MarkdownMathProps) {
 
 - `katexMath(load)` draws formulas with KaTeX 0.19, as HTML and MathML. It trusts no command that reaches outside a formula, such as `\href`: a formula with one stays as its TeX, as does one past 1,000 macro expansions. Sizes larger than 20 em shrink to 20 em. A parse error keeps the TeX quietly, and the engine reports any other error.
 - `peleDiagrams(load, {size})` draws diagrams with Pele 1, from `pele/lazy`, its text at 14 pixels. Diagrams link only to web and mail addresses and show no pictures. Pele's own errors keep the source quietly, and the engine reports any other error. Its CSS variables are Elanor's tokens in `markdown.css`.
-- `mermaidDiagrams(load, {size, theme})` draws diagrams with Mermaid 12, from `mermaid`'s default export, at its strict security level: labels as SVG text without HTML, no click callbacks, links only to web and mail addresses. A diagram's own settings can't change that, nor its look. It drops what `Diagram`'s check would reject in Mermaid's SVG: filters, animations and text that falls back from HTML. Mermaid measures text in the page, so it draws in a browser only: elsewhere a diagram stays as written. It makes an engine for each color scheme, `light` and `dark`: Mermaid computes shades from its colors, so a drawing keeps them. Pass the one for the scheme the page shows. Each reads Elanor's tokens in its scheme as it draws, in a hidden frame with the page's styles and root, so it draws in its scheme's colors whichever scheme the page shows. The frame gets the page's `link` and `style` sheets, not its `adoptedStyleSheets`: Elanor's tokens there don't reach a drawing. A sheet that fails to load in the frame, or takes longer than a second, gives the diagram Mermaid's own colors: a page whose link never loads keeps its diagrams in them. The engine doesn't keep that drawing, so the diagram draws again in its colors when it mounts next, and the diagrams waiting to draw with it don't wait for the sheet again. Mermaid keeps one configuration for the page: the two engines draw one diagram at a time, each setting its own first. Make one pair for the page. `theme` gives Mermaid's theme in each scheme in place of Elanor's tokens, or `null` while it can't. What Mermaid can't parse or draw keeps the source quietly, and the engine reports any other error.
 
-For a highlighter, use `shikiHighlighter` or `highlightsHighlighter` from `@earendil-works/elanor-code-themes`. Each colors only the language names you list, as a code block's fence writes them: list both `ts` and `typescript`, for instance. In development, a KaTeX, Pele or Mermaid version other than the tested one warns in the console. The package depends on none of these libraries: their adapters describe the part of each they use.
+For a highlighter, use `shikiHighlighter` or `highlightsHighlighter` from `@earendil-works/elanor-code-themes`. Each colors only the language names you list, as a code block's fence writes them: list both `ts` and `typescript`, for instance. In development, a KaTeX or Pele version other than the tested one warns in the console. The package depends on none of these libraries: their adapters describe the part of each they use.
 
 The others make an engine from a function of yours:
 
@@ -111,8 +110,6 @@ const formulas = katexMath(loadKatex, {trustedTypesPolicy: policy});
 ```
 
 `diagramEngine` and `mathEngine` take it too. An engine for diagrams and one for formulas can take policies of their own, and on a server, where there's no `trustedTypes`, none. A page's `default` policy works as well, without `trustedTypesPolicy`.
-
-As of Mermaid 12.4, Mermaid writes HTML into the page itself as it draws, such as the drawing's `style`, which no engine's policy reaches: on a page that enforces Trusted Types, `mermaidDiagrams` draws only with a `default` policy. Mermaid 13, in beta, makes its SVG as a string, without writing HTML, but Markdown isn't tested with it yet.
 
 On a page that enforces Trusted Types without either policy, formulas and diagrams show their source, and each reports why once. The rest of the text renders. A part whose policy throws, or gives a string where the page takes none, shows its source too.
 
@@ -168,4 +165,4 @@ pnpm --filter @earendil-works/elanor-markdown check
 pnpm --filter @earendil-works/elanor-markdown test
 ```
 
-`check` runs oxlint, stylelint and the type checks, `test` the tests, as in the other packages: CI runs each once. The tests in `tests/browser` run in Chromium, with Playwright, the Mermaid theme's in Firefox too and the SVG check's in WebKit too: install them once with `pnpm --filter @earendil-works/elanor-markdown exec playwright install chromium-headless-shell firefox webkit`. `build` builds core and engines with `tsc`, and the react subpath and its styles with Rollup.
+`check` runs oxlint, stylelint and the type checks, `test` the tests, as in the other packages: CI runs each once. The tests in `tests/browser` run in Chromium, with Playwright, and the SVG check's in WebKit too: install them once with `pnpm --filter @earendil-works/elanor-markdown exec playwright install chromium-headless-shell webkit`. `build` builds core and engines with `tsc`, and the react subpath and its styles with Rollup.

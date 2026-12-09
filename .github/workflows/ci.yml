@@ -42,10 +42,10 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # Markdown's browser tests run in Chromium, its Mermaid theme's in Firefox too, and its SVG
-      # check's in WebKit too: what they test needs a page's parser or layout.
-      - name: Install Chromium, Firefox and WebKit for browser tests
-        run: pnpm --filter @earendil-works/elanor-markdown exec playwright install --with-deps chromium-headless-shell firefox webkit
+      # Markdown's browser tests run in Chromium, and its SVG check's in WebKit too: what they test
+      # needs a page's parser or layout.
+      - name: Install Chromium and WebKit for browser tests
+        run: pnpm --filter @earendil-works/elanor-markdown exec playwright install --with-deps chromium-headless-shell webkit
 
       - name: Cache Vale
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
