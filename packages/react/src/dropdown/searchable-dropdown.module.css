@@ -200,10 +200,4 @@
     opacity: var(--semantic-number-opacity-hidden);
     transform: scale(var(--semantic-number-scale-popup));
   }
-
-  .popup[data-side='none'] {
-    transition: none;
-    transform: none;
-    opacity: var(--semantic-number-opacity-visible);
-  }
 }
