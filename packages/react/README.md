@@ -25,6 +25,10 @@ import '@earendil-works/elanor-react/elanor.min.css';
 
 Popups, cascade layers, right-to-left text and server rendering need a little more: see [Application setup](https://elanor.earendil.com/application-setup/).
 
+## Browser support
+
+Elanor supports Chrome and Edge 125 or later, Firefox 126 or later, and Safari 17.5 or later on macOS and iOS. In these versions, every web feature Elanor uses is [Baseline Widely Available](https://web.dev/baseline). The list is the `browserslist` field in this package's `package.json`. It moves forward only in a breaking release, to the output of `npx browserslist --mobile-to-desktop "baseline widely available"`.
+
 ## Documentation
 
 - [Components](https://elanor.earendil.com/components/): every component with live examples, its parts and props, and when to use it

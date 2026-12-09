@@ -19,11 +19,11 @@
     "THIRD-PARTY-NOTICES"
   ],
   "browserslist": [
-    "Chrome >= 111",
-    "Edge >= 111",
-    "Firefox >= 121",
-    "Safari >= 16.4",
-    "ios_saf >= 16.4"
+    "Chrome >= 125",
+    "Edge >= 125",
+    "Firefox >= 126",
+    "Safari >= 17.5",
+    "ios_saf >= 17.5"
   ],
   "sideEffects": [
     "**/*.css"
