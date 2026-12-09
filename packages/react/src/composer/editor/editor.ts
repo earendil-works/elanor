@@ -1619,44 +1619,35 @@ export class Editor<T extends ComposerChip> implements EditorBinding {
       this.#emit();
     };
 
-    const stops: (() => void)[] = [];
-    const on = <K extends keyof HTMLElementEventMap>(
-      type: K,
-      listener: (event: HTMLElementEventMap[K]) => void,
-    ) => {
-      element.addEventListener(type, listener);
-      stops.push(() => element.removeEventListener(type, listener));
-    };
-    element.addEventListener('drop', onDrop, true);
-    stops.push(() => element.removeEventListener('drop', onDrop, true));
-    on('beforeinput', onBeforeInput);
-    on('input', onInput);
-    on('copy', onCopy);
-    on('cut', onCut);
-    on('paste', onPaste);
-    on('dragstart', onDragStart);
-    on('dragend', endDrag);
-    on('keyup', () => {
+    const onKeyUp = () => {
       this.#plainPaste = false;
-    });
-    on('pointerdown', onPointerDown);
-    on('pointerover', onPointerOver);
-    on('pointerout', onPointerOut);
-    on('click', onClick);
-    on('compositionstart', onCompositionStart);
-    on('compositionend', () => this.#endComposition());
-    on('focus', onFocus);
-    on('blur', onBlur);
-    document.addEventListener('selectionchange', onSelectionChange);
-    stops.push(() => document.removeEventListener('selectionchange', onSelectionChange));
+    };
+
+    const attachment = new AbortController();
+    const {signal} = attachment;
+    element.addEventListener('drop', onDrop, {capture: true, signal});
+    element.addEventListener('beforeinput', onBeforeInput, {signal});
+    element.addEventListener('input', onInput, {signal});
+    element.addEventListener('copy', onCopy, {signal});
+    element.addEventListener('cut', onCut, {signal});
+    element.addEventListener('paste', onPaste, {signal});
+    element.addEventListener('dragstart', onDragStart, {signal});
+    element.addEventListener('dragend', endDrag, {signal});
+    element.addEventListener('keyup', onKeyUp, {signal});
+    element.addEventListener('pointerdown', onPointerDown, {signal});
+    element.addEventListener('pointerover', onPointerOver, {signal});
+    element.addEventListener('pointerout', onPointerOut, {signal});
+    element.addEventListener('click', onClick, {signal});
+    element.addEventListener('compositionstart', onCompositionStart, {signal});
+    element.addEventListener('compositionend', () => this.#endComposition(), {signal});
+    element.addEventListener('focus', onFocus, {signal});
+    element.addEventListener('blur', onBlur, {signal});
+    document.addEventListener('selectionchange', onSelectionChange, {signal});
     for (const type of ['pointerup', 'pointercancel'] as const) {
-      document.addEventListener(type, onPointerEnd);
-      stops.push(() => document.removeEventListener(type, onPointerEnd));
+      document.addEventListener(type, onPointerEnd, {signal});
     }
     if (document.activeElement === element) onFocus();
-    return () => {
-      for (const stop of stops) stop();
-    };
+    return () => attachment.abort();
   }
 }
 
