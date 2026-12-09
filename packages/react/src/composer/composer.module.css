@@ -252,8 +252,13 @@
     max-inline-size: 75%;
   }
 
-  /* The host already caps at 75%; the mention's own cap would apply twice. */
-  .prompt [data-chip-content] > [data-mention] {
+  /*
+   * The host caps at 75%. What `renderChip` returns stays within it, and a mention at any depth may
+   * take all of it: the mention's own 75% would resolve against the host's shrink-wrapped width and
+   * cut the mention to three quarters of its name.
+   */
+  .prompt [data-chip-content] > *,
+  .prompt [data-chip-content] [data-mention] {
     max-inline-size: 100%;
   }
 
