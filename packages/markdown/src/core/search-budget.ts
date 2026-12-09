@@ -1,26 +1,38 @@
-// The search budget of the paragraph each lexer is reading (limits.ts). The lexer starts it; the
-// rules that search ahead spend it.
+// The search budget of the paragraph a lexer is reading (limits.ts). Each bounded lexer keeps its
+// own, as marked's lexer keeps its `state`, and starts it at each paragraph; the rules that search
+// ahead spend it.
 import type {Lexer} from 'marked';
 
 import {searchBudgetBase, searchBudgetPerCharacter} from './limits.ts';
 
-const remaining = new WeakMap<Lexer, number>();
+export class SearchBudget {
+  #left: number | undefined;
 
-/** Starts the budget of a paragraph `length` characters long. */
-export function startSearchBudget(lexer: Lexer, length: number): void {
-  remaining.set(lexer, searchBudgetPerCharacter * length + searchBudgetBase);
+  /** Starts the budget of a paragraph `length` characters long. */
+  start(length: number): void {
+    this.#left = searchBudgetPerCharacter * length + searchBudgetBase;
+  }
+
+  #started(): number {
+    if (this.#left === undefined) throw new Error('No search budget: lex with the bounded lexer.');
+    return this.#left;
+  }
+
+  /** Whether the paragraph has budget left. */
+  canSearch(): boolean {
+    return this.#started() > 0;
+  }
+
+  /** Spends `characters` of the paragraph's budget. */
+  spend(characters: number): void {
+    this.#left = this.#started() - characters;
+  }
 }
 
-function left(lexer: Lexer): number {
-  const budget = remaining.get(lexer);
-  if (budget === undefined) throw new Error('No search budget: lex with the bounded lexer.');
-  return budget;
-}
-
-/** Whether the paragraph `lexer` reads has budget left. */
-export const canSearch = (lexer: Lexer): boolean => left(lexer) > 0;
-
-/** Spends `characters` of the budget of the paragraph `lexer` reads. */
-export function spendSearch(lexer: Lexer, characters: number): void {
-  remaining.set(lexer, left(lexer) - characters);
+/** The search budget of the paragraph `lexer` reads: the bounded lexer's own. */
+export function searchBudget(lexer: Lexer): SearchBudget {
+  if (!('searchBudget' in lexer) || !(lexer.searchBudget instanceof SearchBudget)) {
+    throw new Error('No search budget: lex with the bounded lexer.');
+  }
+  return lexer.searchBudget;
 }

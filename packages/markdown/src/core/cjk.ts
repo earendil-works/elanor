@@ -6,7 +6,7 @@ import {type MarkedExtension, Tokenizer} from 'marked';
 import markedCjkFriendly from 'marked-cjk-friendly';
 
 import {maxEmphasisLength} from './limits.ts';
-import {canSearch, spendSearch} from './search-budget.ts';
+import {searchBudget} from './search-budget.ts';
 
 export const cjk =
   /[\p{Script_Extensions=Han}\p{Script_Extensions=Hiragana}\p{Script_Extensions=Katakana}\p{Script_Extensions=Hangul}\p{Script_Extensions=Bopomofo}]/u;
@@ -44,7 +44,8 @@ export const cjkEmphasis: MarkedExtension = {
     // Only a delimiter run followed by something can open emphasis, and search the budget.
     emStrong(source, maskedSource, previousCharacter) {
       const opening = this.rules.inline.emStrongLDelim.exec(source);
-      if (!opening?.slice(1).some(Boolean) || !canSearch(this.lexer)) return undefined;
+      const budget = searchBudget(this.lexer);
+      if (!opening?.slice(1).some(Boolean) || !budget.canSearch()) return undefined;
       const end = Math.min(source.length, maxEmphasisLength);
       const maskedEnd = maskedSource.length - source.length + end;
       const token =
@@ -54,7 +55,7 @@ export const cjkEmphasis: MarkedExtension = {
           maskedSource.slice(0, maskedEnd),
           previousCharacter,
         ) || undefined;
-      spendSearch(this.lexer, token?.raw.length ?? end);
+      budget.spend(token?.raw.length ?? end);
       return token;
     },
   },

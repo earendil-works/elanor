@@ -23,7 +23,7 @@ import {
 } from './limits.ts';
 import {type BlockMathToken, type InlineMathToken, mathRules} from './math.ts';
 import {type FileReferenceToken, type MentionToken, referenceRules} from './mentions.ts';
-import {startSearchBudget} from './search-budget.ts';
+import {SearchBudget} from './search-budget.ts';
 import {strictStrikethrough} from './strikethrough.ts';
 import {textRule} from './text-rule.ts';
 
@@ -108,6 +108,8 @@ const asWritten = (source: string): Token => ({
 class BoundedLexer extends Lexer {
   #nesting = 0;
   #inlineNesting = 0;
+  /** The search budget of the paragraph it reads, which the rules that search ahead spend. */
+  readonly searchBudget = new SearchBudget();
 
   override blockTokens(src: string, tokens?: Token[], lastParagraphClipped?: boolean): Token[];
   override blockTokens(
@@ -137,7 +139,7 @@ class BoundedLexer extends Lexer {
       tokens.push(textAsWritten(src));
       return tokens;
     }
-    if (this.#inlineNesting === 0) startSearchBudget(this, src.length);
+    if (this.#inlineNesting === 0) this.searchBudget.start(src.length);
     this.#inlineNesting++;
     try {
       return super.inlineTokens(src, tokens);
