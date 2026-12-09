@@ -6,6 +6,13 @@ import type {Rule} from 'stylelint';
 import type {CatalogueToken} from '../catalogue.js';
 import type {RuleOptions} from '../options.js';
 import {getCatalogue, isFoundation, isIgnored} from '../options.js';
+import {significantNodes} from '../value-parser.js';
+import {
+  createAssignmentWalk,
+  describeChain,
+  localAssignments,
+  type Source,
+} from './custom-properties.js';
 import {matchesRolePrefix, report, rolePath} from './shared.js';
 
 export const ruleName = 'design-tokens/token-property-compatibility';
@@ -189,10 +196,6 @@ function valuesFor(property: string, map: Record<string, string[]>): string[] | 
   return matches.length ? [...new Set(matches.flatMap(([, values]) => values))] : undefined;
 }
 
-function significantNodes(nodes: Node[]): Node[] {
-  return nodes.filter((node) => node.type !== 'space' && node.type !== 'comment');
-}
-
 /** What a compensating `calc()` operand measures, by its semantic role. */
 type Measure = 'padding' | 'borderWidth' | 'radius';
 
@@ -247,16 +250,10 @@ interface NodeContext {
   compensated: boolean;
 }
 
-interface TokenUse {
+interface TokenUse extends Source {
   token: CatalogueToken;
   context: NodeContext;
-  /** The declaration that writes the token: the checked one, or an assignment it reads. */
-  declaration: Declaration;
-  /** The stylesheet's own custom properties it's read through, outermost first. */
-  through: readonly string[];
 }
-
-type TokenSource = Pick<TokenUse, 'declaration' | 'through'>;
 
 /**
  * A recognized compensating `calc()`: its base, the base's measure, and the subtracted operands
@@ -266,12 +263,6 @@ interface Compensation {
   base: Node;
   measure: Measure;
   subtracted: ReadonlySet<Node>;
-}
-
-/** A value the stylesheet assigns to one of its own custom properties. */
-interface Assignment {
-  declaration: Declaration;
-  nodes: Node[];
 }
 
 /**
@@ -287,14 +278,7 @@ function tokenResolver(
   root: Root,
   tokens: ReadonlyMap<string, CatalogueToken>,
 ): (declaration: Declaration, property: string) => Generator<TokenUse> {
-  const assignments = new Map<string, Assignment[]>();
-  root.walkDecls(/^--/, (declaration) => {
-    if (tokens.has(declaration.prop)) return;
-    const assignment = {declaration, nodes: valueParser(declaration.value).nodes};
-    const values = assignments.get(declaration.prop);
-    if (values) values.push(assignment);
-    else assignments.set(declaration.prop, [assignment]);
-  });
+  const assignments = localAssignments(root, tokens);
 
   /**
    * Measures a compensating `calc()` operand: a bare var() of a token, of a custom property
@@ -319,11 +303,14 @@ function tokenResolver(
     if (measured.has(variable)) return measured.get(variable);
     // Until it's measured, a cycle back to it measures nothing.
     measured.set(variable, undefined);
+    // An `@property` initial value is only a default and can't hold a token, so it doesn't measure.
     const measures = new Set(
-      (assignments.get(variable) ?? []).map(({nodes}) => {
-        const [operand, ...rest] = significantNodes(nodes);
-        return operand && rest.length === 0 ? operandMeasure(operand) : undefined;
-      }),
+      (assignments.get(variable) ?? [])
+        .filter(({initial}) => !initial)
+        .map(({nodes}) => {
+          const [operand, ...rest] = significantNodes(nodes);
+          return operand && rest.length === 0 ? operandMeasure(operand) : undefined;
+        }),
     );
     const [measure, ...others] = measures;
     const result = others.length === 0 ? measure : undefined;
@@ -349,14 +336,12 @@ function tokenResolver(
   };
 
   return function* (declaration, property) {
-    // Each assignment is walked once per context: a second walk yields the misuses already
-    // reported, and a cycle ends.
-    const walked = new Map<Assignment, Set<string>>();
+    const read = createAssignmentWalk(assignments);
 
     function* uses(
       nodes: Node[],
       context: NodeContext,
-      source: TokenSource,
+      source: Source,
       compensation?: Compensation,
     ): Generator<TokenUse> {
       for (const node of nodes) {
@@ -376,16 +361,8 @@ function tokenResolver(
           if (token) {
             yield {token, context: nodeContext, ...source};
           } else if (variable !== undefined) {
-            const key = JSON.stringify(nodeContext);
-            for (const assignment of assignments.get(variable) ?? []) {
-              const contexts = walked.get(assignment) ?? new Set<string>();
-              if (contexts.has(key)) continue;
-              walked.set(assignment, contexts.add(key));
-              yield* uses(assignment.nodes, nodeContext, {
-                declaration: assignment.declaration,
-                through: [...source.through, variable],
-              });
-            }
+            for (const value of read(variable, JSON.stringify(nodeContext), source))
+              yield* uses(value.nodes, nodeContext, value.source);
           }
           yield* uses(node.nodes, {...nodeContext, compensable: undefined}, source);
           continue;
@@ -453,10 +430,13 @@ export const rule: Rule<true, RuleOptions> = (primary, options) => (root, result
     const misuses = reported.get(use.declaration) ?? new Set<string>();
     if (misuses.has(misuse)) return;
     reported.set(use.declaration, misuses.add(misuse));
-    const reading = use.through.length
-      ? `, which reads it through ${use.through.map((name) => `"${name}"`).join(' → ')}`
-      : '';
-    report(result, ruleName, use.declaration, `${misuse}${reading}.`, use.token.cssVariable);
+    report(
+      result,
+      ruleName,
+      use.declaration,
+      `${misuse}${describeChain(use.through)}.`,
+      use.token.cssVariable,
+    );
   };
 
   root.walkDecls((checked) => {
