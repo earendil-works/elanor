@@ -57,13 +57,11 @@
   @media (pointer: coarse) {
     .panel {
       -webkit-touch-callout: none;
-      -webkit-user-select: none;
       user-select: none;
     }
 
     .panel :where(.header, textarea, input, [contenteditable]:not([contenteditable='false'])) {
       -webkit-touch-callout: default;
-      -webkit-user-select: text;
       user-select: text;
     }
   }
@@ -226,7 +224,6 @@
    * it by the chip's selected fill alone.
    */
   .prompt [data-chip-id] {
-    -webkit-user-select: all;
     user-select: all;
   }
 
