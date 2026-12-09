@@ -183,6 +183,7 @@ export const SendButton = memo(function SendButton() {
 The value is a list of strings and chips. A chip is your own object with at least `{id, label}`. `Composer.isChip(segment)` returns `true` for a chip and `false` for a string. Build `toText` with `Composer.valueToText(value, chipToText)`: it's what a copy puts on the clipboard, what a form submits, and what a `revert` chip becomes.
 
 - Render a chip's content in Root's `renderChip`, with [Chip](/components/chip/), `variant="soft"` and `density="compact"`.
+- Return the chip itself, with no element around it. For a tooltip, render the trigger as the chip, as in [Chip tooltips](#chip-tooltips): the trigger's own `<button>` would add its border, padding and font around the chip.
 - Keep `renderChip` stable, at module scope or with `useCallback`: every chip renders again when it changes.
 - Keep state that changes, such as upload progress, out of the chip: undo keeps chips as they were. Read it in `renderChip` from a component that subscribes to your store.
 - Don't render `Chip.Remove`: a person removes a chip with Backspace or Delete.
@@ -221,7 +222,7 @@ A person moves through chips like text:
 
 ### Chip tooltips
 
-The prompt doesn't show a chip's text on hover. Wrap the chip in a [Tooltip](/components/tooltip/) in `renderChip`, with `Tooltip.Trigger render={<Chip.Root />}`. Tooltips open for a pointer only, so also say in `getChipDescription` what they show, and say why an upload failed in `Header`.
+The prompt doesn't show a chip's text on hover. Render the chip as a [Tooltip](/components/tooltip/)'s trigger in `renderChip`, with `Tooltip.Trigger render={<Chip.Root />}`, not inside the trigger. Tooltips open for a pointer only, so also say in `getChipDescription` what they show, and say why an upload failed in `Header`.
 
 ```tsx from="./examples/hero/chips.tsx"
 function TooltipChip({
@@ -244,7 +245,7 @@ function TooltipChip({
 
 ## Mentions
 
-To name a person or an agent, insert a chip for them from the suggestions and render it with [Mention](/components/mention/) in `renderChip`. A text selection shows on a mention as on the words. Turn it back into its text with `chipDeletion` `revert`, so Backspace gives `@ann` with the suggestions open on it, and set `chipSelectable` to `false`: the arrows move past it in one press, and a press puts the caret beside it.
+To name a person or an agent, insert a chip for them from the suggestions and return a [Mention](/components/mention/) from `renderChip`, or a trigger rendered as one. A text selection shows on a mention as on the words. Turn it back into its text with `chipDeletion` `revert`, so Backspace gives `@ann` with the suggestions open on it, and set `chipSelectable` to `false`: the arrows move past it in one press, and a press puts the caret beside it.
 
 ```tsx from="./examples/hero/chips.tsx"
 // A pasted text is costly to lose: the first Backspace selects it. A mention or a file turns back
