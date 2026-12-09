@@ -1,6 +1,8 @@
 import type {Token} from 'marked';
 
+import {delimiterRow} from './delimiter-row.ts';
 import {known, lexBlocks, normalizeLineBreaks} from './lexer.ts';
+import {maxTableCells} from './limits.ts';
 
 /**
  * A top-level block of a text: its source, where it starts in the text, and how many task items come
@@ -24,10 +26,61 @@ export interface MarkdownBlocksUpdate {
   readonly open: readonly MarkdownBlock[];
 }
 
-/** A top-level block's source, the blank lines after it included, and its task items. */
+/** A run of a long list's items or a long table's rows, and the task items before it. */
+export interface BlockPart {
+  readonly source: string;
+  readonly taskOffset: number;
+}
+
+/**
+ * A long list or table in parts, which `parseBlock` parses one at a time: every part but `last` is
+ * complete and parsed once. A table's parts after the first are parsed after `head`, its header and
+ * delimiter row; a list's `head` is empty.
+ */
+export interface BlockParts {
+  readonly head: string;
+  readonly complete: readonly BlockPart[];
+  readonly last: BlockPart;
+}
+
+const blockParts = new WeakMap<MarkdownBlock, BlockParts>();
+
+/** `block`'s parts, when `MarkdownBlocks` read it as a long list or table. */
+export const partsOf = (block: MarkdownBlock): BlockParts | undefined => blockParts.get(block);
+
+/**
+ * How long the complete items or rows of a list's or table's last part grow before they become a
+ * part of their own. A shorter list or table is one part, read again whole.
+ */
+const partLength = 1_000;
+
+/** A long list or table among the open blocks, read again from its last part on. */
+interface Parted {
+  /** Where it starts in the text, and the task items before it. */
+  readonly start: number;
+  readonly taskOffset: number;
+  /** The open blocks before it, which what follows it can't change. */
+  readonly before: readonly LexedBlock[];
+  readonly kind: 'list' | 'table';
+  readonly ordered: boolean;
+  readonly head: string;
+  readonly complete: readonly BlockPart[];
+  /** How much of its source and how many of its task items and rows the complete parts hold. */
+  readonly length: number;
+  readonly tasks: number;
+  readonly rows: number;
+}
+
+/**
+ * A top-level block's source, the blank lines after it included, its task items and its token; and,
+ * for a long list or table, the parts it continues and the source of its last part.
+ */
 interface LexedBlock {
   readonly source: string;
   readonly tasks: number;
+  readonly token: Token | undefined;
+  /** A long list's or table's: the parts it continues, the source its token was read from, and its cut. */
+  readonly parted?: {readonly from: Parted; readonly read: string; readonly cut: Cut} | undefined;
 }
 
 function countTasks(tokens: readonly Token[]): number {
@@ -41,24 +94,158 @@ function countTasks(tokens: readonly Token[]): number {
   return tasks;
 }
 
+/** A link reference definition (`[d]: https://…`), whose links may be anywhere in its block. */
+function hasDefinition(tokens: readonly Token[]): boolean {
+  return tokens.map(known).some((token) => {
+    if (token.type === 'def') return true;
+    if (token.type === 'blockquote') return hasDefinition(token.tokens);
+    if (token.type === 'list') return token.items.some((item) => hasDefinition(item.tokens));
+    return false;
+  });
+}
+
 /**
  * `text`'s top-level blocks as marked's block pass cuts it, each with the blank lines after it (and
  * before it, at the start), so their sources add up to `text`; or `null` should marked's tokens ever
  * not add up to what it read.
  */
 function lexedBlocks(text: string): LexedBlock[] | null {
-  const blocks: {source: string; tasks: number}[] = [];
+  const blocks: {source: string; tasks: number; token: Token | undefined}[] = [];
   let blankBefore = '';
   for (const token of lexBlocks(text)) {
     const last = blocks.at(-1);
     if (token.type !== 'space') {
-      blocks.push({source: blankBefore + token.raw, tasks: countTasks([token])});
+      blocks.push({source: blankBefore + token.raw, tasks: countTasks([token]), token});
       blankBefore = '';
     } else if (last === undefined) blankBefore += token.raw;
     else last.source += token.raw;
   }
-  if (blankBefore !== '') blocks.push({source: blankBefore, tasks: 0});
+  if (blankBefore !== '') blocks.push({source: blankBefore, tasks: 0, token: undefined});
+  // marked trims a list's end and gives a space after it back as a line break (`- a ` as `- a\n`):
+  // the last block ends as the text does.
+  const sources = blocks.map((block) => block.source).join('');
+  const last = blocks.at(-1);
+  if (last !== undefined && sources !== text && sources.trimEnd() === text.trimEnd())
+    last.source = text.slice(sources.length - last.source.length);
   return blocks.map((block) => block.source).join('') === text ? blocks : null;
+}
+
+/** How many body rows a table with this delimiter row has at most: lexer.ts's table rule. */
+const maxRows = (delimiter: string) =>
+  Math.floor(maxTableCells / (delimiter.match(/-+/g)?.length ?? 1)) - 1;
+
+/** Where a list's or table's complete items or rows end in the source its token was read from. */
+interface Cut {
+  readonly kind: 'list' | 'table';
+  readonly ordered: boolean;
+  readonly head: string;
+  /** The end of the complete items or rows, and the task items and rows they hold. */
+  readonly end: number;
+  readonly tasks: number;
+  readonly rows: number;
+}
+
+/**
+ * Where a list's or table's token cuts into parts: its kind, its head (a table's header and
+ * delimiter row), how far its complete items or rows reach in its source, and what they hold.
+ * `undefined` for another block, and for a list or table whose parts wouldn't parse as the whole
+ * does: one with a link reference definition, or a table at its limit of rows.
+ */
+function partable(token: Token | undefined, source: string, rowsBefore = 0): Cut | undefined {
+  const block = token === undefined ? undefined : known(token);
+  // Its raw text as the source has it: marked may end it in a line break for a space.
+  const raw = block?.raw.trimEnd();
+  if (block === undefined || raw === undefined || !source.startsWith(raw)) return undefined;
+  if (block.type === 'list' && !hasDefinition(block.items.flatMap((item) => item.tokens))) {
+    const complete = block.items.slice(0, -1);
+    return {
+      kind: 'list',
+      ordered: block.ordered,
+      head: '',
+      end: complete.reduce((end, item) => end + item.raw.length, 0),
+      tasks: countTasks([{...block, items: complete}]),
+      rows: 0,
+    };
+  }
+  if (block.type === 'table') {
+    const [header = '', delimiter = '', ...body] = raw.split('\n');
+    const head = `${header}\n${delimiter}\n`;
+    if (!delimiterRow.test(delimiter) || rowsBefore + body.length >= maxRows(delimiter)) return;
+    const complete = body.slice(0, -1);
+    return {
+      kind: 'table',
+      ordered: false,
+      head,
+      end: complete.reduce((end, row) => end + row.length + 1, head.length),
+      tasks: 0,
+      rows: complete.length,
+    };
+  }
+  return undefined;
+}
+
+/**
+ * The blocks of the text after `parted`'s complete parts, `parted`'s block first: read from its last
+ * part on, after its head. `null` when that part no longer starts a list or table of its kind, which
+ * the whole text then shows.
+ */
+function partedRest(text: string, parted: Parted): LexedBlock[] | null {
+  const from = parted.start + parted.length;
+  const head = parted.complete.length === 0 ? '' : parted.head;
+  const rest = lexedBlocks(head + text.slice(from));
+  const first = rest?.[0];
+  const cut = partable(first?.token, first?.source ?? '', parted.rows);
+  if (rest === null || first === undefined || cut === undefined) return null;
+  if (cut.kind !== parted.kind || cut.ordered !== parted.ordered || cut.head !== parted.head)
+    return null;
+  const block: LexedBlock = {
+    source: text.slice(parted.start, from) + first.source.slice(head.length),
+    tasks: parted.tasks + first.tasks,
+    token: first.token,
+    parted: {from: parted, read: first.source, cut},
+  };
+  return [...parted.before, block, ...rest.slice(1)];
+}
+
+/**
+ * The open block at `start` read in parts: `parted`'s, or a list's or table's met for the first time.
+ * The complete items or rows of its last part become a part of their own once they reach
+ * `partLength`.
+ */
+function cutParts(lexed: LexedBlock, start: number, taskOffset: number): Parted | undefined {
+  const {from, read, cut} = lexed.parted ?? firstParts(lexed, start, taskOffset) ?? {};
+  if (from === undefined || read === undefined || cut === undefined) return undefined;
+  // The last part's source starts after the head, once a complete part holds the head.
+  const after = from.complete.length === 0 ? 0 : from.head.length;
+  if (cut.end - after < partLength) return from;
+  const source = read.slice(after, cut.end);
+  return {
+    ...from,
+    complete: [...from.complete, {source, taskOffset: from.taskOffset + from.tasks}],
+    length: from.length + source.length,
+    tasks: from.tasks + cut.tasks,
+    rows: from.rows + cut.rows,
+  };
+}
+
+/** A list or table met for the first time, in one part. */
+function firstParts(lexed: LexedBlock, start: number, taskOffset: number) {
+  const cut = partable(lexed.token, lexed.source);
+  if (cut === undefined) return undefined;
+  const {kind, ordered, head} = cut;
+  const from: Parted = {
+    start,
+    taskOffset,
+    before: [],
+    kind,
+    ordered,
+    head,
+    complete: [],
+    length: 0,
+    tasks: 0,
+    rows: 0,
+  };
+  return {from, read: lexed.source, cut};
 }
 
 const endsInBlankLine = /\n[ \t]*\n\s*$/;
@@ -76,11 +263,18 @@ function settledCount(blocks: readonly LexedBlock[]): number {
   return count;
 }
 
+const isListOrTable = (token: Token | undefined) =>
+  token?.type === 'list' || token?.type === 'table';
+
 /**
  * Splits a text that grows (an answer being written) into settled blocks and open ones, so each
  * block is parsed and drawn once. A block settles once it ends in a blank line and two blocks follow
  * it: until then, more text can still make it part of a list or a table. Only the open blocks are
  * read again as text arrives; an open block that didn't change is the same object as before.
+ *
+ * The last open list or table is read in parts of about a thousand characters of complete items or
+ * rows: as text arrives, only its last part is read again, and `parseBlock` parses each complete
+ * part once.
  *
  * The end of a text settles nothing: should the text go on after all, its open blocks are read
  * again with what follows.
@@ -97,6 +291,8 @@ export class MarkdownBlocks {
   #settledTasks = 0;
   /** The last update's open blocks, by where they start. */
   #open: ReadonlyMap<number, MarkdownBlock> = new Map();
+  /** The last open list or table, read in parts. */
+  #parted: Parted | undefined;
 
   /** Another `MarkdownBlocks` where this one is, which goes on without changing this one. */
   fork(): MarkdownBlocks {
@@ -106,6 +302,7 @@ export class MarkdownBlocks {
     fork.#settledLength = this.#settledLength;
     fork.#settledTasks = this.#settledTasks;
     fork.#open = this.#open;
+    fork.#parted = this.#parted;
     return fork;
   }
 
@@ -120,10 +317,12 @@ export class MarkdownBlocks {
       this.#settledLength = 0;
       this.#settledTasks = 0;
       this.#open = new Map();
+      this.#parted = undefined;
     }
     this.#text = text;
     const rest = text.slice(this.#settledLength);
-    const blocks = lexedBlocks(rest) ?? [{source: rest, tasks: countTasks(lexBlocks(rest))}];
+    const blocks = (this.#parted === undefined ? null : partedRest(text, this.#parted)) ??
+      lexedBlocks(rest) ?? [{source: rest, tasks: countTasks(lexBlocks(rest)), token: undefined}];
     // Only the rule settles a block, also at the end of a text: it may go on after all.
     const settling = settledCount(blocks);
     // A block that didn't change since the last update is the same object, also as it settles.
@@ -141,13 +340,35 @@ export class MarkdownBlocks {
     }
     this.#settled = settled;
 
+    const openBlocks = blocks.slice(settling);
+    let partedIndex = openBlocks.length - 1;
+    while (partedIndex >= 0 && !isListOrTable(openBlocks[partedIndex]?.token)) partedIndex--;
+    this.#parted = undefined;
     const open: MarkdownBlock[] = [];
     let start = this.#settledLength;
     let taskOffset = this.#settledTasks;
-    for (const {source, tasks} of blocks.slice(settling)) {
-      open.push(blockAt(source, start, taskOffset));
-      start += source.length;
-      taskOffset += tasks;
+    for (const [index, lexed] of openBlocks.entries()) {
+      const block = blockAt(lexed.source, start, taskOffset);
+      const parted = index === partedIndex ? cutParts(lexed, start, taskOffset) : undefined;
+      if (parted !== undefined) {
+        this.#parted = {
+          ...parted,
+          before: openBlocks
+            .slice(0, index)
+            .map(({source, tasks, token}) => ({source, tasks, token})),
+        };
+        const last = lexed.source.slice(parted.length);
+        if (parted.complete.length > 0 && !blockParts.has(block)) {
+          blockParts.set(block, {
+            head: parted.head,
+            complete: parted.complete,
+            last: {source: last, taskOffset: taskOffset + parted.tasks},
+          });
+        }
+      }
+      open.push(block);
+      start += lexed.source.length;
+      taskOffset += lexed.tasks;
     }
     this.#open = new Map(open.map((block) => [block.start, block]));
     return {settled, open};

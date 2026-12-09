@@ -7,8 +7,7 @@ import {memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode}
 
 import {
   MarkdownBlocks,
-  parse,
-  repairOpenEnd,
+  parseBlock,
   type MarkdownBlock as Block,
   type MarkdownBlocksUpdate,
 } from '../core/index.ts';
@@ -223,8 +222,7 @@ export const MarkdownBlock = memo(function MarkdownBlock({
   open = false,
 }: MarkdownBlockProps) {
   const {components, breaks} = useMarkdownBlocksContext('MarkdownBlock');
-  const {text, held} = open ? repairOpenEnd(block.source) : {text: block.source, held: ''};
-  const nodes = parse(text, {breaks, taskOffset: block.taskOffset});
+  const {nodes, held} = parseBlock(block, {breaks, open});
   return renderBlocks(nodes, {
     components,
     complete: !open,

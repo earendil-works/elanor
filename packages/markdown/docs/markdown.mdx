@@ -30,7 +30,7 @@ Use the three parts yourself to put the blocks in a list of your own, such as a 
 
 The package has three subpaths:
 
-- `./core` parses Markdown into Elanor's node tree, without React or the DOM. It splits a text that streams in into its top-level blocks, settled or still open, and repairs the block that grows. It parses each block alone, so a reference link whose definition is in another block stays text.
+- `./core` parses Markdown into Elanor's node tree, without React or the DOM. It splits a text that streams in into its top-level blocks, settled or still open, and repairs the block that grows. `parseBlock` parses a block as it shows: a long list or table in parts, so streaming one takes time in proportion to its length. It parses each block alone, so a reference link whose definition is in another block stays text.
 - `./react` renders the nodes with Elanor's components. Its styles are in `./markdown.css`.
 - `./engines` makes the engines that color code and draw formulas and diagrams, without React or the DOM.
 
@@ -116,7 +116,7 @@ Without either policy, formulas and diagrams show their source and report why on
 
 A column whose widest text has up to 24 characters, in the first column, or 16, in the others, stays on one line (`data-fit="line"`). A column with longer text wraps, at least that wide (`data-fit="wrap"`). A wide CJK character or an emoji counts as two.
 
-`./core` measures each column as it parses the table: the table node's `columnWidths`. A `tableCell` component of yours gets its column's width as `columnWidth`, and its `column`. A settled table parses once. The one still streaming in measures its rows again with each update.
+`./core` measures each column as it parses the table: the table node's `columnWidths`. A `tableCell` component of yours gets its column's width as `columnWidth`, and its `column`. A settled table parses once. The one still streaming in measures only its last rows again with each update: `./core` reads a long list or table in parts of about a thousand characters, and parses each complete part once.
 
 ## Task lists
 

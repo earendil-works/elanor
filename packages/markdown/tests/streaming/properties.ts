@@ -1,7 +1,7 @@
 // Properties of a text streamed in one character at a time, as functions of what streams it, so a
 // stand-in can show that each one fails where it should. Each throws an error naming the first
 // prefix that breaks it.
-import {MarkdownBlocks, parse, repairOpenEnd} from '../../src/core/index.ts';
+import {MarkdownBlocks, parse, parseBlock, repairOpenEnd} from '../../src/core/index.ts';
 import type {
   BlockNode,
   InlineNode,
@@ -28,31 +28,22 @@ function* stream(text: string): Generator<{text: string; writing: boolean}> {
 
 const at = (prefix: string) => `after ${JSON.stringify(prefix.slice(-24))} (${prefix.length})`;
 
-const parseBlock = (streaming: Streaming, {source, taskOffset}: MarkdownBlock) =>
-  streaming.parse(source, {taskOffset});
-
-/** The block where a text being written grows, as it shows: as `repairOpenEnd` repairs it. */
-const repaired = (streaming: Streaming, block: MarkdownBlock): MarkdownBlock => ({
-  ...block,
-  source: streaming.repairOpenEnd(block.source).text,
-});
-
-/** Each block as it shows: the last open one repaired while the text is written. */
-const shownBlocks = (
-  streaming: Streaming,
-  {settled, open}: MarkdownBlocksUpdate,
-  writing: boolean,
-): MarkdownBlock[] => {
-  const growing = writing ? open.at(-1) : undefined;
-  return [
-    ...settled,
-    ...open.map((block) => (block === growing ? repaired(streaming, block) : block)),
-  ];
-};
+/**
+ * A block as it shows, repaired when it's where the text grows: by `parseBlock`, which reads a long
+ * list or table in parts, or for a stand-in, its source repaired and parsed whole.
+ */
+const parsedBlock = (streaming: Streaming, block: MarkdownBlock, growing = false) =>
+  streaming.parse === parse && streaming.repairOpenEnd === repairOpenEnd
+    ? parseBlock(block, {open: growing}).nodes
+    : streaming.parse(growing ? streaming.repairOpenEnd(block.source).text : block.source, {
+        taskOffset: block.taskOffset,
+      });
 
 /** What shows: each block, the last open one repaired while the text is written. */
-const shown = (streaming: Streaming, update: MarkdownBlocksUpdate, writing: boolean) =>
-  shownBlocks(streaming, update, writing).flatMap((block) => parseBlock(streaming, block));
+const shown = (streaming: Streaming, {settled, open}: MarkdownBlocksUpdate, writing: boolean) => {
+  const growing = writing ? open.at(-1) : undefined;
+  return [...settled, ...open].flatMap((block) => parsedBlock(streaming, block, block === growing));
+};
 
 /**
  * A block, once settled, stays the same object; the blocks add up to the text, each starting where
@@ -103,10 +94,10 @@ export function streamingEndsAsWhole(streaming: Streaming, text: string): void {
     const update = blocks.update(prefix.text);
     // Blocks parsed once stay as they were parsed, even if they changed after settling.
     for (const block of update.settled.slice(parsed.length))
-      parsed.push([...parseBlock(streaming, block)]);
+      parsed.push([...parsedBlock(streaming, block)]);
     open = update.open;
   }
-  const streamed = [...parsed.flat(), ...open.flatMap((block) => parseBlock(streaming, block))];
+  const streamed = [...parsed.flat(), ...open.flatMap((block) => parsedBlock(streaming, block))];
   const whole = streaming.parse(text);
   if (JSON.stringify(streamed) !== JSON.stringify(whole)) {
     throw new Error(
@@ -190,7 +181,7 @@ export function noPrefixShowsHalfFormulaOrDiagram(streaming: Streaming, text: st
   for (const prefix of stream(text)) {
     const growing = blocks.update(prefix.text).open.at(-1);
     if (!prefix.writing || growing === undefined) continue;
-    const nodes = parseBlock(streaming, repaired(streaming, growing));
+    const nodes = parsedBlock(streaming, growing, true);
     for (const node of blockNodes(nodes)) {
       const shows = halfFormulaOrDiagram(node);
       if (shows !== null) throw new Error(`Shows ${shows} ${at(prefix.text)}`);

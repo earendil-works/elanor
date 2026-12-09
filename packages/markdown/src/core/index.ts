@@ -43,6 +43,8 @@ export type {
 } from './nodes.ts';
 export {parse} from './parse.ts';
 export type {ParseOptions} from './parse.ts';
+export {parseBlock} from './parse-block.ts';
+export type {ParseBlockOptions, ParsedBlock} from './parse-block.ts';
 export {repairOpenEnd} from './repair.ts';
 export type {RepairedEnd} from './repair.ts';
 export type {SafeHref} from './safety.ts';

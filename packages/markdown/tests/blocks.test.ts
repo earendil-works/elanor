@@ -35,6 +35,10 @@ test('a block without a blank line after it does not settle', () => {
   });
 });
 
+test('a list that ends in a space keeps the blocks before it', () => {
+  expect(sources('Intro.\n\n- one ')).toEqual({settled: [], open: ['Intro.\n\n', '- one ']});
+});
+
 test('settled blocks stay the same objects, and so do open blocks that did not change', () => {
   const blocks = new MarkdownBlocks();
   const first = blocks.update('One.\n\nTwo.\n\nThree');
