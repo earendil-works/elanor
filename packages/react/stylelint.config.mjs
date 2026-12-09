@@ -2,7 +2,7 @@ import {fileURLToPath} from 'node:url';
 
 import {createStrictConfig} from '@earendil-works/stylelint-plugin-design-tokens';
 
-export default createStrictConfig({
+const strictConfig = createStrictConfig({
   catalogue: fileURLToPath(
     new URL('../design-tokens/dist/radius/tokens.catalog.json', import.meta.url),
   ),
@@ -82,3 +82,12 @@ export default createStrictConfig({
     '--icon-button-fill-active',
   ],
 });
+
+export default {
+  ...strictConfig,
+  rules: {
+    ...strictConfig.rules,
+    // The build's autoprefixer adds these prefixes for the package's browserslist.
+    'property-no-vendor-prefix': true,
+  },
+};
