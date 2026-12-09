@@ -17,7 +17,7 @@ import {Markdown} from '@earendil-works/elanor-markdown/react';
 <Markdown text={answer.text} />;
 ```
 
-Markdown comes from its own package, `@earendil-works/elanor-markdown`. Import its styles once, after Elanor's.
+Markdown comes from its own package, `@earendil-works/elanor-markdown`. Import its styles once, after Elanor's. Without `markdown.css`, the parts it styles, such as tables, formulas and diagrams, don't look or behave as described here.
 
 It reads CommonMark with GitHub's tables, task lists, strikethrough and autolinks, plus formulas (`$…$`, `$$…$$`) and Mermaid diagrams. Each construct renders as an Elanor component inside [Prose](/components/prose/): a heading as [Heading](/components/heading/), a code block as [Code snippet](/components/code-snippet/), a table as [Table](/components/table/).
 
@@ -26,11 +26,17 @@ It reads CommonMark with GitHub's tables, task lists, strikethrough and autolink
 - **useMarkdownBlocks** cuts a text into blocks, settled and open. A block keeps its identity until it changes, and its `start` from open to settled.
 - **MarkdownBlock** renders one block, and renders it again only when it changes.
 
-Use the three parts yourself to put the blocks in a list of your own, such as a virtualized one.
+Use the three parts yourself to put the blocks in a list of your own, such as a virtualized one. Render the settled and the open blocks in one list keyed by each block's `start`, and pass `open` to the last open block while more text arrives.
+
+The package has three subpaths:
+
+- `./core` parses Markdown into Elanor's node tree, without React or the DOM. It splits a text that streams in into its top-level blocks, settled or still open, and repairs the block that grows. It parses each block alone, so a reference link whose definition is in another block stays text.
+- `./react` renders the nodes with Elanor's components. Its styles are in `./markdown.css`.
+- `./engines` makes the engines that color code and draw formulas and diagrams, without React or the DOM.
 
 ## Streaming
 
-Pass `writing` while the text arrives. A block renders again only when it changes, and keeps its elements as it settles. Its Markdown markers never show: an open `**` renders as bold, and a link, a formula or a table row waits until it's complete.
+Pass `writing` while the text arrives. A block renders again only when it changes, and keeps its elements as it settles. Its Markdown markers never show: an open `**` renders as bold, and a link, a formula or a table row waits until it's complete. Text that goes on after `writing` turned off continues the blocks it ended with.
 
 <Demo example="./examples/streaming.tsx" />
 
@@ -42,7 +48,7 @@ A paragraph that ends in text keeps its last two words on one line, so its last 
 
 ## Your components
 
-Pass `components` with a component of yours for any construct, by the node's type: `heading`, `link`, `codeBlock` and so on. Each one gets Elanor's props for its node, such as a heading's `depth`. Wrap a default from `markdownComponents` to change it. A heading's level and size are its depth by default, as in a document. In a conversation, put them below its title:
+Pass `components` with a component of yours for any construct, by the node's type: `heading`, `link`, `codeBlock` and so on. Each one gets Elanor's props for its node, such as a heading's `depth` or a link's `target`, never the parser's tokens. Wrap a default from `markdownComponents` to change it. A heading's level and size are its depth by default, as in a document. In a conversation, put them below its title:
 
 <Demo example="./examples/chat-headings.tsx" />
 
@@ -54,27 +60,63 @@ Define the object outside your component. A new object renders every block again
 
 <Demo example="./examples/engines.tsx" />
 
-- `CodeBlock` takes a `highlighter`: `highlighterEngine` around a function like `CodeHighlighter`, such as `shikiHighlighter` or `highlightsHighlighter` from `@earendil-works/elanor-code-themes`. It colors only the language names you list, as a fence writes them: list both `ts` and `typescript`, for instance. While the block is open, only its complete lines get colors, one request at a time: the next colors the lines that came meanwhile.
+- `CodeBlock` takes a `highlighter`: `highlighterEngine` around a function like `CodeHighlighter`, such as `shikiHighlighter` or `highlightsHighlighter` from `@earendil-works/elanor-code-themes`. It colors only the language names you list, as a fence writes them: list both `ts` and `typescript`, for instance.
 - `Formula` takes an `engine`: `katexMath` with KaTeX, or `mathEngine` with a renderer of your own. Copied text gives each formula as its TeX with its delimiters, `$…$` in a line and `$$…$$` on its own, and keeps paragraphs, list items and table rows on lines of their own, table cells a tab apart.
-- `Diagram` takes an `engine`: `peleDiagrams` with Pele, or `diagramEngine` with a drawer of your own. A drawn diagram is a picture, named by its drawing's title, such as Mermaid's `accTitle`, or by its `label`, "Diagram" by default. Pass `label` in the page's language.
+- `Diagram` takes an `engine`: `peleDiagrams` with Pele, or `diagramEngine` with a drawer of your own. A drawn diagram is a picture (`role="img"`), named by its drawing's title, such as an `accTitle`, or by its `label`, "Diagram" by default. Pass `label` in the page's language.
 
-Markdown bundles no library. Each engine loads its library when a part first needs it, from the function you give it: install KaTeX, Pele, Shiki or Highlights yourself, and load KaTeX's CSS, `katex/dist/katex.min.css`. Their tests run with KaTeX 0.19, Pele 1, Shiki 4 and Highlights 0.6. In development, another KaTeX or Pele version warns in the console.
+Markdown bundles no library and depends on none: each adapter describes the part of its library it uses. Each engine loads its library when a part first needs it, from the function you give it. Install KaTeX, Pele, Shiki or Highlights yourself, and load KaTeX's CSS, `katex/dist/katex.min.css`. Their tests run with KaTeX 0.19, Pele 1, Shiki 4 and Highlights 0.6. In development, another KaTeX or Pele version warns in the console.
+
+### Engines
+
+Two engines draw with a library you install:
+
+- `katexMath(load)` draws formulas with KaTeX, as HTML and MathML. A parse error keeps the TeX quietly, and the engine reports any other error.
+- `peleDiagrams(load, {size})` draws diagrams with Pele, from `pele/lazy`, its text at 14 pixels. Pele's own errors keep the source quietly, and the engine reports any other error. Its CSS variables are Elanor's tokens in `markdown.css`.
+
+The others make an engine from a function of yours:
+
+- `highlighterEngine(highlighter, {size})` keeps the colors of finished blocks. While a block is still open, `CodeBlock` colors its complete lines, one request at a time: the next colors the lines that came meanwhile.
+- `mathEngine(load)` takes a function that loads a renderer. It keeps the renderer, so formulas draw at once after it has loaded, and draws each formula again: that takes KaTeX about 10 to 50 microseconds.
+- `diagramEngine(draw, {size})` takes a function that draws a diagram's source as SVG.
+
+Each engine keeps what it made, not the module: make one for each app, or one for each request on a server. A highlighter or diagram engine keeps the last 256 finished blocks or drawings, or as many as its `size` option says. What an engine has shows at once on mount. Otherwise the source shows until it answers, and for what it can't draw. A failed engine keeps the source and reports the error.
+
+### Safety of drawings
 
 What an engine draws comes from the text, which may come from anyone:
 
-- KaTeX trusts no command that reaches outside a formula, such as `\href` or `\includegraphics`: a formula with one stays as its TeX. So does a formula past 1,000 macro expansions, and sizes larger than 20 em shrink to 20 em.
+- KaTeX trusts no command that reaches outside a formula, such as `\href`, `\url`, `\includegraphics` or `\html…`: a formula with one stays as its TeX. So does a formula past 1,000 macro expansions, and sizes larger than 20 em shrink to 20 em.
 - Pele links only to web and mail addresses and draws no pictures.
-- `Diagram` checks each drawing before it shows it. A drawing with a script, an event handler, `foreignObject`, a style that loads something or styles more than the drawing, or a link that isn't to a web or mail address shows its source instead. It gives the drawing's ids a prefix of their own, so a drawing can't name the page's elements.
 
-`Diagram` checks each drawing again as it goes into the page. A formula is its renderer's: KaTeX draws with no trusted command.
+`Diagram` checks each drawing before it shows it, and again as it writes it into the page. A drawing with anything but still SVG shows its source instead: a script, an event handler, `foreignObject`, a style that loads something or styles more than the drawing, or a link that isn't to a web or mail address. A `style` element passes only with plain rules, each selector starting with the id of the drawing's root. Its links get `rel="noopener noreferrer"`.
 
-On a page that enforces Trusted Types, give the engines a policy of your own as `trustedTypesPolicy`, such as `katexMath(load, {trustedTypesPolicy: policy})`, or use a `default` policy. Markdown's text never needs one: only a diagram's SVG and a formula's HTML go in as markup. Without a policy, formulas and diagrams show their source and report why once, and the rest of the text renders.
+`Diagram` gives the drawing's ids a prefix of their own, and every reference to them, also in its style. So two diagrams keep their own labels, and a drawing can't name the page's elements. The prefix is React's `useId`, unique within one React root. With several roots on a page, such as islands hydrated apart, or two copies of React, give each root its own `identifierPrefix`, such as `createRoot(element, {identifierPrefix: 'chat-'})`.
 
-Each engine keeps what it made, not the module: make one for each app, or one for each request on a server. A highlighter or diagram engine keeps the last 256 finished blocks or drawings, or as many as its `size` option says. A math engine keeps its renderer and draws each formula again, as that's fast. What an engine has shows at once on mount. Otherwise the source shows until it answers, and for what it can't draw. A failed engine keeps the source and reports the error.
+A diagram paints nothing outside its box. Its figure contains its paint, set on the element itself and in `markdown.css`. So a drawing positioned `fixed`, transformed or overflowing stays in it, as does one the page's own CSS styles. A drawing's class names keep no prefix, so the page's rules for them reach it, within that box only.
+
+### Trusted types
+
+Markdown's text never needs Trusted Types: it renders as React elements, character references too. Only a diagram's SVG and a formula's HTML go into the page as markup. On a page that enforces Trusted Types (`require-trusted-types-for 'script'`), give their engines a policy of your own as `trustedTypesPolicy`. `Diagram` passes it a drawing only once checked, and `Formula` the renderer's HTML:
+
+```ts
+// `trustedTypes` and its types come from `@types/trusted-types`: TypeScript's DOM types lack them.
+const policy = globalThis.trustedTypes?.createPolicy('my-app#markdown', {
+  createHTML: (html: string) => html,
+});
+
+const diagrams = peleDiagrams(loadPele, {trustedTypesPolicy: policy});
+const formulas = katexMath(loadKatex, {trustedTypesPolicy: policy});
+```
+
+`diagramEngine` and `mathEngine` take it too. The engines can take policies of their own, and on a server, where there's no `trustedTypes`, none. A page's `default` policy works as well, without `trustedTypesPolicy`.
+
+Without either policy, formulas and diagrams show their source and report why once, and the rest of the text renders. A part whose policy throws, or gives a string where the page takes none, shows its source too.
 
 ## Tables
 
-A column whose widest text has up to 24 characters, in the first column, or 16, in the others, stays on one line. A column with longer text wraps, at least that wide. A wide CJK character or an emoji counts as two. Markdown measures each column as it parses the table, and a `tableCell` component of yours gets its column's width as `columnWidth`.
+A column whose widest text has up to 24 characters, in the first column, or 16, in the others, stays on one line (`data-fit="line"`). A column with longer text wraps, at least that wide (`data-fit="wrap"`). A wide CJK character or an emoji counts as two.
+
+`./core` measures each column as it parses the table: the table node's `columnWidths`. A `tableCell` component of yours gets its column's width as `columnWidth`, and its `column`. A settled table parses once. The one still streaming in measures its rows again with each update.
 
 ## Task lists
 
@@ -88,14 +130,47 @@ For a text whose pictures you don't load, spread `imageLinks` into your componen
 
 ## What stays text
 
-The text may come from anyone. Raw HTML shows as written, except a few tags without attributes, such as `<kbd>` and `<sub>`. Only web and mail addresses become links, and links to web pages open in a new tab. Pictures load only from web addresses. A link to a local path shows its label as text: render it yourself, such as a file chip, with a `link` component of yours.
+The text may come from anyone, also through an agent that read a page written to mislead it. Raw HTML shows as written, except a few tags without attributes, such as `<kbd>` and `<sub>`. Only web and mail addresses become links, and they open in a new tab, with neither this page nor its address. Pictures load only from web addresses. A link to a local path shows its label as text: render it yourself, such as a file chip, with a `link` component of yours.
 
 What's left is the app's to check:
 
 - A picture loads from its address as it shows, so whoever wrote the address learns what it carries, such as what an agent put in it. For text from an agent or a language model, use `imageLinks`, or `image` and `images` components that load only from addresses you allow.
-- Mentions, file references and local links are as written: `@javascript:alert(1)` refers to the path `alert(1)` in the place `javascript`. Check each before your app acts on it, such as opening a file.
+- Mentions, file references and local links are as written: `@javascript:alert(1)` refers to the path `alert(1)` in the place `javascript`, and `@host:../../etc/passwd` to `../../etc/passwd`. Check each before your app acts on it, such as opening a file.
 - A renderer of your own for `mathEngine` writes HTML that shows as it is: it must escape the TeX it shows and write nothing that runs or loads.
 
 ## Reveal
 
-Markdown marks what a text reveal needs as attributes, so your CSS can bring the text in as it streams. `data-reveal="whole"` marks what comes in at once, such as links and table rows, and `data-reveal="with-next"` what comes in with the text after it, such as list markers. An empty `data-reveal="hold"` element marks where the text that waits starts. Pictures, formulas and diagrams render `data-state`: `loading`, `drawn` or `source`.
+The default components mark what a text reveal needs as attributes, so your CSS or script can bring the text in as it streams:
+
+| Attribute                 | On                                                                                | Meaning                                                   |
+| ------------------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `data-reveal="whole"`     | Links, table rows, pictures, formulas, diagrams                                   | Comes in at once, never in part                           |
+| `data-reveal="with-next"` | List items (their markers), checkboxes, code blocks' `pre`, tables, rules, quotes | Comes in with the text that follows it                    |
+| `data-reveal="hold"`      | An empty `span` at the end of what shows                                          | What comes after it waits until it can show in whole      |
+| `data-state`              | Pictures, formulas, diagrams                                                      | `loading`, `drawn`, or `source` (shown as written)        |
+| `data-line-complete`      | The lines of an open code block                                                   | The line is complete. The last line, still open, has none |
+
+Every paragraph, heading and list item has `dir="auto"`, so each takes the direction of its own text.
+
+## Limits
+
+Someone may write text to make a parser slow or crash. `./core` reads it within limits, far beyond what an answer or a document has, so parsing takes time in proportion to the text's length and never overflows the stack. Past a limit, the text shows as written:
+
+| Past                                                                               | What shows                                          |
+| ---------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Quotes and lists nested 32 deep                                                    | The deeper ones as text, markers included           |
+| Emphasis and links nested 32 deep                                                  | The deeper ones as text                             |
+| A paragraph, heading or table cell of 100,000 characters                           | It as text, without formatting                      |
+| Allowed HTML tags nested 8 deep                                                    | The deeper tags as text                             |
+| A formula in a line of 2,000 characters, or on lines of its own of 4,000           | The formula as text                                 |
+| 4,000 characters into a paragraph                                                  | A `$$` or `\[` line there doesn't end the paragraph |
+| A block quote of 10,000 characters                                                 | The rest as another quote                           |
+| A web address in text of 2,048 characters                                          | The address as text                                 |
+| A mention or file reference of 1,024 characters                                    | It as text                                          |
+| Struck or emphasized text of 2,000 characters                                      | Its `~~`, `*` or `_` as text                        |
+| A paragraph's search budget, 10 characters for each of its characters plus 100,000 | Its remaining `~~`, `*` and `_` as text             |
+| 64 characters before an email address's `@`                                        | The address as text                                 |
+| A table of 64 columns                                                              | The table as text                                   |
+| A table of 20,000 cells, its header's included                                     | The rows past it as text                            |
+
+`src/core/limits.ts` in the package gives the reason for each.
