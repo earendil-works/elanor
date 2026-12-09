@@ -7,7 +7,13 @@
 import {StrictMode} from 'react';
 import {afterEach, expect, test, vi} from 'vitest';
 
-import {diagramEngine, katexMath, mathEngine, peleDiagrams} from '../../src/engines/index.ts';
+import {
+  diagramEngine,
+  katexMath,
+  mathEngine,
+  mermaidDiagrams,
+  peleDiagrams,
+} from '../../src/engines/index.ts';
 import {Diagram, Formula} from '../../src/react/index.ts';
 import {mount, settle} from './client.tsx';
 
@@ -69,8 +75,10 @@ test('the engines made with a library pass the policy on', () => {
     [
       peleDiagrams(async () => Promise.reject(new Error('unused')), {trustedTypesPolicy}),
       katexMath(async () => Promise.reject(new Error('unused')), {trustedTypesPolicy}),
+      mermaidDiagrams(async () => Promise.reject(new Error('unused')), {trustedTypesPolicy}).light,
+      mermaidDiagrams(async () => Promise.reject(new Error('unused')), {trustedTypesPolicy}).dark,
     ].map((engine) => engine.trustedTypesPolicy),
-  ).toEqual([trustedTypesPolicy, trustedTypesPolicy]);
+  ).toEqual([trustedTypesPolicy, trustedTypesPolicy, trustedTypesPolicy, trustedTypesPolicy]);
 });
 
 test('a drawing the policy refuses shows its source, and the refusal is reported once', async () => {
