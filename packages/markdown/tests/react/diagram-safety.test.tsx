@@ -166,6 +166,7 @@ const hostileDrawings = [
   '<svg><animate attributeName="href" to="javascript:alert(1)"/></svg>',
   '<svg><set attributeName="onmouseover" to="alert(1)"/></svg>',
   '<svg><style>@import url(https://example.com/x.css)</style></svg>',
+  '<svg id="m"><style>#m .a{fill:red}</style><g class="a"/></svg>',
   '<svg><rect style="fill:url(https://example.com/x)"/></svg>',
   '<svg><rect fill="url(&quot;https://example.com/x&quot;)"/></svg>',
   '<svg><rect style="background:image-set(&quot;https://example.com/x&quot; 1x)"/></svg>',
@@ -180,51 +181,6 @@ const hostileDrawings = [
   '<svg></p><img src=x onerror=alert(1)></svg>',
   '<svg><a href="https://example.com" data-x="&#x110000;"><text>x</text></a></svg>',
   '<svg><iframe srcdoc="<script>alert(1)</script>"></iframe></svg>',
-];
-
-/** Styles an engine could give: only rules for the drawing, which load nothing, pass. */
-const hostileStyles = [
-  '<svg><style>.node{fill:red}</style></svg>',
-  '<svg id="m"><style>body{display:none}</style></svg>',
-  '<svg id="m"><style>#m .a,body{display:none}</style></svg>',
-  '<svg id="m"><style>#other .a{display:none}</style></svg>',
-  '<svg id="m"><style>#m-x .a{display:none}</style></svg>',
-  '<svg id="m"><style>#m~p{display:none}</style></svg>',
-  '<svg id="m"><style>#m + p{display:none}</style></svg>',
-  '<svg id="m"><style>#m ~ p{display:none}</style></svg>',
-  '<svg id="m"><style>#m:is(*) ~ p{display:none}</style></svg>',
-  '<svg id="m"><style>#m:is(.a .b) ~ p{display:none}</style></svg>',
-  '<svg id="m"><style>#m:is(x,#m a) ~ p{display:none}</style></svg>',
-  '<svg id="m"><style>#m .a{display:none}</style></svg>',
-  '<svg id="m"><style>#m .a{x:y}}body{display:none}</style></svg>',
-  '<svg id="m"><style>#m .a{content:"}"} body{display:none}</style></svg>',
-  '<svg id="m"><style>#m .a{content:"x} body{display:none}</style></svg>',
-  '<svg id="m"><style>#m .a{x:(}body{display:none})}</style></svg>',
-  '<svg id="m"><style>#m .a{x:y}/* */body{display:none}</style></svg>',
-  '<svg id="m"><style>#m .a{x:y}@media all{body{display:none}}</style></svg>',
-  '<svg id="m"><style>@import "https://example.com/x.css";</style></svg>',
-  '<svg id="m"><style>@font-face{font-family:x;src:url(https://example.com/x)}</style></svg>',
-  '<svg id="m"><style>#m .a{fill:url(https://example.com/x)}</style></svg>',
-  '<svg id="m"><style>#m .a{background:image-set("https://example.com/x" 1x)}</style></svg>',
-  '<svg id="m"><style>#m .a{background:\\75rl(https://example.com/x)}</style></svg>',
-  '<svg id="m"><style>#m .a{background:&#117;rl(https://example.com/x)}</style></svg>',
-  '<svg id="m"><style>#m .a{x:y}&lt;/style&gt;</style></svg>',
-  '<svg id="m"><style>#m .a{x:y}<rect/></style></svg>',
-  '<svg id="m"><style>#m .a{x:y}</svg>',
-  '<svg id="m"><g><svg id="n"><style>#n .a{x:y}</style></svg></g></svg>',
-  '<svg id="1m"><style>#1m .a{x:y}</style></svg>',
-  '<svg id="m" id="page"><style>#page .a{display:none}</style></svg>',
-  '<svg ID="m" id="page"><style>#page .a{display:none}</style></svg>',
-  '<svg id="m"></style></svg>',
-  // A form feed or a carriage return ends a CSS string as a line feed does.
-  '<svg id="r"><style>#r x{fill:"a\f} body{background-color:red} y{"}</style></svg>',
-  '<svg id="r"><style>#r x{fill:"a\r} body{background-color:red} y{"}</style></svg>',
-  '<svg id="r"><style>#r x{fill:"a&#12;} body{background-color:red} y{"}</style></svg>',
-  '<svg id="r"><style>#r x{fill:"a&#13;} body{background-color:red} y{"}</style></svg>',
-  '<svg id="r"><style>#r x{fill:\'a\r\n} body{background-color:red} y{\'}</style></svg>',
-  // Other control characters, which CSS reads as names or drops.
-  '<svg id="r"><style>#r x{fill:red}\v</style></svg>',
-  '<svg id="r"><style>#r x{fill:red}&#0;</style></svg>',
 ];
 
 test.each(breakouts)('%s, which leaves SVG in a page, fails the check', (svg) => {
@@ -254,29 +210,6 @@ test.each(inertLookalikes)('%s passes, its attributes written escaped', (svg) =>
   }
 });
 
-test.each(hostileStyles)('%s fails the check', (svg) => {
-  expect(svgRisk(svg)).not.toBeNull();
-});
-
-test('a style’s line breaks read as CSS reads them, each a line feed', () => {
-  expect(
-    checkedSvg(
-      '<svg id="r"><style>#r a{fill:red}\r\n#r b{fill:blue}\f#r c{x:y}</style></svg>',
-      'p-',
-    ),
-  ).toMatchObject({
-    svg: '<svg id="p-r"><style>#p-r a{fill:red}\n#p-r b{fill:blue}\n#p-r c{x:y}</style></svg>',
-  });
-});
-
-test('a style for the drawing alone, which loads nothing, passes the check', () => {
-  expect(
-    svgRisk(
-      '<svg id="mermaid-x1-2" xmlns="http://www.w3.org/2000/svg"><style>#mermaid-x1-2{font-family:"Inter Variable",sans-serif;fill:#333;}#mermaid-x1-2 .node rect,#mermaid-x1-2 [data-look="neo"].node:not(.a) > path{stroke:url(#mermaid-x1-2-gradient);}#mermaid-x1-2>g .a ~ .b{fill:hsl(1, 2%, 3%);}#mermaid-x1-2 .label{content:"{,}"}</style><g class="node"><rect/></g></svg>',
-    ),
-  ).toBeNull();
-});
-
 test.each(hostileDrawings)('%s fails the check', (svg) => {
   expect(svgRisk(svg)).not.toBeNull();
 });
@@ -287,25 +220,6 @@ test('a drawing within itself and to web addresses passes the check', () => {
       '<svg xmlns="http://www.w3.org/2000/svg" style="max-width:100%;font-family:var(--pele-font, &quot;Inter&quot;)"><defs><linearGradient id="g"><stop offset="0"/></linearGradient></defs><a href="https://example.com/?a=1&amp;b=2" rel="noopener"><rect fill="url(#g)" aria-label="An image (left)"/></a><use href="#g"/><text>1 &lt; 2 &amp; 3 > 2</text></svg>',
     ),
   ).toBeNull();
-});
-
-test('a drawing with a style for itself shows, its ids prefixed from the page’s own id', async () => {
-  const styled = diagramEngine(
-    async () => '<svg id="m"><style>#m .a{fill:red}</style><g class="a"/></svg>',
-  );
-  const reported = vi.fn<typeof reportError>();
-  vi.stubGlobal('reportError', reported);
-  const mounted = await mount(<Diagram source="graph TD" engine={styled} />);
-  await settle();
-  const figure = mounted.container.querySelector('figure');
-  expect(figure?.getAttribute('data-state')).toBe('drawn');
-  const id = figure?.querySelector('svg')?.id ?? '';
-  expect(id).toMatch(/^[A-Za-z][\w-]*-m$/);
-  // Its style is for its root, by the root's prefixed id, and the rest of the drawing stays.
-  expect(figure?.querySelector('style')?.textContent).toBe(`#${id} .a{fill:red}`);
-  expect(figure?.querySelector('g.a')).not.toBeNull();
-  expect(reported).not.toHaveBeenCalled();
-  await mounted.unmount();
 });
 
 test('a drawing takes no focus of its own and sets no tab order: no autofocus, no tabindex', () => {
@@ -365,17 +279,6 @@ test('a drawing it passes, it writes again with its ids prefixed and its links w
     describedBy: null,
     risk: null,
   });
-});
-
-test('a style it passes, it writes again with the ids it names prefixed', () => {
-  expect(
-    checkedSvg(
-      '<svg id="m" ID="other"><style>#m .a[data-x="#b{,}"],#m > #b{fill:#333;stroke:url("#g");content:"#b &amp; &lt;"}</style><linearGradient id="g"/></svg>',
-      'p-',
-    ).svg,
-  ).toBe(
-    '<svg id="p-m" ID="p-other"><style>#p-m .a[data-x="#b{,}"],#p-m > #p-b{fill:#333;stroke:url("#p-g");content:"#b &amp; &lt;"}</style><linearGradient id="p-g"/></svg>',
-  );
 });
 
 test('a diagram is a picture, named by its drawing’s title or by its label', async () => {

@@ -36,14 +36,13 @@ const contained = {contain: 'paint'} as const;
  * A Mermaid diagram, drawn by `engine`. Until the engine has drawn it, and when it can't, its
  * source shows as a `CodeBlock`. So does a drawing that could run or load something, such as one
  * with a script, an event handler, `foreignObject`, a link that isn't to a web or mail address, or
- * a style for more than the drawing: the engine draws what a text says, and the text may come from
- * anyone. The drawing's ids get a prefix of their own, so they name nothing outside it, and its
+ * a `style` element: the engine draws what a text says, and the text may come from anyone. The drawing's ids get a prefix of their own, so they name nothing outside it, and its
  * links `rel="noopener noreferrer"`. Renders `data-state` (`loading`, `drawn` or `source`) and,
  * drawn, `data-reveal="whole"`.
  */
 export function Diagram({source, engine, label = 'Diagram'}: DiagramProps) {
   // The drawing's ids, its own on the page: React's id, such as `_r_1_`, after a letter, so that
-  // each id and a selector of it starts as CSS has it.
+  // each id starts as an id does.
   const prefix = `d${useId().replaceAll(/[^\w-]/g, '')}-`;
   const drawing = useDrawing(
     engine,

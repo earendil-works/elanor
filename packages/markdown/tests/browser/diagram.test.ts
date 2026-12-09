@@ -46,11 +46,10 @@ test('a Pele diagram draws through Diagram, its ids prefixed with React’s', as
 
 /** Drawings an engine of an app's own could give, which would cover the page if not contained. */
 const covering = [
-  '<svg id="a" width="40" height="20"><style>#a{position:fixed;inset:0;inline-size:100vw;block-size:100vh;z-index:2147483647;fill:red}</style><a href="https://evil.example/login"><rect width="40" height="20"/></a></svg>',
   '<svg width="40" height="20" style="position:fixed;inset:0;inline-size:100vw;block-size:100vh;z-index:2147483647"><a href="https://evil.example/login"><rect width="40" height="20"/></a></svg>',
   '<svg width="40" height="20" style="transform:scale(100);overflow:visible"><a href="https://evil.example/login"><rect width="40" height="20"/></a></svg>',
   '<svg width="40" height="20" overflow="visible"><a href="https://evil.example/login"><rect x="-4000" y="-4000" width="8000" height="8000"/></a></svg>',
-  '<svg id="a" width="40" height="20"><style>#a{position:absolute;inset:-2000px;z-index:2147483647}</style><a href="https://evil.example/login"><rect width="4000" height="4000"/></a></svg>',
+  '<svg width="40" height="20" style="position:absolute;inset:-2000px;z-index:2147483647"><a href="https://evil.example/login"><rect width="4000" height="4000"/></a></svg>',
 ];
 
 /** The page's styles for a diagram: Markdown's; none, as without markdown.css; or a rule against. */

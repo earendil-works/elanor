@@ -1,33 +1,9 @@
-// The SVG check against the browser's own reading, in Chromium and WebKit: a style that would reach
-// past its drawing in the page fails the check, and every drawing it passes parses as the check
-// read it.
+// The SVG check against the browser's own reading, in Chromium and WebKit: every drawing it passes
+// parses as the check read it, and runs or restyles nothing.
 import {expect, test, vi} from 'vitest';
 
 import {checkedSvg} from '../../src/react/svg-check.ts';
 import {breakouts, inertLookalikes, run} from '../support/svg-breakouts.ts';
-
-/** What `svg`'s markup does to the page's background, in a page of its own. */
-function pageBackground(svg: string) {
-  const page = document.createElement('div');
-  page.innerHTML = svg;
-  document.body.append(page);
-  const background = getComputedStyle(document.body).backgroundColor;
-  page.remove();
-  return background;
-}
-
-// A form feed or a carriage return ends a CSS string as a line feed does, written or as a
-// character reference.
-const restyling = ['\f', '\r', '&#12;', '&#13;', '\r\n'].map(
-  (lineBreak) =>
-    `<svg id="r"><style>#r x{fill:"a${lineBreak}} body{background-color:red} y{"}</style></svg>`,
-);
-
-test.each(restyling)('%j restyles the page, and fails the check', (svg) => {
-  expect(pageBackground(svg)).toBe('rgb(255, 0, 0)');
-  expect(checkedSvg(svg, 'p-').risk).not.toBeNull();
-  expect(pageBackground('<svg></svg>')).not.toBe('rgb(255, 0, 0)');
-});
 
 /** How many times `effects` has run: each run's script sets a name of its own. */
 let runs = 0;
@@ -162,13 +138,12 @@ function generated(next: () => number) {
     const end = next() < 0.95 ? `</${name}>` : next() < 0.5 ? '' : `</${pick(names)}>`;
     return `<${name}${pick(attributes)}>${children}${end}`;
   };
-  const style = next() < 0.3 ? '<style>#r a{fill:red}</style>' : '';
   // After the root, the page's HTML: text, or SVG's elements and a style as HTML.
   const after =
     next() < 0.15
       ? pick([...texts, '<g></g>', '<title>t</title>', '<style>#r a{fill:red}</style>'])
       : '';
-  return `<svg id="r">${style}${element(0)}${element(1)}</svg>${after}`;
+  return `<svg id="r">${element(0)}${element(1)}</svg>${after}`;
 }
 
 test('drawings the check passes, the browser parses as the check reads them: SVG alone, inert', async () => {
