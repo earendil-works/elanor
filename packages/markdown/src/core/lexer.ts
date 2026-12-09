@@ -1,3 +1,4 @@
+// marked's lexer as Elanor reads Markdown: GFM with Elanor's rules, within the limits of limits.ts.
 import {
   Lexer,
   Marked,
@@ -9,7 +10,6 @@ import {
 } from 'marked';
 
 import {cjkAutolinks, cjkEmphasis} from './cjk.ts';
-// marked's lexer as Elanor reads Markdown: GFM with Elanor's rules, within the limits of limits.ts.
 import {delimiterRow} from './delimiter-row.ts';
 import {
   maxAddressLength,

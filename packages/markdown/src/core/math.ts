@@ -1,5 +1,3 @@
-import {type MarkedExtension, Tokenizer} from 'marked';
-
 // Formulas in Markdown, as marked extensions: `$…$` and `\(…\)` in a line, `$$…$$` and `\[…\]` in a
 // line or on lines of their own. A ```math block is a code block `parse` reads as a formula. Ported
 // from pi's terminal Markdown (packages/tui/src/components/markdown.ts), without its pending
@@ -7,6 +5,8 @@ import {type MarkedExtension, Tokenizer} from 'marked';
 //
 // Every search is bounded (limits.ts), so a text full of openings without closing delimiters takes
 // time in proportion to its length.
+import {type MarkedExtension, Tokenizer} from 'marked';
+
 import {delimiterRow} from './delimiter-row.ts';
 import {maxDisplayFormulaLength, maxInlineFormulaLength, maxParagraphLookahead} from './limits.ts';
 import type {MathLayout} from './nodes.ts';
