@@ -175,10 +175,10 @@ function MarkdownList(props: MarkdownListProps) {
   );
 }
 
-/** Sideways scrolling in Table's container when it's wider than the text. */
+/** Sideways scrolling in Table's container when it's wider than the text, fading at an edge with more. */
 function MarkdownTable({head, body}: MarkdownTableProps) {
   return (
-    <Table.Container>
+    <Table.Container fade>
       <Table.Root data-reveal="with-next">
         <Table.Head>{head}</Table.Head>
         <Table.Body>{body}</Table.Body>

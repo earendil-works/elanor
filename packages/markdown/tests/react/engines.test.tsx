@@ -14,7 +14,7 @@ import {
   type Highlighter,
   type MathRenderer,
 } from '../../src/engines/index.ts';
-import {CodeBlock, Diagram, Formula} from '../../src/react/index.ts';
+import {CodeBlock, Diagram, Formula, Markdown} from '../../src/react/index.ts';
 import {mount, settle} from './client.tsx';
 import {html} from './support.tsx';
 
@@ -106,6 +106,25 @@ test('a formula shows its TeX until the renderer loads, and draws at once on the
     '<span data-tex="$y$" data-state="drawn" data-reveal="whole"><b>inline:y</b></span>',
   );
   expect(load).toHaveBeenCalledTimes(1);
+});
+
+test('a code block, a table and a formula on its own fade at an edge with more to scroll to', async () => {
+  const engine = mathEngine(async () => (tex) => `<b>${tex}</b>`);
+  const shown = await mount(
+    <>
+      <CodeBlock code="a" language={null} open={false} />
+      <Markdown text={'| a |\n| - |\n| b |'} />
+      <Formula tex="x" layout="display" engine={engine} />
+    </>,
+  );
+  await settle();
+  const faded = [
+    '[data-code-snippet] [data-fade] pre',
+    '[data-fade] table',
+    '[data-tex] [data-fade]',
+  ];
+  expect(faded.map((parts) => shown.container.querySelectorAll(parts).length)).toEqual([1, 1, 1]);
+  await shown.unmount();
 });
 
 test('while the renderer loads, the TeX shows as inline code', async () => {

@@ -120,7 +120,8 @@ function Highlighted({lines, open, language, highlighter}: HighlightedLinesProps
 }
 
 /**
- * A code block: `CodeSnippet` with a `CopyButton`, colored by a `highlighter` if you pass one.
+ * A code block: `CodeSnippet` with a `CopyButton`, colored by a `highlighter` if you pass one. A
+ * long line scrolls sideways, fading at an edge with more.
  * Its root renders `data-reveal="with-next"`: its fill comes with its first line.
  */
 export function CodeBlock({code, language, open, highlighter, ...props}: CodeBlockProps) {
@@ -134,7 +135,7 @@ export function CodeBlock({code, language, open, highlighter, ...props}: CodeBlo
     content = codeLines(lines, open, undefined);
   }
   return (
-    <CodeSnippet data-reveal="with-next" {...props} actions={<CopyButton value={code} />}>
+    <CodeSnippet data-reveal="with-next" fade {...props} actions={<CopyButton value={code} />}>
       {content}
     </CodeSnippet>
   );

@@ -76,11 +76,11 @@ export function Formula({tex, layout, engine}: FormulaProps) {
   if (layout === 'inline') {
     return <span {...attributes} ref={setPart} dangerouslySetInnerHTML={{__html: shown}} />;
   }
-  // Wider than the text, it scrolls sideways, and never up and down.
+  // Wider than the text, it scrolls sideways, never up and down, fading at an edge with more.
   return (
     <span {...attributes}>
       <ScrollArea.Root className={styles.displayScroll} render={<span />}>
-        <ScrollArea.Viewport render={<span />} style={sidewaysOnly}>
+        <ScrollArea.Viewport render={<span />} style={sidewaysOnly} fade>
           <ScrollArea.Content className={styles.displayContent} render={<span />}>
             <span ref={setPart} dangerouslySetInnerHTML={{__html: shown}} />
           </ScrollArea.Content>
