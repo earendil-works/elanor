@@ -96,7 +96,7 @@ export function ImageViewerDownload({
           <MenuPopup>
             {files.map((file) => (
               <MenuItem key={file.format} onClick={(event) => download(file, event)}>
-                {file.name}
+                {file.filename}
               </MenuItem>
             ))}
           </MenuPopup>

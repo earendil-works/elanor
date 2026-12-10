@@ -8,8 +8,9 @@ export type ImageViewerDownloadFormat = 'image' | 'png' | 'source';
 
 export interface DownloadFile {
   readonly format: ImageViewerDownloadFormat;
-  readonly name: string;
-  readonly read: () => Promise<Blob>;
+  /** What the menu shows. The saved file's name may differ in its extension. */
+  readonly filename: string;
+  readonly read: () => Promise<File>;
 }
 
 /** A blob URL stays this long (ms) after its download starts: Firefox reads it late. */
@@ -26,19 +27,35 @@ function lastPart(url: URL): string | undefined {
   }
 }
 
-function nameOf(picture: ImageViewerItem): string {
-  if (picture.name) return picture.name;
+function filenameOf(picture: ImageViewerItem): string {
+  if (picture.filename) return picture.filename;
   const url = new URL(picture.src, document.baseURI);
   return (url.protocol.startsWith('http') && lastPart(url)) || 'image';
 }
 
-async function fetchImage(src: string): Promise<Blob> {
-  const response = await fetch(src);
-  if (!response.ok) throw new Error(`Could not fetch ${src}: ${response.status}.`);
-  return response.blob();
+const withoutExtension = (filename: string) => filename.replace(/\.[^.]*$/u, '');
+
+/** `jpg` for `image/jpeg`, `svg` for `image/svg+xml`; nothing for a type that isn't an image. */
+function extensionOf(type: string): string | undefined {
+  const subtype = /^image\/([a-z0-9]+)(?:$|[+;])/u.exec(type)?.[1];
+  return subtype === 'jpeg' ? 'jpg' : subtype;
 }
 
-async function drawPng(picture: ImageViewerItem): Promise<Blob> {
+/** `filename` with the extension of an image's `type`, where its own is another or missing. */
+function matchType(filename: string, type: string): string {
+  const extension = extensionOf(type);
+  const own = extensionOf(`image/${/\.([^.]*)$/u.exec(filename)?.[1]?.toLowerCase() ?? ''}`);
+  return extension && extension !== own ? `${withoutExtension(filename)}.${extension}` : filename;
+}
+
+async function fetchImage(src: string, filename: string): Promise<File> {
+  const response = await fetch(src);
+  if (!response.ok) throw new Error(`Could not fetch ${src}: ${response.status}.`);
+  const blob = await response.blob();
+  return new File([blob], matchType(filename, blob.type), {type: blob.type});
+}
+
+async function drawPng(picture: ImageViewerItem, filename: string): Promise<File> {
   const image = new Image();
   // Else a picture from another origin taints the canvas; its server must allow CORS.
   image.crossOrigin = 'anonymous';
@@ -49,7 +66,11 @@ async function drawPng(picture: ImageViewerItem): Promise<Blob> {
   canvas.height = Math.round(picture.height * devicePixelRatio);
   canvas.getContext('2d')?.drawImage(image, 0, 0, canvas.width, canvas.height);
   return new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Could not draw a PNG.'))));
+    canvas.toBlob((blob) =>
+      blob
+        ? resolve(new File([blob], filename, {type: blob.type}))
+        : reject(new Error('Could not draw a PNG.')),
+    );
   });
 }
 
@@ -58,20 +79,20 @@ export function filesOf(
   picture: ImageViewerItem,
   formats: readonly ImageViewerDownloadFormat[],
 ): DownloadFile[] {
-  const name = nameOf(picture);
+  const filename = filenameOf(picture);
   return formats.flatMap((format): DownloadFile[] => {
     switch (format) {
       case 'image':
-        return [{format, name, read: () => fetchImage(picture.src)}];
-      case 'png':
-        return [
-          {format, name: `${name.replace(/\.[^.]*$/u, '')}.png`, read: () => drawPng(picture)},
-        ];
+        return [{format, filename, read: () => fetchImage(picture.src, filename)}];
+      case 'png': {
+        const png = `${withoutExtension(filename)}.png`;
+        return [{format, filename: png, read: () => drawPng(picture, png)}];
+      }
       case 'source': {
         const {source} = picture;
         if (!source) return [];
-        const text = new Blob([source.text], {type: 'text/plain'});
-        return [{format, name: source.name, read: () => Promise.resolve(text)}];
+        const read = async () => new File([source.text], source.filename, {type: 'text/plain'});
+        return [{format, filename: source.filename, read}];
       }
     }
   });
@@ -79,10 +100,11 @@ export function filesOf(
 
 /** Saves the file through the browser's downloads. */
 export async function save(file: DownloadFile): Promise<void> {
-  const url = URL.createObjectURL(await file.read());
+  const read = await file.read();
+  const url = URL.createObjectURL(read);
   const link = document.createElement('a');
   link.href = url;
-  link.download = file.name;
+  link.download = read.name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), REVOKE_AFTER);
 }

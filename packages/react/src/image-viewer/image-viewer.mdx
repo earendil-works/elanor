@@ -67,7 +67,7 @@ render={
 
 The picture grows from the thumbnail, and shrinks back into the thumbnail of the picture showing when the viewer closes, if it's on screen. Focus goes back to that thumbnail, if it's in the page.
 
-For anything else that opens a picture, such as a menu's Open or a [pressable chip](/components/chip/#pressable-chips) with the picture's name, call `open()` on the handle with the element. In the example, lake.png and shore.png are such chips:
+For anything else that opens a picture, such as a menu's Open or a [pressable chip](/components/chip/#pressable-chips) with the picture's name, call `open()` on the handle with the element. In the example, lake.svg and shore.svg are such chips:
 
 ```tsx from="./examples/hero/picture-message.tsx"
 <PictureChip
@@ -172,7 +172,7 @@ Put the picture's buttons in an `Actions` group, beside Close. **Download** save
 ```
 
 - Download's `formats` lists what the reader can save: `image` is the file at `src`, `png` the picture drawn as a PNG, and `source` the picture's `source`. One format shows a button, and more show a menu of their filenames.
-- Download saves the picture as its `name`, which defaults to the end of the URL's path. Set it for a `data:` or `blob:` URL.
+- Download saves the picture as its `filename`, which defaults to the end of the URL's path, else `image`, with the extension of the file's type where it has another or none.
 - A PNG of a picture from another origin needs that server to allow CORS, else the download fails and the viewer announces it.
 - CopySource and a `source` download show only for a picture with a `source`.
 

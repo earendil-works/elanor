@@ -15,7 +15,7 @@ function drawing(fill: string): string {
 const ridge: ImageViewerItem = {
   src: `data:image/svg+xml,${encodeURIComponent(drawing('#4f6a78'))}`,
   alt: 'The ridge',
-  name: 'ridge.svg',
+  filename: 'ridge.svg',
   width: 800,
   height: 500,
 };
@@ -27,8 +27,8 @@ const flowSource = 'flowchart LR\n  a --> b';
 const flow: ImageViewerItem = {
   ...ridge,
   alt: 'A flow from a to b',
-  name: 'flow.svg',
-  source: {text: flowSource, name: 'flow.mmd'},
+  filename: 'flow.svg',
+  source: {text: flowSource, filename: 'flow.mmd'},
 };
 
 interface ViewerProps {
@@ -328,6 +328,23 @@ describe('ImageViewer actions', () => {
     await expect.poll(() => saved.length).toBe(1);
     expect(saved[0]?.name).toBe('ridge.svg');
     expect(await (await saved[0]?.blob)?.text()).toBe(drawing('#4f6a78'));
+  });
+
+  test("Download corrects a filename whose extension isn't the file's type", async () => {
+    const saved = catchDownloads();
+    await open([{...ridge, filename: 'ridge.png'}], {actions: <ImageViewer.Download />});
+    await userEvent.click(button('Download'));
+    await expect.poll(() => saved.length).toBe(1);
+    expect(saved[0]?.name).toBe('ridge.svg');
+  });
+
+  test('Download names a picture without a filename by its type', async () => {
+    const saved = catchDownloads();
+    const {filename: _, ...unnamed} = ridge;
+    await open([unnamed], {actions: <ImageViewer.Download />});
+    await userEvent.click(button('Download'));
+    await expect.poll(() => saved.length).toBe(1);
+    expect(saved[0]?.name).toBe('image.svg');
   });
 
   test('Download with several formats offers each file by name', async () => {

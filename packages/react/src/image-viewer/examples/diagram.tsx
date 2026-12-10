@@ -29,11 +29,11 @@ const drawing = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 240" f
 const diagram: ImageViewerItem = {
   // The file Download saves and draws as a PNG, at its own size.
   src: `data:image/svg+xml,${encodeURIComponent(drawing.replace('<svg ', '<svg width="640" height="240" '))}`,
-  name: 'sign-in-flow.svg',
+  filename: 'sign-in-flow.svg',
   alt: 'A request goes to a sign-in check: signed in, it gets the answer, else the sign-in page.',
   width: 640,
   height: 240,
-  source: {text: source, name: 'sign-in-flow.mmd'},
+  source: {text: source, filename: 'sign-in-flow.mmd'},
 };
 
 const viewer = ImageViewer.createHandle();
