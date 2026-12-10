@@ -374,9 +374,14 @@ describe('ImageViewer zoom', () => {
 
   test('the arrow keys in a field of yours in the viewer move its caret, not the pictures', async () => {
     await open([ridge, lake], {actions: <input aria-label="Caption" defaultValue="Ridge" />});
-    await userEvent.click(page.getByRole('textbox', {name: 'Caption'}));
+    const field = page.getByRole('textbox', {name: 'Caption'});
+    await userEvent.click(field);
+    const input = field.element();
+    if (!(input instanceof HTMLInputElement)) throw new Error('No field.');
+    input.setSelectionRange(0, 0);
     await userEvent.keyboard('{ArrowRight}');
     await settled();
+    expect(input.selectionStart).toBe(1);
     await expect.element(page.getByRole('dialog', {name: 'The ridge'})).toBeVisible();
   });
 
