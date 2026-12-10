@@ -1,6 +1,7 @@
-// A diagram drawn to its column's width, with Elanor's tokens on the page: Pele fits it its own way
-// (the Diagram spec), turning one that runs left to right to run top to bottom in a column narrower
-// than its breakpoint, 640 pixels, so its text stays readable, and scaling it down from there.
+// A diagram drawn to its column's width, with Elanor's tokens on the page, as Pele's `mount` draws
+// it (the Diagram spec): at its own size, and fitted only to a column narrower than that, Pele's own
+// way, turning one that runs left to right to run top to bottom below its breakpoint, 640 pixels,
+// so its text stays readable, and scaling it down from there.
 import '@earendil-works/design-tokens/elanor.css';
 import * as pele from 'pele/lazy';
 import {createElement} from 'react';
@@ -30,10 +31,18 @@ function counted() {
   return {engine, fits};
 }
 
-/** `source` as a diagram in a column `width` pixels wide, once drawn: by Pele, as Markdown's engine draws. */
-async function shown(source: string, width: number, engine = peleDiagrams(async () => pele)) {
+/**
+ * `source` as a diagram in a column `width` pixels wide, or styled with `style`, once drawn: by Pele,
+ * as Markdown's engine draws.
+ */
+async function shown(
+  source: string,
+  width: number,
+  engine = peleDiagrams(async () => pele),
+  style = `inline-size: ${width}px`,
+) {
   const column = document.createElement('div');
-  column.style.inlineSize = `${width}px`;
+  column.style.cssText = style;
   document.body.append(column);
   const root = createRoot(column);
   const components = {
@@ -62,10 +71,16 @@ function drawing(column: Element) {
   return {width: box?.width ?? 0, height: box?.height ?? 0, text: (14 * (box?.width ?? 0)) / drawn};
 }
 
+/** Waits for the diagram in `column` to run top to bottom. */
+const topToBottom = (column: Element) =>
+  vi.waitFor(() => expect(drawing(column).height).toBeGreaterThan(drawing(column).width), {
+    timeout: 15_000,
+  });
+
 test('a flowchart running left to right runs top to bottom in a narrow column, its text readable', async () => {
   const {column, remove} = await shown(flowchart, 300);
-  const {width, height, text} = drawing(column);
-  expect(height).toBeGreaterThan(width);
+  await topToBottom(column);
+  const {width, text} = drawing(column);
   expect(width).toBeLessThanOrEqual(300);
   expect(text).toBeGreaterThanOrEqual(12);
   remove();
@@ -82,7 +97,8 @@ test('in a column as wide as its breakpoint, it runs left to right, scaled down 
 test('a column narrowed past the breakpoint draws it again once, the last drawing showing meanwhile', async () => {
   const {engine, fits} = counted();
   const {column, remove} = await shown(flowchart, 700, engine);
-  expect(fits).toEqual([{maxWidth: 640}]);
+  // At its own size first, then fitted to the column: Pele keeps it as it is, scaled down.
+  await expect.poll(() => fits).toEqual([{}, {maxWidth: 700}]);
   const figure = column.querySelector('figure');
   const gone: string[] = [];
   const watch = new MutationObserver(() => {
@@ -90,12 +106,39 @@ test('a column narrowed past the breakpoint draws it again once, the last drawin
   });
   watch.observe(column, {childList: true, subtree: true});
   column.style.inlineSize = '500px';
-  await vi.waitFor(() => expect(drawing(column).height).toBeGreaterThan(drawing(column).width), {
-    timeout: 15_000,
-  });
+  await topToBottom(column);
   watch.disconnect();
-  expect(fits).toEqual([{maxWidth: 640}, {maxWidth: 480}]);
+  expect(fits).toEqual([{}, {maxWidth: 700}, {maxWidth: 500}]);
   expect(gone).toEqual([]);
+  remove();
+});
+
+test('in a box as wide as what it holds, such as a chat bubble, it fits the bubble once', async () => {
+  const {engine, fits} = counted();
+  const {column, remove} = await shown(
+    flowchart,
+    300,
+    engine,
+    'inline-size: fit-content; max-inline-size: 300px',
+  );
+  await topToBottom(column);
+  // The bubble narrows to the drawing: that doesn't make it draw again, narrower.
+  await new Promise((done) => setTimeout(done, 600));
+  expect(fits).toEqual([{}, {maxWidth: 300}]);
+  expect(drawing(column).text).toBeGreaterThanOrEqual(12);
+  remove();
+});
+
+test('a column dragged from wide to narrow draws it again once it stops, not at every width', async () => {
+  const {engine, fits} = counted();
+  const {column, remove} = await shown(flowchart, 1200, engine);
+  await expect.poll(() => fits).toEqual([{}, {maxWidth: 1200}]);
+  for (let width = 1140; width >= 300; width -= 60) {
+    column.style.inlineSize = `${width}px`;
+    await new Promise((done) => requestAnimationFrame(done));
+  }
+  await topToBottom(column);
+  expect(fits).toEqual([{}, {maxWidth: 1200}, {maxWidth: 300}]);
   remove();
 });
 

@@ -11,7 +11,8 @@ export interface DiagramFit {
 
 /**
  * Draws a Mermaid diagram's source as SVG markup to fit `fit`, or resolves to `null` when it
- * can't. The engine gives it the width in steps of `diagramWidthStep`.
+ * can't: at its own size without a width, as `Diagram` draws it first, and fitted to a width it
+ * gives only when the column is narrower than that. The width comes in whole pixels.
  */
 export type DiagramDrawer = (source: string, fit: DiagramFit) => Promise<string | null>;
 
@@ -34,21 +35,10 @@ export interface DiagramEngineOptions extends EngineOptions, TrustedTypesOptions
 /** How many drawings a diagram engine keeps by default: a drawing weighs about 4 KB, 256 about 1 MB. */
 const keptDrawings = 256;
 
-/**
- * The steps of a column's width a diagram is drawn to, in CSS pixels: a column narrower than the
- * next step gets the drawing of this one, which fits it. A diagram whose drawing fills the width
- * it's given, such as a sequence diagram, is drawn again only as the column passes a step, and
- * Pele's breakpoint, 640 pixels, where it turns a diagram that runs left to right, is one.
- */
-export const diagramWidthStep = 80;
-
-/** `fit` in steps: its width down to the step it reaches, the first at the least. */
-export function steppedFit(fit: DiagramFit | undefined): DiagramFit {
+/** `fit` as the engine keys and draws it: its width in whole pixels, none for a width of none. */
+function wholeFit(fit: DiagramFit | undefined): DiagramFit {
   const width = fit?.maxWidth;
-  if (width === undefined || !(width > 0)) return {};
-  return {
-    maxWidth: Math.max(diagramWidthStep, Math.floor(width / diagramWidthStep) * diagramWidthStep),
-  };
+  return width === undefined || !(width >= 1) ? {} : {maxWidth: Math.floor(width)};
 }
 
 /**
@@ -61,10 +51,10 @@ export function diagramEngine(draw: DiagramDrawer, options?: DiagramEngineOption
   // The width, then a line break, which no width has: no width and source give another pair's key.
   return {
     draw: (source, fit) => {
-      const stepped = steppedFit(fit);
-      return drawings.get(`${stepped.maxWidth ?? ''}\n${source}`, () => draw(source, stepped));
+      const whole = wholeFit(fit);
+      return drawings.get(`${whole.maxWidth ?? ''}\n${source}`, () => draw(source, whole));
     },
-    peek: (source, fit) => drawings.peek(`${steppedFit(fit).maxWidth ?? ''}\n${source}`),
+    peek: (source, fit) => drawings.peek(`${wholeFit(fit).maxWidth ?? ''}\n${source}`),
     trustedTypesPolicy: options?.trustedTypesPolicy,
   };
 }

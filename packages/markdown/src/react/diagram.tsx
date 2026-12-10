@@ -1,6 +1,5 @@
-import {useId, useLayoutEffect, useMemo, useState} from 'react';
+import {useEffect, useEffectEvent, useId, useMemo, useState} from 'react';
 
-import {steppedFit} from '../engines/diagram.ts';
 import type {DiagramEngine} from '../engines/index.ts';
 import {CodeBlock} from './code-block.tsx';
 import type {MarkdownDiagramProps} from './components.ts';
@@ -30,36 +29,72 @@ function checkedAgain(svg: string) {
   if (risk !== null) throw new TypeError(`A diagram's drawing as written again has ${risk}.`);
 }
 
-/** The width a diagram is drawn to, in steps, once measured: none on a server, nor at first. */
-interface Fit {
-  readonly measured: boolean;
-  readonly maxWidth: number | undefined;
+/**
+ * How long a column keeps its width before a diagram is fitted to it again, in milliseconds: one
+ * being resized, such as by dragging a window's edge, gets one drawing once it stops.
+ */
+const settleAfter = 150;
+
+/** A drawing's width at its own size: its root's `width`, else its `viewBox`'s. */
+function drawingWidth(svg: string | null): number | undefined {
+  const root = svg === null ? undefined : /^\s*<svg\b[^>]*>/i.exec(svg)?.[0];
+  if (root === undefined) return undefined;
+  const width =
+    /\swidth="([\d.]+)"/.exec(root)?.[1] ??
+    /\sviewBox="\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)/.exec(root)?.[1];
+  return width === undefined ? undefined : Number(width);
 }
 
-const unmeasured: Fit = {measured: false, maxWidth: undefined};
+/**
+ * The width to fit a diagram to, as Pele's `mount` fits it: none while its own size fits the
+ * column (`measured`), else the column's. A fitted drawing that fits stays while the column is no
+ * wider than it was drawn for: a box as wide as what it holds, such as a chat bubble, narrows to the
+ * drawing, which mustn't make it draw again, narrower. A column of no width, such as a hidden one,
+ * keeps the fit it had.
+ */
+function nextFit(
+  measured: number,
+  natural: number | undefined,
+  drawn: number | undefined,
+  current: number | undefined,
+): number | undefined {
+  if (!(measured >= 1)) return current;
+  if (natural === undefined || measured >= natural) return undefined;
+  if (current !== undefined && drawn !== undefined && drawn <= measured && measured <= current) {
+    return current;
+  }
+  return Math.floor(measured);
+}
 
 /**
- * The width `part` has, in the engine's steps, kept as it changes. Not known on a server, nor in the
- * first render after, which hydration matches; a part without a width, such as one hidden, gets a
- * drawing at its own size.
+ * Fits the diagram in `part` with `setFit`: at once to the width it has, then each time a change of
+ * width settles. Its own size, `natural`, and the shown drawing's, `drawn`, as they are then.
  */
-function useFit(part: HTMLElement | null): Fit {
-  const [fit, setFit] = useState(unmeasured);
-  useLayoutEffect(() => {
+function useFitting(
+  part: HTMLElement | null,
+  natural: number | undefined,
+  drawn: number | undefined,
+  setFit: (fit: (current: number | undefined) => number | undefined) => void,
+) {
+  const fitTo = useEffectEvent((measured: number) =>
+    setFit((current) => nextFit(measured, natural, drawn, current)),
+  );
+  useEffect(() => {
     if (part === null) return undefined;
-    const measure = () => {
-      const {maxWidth} = steppedFit({maxWidth: part.getBoundingClientRect().width});
-      setFit((last) =>
-        last.measured && last.maxWidth === maxWidth ? last : {measured: true, maxWidth},
-      );
-    };
-    measure();
-    if (typeof ResizeObserver === 'undefined') return undefined;
-    const observer = new ResizeObserver(measure);
+    fitTo(part.clientWidth);
+    let settling: ReturnType<typeof setTimeout> | undefined;
+    // Its content box: a transform on the page changes none of it.
+    const observer = new ResizeObserver(([entry]) => {
+      const width = entry?.contentBoxSize[0]?.inlineSize ?? part.clientWidth;
+      clearTimeout(settling);
+      settling = setTimeout(() => fitTo(width), settleAfter);
+    });
     observer.observe(part);
-    return () => observer.disconnect();
-  }, [part]);
-  return fit;
+    return () => {
+      observer.disconnect();
+      clearTimeout(settling);
+    };
+  }, [part, natural]);
 }
 
 /** A diagram's box: nothing the drawing paints shows outside it. */
@@ -80,16 +115,31 @@ export function Diagram({source, engine, label = 'Diagram'}: DiagramProps) {
   const prefix = `d${useId().replaceAll(/[^\w-]/g, '')}-`;
   // Its element, which it measures: the figure, or the code block while its source shows.
   const [part, setPart] = useState<HTMLElement | null>(null);
-  const fit = useFit(part);
-  const drawing = useDrawing(
+  // At its own size first, as Pele's `mount` draws it; fitted to the column only when narrower.
+  const natural = useDrawing(
     engine,
-    `${fit.maxWidth ?? ''}\n${source}`,
-    (drawer) => drawer.peek(source, {maxWidth: fit.maxWidth}),
-    (drawer) => drawer.draw(source, {maxWidth: fit.maxWidth}),
-    // While it's drawn at another width, the last drawing shows on; it draws once measured.
-    {group: source, ready: fit.measured},
+    source,
+    (drawer) => drawer.peek(source),
+    (drawer) => drawer.draw(source),
   );
+  const [fit, setFit] = useState<number>();
+  const fitted = useDrawing(
+    engine,
+    `${fit ?? ''}\n${source}`,
+    (drawer) => drawer.peek(source, {maxWidth: fit}),
+    (drawer) => drawer.draw(source, {maxWidth: fit}),
+    // While it's drawn at another width, the last drawing shows on.
+    {group: source, ready: fit !== undefined},
+  );
+  // Its own size until a fitted drawing has come.
+  const drawing = fit === undefined || fitted.state === 'loading' ? natural : fitted;
   const svg = drawing.state === 'drawn' ? drawing.result : null;
+  useFitting(
+    part,
+    drawingWidth(natural.state === 'drawn' ? natural.result : null),
+    drawingWidth(svg),
+    setFit,
+  );
   // Checked once for each drawing, not each time the engine gives it at once. A drawing that fails
   // shows its source, and each diagram that shows it reports why once.
   const checked = useMemo(() => (svg === null ? null : checkedSvg(svg, prefix)), [svg, prefix]);
