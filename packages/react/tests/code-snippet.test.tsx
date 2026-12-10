@@ -1,6 +1,7 @@
 import {createRef} from 'react';
 import {renderToString} from 'react-dom/server';
 import {describe, expect, test} from 'vitest';
+import {page} from 'vitest/browser';
 
 import {CodeSnippet} from '../src/code-snippet/code-snippet.tsx';
 import {HighlightedCode} from '../src/code-snippet/highlighted-code.tsx';
@@ -41,6 +42,7 @@ describe('CodeSnippet', () => {
       expect(snippet.tagName).toBe('DIV');
       expect(snippet.id).toBe('install');
       expect(code.textContent).toBe(line);
+      expect(snippet.textContent).toBe(`${line}Copy`);
       expect(snippet.querySelector('pre')?.querySelector(blocks)).toBeNull();
       expect(scrollArea.getAttribute('data-elanor')).toBe('scroll-area');
       expect(scrollArea.getAttribute('dir')).toBe('ltr');
@@ -51,20 +53,22 @@ describe('CodeSnippet', () => {
   );
 
   test.each([
-    {lines: 30, vertical: true, corner: true},
-    {lines: 1, vertical: false, corner: false},
+    {lines: 30, languageName: undefined, vertical: true, corner: true},
+    {lines: 1, languageName: undefined, vertical: false, corner: false},
+    {lines: 30, languageName: 'TypeScript', vertical: true, corner: true},
   ])(
-    'scrolls a snippet capped at 10rem sideways, and down too when its $lines lines are taller',
-    async ({lines, vertical, corner}) => {
+    'scrolls a snippet capped at 10rem sideways, and down too when its $lines lines are taller (language name "$languageName")',
+    async ({lines, languageName, vertical, corner}) => {
       const container = renderHtml(
         renderToString(
           <div style={{inlineSize: 300}}>
-            <CodeSnippet style={{maxBlockSize: '10rem'}}>
+            <CodeSnippet languageName={languageName} style={{maxBlockSize: '10rem'}}>
               {Array.from({length: lines}, () => line).join('\n')}
             </CodeSnippet>
           </div>,
         ),
       );
+      const {snippet} = parts(container);
       const scrollArea = container.querySelector<HTMLElement>('[data-elanor="scroll-area"]');
       if (!scrollArea) throw new Error('No scroll area.');
       createScrollArea(scrollArea);
@@ -79,6 +83,89 @@ describe('CodeSnippet', () => {
           corner: shown('[data-elanor-scroll-area-corner]'),
         }))
         .toEqual({horizontal: true, vertical, corner});
+      // The code takes only the room inside the cap, and the header stays put while it scrolls.
+      expect(scrollArea.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+        snippet.getBoundingClientRect().bottom,
+      );
+      const outside = [...snippet.children].filter((child) => child !== scrollArea);
+      const places = () => outside.map((child) => child.getBoundingClientRect().toJSON());
+      const before = places();
+      const viewport = [...scrollArea.querySelectorAll<HTMLElement>('*')].find(
+        (node) =>
+          node.scrollWidth > node.clientWidth && getComputedStyle(node).overflowX !== 'visible',
+      );
+      viewport?.scrollTo({left: 100, top: 100});
+      expect(viewport?.scrollLeft).toBe(100);
+      expect(places()).toEqual(before);
+    },
+  );
+
+  test.each([
+    {languageName: '', text: `${line}Copy`},
+    {languageName: 'TypeScript', text: `TypeScriptCopy${line}`},
+    {languageName: 'Unknown', text: `UnknownCopy${line}`},
+  ])(
+    'shows the language name "$languageName" as text before the code, with the actions after it, on the server',
+    ({languageName, text}) => {
+      const container = renderHtml(
+        renderToString(
+          <CodeSnippet languageName={languageName} actions={<button type="button">Copy</button>}>
+            {line}
+          </CodeSnippet>,
+        ),
+      );
+      const {snippet, code} = parts(container);
+      expect(snippet.textContent).toBe(text);
+      expect(code.textContent).toBe(line);
+    },
+  );
+
+  test.each([{dir: 'ltr'}, {dir: 'rtl'}])(
+    'puts the language name at the inline start of a header above the code, and the actions at its end ($dir)',
+    async ({dir}) => {
+      const {container} = render(
+        <div dir={dir} style={{inlineSize: 400}}>
+          <CodeSnippet languageName="TypeScript" actions={<button type="button">Copy</button>}>
+            {line}
+          </CodeSnippet>
+        </div>,
+      );
+      const label = page.getByText('TypeScript', {exact: true});
+      await expect.element(label).toBeInTheDocument();
+      const {snippet, code} = parts(container);
+      const box = snippet.getBoundingClientRect();
+      const labelBox = label.element().getBoundingClientRect();
+      const buttonBox = page.getByRole('button', {name: 'Copy'}).element().getBoundingClientRect();
+      const codeBox = code.getBoundingClientRect();
+      expect(labelBox.bottom).toBeLessThanOrEqual(codeBox.top);
+      expect(buttonBox.bottom).toBeLessThanOrEqual(codeBox.top);
+      if (dir === 'ltr') {
+        expect(labelBox.left - box.left).toBeLessThan(box.right - labelBox.right);
+        expect(box.right - buttonBox.right).toBeLessThan(buttonBox.left - box.left);
+      } else {
+        expect(box.right - labelBox.right).toBeLessThan(labelBox.left - box.left);
+        expect(buttonBox.left - box.left).toBeLessThan(box.right - buttonBox.right);
+      }
+      // Code reads left to right on either page.
+      expect(codeBox.left).toBeLessThan(box.left + box.width / 2);
+    },
+  );
+
+  test.each([
+    {languageName: undefined, shown: false},
+    {languageName: 'TypeScript', shown: true},
+  ])(
+    'shows the actions without hover only in the header (language name "$languageName")',
+    async ({languageName, shown}) => {
+      expect(matchMedia('(hover: hover)').matches).toBe(true);
+      render(
+        <CodeSnippet languageName={languageName} actions={<button type="button">Copy</button>}>
+          {line}
+        </CodeSnippet>,
+      );
+      const button = page.getByRole('button', {name: 'Copy'});
+      await expect.element(button).toBeInTheDocument();
+      expect(button.element().checkVisibility({opacityProperty: true})).toBe(shown);
     },
   );
 

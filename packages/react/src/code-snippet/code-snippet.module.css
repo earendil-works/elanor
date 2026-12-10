@@ -12,6 +12,28 @@
     color: var(--semantic-color-text-code);
   }
 
+  /* The header holds the actions, and a capped height shrinks only the code below it. */
+  .root:has(> .header) {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .header {
+    display: flex;
+    align-self: stretch;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--semantic-dimension-space-control-gap-medium);
+    padding-block: var(--semantic-dimension-space-padding-medium);
+    padding-inline: var(--semantic-dimension-space-padding-x-large);
+    color: var(--semantic-color-text-secondary);
+    font: var(--semantic-typography-ui-tertiary);
+  }
+
+  .language {
+    overflow-wrap: anywhere;
+  }
+
   /*
    * The scroll area spans the snippet's height, so its scrollbar runs along the bottom padding, and
    * takes the width the actions leave.
@@ -38,24 +60,27 @@
     white-space: pre;
   }
 
-  /* The action slot is one code line tall, so an action centers on the first line, and a single
-     line stays centered in the block. A 24px button overhangs the 20px line into the padding. */
+  /* The action slot is one line tall, so an action centers on the first line of code or on the
+     language, and a single line stays centered. A 24px button overhangs the line into the padding. */
   .actions {
     display: inline-flex;
     flex: none;
     align-items: center;
     block-size: 1lh;
+  }
+
+  .root > .actions {
     margin-block: var(--semantic-dimension-space-padding-medium);
     margin-inline-end: var(--semantic-dimension-space-padding-x-large);
     font: var(--semantic-typography-code-primary);
     transition: opacity var(--semantic-transition-fade);
   }
 
-  /* With a mouse, actions show on hover, on keyboard focus, and while a copy button reports a copy
-     or a failure; touch screens always show them. */
+  /* With a mouse, actions beside the code show on hover, on keyboard focus, and while a copy button
+     reports a copy or a failure; touch screens always show them. The header always shows its own. */
   @media (hover: hover) {
     .root:not(:hover, :focus-within)
-      .actions:not(:has([data-copy-state]:not([data-copy-state='idle']))) {
+      > .actions:not(:has([data-copy-state]:not([data-copy-state='idle']))) {
       opacity: var(--semantic-number-opacity-hidden);
     }
   }
