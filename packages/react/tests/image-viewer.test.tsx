@@ -466,7 +466,9 @@ describe('ImageViewer actions', () => {
   test("Download announces a picture its server doesn't have, and opens no tab", async () => {
     const opened = vi.spyOn(window, 'open').mockReturnValue(null);
     vi.spyOn(window, 'fetch').mockImplementation(async () => new Response('', {status: 404}));
-    await open([ridge], {actions: <ImageViewer.Download />});
+    await open([{...ridge, src: `${location.origin}/pictures/gone.svg`}], {
+      actions: <ImageViewer.Download />,
+    });
     await userEvent.click(button('Download'));
     await expect.element(page.getByText('Could not download. Try again.')).toBeInTheDocument();
     expect(opened).not.toHaveBeenCalled();

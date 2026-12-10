@@ -50,20 +50,46 @@ function matchType(filename: string, type: string): string {
   return extension && extension !== own ? `${withoutExtension(filename)}.${extension}` : filename;
 }
 
+/** A `data:` URL's file, decoded here: a strict CSP's `connect-src` refuses a fetch of it. */
+function decodeDataUrl(src: string): Blob {
+  const comma = src.indexOf(',');
+  if (comma === -1) throw new Error('A data: URL without data.');
+  const header = src.slice('data:'.length, comma);
+  const data = src.slice(comma + 1);
+  const base64 = /;base64$/iu.test(header);
+  const type = header.replace(/;base64$/iu, '');
+  if (base64) return new Blob([Uint8Array.from(atob(data), (char) => char.charCodeAt(0))], {type});
+  // Each percent escape is a byte, not UTF-8 text, so a malformed sequence stays as it is.
+  const parts = data
+    .split(/(%[0-9a-f]{2})/iu)
+    .map((part) =>
+      /^%[0-9a-f]{2}$/iu.test(part)
+        ? new Uint8Array([Number.parseInt(part.slice(1), 16)])
+        : new TextEncoder().encode(part),
+    );
+  return new Blob(parts, {type});
+}
+
+/** The file at `src`, without a fetch for a `data:` URL. */
+async function readFile(src: string): Promise<Blob> {
+  if (src.startsWith('data:')) return decodeDataUrl(src);
+  const response = await fetch(src);
+  if (!response.ok) throw new Error(`Could not fetch ${src}: ${response.status}.`);
+  return response.blob();
+}
+
 async function fetchImage(src: string, filename: string): Promise<File | null> {
-  let response: Response;
+  let blob: Blob;
   try {
-    response = await fetch(src);
+    blob = await readFile(src);
   } catch (error) {
     // The browser may not read it, such as a picture from another origin without CORS. In a tab
     // of its own, a person can still save it, but only while the click still lets the page open
     // one: after a slow server it blocks the tab without a word, so the failure is announced.
-    if (navigator.userActivation?.isActive === false) throw error;
+    if (!(error instanceof TypeError) || navigator.userActivation?.isActive === false) throw error;
     window.open(src, '_blank', 'noopener');
     return null;
   }
-  if (!response.ok) throw new Error(`Could not fetch ${src}: ${response.status}.`);
-  const blob = await response.blob();
   return new File([blob], matchType(filename, blob.type), {type: blob.type});
 }
 
@@ -87,23 +113,16 @@ function canvasSize(width: number, height: number) {
 
 /**
  * A photo at its own pixels; a drawing, which has none, at twice the picture's size, sharp on
- * most screens. Read through `fetch`, so a picture from another origin needs CORS, as a canvas
- * does.
+ * most screens. A picture from another origin needs CORS, as a canvas does.
  */
 async function drawPng(picture: ImageViewerItem, filename: string): Promise<File> {
-  const response = await fetch(picture.src);
-  if (!response.ok) throw new Error(`Could not fetch ${picture.src}: ${response.status}.`);
-  const blob = await response.blob();
-  const url = URL.createObjectURL(blob);
-  const image = new Image();
-  image.src = url;
-  try {
-    await image.decode();
-  } finally {
-    URL.revokeObjectURL(url);
-  }
   // By the type before any parameter, such as `;charset=utf-8`.
-  const vector = extensionOf(blob.type) === 'svg';
+  const vector = extensionOf((await readFile(picture.src)).type) === 'svg';
+  const image = new Image();
+  image.crossOrigin = 'anonymous';
+  // From `src`, not a `blob:` URL, which a strict CSP's `img-src` refuses.
+  image.src = picture.src;
+  await image.decode();
   const {width, height} = canvasSize(
     vector ? picture.width * 2 : image.naturalWidth,
     vector ? picture.height * 2 : image.naturalHeight,

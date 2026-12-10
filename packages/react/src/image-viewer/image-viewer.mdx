@@ -175,6 +175,7 @@ Put the picture's buttons in an `Actions` group, beside Close. **Download** save
 - A PNG of a photo has the photo's own pixels, and a PNG of an SVG is twice the picture's `width` and `height`, so a diagram stays sharp. Either stays within 16,384 px a side and 16.7 megapixels, which every browser can draw. One format shows a button, and more show a menu of their filenames.
 - Download saves the picture as its `filename`, which defaults to the end of the URL's path, else `image`, with the extension of the file's type where it has another or none.
 - A picture from another origin needs its server to allow CORS. Without it, `image` opens the picture in a new tab, where the reader can save it, and `png` fails, which the viewer announces. When the server answers so late that the browser no longer lets the click open a tab, `image` fails and the viewer announces that too.
+- Download needs nothing of a Content Security Policy beyond showing the picture: it reads a `data:` URL itself and draws a PNG from `src`. It fetches any other URL, which `connect-src` must allow, as `'self'` does for your own.
 - CopySource and a `source` download show only for a picture with a `source`.
 
 ## Diagrams and other drawings
