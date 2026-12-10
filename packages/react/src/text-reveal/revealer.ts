@@ -139,6 +139,10 @@ export class Revealer {
   readonly #returned = (): void => {
     if (document.visibilityState !== 'visible') return;
     this.#cursor = Math.max(this.#cursor, this.#limit());
+    this.#showMarks('instant');
+    this.#history.length = 0;
+    this.#painted = -1;
+    this.#paint(performance.now());
     this.#schedule();
   };
 
