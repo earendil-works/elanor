@@ -66,6 +66,8 @@ export interface ImageViewerPopupContextValue {
   /** Lends the Picture's gestures to the keys and the zoom buttons; returns the undo. */
   readonly connect: (gestures: Gestures) => () => void;
   readonly settled: (level: ZoomLevel) => void;
+  /** Close's button, which gets the focus on open. */
+  readonly close: RefObject<HTMLButtonElement | null>;
 }
 
 export const ImageViewerPopupContext =

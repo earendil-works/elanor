@@ -324,7 +324,8 @@ const panKeys = new Map<string, readonly [-1 | 0 | 1, -1 | 0 | 1]>([
 
 /**
  * The full-screen dialog on the dark stage, holding the `Picture` and the controls. Named by the
- * picture's `alt`, else by `label`. ← and → step (flipped in right-to-left text), Escape closes,
+ * picture's `alt`, else by `label`. Opens with the focus on Close, unless you pass
+ * `initialFocus`. ← and → step (flipped in right-to-left text), Escape closes,
  * and focus returns to the current picture's thumbnail, else to the opener. Announces each step.
  * With `zoom` on, + and − zoom, 0 zooms back to fit, and the arrow keys pan a zoomed picture.
  * Renders a `div`.
@@ -333,6 +334,7 @@ export function ImageViewerPopup({
   ref,
   label = defaultLabel,
   zoom = 'off',
+  initialFocus,
   className,
   onKeyDown,
   children,
@@ -347,12 +349,14 @@ export function ImageViewerPopup({
     zoomOption.current = zoom;
   });
   const gestures = useRef<Gestures>(undefined);
+  const close = useRef<HTMLButtonElement>(null);
   // Only a settled zoom: no render per frame of a pinch or a wheel.
   const [level, setLevel] = useState(FIT);
   const [elements] = useState((): ImageViewerPopupContextValue => ({
     popup: () => popup.current,
     backdrop: () => backdrop.current,
     zoomOption: () => zoomOption.current,
+    close,
     connect: (attached) => {
       gestures.current = attached;
       return () => {
@@ -386,6 +390,8 @@ export function ImageViewerPopup({
         {...props}
         ref={popupRef}
         className={mergeClassName<BaseDialog.Popup.State>(styles.popup, className)}
+        // Close, also when Actions come before it; else Base UI's first tabbable element.
+        initialFocus={initialFocus ?? (() => close.current ?? true)}
         finalFocus={() => meta.focusTarget() ?? true}
         onKeyDown={(event) => {
           onKeyDown?.(event);
@@ -674,10 +680,11 @@ export function ImageViewerClose({
   'aria-label': ariaLabel = 'Close',
   ...props
 }: ImageViewerCloseProps) {
+  const closeRef = useMergedRef(ref, use(ImageViewerPopupContext)?.close);
   return (
     <BaseDialog.Close
       {...props}
-      ref={ref}
+      ref={closeRef}
       aria-label={ariaLabel}
       className={mergeClassName<BaseDialog.Close.State>(
         `${styles.control} ${styles.close}`,

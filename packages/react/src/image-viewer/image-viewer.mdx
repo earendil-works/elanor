@@ -248,7 +248,7 @@ A long conversation may render only the rows near the screen. The viewer works t
 
 ## Accessibility
 
-- Popup is a modal dialog: it holds the focus, and Escape closes it. It's named by the picture's `alt`, else by its place, "Image 2 of 5". Pass `label` to Popup to write that in your reader's language.
+- Popup is a modal dialog: it opens with the focus on Close, holds the focus, and Escape closes it. It's named by the picture's `alt`, else by its place, "Image 2 of 5". Pass `label` to Popup to write that in your reader's language.
 - The names of Close, Previous and Next are "Close", "Previous image" and "Next image". Set `aria-label` to name them in your reader's language, and pass Count a function as its children for "2 of 5".
 - The zoom buttons are "Zoom in", "Zoom out" and "Reset zoom", the groups "Actions" and "Zoom", and Download and CopySource are "Download" and "Copy source". ZoomLevel is a status, so screen readers read each settled zoom. Pass it a function as its children for "150%". A zoom button that can't zoom further stays focusable.
 - Previous and Next stay for screen readers on touch screens, where a screen reader's swipes move its focus rather than the picture. They show while they have the keyboard's focus.

@@ -325,6 +325,11 @@ describe('ImageViewer zoom', () => {
     }
   });
 
+  test('opens with the focus on Close, not on an action before it', async () => {
+    await open([ridge], {zoom: {}, actions: <ImageViewer.Download />});
+    await expect.element(button('Close')).toHaveFocus();
+  });
+
   test('the next picture starts at fit', async () => {
     await open([ridge, lake], {zoom: {}});
     await userEvent.click(button('Zoom in'));
