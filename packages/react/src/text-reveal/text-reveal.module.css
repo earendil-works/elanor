@@ -1,0 +1,57 @@
+@layer elanor.components {
+  /* While it reveals, the reveal contract's parts wait unseen until the reveal reaches them. */
+  .root[data-revealing]
+    :is([data-reveal='whole'], [data-reveal='with-next']):not([data-reveal-shown]) {
+    opacity: var(--semantic-number-opacity-hidden);
+  }
+
+  /* A table row that arrived waits collapsed: no height, but its columns already as wide. */
+  .root[data-revealing] tr[data-reveal='whole']:not([data-reveal-shown]) {
+    visibility: collapse;
+  }
+
+  .root [data-reveal-shown='fade'] {
+    animation: arrive var(--semantic-transition-fade-content-duration)
+      var(--semantic-transition-fade-content-timing-function) both;
+  }
+
+  @keyframes arrive {
+    from {
+      opacity: var(--semantic-number-opacity-hidden);
+    }
+  }
+
+  ::highlight(elanor-reveal-hidden) {
+    color: transparent;
+  }
+
+  /*
+   * The letters shown in the last fade, newest first: each step a sixth of the fade, the text's
+   * own color (`--text-reveal-color`, which the reveal sets) mixed with transparent.
+   */
+  /* stylelint-disable design-tokens/no-hardcoded-token-values -- The middle of each sixth of the fade, (2 × step + 1) / 12: the fade's own color, in steps. */
+  ::highlight(elanor-reveal-fade-0) {
+    color: color-mix(in srgb, var(--text-reveal-color, currentColor) 8%, transparent);
+  }
+
+  ::highlight(elanor-reveal-fade-1) {
+    color: color-mix(in srgb, var(--text-reveal-color, currentColor) 25%, transparent);
+  }
+
+  ::highlight(elanor-reveal-fade-2) {
+    color: color-mix(in srgb, var(--text-reveal-color, currentColor) 42%, transparent);
+  }
+
+  ::highlight(elanor-reveal-fade-3) {
+    color: color-mix(in srgb, var(--text-reveal-color, currentColor) 58%, transparent);
+  }
+
+  ::highlight(elanor-reveal-fade-4) {
+    color: color-mix(in srgb, var(--text-reveal-color, currentColor) 75%, transparent);
+  }
+
+  ::highlight(elanor-reveal-fade-5) {
+    color: color-mix(in srgb, var(--text-reveal-color, currentColor) 92%, transparent);
+  }
+  /* stylelint-enable design-tokens/no-hardcoded-token-values */
+}

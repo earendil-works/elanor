@@ -42,6 +42,7 @@ export * as Switch from './switch/index.ts';
 export * as Table from './table/index.ts';
 export * as TableOfContents from './table-of-contents/index.ts';
 export * as Tabs from './tabs/index.ts';
+export * as TextReveal from './text-reveal/index.ts';
 export * as Ticker from './ticker/index.ts';
 export * as Tooltip from './tooltip/index.ts';
 export * as TopNavigation from './top-navigation/index.ts';
@@ -874,6 +875,9 @@ export type {
   TabsTabProps,
   TabsTabState,
 } from './tabs/tabs.tsx';
+
+export type {TextRevealHandle} from './text-reveal/handle.ts';
+export type {TextRevealFrom, TextRevealRootProps} from './text-reveal/text-reveal.tsx';
 
 export type {
   TickerDetailProps,
