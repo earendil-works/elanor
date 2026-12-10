@@ -1,11 +1,13 @@
-Niphra Sans is a Modified Version of Alegreya Sans (Juan Pablo del Peral, Huerta Tipografica, version 2.008, the
-Glyphs sources from github.com/huertatipografica/Alegreya-Sans, converted to UFO and renamed; in
-https://github.com/earendil-works/niphra, sources/NiphraSans). Changes: made into one variable font per style from
-its three masters (weights 100-900), drawn 1.10 times larger (a smaller em: Niphra Serif's x-height), line metrics
-(ascent 1035, descent 265: natural line height 1.3), renamed, and split into Latin, Latin Extended, Vietnamese,
-Greek and Cyrillic files. Outlines, spacing, kerning and features are Alegreya Sans's.
+Niphra Sans is a Modified Version of Lato 3 (Lukasz Dziedzic, version 3.100, the sources from
+github.com/latofonts/lato-source, converted from FontLab to UFO and renamed; in https://github.com/earendil-
+works/niphra, sources/NiphraSans), an interim stand-in until our own sans is drawn. Changes: made into one variable
+font per style from its two masters (Hairline, Black; weights 100-900), line metrics (ascent 1035, descent 265:
+natural line height 1.3), renamed, and split into Latin, Latin Extended, Vietnamese, Greek and Cyrillic files.
+Lato's x-height already matches Niphra Serif's, so it is not resized. Outlines, spacing, kerning and features are
+Lato's. As the license asks, it does not use the Reserved Font Name "Lato".
 
-Copyright 2013 The Alegreya Sans Project Authors (https://github.com/huertatipografica/Alegreya-Sans)
+Copyright (c) 2010-2019, Łukasz Dziedzic (dziedzic@typoland.com),
+with Reserved Font Name Lato.
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

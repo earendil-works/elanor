@@ -21,11 +21,11 @@ import '@earendil-works/elanor-fonts/niphra-mono.css';
 | `niphra-mono.css`    | `Niphra Mono`   | 200–700 | normal, italic | `niphra-mono.txt`                                                    |
 | `departure-mono.css` | `DepartureMono` | 400     | normal         | `departure-mono.txt`                                                 |
 
-The Niphra fonts are variable fonts: one file per style covers every weight. The [Niphra repository](https://github.com/earendil-works/niphra) builds them (`fonts/web`, copied here unchanged) and keeps the original fonts they come from. Niphra Sans comes from Alegreya Sans. Niphra Mono is Commit Mono, adjusted to sit evenly in Niphra Serif text. Both match Niphra Serif's x-height. The files are Niphra font version 0.2.0, which renamed the family from Mallos. The font version is separate from this package's version.
+The Niphra fonts are variable fonts: one file per style covers every weight. The [Niphra repository](https://github.com/earendil-works/niphra) builds them (`fonts/web`, copied here unchanged) and keeps the original fonts they come from. Niphra Sans comes from Lato 3. Niphra Mono is Commit Mono, adjusted to sit evenly in Niphra Serif text. Both match Niphra Serif's x-height. The files are Niphra font version 0.2.0, which renamed the family from Mallos. The font version is separate from this package's version.
 
 All Niphra fonts have the same line metrics: their natural line height is 1.3, with capitals centred in the line, so mixed text and boxes line up.
 
-Niphra Sans sets lining figures by default. Use `font-variant-numeric: tabular-nums` for figures in columns and `oldstyle-nums` for old-style figures in prose.
+Niphra Sans sets lining figures of one width by default, so figures line up in columns (in the italic, the six is a little narrower). For old-style figures in prose, use `font-variant-numeric: oldstyle-nums proportional-nums`; Niphra Sans has no proportional lining figures.
 
 Niphra Serif and Niphra Sans cover Greek, Cyrillic, Vietnamese, and Arabic. Niphra Mono covers Greek and Vietnamese. Characters a font lacks come from open source fonts made to match it: EB Garamond and Noto Naskh Arabic for Niphra Serif, Noto Sans Arabic for Niphra Sans. Every family ships one file per script with its own `unicode-range`, so the browser downloads a file only when a page uses its characters. An English page loads the Latin files only.
 

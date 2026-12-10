@@ -25,7 +25,7 @@ const familySpecs: readonly FamilySpec[] = [
   {
     stylesheet: 'niphra-sans.css',
     licenses: ['niphra-sans.txt', 'niphra-arabic.txt'],
-    role: 'Sans-serif, made from Alegreya Sans.',
+    role: 'Sans-serif, made from Lato 3.',
     sample: 'Sphinx of black quartz, judge my vow.',
   },
   {
