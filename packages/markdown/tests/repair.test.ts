@@ -115,6 +115,9 @@ test.each([
   ['```ts\na\n```', shows('```ts\na\n```')],
   ['```mermaid\ngraph TD\n', shows('', '```mermaid\ngraph TD\n')],
   ['```math\nx', shows('', '```math\nx')],
+  // Only `mermaid` and `math` as written draw: in another case, it's code, and streams as code.
+  ['```Mermaid\ngraph TD\n', shows('```Mermaid\ngraph TD\n')],
+  ['```MATH\nx', shows('```MATH\nx')],
   ['1. Install:\n\n   ```sh\n   pnpm i', shows('1. Install:\n\n   ```sh\n   pnpm i')],
   [
     '1. Install:\n\n   ```sh\n   pnpm i\n   `',

@@ -79,7 +79,8 @@ function fenceHold(source: string, start: number): number | null | undefined {
     lineStart += line.length + 1;
   }
   if (fence === undefined) return undefined;
-  if (!source.includes('\n', fence.line) || /^(?:mermaid|math)$/i.test(fence.language))
+  // Only `mermaid` and `math` as written draw a diagram or a formula, as parse.ts reads them.
+  if (!source.includes('\n', fence.line) || /^(?:mermaid|math)$/.test(fence.language))
     return fence.line;
   // `` ` `` or ``` `` ``` on a line of its own, at the end, may be the closing fence being typed.
   const lastLine = source.slice(source.lastIndexOf('\n') + 1);

@@ -163,10 +163,19 @@ export function noPrefixShowsSyntax(streaming: Streaming, text: string): void {
 // variable.
 const formulaOpening = /\$\$|\\\(|\\\[|\$(?:\\|(?![A-Z][A-Z0-9_]+(?![\p{L}\p{N}]))\p{L})/u;
 
-function halfFormulaOrDiagram(node: BlockNode): string | null {
-  if (node.type === 'codeBlock' && node.open && /^(?:math|mermaid)$/.test(node.language ?? '')) {
-    return `an open \`\`\`${node.language} block`;
-  }
+/** The first word of the last fence's line in `text`: an open code block's, as written. */
+const lastFenceWord = (text: string) =>
+  [...text.matchAll(/^[ \t>]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)*(?:`{3,}|~{3,})[ \t]*([^\s`]*)/gm)].at(
+    -1,
+  )?.[1];
+
+/**
+ * An open code block that draws a diagram or a formula once closed: only a ```mermaid or ```math
+ * fence as written draws (the node has its language in lower case).
+ */
+function halfFormulaOrDiagram(node: BlockNode, written: string): string | null {
+  const word = node.type === 'codeBlock' && node.open ? lastFenceWord(written) : undefined;
+  if (word !== undefined && /^(?:math|mermaid)$/.test(word)) return `an open \`\`\`${word} block`;
   return null;
 }
 
@@ -182,7 +191,7 @@ export function noPrefixShowsHalfFormulaOrDiagram(streaming: Streaming, text: st
     if (!prefix.writing || growing === undefined) continue;
     const nodes = streaming.parseBlock(growing, true);
     for (const node of blockNodes(nodes)) {
-      const shows = halfFormulaOrDiagram(node);
+      const shows = halfFormulaOrDiagram(node, prefix.text);
       if (shows !== null) throw new Error(`Shows ${shows} ${at(prefix.text)}`);
     }
     for (const node of inlineNodes(nodes)) {
