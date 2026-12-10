@@ -58,6 +58,10 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # elanor-react's tests run in Chromium: what they test needs a page's layout and CSS.
+      - name: Install Chromium for browser tests
+        run: pnpm --filter @earendil-works/elanor-react exec playwright install --with-deps chromium-headless-shell
+
       - name: Build
         run: pnpm -r --filter './packages/**' --if-present --workspace-concurrency=1 run build
 
