@@ -105,6 +105,8 @@ export interface GestureHost {
   readonly ownWidth: () => number;
   /** A zoom has settled. Called only while zoom is on. */
   readonly settled: (level: ZoomLevel) => void;
+  /** The zoom of a frame drawn. */
+  readonly drew: (scale: number) => void;
 }
 
 /** A settled zoom and its limits, as multiples of the fitted size. */
@@ -183,6 +185,7 @@ export function attachGestures(picture: HTMLElement, host: GestureHost): Gesture
       }
     }
     picture.toggleAttribute('data-zoomed', view.scale > 1);
+    host.drew(view.scale);
     const backdrop = host.backdrop();
     if (backdrop) {
       if (dismiss) {

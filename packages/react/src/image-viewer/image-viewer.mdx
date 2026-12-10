@@ -158,7 +158,7 @@ Pass `zoom={{}}` to Popup to let the reader zoom with the mouse, the trackpad an
 - On a touch screen, a pinch zooms from 50% to the limit.
 - The + and − keys zoom, and 0 zooms back to fit. The left and right arrow keys step at the fitted size, and all four arrow keys pan a zoomed picture.
 
-The zoom runs on transforms, without a render per frame: ZoomLevel and the buttons update once a zoom has settled.
+The zoom runs on transforms, without a render per frame. ZoomLevel's percentage follows each frame from outside React, and the buttons and what screen readers read update once a zoom has settled.
 
 ## Actions
 

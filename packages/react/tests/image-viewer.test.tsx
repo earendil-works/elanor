@@ -5,7 +5,7 @@ import {cdp, page, userEvent} from 'vitest/browser';
 import type {ImageViewerItem} from '../src/image-viewer/handle.ts';
 import * as ImageViewer from '../src/image-viewer/index.ts';
 import type {ImageViewerZoom} from '../src/image-viewer/zoom.ts';
-import {render} from './render.tsx';
+import {nextFrames, render} from './render.tsx';
 
 /** A picture 800 × 500 px: smaller than the stage, so its fitted width is its own, 800 px. */
 function drawing(fill: string): string {
@@ -237,6 +237,21 @@ describe('ImageViewer zoom', () => {
     expect((y - after.top) / after.height).toBeCloseTo((y - before.top) / before.height, 3);
     // Shown once the wheel has settled.
     await expect.element(level()).toHaveTextContent(`${Math.round(after.width / 8)}%`);
+  });
+
+  test('ZoomLevel shows the zoom in every frame of a wheel, and its status says it once it settles', async () => {
+    await open([ridge], {zoom: {}});
+    const shownLevel = () =>
+      document.querySelector('[role="group"][aria-label="Zoom"] span[aria-hidden="true"]')?.textContent;
+    expect(shownLevel()).toBe('100%');
+    wheel(innerWidth / 2, innerHeight / 2, {deltaY: -30, ctrlKey: true});
+    await nextFrames();
+    const zoomed = `${Math.round(width() / 8)}%`;
+    expect(zoomed).not.toBe('100%');
+    expect(shownLevel()).toBe(zoomed);
+    // Read once, not in every frame.
+    await expect.element(level()).toHaveTextContent('100%');
+    await expect.element(level()).toHaveTextContent(zoomed);
   });
 
   test('the wheel alone never zooms, and pans a zoomed picture', async () => {

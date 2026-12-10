@@ -352,6 +352,21 @@ export function ImageViewerPopup({
   const close = useRef<HTMLButtonElement>(null);
   // Only a settled zoom: no render per frame of a pinch or a wheel.
   const [level, setLevel] = useState(FIT);
+  // Each frame's zoom, for ZoomLevel, outside React.
+  const [frames] = useState(() => {
+    const listeners = new Set<(scale: number) => void>();
+    return {
+      drew: (scale: number) => {
+        for (const listener of listeners) listener(scale);
+      },
+      subscribe: (listener: (scale: number) => void) => {
+        listeners.add(listener);
+        return () => {
+          listeners.delete(listener);
+        };
+      },
+    };
+  });
   const [elements] = useState((): ImageViewerPopupContextValue => ({
     popup: () => popup.current,
     backdrop: () => backdrop.current,
@@ -367,6 +382,7 @@ export function ImageViewerPopup({
       setLevel((last) =>
         last.scale === next.scale && last.min === next.min && last.max === next.max ? last : next,
       ),
+    drew: frames.drew,
   }));
   // Undefined while closed, so opening and closing aren't announced as steps.
   const shown = useRef<number>(undefined);
@@ -423,7 +439,11 @@ export function ImageViewerPopup({
             value={
               zoom === 'off'
                 ? null
-                : {state: level, actions: {zoom: (to) => gestures.current?.zoom(to)}}
+                : {
+                    state: level,
+                    actions: {zoom: (to) => gestures.current?.zoom(to)},
+                    meta: {subscribe: frames.subscribe},
+                  }
             }
           >
             {children}
@@ -462,7 +482,7 @@ export function ImageViewerPicture<Item extends ImageViewerItem>({
   ...props
 }: ImageViewerPictureProps<Item>) {
   const {state, actions, meta} = useImageViewerContext('ImageViewer.Picture');
-  const {popup, backdrop, zoomOption, connect, settled} =
+  const {popup, backdrop, zoomOption, connect, settled, drew} =
     useImageViewerPopupContext('ImageViewer.Picture');
   const {surface} = meta;
   const track = useRef<HTMLDivElement>(null);
@@ -497,6 +517,7 @@ export function ImageViewerPicture<Item extends ImageViewerItem>({
       zoomOption,
       ownWidth,
       settled,
+      drew,
     });
     gestures.current = attached;
     const disconnect = connect(attached);
@@ -504,7 +525,7 @@ export function ImageViewerPicture<Item extends ImageViewerItem>({
       disconnect();
       attached.detach();
     };
-  }, [backdrop, popup, surface, zoomOption, connect, settled]);
+  }, [backdrop, popup, surface, zoomOption, connect, settled, drew]);
 
   useLayoutEffect(() => gestures.current?.reset(), [state.position]);
 

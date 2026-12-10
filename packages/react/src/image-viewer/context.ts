@@ -66,6 +66,8 @@ export interface ImageViewerPopupContextValue {
   /** Lends the Picture's gestures to the keys and the zoom buttons; returns the undo. */
   readonly connect: (gestures: Gestures) => () => void;
   readonly settled: (level: ZoomLevel) => void;
+  /** The zoom of each frame drawn, as it moves. */
+  readonly drew: (scale: number) => void;
   /** Close's button, which gets the focus on open. */
   readonly close: RefObject<HTMLButtonElement | null>;
 }
@@ -83,6 +85,10 @@ export function useImageViewerPopupContext(part: string): ImageViewerPopupContex
 export interface ImageViewerZoomContextValue {
   readonly state: ZoomLevel;
   readonly actions: {readonly zoom: (to: 'in' | 'out' | 'fit') => void};
+  readonly meta: {
+    /** Calls `listener` with the zoom of each frame drawn, outside React; returns the undo. */
+    readonly subscribe: (listener: (scale: number) => void) => () => void;
+  };
 }
 
 export const ImageViewerZoomContext =

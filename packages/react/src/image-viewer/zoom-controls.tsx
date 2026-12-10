@@ -2,7 +2,7 @@ import type {Button as BaseButton} from '@base-ui/react/button';
 import {mergeProps} from '@base-ui/react/merge-props';
 import {useRender} from '@base-ui/react/use-render';
 import {FitScreenIcon, ZoomInIcon, ZoomOutIcon} from '@earendil-works/elanor-icons-react';
-import {use, type ReactNode} from 'react';
+import {use, useEffectEvent, useLayoutEffect, useRef, type ReactNode} from 'react';
 
 import {IconButton, type IconButtonProps} from '../icon-button/icon-button.tsx';
 import {ImageViewerZoomContext} from './context.ts';
@@ -108,14 +108,17 @@ export interface ImageViewerZoomLevelProps extends Omit<
   'children'
 > {
   /** Formats the zoom, a percentage of the fitted size. Defaults to "150%". */
-  readonly children?: ((percent: number) => ReactNode) | undefined;
+  readonly children?: ((percent: number) => string) | undefined;
 }
 
 const defaultLevel = (percent: number) => `${percent}%`;
 
+const percentOf = (scale: number) => Math.round(scale * 100);
+
 /**
- * The zoom as a percentage of the fitted size, such as "150%". A status: screen readers read it
- * once a zoom has settled. Renders a `span`, or nothing while zoom is off.
+ * The zoom as a percentage of the fitted size, such as "150%". It follows a pinch or a wheel in
+ * every frame, and screen readers read it, as a status, once the zoom has settled. Renders a
+ * `span`, or nothing while zoom is off.
  */
 export function ImageViewerZoomLevel({
   ref,
@@ -124,6 +127,17 @@ export function ImageViewerZoomLevel({
   ...props
 }: ImageViewerZoomLevelProps) {
   const zoom = use(ImageViewerZoomContext);
+  const shown = useRef<HTMLSpanElement>(null);
+  const write = useEffectEvent((scale: number) => {
+    if (shown.current) shown.current.textContent = children(percentOf(scale));
+  });
+  const scale = zoom?.state.scale ?? 1;
+  const subscribe = zoom?.meta.subscribe;
+  // Written outside React, so a frame renders nothing.
+  useLayoutEffect(() => {
+    write(scale);
+    return subscribe?.(write);
+  }, [scale, subscribe]);
   const element = useRender({
     defaultTagName: 'span',
     render,
@@ -131,8 +145,14 @@ export function ImageViewerZoomLevel({
     props: mergeProps<'span'>(
       {
         className: styles.level,
-        role: 'status',
-        children: children(Math.round((zoom?.state.scale ?? 1) * 100)),
+        children: (
+          <>
+            <span ref={shown} aria-hidden="true" />
+            <span role="status" className={styles.status}>
+              {children(percentOf(scale))}
+            </span>
+          </>
+        ),
       },
       props,
     ),
