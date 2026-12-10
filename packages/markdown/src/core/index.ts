@@ -52,4 +52,4 @@ export {parseBlock} from './parse-block.ts';
 export type {ParseBlockOptions, ParsedBlock} from './parse-block.ts';
 export {repairOpenEnd} from './repair.ts';
 export type {RepairedEnd} from './repair.ts';
-export type {SafeHref} from './safety.ts';
+export type {SafeHref, UrlTransform} from './safety.ts';

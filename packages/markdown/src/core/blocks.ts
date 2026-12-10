@@ -5,6 +5,7 @@ import {known, lexBlocks, normalizeLineBreaks} from './lexer.ts';
 import {maxTableCells} from './limits.ts';
 import type {BlockNode} from './nodes.ts';
 import {parse} from './parse.ts';
+import type {UrlTransform} from './safety.ts';
 
 /**
  * A top-level block of a text: its source, where it starts in the text, and how many task items come
@@ -43,7 +44,11 @@ export class MarkdownBlockPart {
   readonly source: string;
   readonly taskOffset: number;
   readonly head: string;
-  readonly #nodes = new Map<boolean, readonly BlockNode[]>();
+  /** Its nodes for each value of `breaks`, parsed with the last `urlTransform` it was given. */
+  readonly #parsed = new Map<
+    boolean,
+    {readonly urlTransform: UrlTransform | undefined; readonly nodes: readonly BlockNode[]}
+  >();
 
   constructor(source: string, taskOffset: number, head: string) {
     this.source = source;
@@ -51,13 +56,17 @@ export class MarkdownBlockPart {
     this.head = head;
   }
 
-  /** The part's nodes, parsed once for each value of `breaks`. */
-  nodes(breaks: boolean): readonly BlockNode[] {
-    const parsed =
-      this.#nodes.get(breaks) ??
-      parse(this.head + this.source, {breaks, taskOffset: this.taskOffset});
-    this.#nodes.set(breaks, parsed);
-    return parsed;
+  /** The part's nodes, parsed once for each `breaks`, and again for another `urlTransform`. */
+  nodes(breaks: boolean, urlTransform: UrlTransform | undefined): readonly BlockNode[] {
+    const parsed = this.#parsed.get(breaks);
+    if (parsed !== undefined && parsed.urlTransform === urlTransform) return parsed.nodes;
+    const nodes = parse(this.head + this.source, {
+      breaks,
+      taskOffset: this.taskOffset,
+      urlTransform,
+    });
+    this.#parsed.set(breaks, {urlTransform, nodes});
+    return nodes;
   }
 }
 

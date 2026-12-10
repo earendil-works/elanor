@@ -1,11 +1,15 @@
 import {createContext, use} from 'react';
 
+import type {UrlTransform} from '../core/index.ts';
 import type {MarkdownComponents} from './components.ts';
 
 /** What the blocks of one text render with. */
 export interface MarkdownBlocksContextValue {
   readonly components: MarkdownComponents;
   readonly breaks: boolean;
+  readonly urlTransform: UrlTransform | undefined;
+  /** Reports what `urlTransform` threw since the last call, each error once. */
+  readonly reportFailures: () => void;
 }
 
 /**

@@ -2,7 +2,7 @@
 // (streaming/properties.ts) check the rest over the corpus.
 import {expect, test} from 'vitest';
 
-import {MarkdownBlocks, parse} from '../src/core/index.ts';
+import {MarkdownBlocks, parse, parseBlock} from '../src/core/index.ts';
 import {core, settledBlocksNeverChange, streamingEndsAsWhole} from './streaming/properties.ts';
 import {toHtml} from './support/to-html.ts';
 
@@ -132,4 +132,19 @@ test('a reference link whose definition is in another block stays text', () => {
     .map((block) => toHtml(parse(block.source, {breaks: false, taskOffset: block.taskOffset})))
     .join('');
   expect(html).toBe('<p>See [the docs][docs].</p>\n<p>More.</p>\n<p>End.</p>\n');
+});
+
+test('a block in parts keeps its complete parts’ nodes for each `breaks`, as two texts showing it do', () => {
+  const list = `${'- an item long enough to make a few parts\n'.repeat(60)}- last`;
+  const [block] = new MarkdownBlocks().update(list).open;
+  if (block?.parts === undefined) throw new Error('the list streams in one part');
+  const firstItem = (breaks: boolean) => {
+    const [node] = parseBlock(block, {breaks, open: true}).nodes;
+    return node?.type === 'list' ? node.children[0] : undefined;
+  };
+  const withBreaks = firstItem(true);
+  expect(withBreaks).toBeDefined();
+  const withoutBreaks = firstItem(false);
+  expect(firstItem(true)).toBe(withBreaks);
+  expect(firstItem(false)).toBe(withoutBreaks);
 });

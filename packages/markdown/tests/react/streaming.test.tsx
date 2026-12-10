@@ -8,6 +8,7 @@ import {
   parse,
   repairOpenEnd,
   type MarkdownBlocksUpdate,
+  type UrlTransform,
 } from '../../src/core/index.ts';
 import {
   Markdown,
@@ -100,5 +101,31 @@ test.each([
   const fresh = await mount(<Markdown text={more} components={counted} />);
   expect(mounted.container.innerHTML).toBe(fresh.container.innerHTML);
   await fresh.unmount();
+  await mounted.unmount();
+});
+
+const linkTo =
+  (route: string): UrlTransform =>
+  (url, _kind, defaultUrl) =>
+    url.startsWith('pi://') ? `/${route}/${url.slice('pi://'.length)}` : defaultUrl;
+const sessions = linkTo('sessions');
+
+test('a settled block renders once for one `urlTransform`, and again with what another gives', async () => {
+  const before = '[first](pi://42)\n\nTwo.\n\nThree';
+  const mounted = await mount(
+    <Markdown text={before} writing urlTransform={sessions} components={counted} />,
+  );
+  paragraphRenders = 0;
+  await mounted.render(
+    <Markdown text={`${before} and four.`} writing urlTransform={sessions} components={counted} />,
+  );
+  const links = () =>
+    [...mounted.container.querySelectorAll('a')].map((a) => a.getAttribute('href'));
+  expect(links()).toEqual(['/sessions/42']);
+  expect(paragraphRenders).toBe(1);
+  await mounted.render(
+    <Markdown text={`${before} and four.`} urlTransform={linkTo('archive')} components={counted} />,
+  );
+  expect(links()).toEqual(['/archive/42']);
   await mounted.unmount();
 });

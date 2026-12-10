@@ -45,7 +45,7 @@ import styles from './markdown.module.css';
 /** Where a link opens: a new tab, which gets neither this page nor its address. */
 const newTab = {target: '_blank', rel: 'noreferrer noopener'} as const;
 
-// A web address checked by ./core starts with its scheme.
+// An address checked by ./core starts with its scheme, or with `/` for a path on this site.
 const mailAddress = /^mailto:/i;
 
 function MarkdownLink({target, title, children}: MarkdownLinkProps) {
