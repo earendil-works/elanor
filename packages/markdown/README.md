@@ -25,6 +25,24 @@ import {Markdown} from '@earendil-works/elanor-markdown/react';
 <Markdown text={answer.text} writing={answer.streaming} breaks />;
 ```
 
+To color code and draw formulas and diagrams, make the engines once and give them to every text with `MarkdownEnginesProvider`. Install the libraries yourself: Markdown depends on none.
+
+```tsx
+import {shikiHighlighter} from '@earendil-works/elanor-code-themes/shiki';
+import {highlighterEngine, katexMath, peleDiagrams} from '@earendil-works/elanor-markdown/engines';
+import {MarkdownEnginesProvider} from '@earendil-works/elanor-markdown/react';
+
+const engines = {
+  math: katexMath(() => import('katex').then((module) => module.default)),
+  diagram: peleDiagrams(() => import('pele/lazy')),
+  highlighter: highlighterEngine(shikiHighlighter(() => import('shiki/bundle/web'), ['ts'])),
+};
+
+<MarkdownEnginesProvider engines={engines}>
+  <App />
+</MarkdownEnginesProvider>;
+```
+
 ## Subpaths
 
 - `./core` parses Markdown into Elanor's node tree, without React or the DOM.

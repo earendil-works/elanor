@@ -56,13 +56,46 @@ Define the object outside your component. A new object renders every block again
 
 ## Code, formulas and diagrams
 
-`CodeBlock`, `Formula` and `Diagram` render code blocks, formulas and diagrams. Without an engine, they show the source as written. Give them engines from `@earendil-works/elanor-markdown/engines` in components of your own:
+`CodeBlock`, `Formula` and `Diagram` render code blocks, formulas and diagrams. Without an engine, they show the source as written. Make the engines once, from `@earendil-works/elanor-markdown/engines`, and give them to every text in your app with `MarkdownEnginesProvider`:
+
+```tsx
+import {shikiHighlighter} from '@earendil-works/elanor-code-themes/shiki';
+import {highlighterEngine, katexMath, peleDiagrams} from '@earendil-works/elanor-markdown/engines';
+import {MarkdownEnginesProvider} from '@earendil-works/elanor-markdown/react';
+
+const engines = {
+  math: katexMath(() => import('katex').then((module) => module.default)),
+  diagram: peleDiagrams(() => import('pele/lazy')),
+  highlighter: highlighterEngine(
+    shikiHighlighter(() => import('shiki/bundle/web'), ['ts', 'tsx', 'css', 'json']),
+  ),
+};
+
+createRoot(document.getElementById('root')!).render(
+  <MarkdownEnginesProvider engines={engines}>
+    <App />
+  </MarkdownEnginesProvider>,
+);
+```
+
+Every `Markdown` inside the provider draws with its engines, and so does a `CodeBlock`, `Formula` or `Diagram` you render yourself. An engine you pass to the part itself comes first. A provider inside another one sets only the engines in its `engines`, and the others come from the outer one.
+
+A new engine starts with nothing drawn, so every formula, diagram and code block draws again. Make each engine once, never in a render. The object around them may be new in each render: the provider looks at each engine, not at the object.
+
+A host that makes its engines once, such as from its own loaders, passes its object as it is:
+
+```tsx
+function Page({children}: PageProps) {
+  const pageEngines = useHostEngines();
+  return <MarkdownEnginesProvider engines={pageEngines}>{children}</MarkdownEnginesProvider>;
+}
+```
 
 <Demo example="./examples/engines.tsx" />
 
-- `CodeBlock` takes a `highlighter`: `highlighterEngine` around a function like `CodeHighlighter`, such as `shikiHighlighter` or `highlightsHighlighter` from `@earendil-works/elanor-code-themes`. It colors only the language names you list, in lower case: a fence's language is the same in any case, so ` ```TS ` colors as `ts`. List both `ts` and `typescript`, for instance. As on GitHub, only a ` ```mermaid ` or ` ```math ` fence in lower case draws a diagram or a formula: ` ```Mermaid ` is Mermaid's code.
-- `Formula` takes an `engine`: `katexMath` with KaTeX, or `mathEngine` with a renderer of your own. Copied text gives each formula as its TeX with its delimiters, `$…$` in a line and `$$…$$` on its own, and keeps paragraphs, list items and table rows on lines of their own, table cells a tab apart.
-- `Diagram` takes an `engine`: `peleDiagrams` with Pele, or `diagramEngine` with a drawer of your own. A drawn diagram is a picture (`role="img"`), named by its drawing's title, such as an `accTitle`, or by its `label`, "Diagram" by default. Pass `label` in the page's language.
+- `highlighter` colors code blocks: `highlighterEngine` around a function like `CodeHighlighter`, such as `shikiHighlighter` or `highlightsHighlighter` from `@earendil-works/elanor-code-themes`. It colors only the language names you list, in lower case: a fence's language is the same in any case, so ` ```TS ` colors as `ts`. List both `ts` and `typescript`, for instance. As on GitHub, only a ` ```mermaid ` or ` ```math ` fence in lower case draws a diagram or a formula: ` ```Mermaid ` is Mermaid's code. `CodeBlock` takes one as its `highlighter`.
+- `math` draws formulas: `katexMath` with KaTeX, or `mathEngine` with a renderer of your own. Copied text gives each formula as its TeX with its delimiters, `$…$` in a line and `$$…$$` on its own, and keeps paragraphs, list items and table rows on lines of their own, table cells a tab apart. `Formula` takes one as its `engine`.
+- `diagram` draws diagrams: `peleDiagrams` with Pele, or `diagramEngine` with a drawer of your own. A drawn diagram is a picture (`role="img"`), named by its drawing's title, such as an `accTitle`, or by its `label`, "Diagram" by default. Pass `label` in the page's language, in a `diagram` component of yours. `Diagram` takes one as its `engine`.
 
 Markdown bundles no library and depends on none: each adapter describes the part of its library it uses. Each engine loads its library when a part first needs it, from the function you give it. Install KaTeX, Pele, Shiki or Highlights yourself, and load KaTeX's CSS, `katex/dist/katex.min.css`. Their tests run with KaTeX 0.19, Pele 1, Shiki 4 and Highlights 0.6.
 
@@ -80,6 +113,32 @@ The others make an engine from a function of yours:
 - `diagramEngine(draw, {size})` takes a function that draws a diagram's source as SVG, `draw(source, {maxWidth})`: at its own size without `maxWidth`, and fitted to a column narrower than that, its width in whole pixels.
 
 Each engine keeps what it made, not the module: make one for each app, or one for each request on a server. `Diagram` draws a diagram at its own size first, as Pele's `mount` does, and fits it to its column only when the column is narrower, once the column's width has stopped changing, showing the last drawing meanwhile. In a box as wide as what it holds, such as a chat bubble, it fits the box once: there it measures its own drawing, not the room around it, so a box that could get wider later, such as when the window does, keeps the narrow drawing until the diagram mounts again. Pele's `mount` does the same. A highlighter engine keeps the last 64 finished blocks, and a diagram engine the last 256 drawings, one for each width it drew a diagram at, or as many as its `size` option says: the ones shown or made last stay. A code block's colors take about 68 KB for 30 lines with Shiki, so 64 take about 4 MB. A block the engine dropped takes about 4 ms to color again. A drawing of Pele's takes about 4 KB, so 256 take about 1 MB. Give an engine a larger `size` to keep more, or a smaller one to hold less memory. What an engine has shows at once on mount. Otherwise the source shows until it answers, and for what it can't draw. A failed engine keeps the source and reports the error.
+
+### Bring your own engine
+
+`MarkdownEnginesProvider`, `CodeBlock`, `Formula` and `Diagram` know the engines by these interfaces only, never by a library's types:
+
+```ts
+interface MathEngine {
+  draw(tex: string, layout: 'inline' | 'display'): Promise<string | null>;
+  peek(tex: string, layout: 'inline' | 'display'): string | null | undefined;
+  trustedTypesPolicy?: TrustedTypesPolicy;
+}
+
+interface DiagramEngine {
+  draw(source: string, fit?: {maxWidth?: number}): Promise<string | null>;
+  peek(source: string, fit?: {maxWidth?: number}): string | null | undefined;
+  trustedTypesPolicy?: TrustedTypesPolicy;
+}
+
+interface HighlighterEngine<Lines> {
+  highlight(code: string, language: string): Promise<Lines | null>;
+  draft(code: string, language: string): Promise<Lines | null>;
+  peek(code: string, language: string): Lines | null | undefined;
+}
+```
+
+`draw` and `highlight` resolve to the drawing, or to `null` for a source the engine can't draw, which then shows as written. `peek` gives what the engine has at once, or `undefined` while it doesn't know yet: what it has renders on the server and on mount without a wait. `draft` colors the complete lines of an open block, and keeps nothing. `CodeBlock` takes a highlighter of Elanor's `HighlightedLines`. `mathEngine`, `diagramEngine` and `highlighterEngine` build these from one function of yours, so write the object yourself only to keep drawings your own way. `Diagram` checks the SVG of any engine before it shows it, and `Formula` inserts a formula's HTML as the engine wrote it.
 
 ### Safety of drawings
 
