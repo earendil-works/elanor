@@ -4,7 +4,7 @@ category: content
 
 # Image viewer
 
-A picture full screen on a dark stage, opened from a thumbnail. The reader steps through its pictures, zooms in on a touch screen, and closes it to be back where they were.
+A picture full screen on a dark stage, opened from a thumbnail. The reader steps through its pictures, zooms in, and closes it to be back where they were.
 
 <Demo example="./examples/demo.tsx" />
 
@@ -126,11 +126,70 @@ The viewer announces each step, such as "Image 2 of 5, The ridge at sunrise".
 
 ## Zooming and closing on a touch screen
 
-- Pinch to zoom up to four times, or double-tap to zoom to twice the size at the tap, and again to zoom out. A zoomed picture pans with one finger. The next picture starts unzoomed.
+- Pinch to zoom up to four times, or double-tap to zoom to twice the size at the tap, and again to zoom out. A zoomed picture pans with one finger. The next picture starts unzoomed. With Popup's `zoom` on, the limits of [Zoom](#zoom) apply instead.
 - Swipe the picture down or up to close: it follows the finger and the stage fades. Let go far enough, or with a flick, and it closes into its thumbnail, else it springs back.
 - Tap beside the picture to close.
 
-With a mouse, a click beside the picture closes, and there's no zoom: the picture is already as large as the screen allows. Escape and Close close the viewer everywhere.
+With a mouse, a click beside the picture closes, and there's no zoom unless you turn it on with Popup's `zoom`. Escape and Close close the viewer everywhere.
+
+## Zoom
+
+Pass `zoom={{}}` to Popup to let the reader zoom with the mouse, the trackpad and the keyboard too, and put the zoom buttons in a `Zoom` group. `zoom` is `"off"` by default.
+
+<Demo example="./examples/zoom.tsx" />
+
+```tsx from="./examples/zoom.tsx"
+<ImageViewer.Popup zoom={{}}>
+```
+
+```tsx from="./examples/zoom.tsx"
+<ImageViewer.Zoom>
+  <ImageViewer.ZoomOut />
+  <ImageViewer.ZoomLevel />
+  <ImageViewer.ZoomIn />
+  <ImageViewer.ZoomReset />
+</ImageViewer.Zoom>
+```
+
+- The zoom goes from half the picture's fitted size to six times it, or to four times the picture's own size where that's more. Set `zoom={{max: 4}}` for another limit, as a multiple of the fitted size.
+- **ZoomIn** and **ZoomOut** step through 50%, 75%, 100%, 150%, 200%, 300%, 400% and 600%, around the stage's center. **ZoomReset** zooms back to fit. **ZoomLevel** shows the zoom as a percentage of the fitted size. **Zoom** puts them at the bottom center.
+- Ctrl or ⌘ with the wheel, and a trackpad's pinch, zoom at the pointer. The wheel alone never zooms: it pans a zoomed picture, as dragging it does.
+- A double click or a double tap zooms to 250% at the pointer, and again back to fit.
+- On a touch screen, a pinch zooms from 50% to the limit.
+- The + and − keys zoom, and 0 zooms back to fit. The left and right arrow keys step at the fitted size, and all four arrow keys pan a zoomed picture.
+
+The zoom runs on transforms, without a render per frame: ZoomLevel and the buttons update once a zoom has settled.
+
+## Actions
+
+Put the picture's buttons in an `Actions` group, beside Close. **Download** saves the picture, and **CopySource** copies its `source`. Add buttons of your own, such as an `IconButton` that shares the picture: they get the viewer's look.
+
+```tsx from="./examples/diagram.tsx"
+<ImageViewer.Actions>
+  <ImageViewer.CopySource />
+  <ImageViewer.Download formats={['image', 'png', 'source']} />
+</ImageViewer.Actions>
+```
+
+- Download's `formats` lists what the reader can save: `image` is the file at `src`, `png` the picture drawn as a PNG, and `source` the picture's `source`. One format shows a button, and more show a menu of their filenames.
+- Download saves the picture as its `name`, which defaults to the end of the URL's path. Set it for a `data:` or `blob:` URL.
+- A PNG of a picture from another origin needs that server to allow CORS, else the download fails and the viewer announces it.
+- CopySource and a `source` download show only for a picture with a `source`.
+
+## Diagrams and other drawings
+
+Give Picture `renderItem` to draw an item in place of its `img`, such as a diagram's live SVG, which stays sharp at any zoom. Keep the item's `src` as the drawing's file, for Download. Return `undefined` for the default `img`.
+
+<Demo example="./examples/diagram.tsx" />
+
+```tsx from="./examples/diagram.tsx"
+<ImageViewer.Picture
+  // Demo only: `drawing` is this file's own. Insert only a drawing that's been checked.
+  renderItem={() => <div dangerouslySetInnerHTML={{__html: drawing}} />}
+/>
+```
+
+What `renderItem` returns fills the box the viewer lays out from the item's `width` and `height`, and zooms as a picture does.
 
 ## Loading
 
@@ -191,6 +250,7 @@ A long conversation may render only the rows near the screen. The viewer works t
 
 - Popup is a modal dialog: it holds the focus, and Escape closes it. It's named by the picture's `alt`, else by its place, "Image 2 of 5". Pass `label` to Popup to write that in your reader's language.
 - The names of Close, Previous and Next are "Close", "Previous image" and "Next image". Set `aria-label` to name them in your reader's language, and pass Count a function as its children for "2 of 5".
+- The zoom buttons are "Zoom in", "Zoom out" and "Reset zoom", the groups "Actions" and "Zoom", and Download and CopySource are "Download" and "Copy source". ZoomLevel is a status, so screen readers read each settled zoom. Pass it a function as its children for "150%". A zoom button that can't zoom further stays focusable.
 - Previous and Next stay for screen readers on touch screens, where a screen reader's swipes move its focus rather than the picture. They show while they have the keyboard's focus.
 - Focus goes back to the current picture's thumbnail, else to what opened the viewer, else to Root's `finalFocus`.
 - Give each picture an `alt`. Without one, the viewer names a picture by its place.
