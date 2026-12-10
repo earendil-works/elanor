@@ -1,6 +1,6 @@
 import type {ReactNode} from 'react';
 import {afterEach, describe, expect, test, vi} from 'vitest';
-import {page, userEvent} from 'vitest/browser';
+import {cdp, page, userEvent} from 'vitest/browser';
 
 import type {ImageViewerItem} from '../src/image-viewer/handle.ts';
 import * as ImageViewer from '../src/image-viewer/index.ts';
@@ -296,6 +296,33 @@ describe('ImageViewer zoom', () => {
     await expect.poll(() => shown().getBoundingClientRect().left).toBeCloseTo(zoomed.left - 120, 0);
     expect(shown().getBoundingClientRect().top).toBeCloseTo(zoomed.top - 80, 0);
     await expect.element(page.getByRole('dialog')).toBeVisible();
+  });
+
+  test("a double click zooms only after a mouse press, not after a touch screen's taps", async () => {
+    await open([ridge], {zoom: {}});
+    const x = innerWidth / 2;
+    const y = innerHeight / 2;
+    touch('pointerdown', 1, x, y);
+    touch('pointerup', 1, x, y);
+    shown().dispatchEvent(new MouseEvent('dblclick', {clientX: x, clientY: y, bubbles: true}));
+    await settled();
+    expect(width()).toBe(800);
+  });
+
+  test('on a touch screen, Previous and Next stay visually hidden with zoom on', async () => {
+    await cdp().send('Emulation.setTouchEmulationEnabled', {enabled: true, maxTouchPoints: 1});
+    try {
+      expect(matchMedia('(pointer: coarse)').matches).toBe(true);
+      await open([ridge, lake], {zoom: {}});
+      for (const name of ['Previous image', 'Next image']) {
+        const {width: size} = button(name).element().getBoundingClientRect();
+        expect(size).toBeLessThanOrEqual(1);
+      }
+      // The zoom buttons get the touch screen's 48 px.
+      expect(button('Zoom in').element().getBoundingClientRect().width).toBe(48);
+    } finally {
+      await cdp().send('Emulation.setTouchEmulationEnabled', {enabled: false});
+    }
   });
 
   test('the next picture starts at fit', async () => {

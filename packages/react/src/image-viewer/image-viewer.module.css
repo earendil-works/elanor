@@ -217,14 +217,14 @@
   }
 
   /* The viewer's buttons, and every icon button in its groups, such as yours. */
-  .popup :is(.control, .group [data-icon-button]) {
+  .popup :is(.control, :where(.group) [data-icon-button]) {
     inline-size: var(--semantic-dimension-size-large);
     block-size: var(--semantic-dimension-size-large);
     color: var(--semantic-color-text-on-media);
     transition: opacity var(--semantic-transition-fade);
   }
 
-  .popup :is(.control, .group [data-icon-button])::before {
+  .popup :is(.control, :where(.group) [data-icon-button])::before {
     inline-size: var(--semantic-dimension-size-large);
     block-size: var(--semantic-dimension-size-large);
     background: var(--semantic-color-background-scrim);
@@ -233,7 +233,7 @@
   /* IconButton's hover and press shades replace its fill: layer them over the scrim instead, so a
      button keeps its scrim over a light picture. */
   @media (hover: hover) {
-    .popup :is(.control, .group [data-icon-button]):hover:not([data-disabled])::before {
+    .popup :is(.control, :where(.group) [data-icon-button]):hover:not([data-disabled])::before {
       background:
         linear-gradient(
           var(--semantic-color-background-fill-ghost-neutral-hover),
@@ -243,7 +243,7 @@
     }
   }
 
-  .popup :is(.control, .group [data-icon-button]):active:not([data-disabled])::before {
+  .popup :is(.control, :where(.group) [data-icon-button]):active:not([data-disabled])::before {
     background:
       linear-gradient(
         var(--semantic-color-background-fill-ghost-neutral-active),
@@ -341,7 +341,7 @@
 
   @media (pointer: coarse) {
     /* 48px targets; the 40px fill stays in place. */
-    .popup :is(.control, .group [data-icon-button]) {
+    .popup :is(.control, :where(.group) [data-icon-button]) {
       inline-size: var(--semantic-dimension-size-x-large);
       block-size: var(--semantic-dimension-size-x-large);
     }
