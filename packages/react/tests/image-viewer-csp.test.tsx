@@ -1,7 +1,7 @@
-// A page whose CSP loads images only from itself and `data:` URLs and connects only to itself, as a
-// strict header would make it (`default-src 'self'` gives the same for both). Download still saves
-// every format of a picture in a `data:` URL, and the page refuses nothing.
-import {beforeAll, expect, test, vi} from 'vitest';
+// A page whose CSP loads images only from itself, `data:` URLs and another origin, a CDN's, and
+// connects only to itself, as a strict header would make it. Download still saves every format of a
+// picture in a `data:` URL, refused nothing, and a PNG of a photo from the CDN.
+import {afterEach, beforeAll, expect, inject, test, vi} from 'vitest';
 import {page, userEvent} from 'vitest/browser';
 
 import type {ImageViewerItem} from '../src/image-viewer/handle.ts';
@@ -17,8 +17,12 @@ beforeAll(() => {
   );
   const policy = document.createElement('meta');
   policy.httpEquiv = 'Content-Security-Policy';
-  policy.content = "img-src 'self' data:; connect-src 'self'";
+  policy.content = `img-src 'self' data: ${inject('otherOrigin')}; connect-src 'self'`;
   document.head.append(policy);
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 const svg =
@@ -98,4 +102,15 @@ test('Download saves the SVG, a PNG and the source of a picture in a data: URL',
   expect({width, height}).toEqual({width: 1280, height: 480});
   expect(opened).not.toHaveBeenCalled();
   expect(violations).toEqual([]);
+});
+
+test("Download saves a PNG of a photo from an origin the page loads images from but doesn't connect to", async () => {
+  const saved = catchDownloads();
+  const photo = {...diagram, filename: 'photo.jpg', src: `${inject('otherOrigin')}/photo.png`};
+  await save(photo, ['photo.png']);
+  await expect.poll(() => saved.length).toBe(1);
+  const png = saved[0]?.blob;
+  if (!png) throw new Error('No PNG.');
+  const {width, height} = await createImageBitmap(png);
+  expect({width, height}).toEqual({width: 30, height: 20});
 });

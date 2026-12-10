@@ -74,25 +74,44 @@ function hexValue(byte: number | undefined): number | undefined {
   return lower >= 0x61 && lower <= 0x66 ? lower - 0x61 + 10 : undefined;
 }
 
-/**
- * A `data:` URL's file, decoded as the Fetch standard reads it, here: a strict CSP's
- * `connect-src` refuses a fetch of it.
- */
-export function decodeDataUrl(src: string): Blob {
+/** A `data:` URL's type, whether it's base64, and its data, as the Fetch standard reads them. */
+function parseDataUrl(src: string) {
   const input = src.replace(/[\t\n\r]/gu, '').split('#')[0] ?? '';
   const comma = input.indexOf(',');
   if (comma === -1) throw new Error('A data: URL without data.');
   let type = input.slice('data:'.length, comma).trim();
-  let bytes = percentDecode(input.slice(comma + 1));
   const base64 = /;\u0020*base64$/iu.exec(type);
-  if (base64) {
-    type = type.slice(0, base64.index);
-    bytes = Uint8Array.from(atob(new TextDecoder('latin1').decode(bytes)), (char) =>
-      char.charCodeAt(0),
-    );
-  }
+  if (base64) type = type.slice(0, base64.index);
   if (type.startsWith(';')) type = `text/plain${type}`;
-  return new Blob([bytes], {type: type || 'text/plain;charset=US-ASCII'});
+  return {
+    type: type || 'text/plain;charset=US-ASCII',
+    base64: base64 !== null,
+    data: input.slice(comma + 1),
+  };
+}
+
+/** A `data:` URL's file, decoded here: a strict CSP's `connect-src` refuses a fetch of it. */
+export function decodeDataUrl(src: string): Blob {
+  const {type, base64, data} = parseDataUrl(src);
+  const bytes = percentDecode(data);
+  if (!base64) return new Blob([bytes], {type});
+  const binary = atob(new TextDecoder('latin1').decode(bytes));
+  return new Blob([Uint8Array.from(binary, (char) => char.charCodeAt(0))], {type});
+}
+
+/**
+ * The picture's type, without reading its file: a `data:` URL's own, else its server's, else
+ * none, such as when the page's CSP refuses the fetch.
+ */
+async function typeOf(src: string): Promise<string> {
+  if (src.startsWith('data:')) return parseDataUrl(src).type;
+  try {
+    const response = await fetch(src);
+    void response.body?.cancel();
+    return response.headers.get('Content-Type') ?? '';
+  } catch {
+    return '';
+  }
 }
 
 /** The file at `src`, without a fetch for a `data:` URL. */
@@ -141,8 +160,9 @@ function canvasSize(width: number, height: number) {
  * most screens. A picture from another origin needs CORS, as a canvas does.
  */
 async function drawPng(picture: ImageViewerItem, filename: string): Promise<File> {
-  // By the type before any parameter, such as `;charset=utf-8`.
-  const vector = extensionOf((await readFile(picture.src)).type) === 'svg';
+  // By the type before any parameter, such as `;charset=utf-8`. Without one, a photo, which
+  // `img-src` and CORS may still let it draw.
+  const vector = extensionOf(await typeOf(picture.src)) === 'svg';
   const image = new Image();
   image.crossOrigin = 'anonymous';
   // From `src`, not a `blob:` URL, which a strict CSP's `img-src` refuses.
