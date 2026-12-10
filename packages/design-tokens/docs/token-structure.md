@@ -113,6 +113,6 @@ Register new shared files in the appropriate resolver `set` or `modifier` and in
 
 ## Brand overrides
 
-Only Lefos, Elanor, and Radius have overrides. Elanor overrides page backgrounds and wordmark color, and Radius a 2px default border width. Pi and Earendil use the shared baseline unchanged. Every brand still has its own resolver and CSS entry point, so a brand can diverge later without changing your code.
+Only Lefos and Elanor have overrides. Elanor overrides page backgrounds and wordmark color. Radius, Pi, and Earendil use the shared baseline unchanged. Every brand still has its own resolver and CSS entry point, so a brand can diverge later without changing your code.
 
 For an override, add only values that differ under `tokens/<brand>/`, register the source after its shared equivalent, and place its set after shared layers in `resolutionOrder`. Do not copy shared defaults into brand files. Copies drift.
