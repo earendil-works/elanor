@@ -25,7 +25,7 @@ The Niphra fonts are variable fonts: one file per style covers every weight. The
 
 All Niphra fonts have the same line metrics: their natural line height is 1.3, with capitals centred in the line, so mixed text and boxes line up.
 
-Niphra Sans sets lining figures of one width by default, so figures line up in columns (in the italic, the six is a little narrower). For old-style figures in prose, use `font-variant-numeric: oldstyle-nums proportional-nums`; Niphra Sans has no proportional lining figures.
+Niphra Sans sets lining figures of one width by default, so figures line up in columns (in the italic, the six is a little narrower). For old-style figures in prose, use `font-variant-numeric: oldstyle-nums proportional-nums`. Niphra Sans has no proportional lining figures.
 
 Niphra Serif and Niphra Sans cover Greek, Cyrillic, Vietnamese, and Arabic. Niphra Mono covers Greek and Vietnamese. Characters a font lacks come from open source fonts made to match it: EB Garamond and Noto Naskh Arabic for Niphra Serif, Noto Sans Arabic for Niphra Sans. Every family ships one file per script with its own `unicode-range`, so the browser downloads a file only when a page uses its characters. An English page loads the Latin files only.
 
