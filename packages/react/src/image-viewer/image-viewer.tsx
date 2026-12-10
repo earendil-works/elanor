@@ -307,6 +307,11 @@ const defaultLabel = (index: number, count: number) => `Image ${index + 1} of ${
 
 const FIT: ZoomLevel = {scale: 1, min: 1, max: 1};
 
+/** Whether a key there types, such as in a field of yours: then + and 0 aren't the zoom's. */
+const editable = (target: EventTarget) =>
+  target instanceof HTMLElement &&
+  (target.isContentEditable || target.matches('input, textarea, select'));
+
 /** = is + without Shift. */
 const zoomKeys = new Map<string, 'in' | 'out' | 'fit'>([
   ['+', 'in'],
@@ -405,7 +410,10 @@ export function ImageViewerPopup({
         aria-label={state.picture.alt || label(state.index, state.count)}
         {...props}
         ref={popupRef}
-        className={mergeClassName<BaseDialog.Popup.State>(styles.popup, className)}
+        className={mergeClassName<BaseDialog.Popup.State>(
+          zoom === 'off' ? styles.popup : `${styles.popup} ${styles.zoomable}`,
+          className,
+        )}
         // Close, also when Actions come before it; else Base UI's first tabbable element.
         initialFocus={initialFocus ?? (() => close.current ?? true)}
         finalFocus={() => meta.focusTarget() ?? true}
@@ -414,7 +422,13 @@ export function ImageViewerPopup({
           // React bubbles keys from a portaled menu through here.
           const inside = event.target instanceof Node && event.currentTarget.contains(event.target);
           if (!inside) return;
-          if (zoom !== 'off' && !event.altKey && !event.ctrlKey && !event.metaKey) {
+          if (
+            zoom !== 'off' &&
+            !event.altKey &&
+            !event.ctrlKey &&
+            !event.metaKey &&
+            !editable(event.target)
+          ) {
             const to = zoomKeys.get(event.key);
             const pan = panKeys.get(event.key);
             if (to) gestures.current?.zoom(to);

@@ -299,6 +299,7 @@ describe('ImageViewer zoom', () => {
     await open([ridge], {zoom: {}});
     await userEvent.keyboard('++');
     await expect.element(level()).toHaveTextContent('200%');
+    expect(getComputedStyle(shown()).cursor).toBe('grab');
     const zoomed = shown().getBoundingClientRect();
     const x = Math.round(innerWidth / 2);
     const y = Math.round(innerHeight / 2);
@@ -344,6 +345,22 @@ describe('ImageViewer zoom', () => {
   test('opens with the focus on Close, not on an action before it', async () => {
     await open([ridge], {zoom: {}, actions: <ImageViewer.Download />});
     await expect.element(button('Close')).toHaveFocus();
+  });
+
+  test("typing + or 0 in a field of yours in the viewer doesn't zoom", async () => {
+    await open([ridge], {zoom: {}, actions: <input aria-label="Caption" />});
+    await userEvent.type(page.getByRole('textbox', {name: 'Caption'}), '++0');
+    await expect.element(page.getByRole('textbox', {name: 'Caption'})).toHaveValue('++0');
+    await settled();
+    await expect.element(level()).toHaveTextContent('100%');
+    expect(width()).toBe(800);
+  });
+
+  test('a zoomed picture shows the grab cursor only with zoom on, where a mouse drags it', async () => {
+    await open([ridge]);
+    pinch(2);
+    await expect.poll(width).toBe(1600);
+    expect(getComputedStyle(shown()).cursor).not.toBe('grab');
   });
 
   test('the next picture starts at fit', async () => {

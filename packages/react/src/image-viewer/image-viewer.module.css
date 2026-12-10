@@ -195,11 +195,11 @@
   }
 
   /* With zoom on, a mouse drags a zoomed picture. */
-  .picture[data-zoomed] [data-image-viewer-picture] {
+  .zoomable .picture[data-zoomed] [data-image-viewer-picture] {
     cursor: grab;
   }
 
-  .picture[data-zoomed]:active [data-image-viewer-picture] {
+  .zoomable .picture[data-zoomed]:active [data-image-viewer-picture] {
     cursor: grabbing;
   }
 
