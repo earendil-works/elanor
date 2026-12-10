@@ -390,6 +390,29 @@ describe('with motion', () => {
     expect(fadingText()).toBe('');
   });
 
+  test('takes back its ranges when unmounted after another Root on its handle ended the reveal', async () => {
+    const handle = TextReveal.createHandle();
+    const text = prose(1600);
+    const view = (both: boolean) => (
+      <>
+        <TextReveal.Root handle={handle} from="start" complete>
+          Done soon.
+        </TextReveal.Root>
+        {both ? (
+          <TextReveal.Root handle={handle} from="start" complete={false}>
+            {text}
+          </TextReveal.Root>
+        ) : null}
+      </>
+    );
+    const {container, rerender} = render(view(true));
+    await committed(container, text);
+    await framesUntil(() => !handle.revealing);
+    rerender(view(false));
+    await settled(() => container.textContent === 'Done soon.');
+    expect(CSS.highlights.has('elanor-reveal-hidden')).toBe(false);
+  });
+
   test('takes back only its own ranges', async () => {
     const text = prose(1600);
     const view = (firstComplete: boolean) => (

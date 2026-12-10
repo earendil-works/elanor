@@ -74,6 +74,8 @@ export class Revealer {
   /** The reveal point over the last fade, oldest first, for the letters fading in. */
   #history: {readonly time: number; readonly point: number}[] = [];
   #painted = -1;
+  // Per Revealer, not per handle: another Root may end the handle's reveal while this one runs.
+  #attached = false;
 
   constructor(
     root: HTMLElement,
@@ -110,6 +112,7 @@ export class Revealer {
     for (const [step, range] of this.#fades.entries()) addTo(highlights, FADES[step]!, range);
     document.addEventListener('visibilitychange', this.#returned);
     root.setAttribute('data-revealing', '');
+    this.#attached = true;
     this.#paint(performance.now());
     this.#schedule();
   }
@@ -123,7 +126,7 @@ export class Revealer {
 
   /** Stops, keeping the point in the handle, and takes back what it painted. */
   stop(): void {
-    if (this.#state.done) return;
+    if (!this.#attached) return;
     this.#state.point = this.#visible;
     this.#detach();
   }
@@ -387,6 +390,7 @@ export class Revealer {
 
   /** Stops the loop and takes back what it painted: its ranges, tints and attribute. */
   #detach(): void {
+    this.#attached = false;
     cancelAnimationFrame(this.#frame);
     this.#frame = 0;
     this.#observer.disconnect();
