@@ -14,12 +14,16 @@ const sentence = 'Rebuild the marketing pages on the new design system with upda
 const typeface = 'Measure Test';
 
 beforeAll(async () => {
-  const file = `url(${new URL('../../fonts/files/NiphraMono-latin.woff2', import.meta.url).href})`;
-  const faces = [
-    new FontFace(typeface, file, {weight: '400'}),
-    new FontFace(typeface, file, {weight: '700', sizeAdjust: '110%'}),
-  ];
-  for (const face of faces) document.fonts.add(await face.load());
+  const file = new URL('../../fonts/files/NiphraMono-latin.woff2', import.meta.url).href;
+  const style = document.createElement('style');
+  style.textContent = `
+    @font-face { font-family: "${typeface}"; src: url(${file}); font-weight: 400; }
+    @font-face { font-family: "${typeface}"; src: url(${file}); font-weight: 700; size-adjust: 110%; }
+  `;
+  document.head.append(style);
+  await Promise.all(
+    ['400', '700'].map((weight) => document.fonts.load(`${weight} 16px "${typeface}"`)),
+  );
 });
 
 /** The table's text in that typeface, regular in the body and bold in the header. */
