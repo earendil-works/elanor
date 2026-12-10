@@ -50,24 +50,49 @@ function matchType(filename: string, type: string): string {
   return extension && extension !== own ? `${withoutExtension(filename)}.${extension}` : filename;
 }
 
-/** A `data:` URL's file, decoded here: a strict CSP's `connect-src` refuses a fetch of it. */
-function decodeDataUrl(src: string): Blob {
-  const comma = src.indexOf(',');
+/** Percent-decoded bytes; a `%` without two hex digits stays as it is. */
+function percentDecode(text: string): Uint8Array<ArrayBuffer> {
+  const bytes = new TextEncoder().encode(text);
+  const decoded = new Uint8Array(bytes.length);
+  let length = 0;
+  for (let at = 0; at < bytes.length; at++) {
+    const high = hexValue(bytes[at + 1]);
+    const low = hexValue(bytes[at + 2]);
+    if (bytes[at] === 0x25 && high !== undefined && low !== undefined) {
+      decoded[length++] = high * 16 + low;
+      at += 2;
+    } else decoded[length++] = bytes[at] ?? 0;
+  }
+  return decoded.slice(0, length);
+}
+
+/** An ASCII hex digit's value. */
+function hexValue(byte: number | undefined): number | undefined {
+  if (byte === undefined) return undefined;
+  if (byte >= 0x30 && byte <= 0x39) return byte - 0x30;
+  const lower = byte | 0x20;
+  return lower >= 0x61 && lower <= 0x66 ? lower - 0x61 + 10 : undefined;
+}
+
+/**
+ * A `data:` URL's file, decoded as the Fetch standard reads it, here: a strict CSP's
+ * `connect-src` refuses a fetch of it.
+ */
+export function decodeDataUrl(src: string): Blob {
+  const input = src.replace(/[\t\n\r]/gu, '').split('#')[0] ?? '';
+  const comma = input.indexOf(',');
   if (comma === -1) throw new Error('A data: URL without data.');
-  const header = src.slice('data:'.length, comma);
-  const data = src.slice(comma + 1);
-  const base64 = /;base64$/iu.test(header);
-  const type = header.replace(/;base64$/iu, '');
-  if (base64) return new Blob([Uint8Array.from(atob(data), (char) => char.charCodeAt(0))], {type});
-  // Each percent escape is a byte, not UTF-8 text, so a malformed sequence stays as it is.
-  const parts = data
-    .split(/(%[0-9a-f]{2})/iu)
-    .map((part) =>
-      /^%[0-9a-f]{2}$/iu.test(part)
-        ? new Uint8Array([Number.parseInt(part.slice(1), 16)])
-        : new TextEncoder().encode(part),
+  let type = input.slice('data:'.length, comma).trim();
+  let bytes = percentDecode(input.slice(comma + 1));
+  const base64 = /;\u0020*base64$/iu.exec(type);
+  if (base64) {
+    type = type.slice(0, base64.index);
+    bytes = Uint8Array.from(atob(new TextDecoder('latin1').decode(bytes)), (char) =>
+      char.charCodeAt(0),
     );
-  return new Blob(parts, {type});
+  }
+  if (type.startsWith(';')) type = `text/plain${type}`;
+  return new Blob([bytes], {type: type || 'text/plain;charset=US-ASCII'});
 }
 
 /** The file at `src`, without a fetch for a `data:` URL. */
