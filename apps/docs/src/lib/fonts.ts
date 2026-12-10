@@ -58,6 +58,21 @@ export interface FontFace {
   readonly synthesized: boolean;
 }
 
+/** How the page shows a family's weights. */
+export type FontSpecimen =
+  | {
+      /** A variable font: the sample at one of `stops`, `regular` first, upright or, with `italic`, slanted. */
+      readonly kind: 'variable';
+      readonly stops: readonly number[];
+      readonly regular: number;
+      readonly italic: boolean;
+    }
+  | {
+      /** Static fonts: the sample once per face. */
+      readonly kind: 'static';
+      readonly faces: readonly FontFace[];
+    };
+
 /** The text styles and family tokens that use a family in one brand. */
 export interface FontUsage {
   readonly brand: string;
@@ -74,7 +89,11 @@ export interface FontFamily {
   readonly stylesheet: string;
   readonly role: string;
   readonly sample: string;
-  readonly faces: readonly FontFace[];
+  readonly specimen: FontSpecimen;
+  /** The lightest to the boldest weight, e.g. `100–900`. */
+  readonly weights: string;
+  /** E.g. `normal, italic`. */
+  readonly styles: string;
   /** E.g. `4 WOFF2 files, 35–43 KB each`. */
   readonly files: string;
   /** SIL OFL 1.1 license files, labelled by filename. */
@@ -132,6 +151,21 @@ const weightsOf = (weight: string) => weight.split(/\s+/);
 const faceLabel = (weight: string, style: string) =>
   style === 'normal' ? weight : `${weight} ${style}`;
 const kilobytes = (bytes: number) => Math.round(bytes / 1000);
+
+/**
+ * The weights a variable font's preview offers from `lightest` to `boldest`: every hundred when there are at most
+ * five, else the lightest, light (300), `regular`, bold (700) and the boldest.
+ */
+function previewStops(lightest: number, boldest: number, regular: number): number[] {
+  const hundreds = Array.from(
+    {length: Math.floor((boldest - lightest) / 100) + 1},
+    (_, index) => lightest + index * 100,
+  );
+  if (hundreds.length <= 5) return hundreds;
+  return [...new Set([lightest, 300, regular, 700, boldest])]
+    .filter((weight) => weight >= lightest && weight <= boldest)
+    .sort((a, b) => a - b);
+}
 
 // Tokens
 
@@ -210,6 +244,30 @@ function usageOf(name: string, brands: readonly BrandTypography[]): FontUsage[] 
 
 // Page
 
+/** The preview of a variable font, or the faces of static fonts; `faces` has one rule per weight and style. */
+function specimenOf(faces: readonly FaceRule[], lightest: number, boldest: number): FontSpecimen {
+  // A variable font's face covers a weight range (`400 700`).
+  if (faces.some((rule) => weightsOf(rule.weight).length > 1)) {
+    const regular = Math.min(Math.max(400, lightest), boldest);
+    return {
+      kind: 'variable',
+      stops: previewStops(lightest, boldest, regular),
+      regular,
+      italic: faces.some((rule) => rule.style === 'italic'),
+    };
+  }
+  const shown: FontFace[] = faces.map((rule) => ({
+    label: faceLabel(rule.weight, rule.style),
+    weight: rule.weight,
+    style: rule.style,
+    synthesized: false,
+  }));
+  // Text styles use bold; without a bold file, show the synthesized face.
+  if (boldest < 600)
+    shown.push({label: '700, synthesized', weight: '700', style: 'normal', synthesized: true});
+  return {kind: 'static', faces: shown};
+}
+
 async function family(spec: FamilySpec, brands: readonly BrandTypography[]): Promise<FontFamily> {
   const rules = faceRules(
     await readFile(resolve(fontsDist, spec.stylesheet), 'utf8'),
@@ -235,18 +293,9 @@ async function family(spec: FamilySpec, brands: readonly BrandTypography[]): Pro
           ? ', split by script: a page loads the ones its text needs'
           : '');
 
-  // A variable font's face covers a weight range (`400 700`): show its lightest and boldest weight.
-  const faces: FontFace[] = styles.flatMap((rule) =>
-    weightsOf(rule.weight).map((weight) => ({
-      label: faceLabel(weight, rule.style),
-      weight,
-      style: rule.style,
-      synthesized: false,
-    })),
-  );
-  // Text styles use bold; without a bold file, show the synthesized face.
-  if (!rules.some((rule) => Math.max(...weightsOf(rule.weight).map(Number)) >= 600))
-    faces.push({label: '700, synthesized', weight: '700', style: 'normal', synthesized: true});
+  const weights = styles.flatMap((rule) => weightsOf(rule.weight).map(Number));
+  const lightest = Math.min(...weights);
+  const boldest = Math.max(...weights);
 
   return {
     id: spec.stylesheet.replace(/\.css$/, ''),
@@ -254,7 +303,9 @@ async function family(spec: FamilySpec, brands: readonly BrandTypography[]): Pro
     stylesheet: spec.stylesheet,
     role: spec.role,
     sample: spec.sample,
-    faces,
+    specimen: specimenOf(styles, lightest, boldest),
+    weights: lightest === boldest ? `${lightest}` : `${lightest}–${boldest}`,
+    styles: [...new Set(styles.map((rule) => rule.style))].join(', '),
     files,
     licenses: spec.licenses.map((file) => ({label: file, href: `${licensesHref}/${file}`})),
     usage: usageOf(name, brands),

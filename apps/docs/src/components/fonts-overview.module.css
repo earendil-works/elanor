@@ -14,39 +14,8 @@
     max-inline-size: var(--semantic-dimension-size-max-width-content-medium);
   }
 
-  /* The font family is set inline; text inside sets only size and weight. */
-  .specimen {
-    display: flex;
-    flex-direction: column;
-    gap: var(--semantic-dimension-space-gap-x-large);
-    padding: var(--semantic-dimension-space-padding-x-large);
-    border: var(--semantic-dimension-border-width-default) solid
-      var(--semantic-color-border-secondary);
-    border-radius: var(--semantic-dimension-radius-medium);
-    color: var(--semantic-color-text-primary);
-    overflow-wrap: anywhere;
-  }
-
-  .sample,
-  .glyphs,
   .faces {
     margin: 0;
-  }
-
-  .sample {
-    font-size: var(--semantic-typography-heading-app-3-font-size);
-    font-weight: var(--semantic-typography-prose-primary-font-weight);
-    line-height: var(--semantic-typography-heading-app-3-line-height);
-  }
-
-  .glyphs {
-    display: flex;
-    flex-direction: column;
-    font-size: var(--semantic-typography-heading-app-5-font-size);
-    line-height: var(--semantic-typography-heading-app-5-line-height);
-  }
-
-  .faces {
     display: flex;
     flex-direction: column;
     gap: var(--semantic-dimension-space-gap-small);
@@ -79,17 +48,5 @@
 
   .code {
     font-family: var(--semantic-font-family-code);
-  }
-
-  @container font-family (width >= 40rem /* token: semantic.dimension.breakpoint.xSmall */) {
-    .sample {
-      font-size: var(--semantic-typography-heading-marketing-3-font-size);
-      line-height: var(--semantic-typography-heading-marketing-3-line-height);
-    }
-
-    .glyphs {
-      font-size: var(--semantic-typography-heading-app-4-font-size);
-      line-height: var(--semantic-typography-heading-app-4-line-height);
-    }
   }
 }
