@@ -353,6 +353,20 @@ describe('ImageViewer actions', () => {
     expect((await saved[1]?.blob)?.type).toBe('image/png');
   });
 
+  test('Download shows for a picture whose URL has a malformed escape, named by its path as is', async () => {
+    const saved = catchDownloads();
+    const src = `${location.origin}/photos/a%E0.svg`;
+    vi.spyOn(window, 'fetch').mockResolvedValue(
+      new Response(drawing('#4f6a78'), {headers: {'Content-Type': 'image/svg+xml'}}),
+    );
+    await open([{src, alt: 'A photo', width: 800, height: 500}], {
+      actions: <ImageViewer.Download />,
+    });
+    await userEvent.click(button('Download'));
+    await expect.poll(() => saved.length).toBe(1);
+    expect(saved[0]?.name).toBe('a%E0.svg');
+  });
+
   test('Escape closes the Download menu, not the viewer', async () => {
     await open([flow], {actions: <ImageViewer.Download formats={['image', 'source']} />});
     await userEvent.click(button('Download'));

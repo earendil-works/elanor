@@ -15,11 +15,21 @@ export interface DownloadFile {
 /** A blob URL stays this long (ms) after its download starts: Firefox reads it late. */
 const REVOKE_AFTER = 40_000;
 
+/** The path's last part, decoded, or as is with a malformed escape: a name from anyone's URL. */
+function lastPart(url: URL): string | undefined {
+  const last = url.pathname.split('/').at(-1);
+  if (!last) return undefined;
+  try {
+    return decodeURIComponent(last);
+  } catch {
+    return last;
+  }
+}
+
 function nameOf(picture: ImageViewerItem): string {
   if (picture.name) return picture.name;
   const url = new URL(picture.src, document.baseURI);
-  const last = url.pathname.split('/').at(-1);
-  return url.protocol.startsWith('http') && last ? decodeURIComponent(last) : 'image';
+  return (url.protocol.startsWith('http') && lastPart(url)) || 'image';
 }
 
 async function fetchImage(src: string): Promise<Blob> {
