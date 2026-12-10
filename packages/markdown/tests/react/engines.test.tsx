@@ -3,18 +3,35 @@
 // drawing; what the engine has at once shows on the next mount without waiting. Without an
 // engine, each shows its source, as the server renders it.
 import type {HighlightedLines} from '@earendil-works/elanor-react';
+import katex from 'katex';
+import * as pele from 'pele/lazy';
 import type {ReactElement} from 'react';
 import {afterEach, expect, test, vi} from 'vitest';
 
 import {
   diagramEngine,
   highlighterEngine,
+  katexMath,
   mathEngine,
+  peleDiagrams,
   type DiagramDrawer,
+  type DiagramEngine,
   type Highlighter,
+  type HighlighterEngine,
+  type MathEngine,
   type MathRenderer,
 } from '../../src/engines/index.ts';
-import {CodeBlock, Diagram, Formula, Markdown} from '../../src/react/index.ts';
+import {
+  CodeBlock,
+  Diagram,
+  Formula,
+  Markdown,
+  MarkdownEnginesProvider,
+  type MarkdownCodeBlockProps,
+  type MarkdownDiagramProps,
+  type MarkdownEngines,
+  type MarkdownMathProps,
+} from '../../src/react/index.ts';
 import {mount, settle} from './client.tsx';
 import {html} from './support.tsx';
 
@@ -307,4 +324,97 @@ test('an open block in a language the highlighter doesn’t color drafts once', 
   await settle();
   expect(highlighter).toHaveBeenCalledOnce();
   await mounted.unmount();
+});
+
+/**
+ * Engines that are Elanor's interfaces and nothing more, each drawing at once and marking what it
+ * drew with `color`.
+ */
+function fakeEngines(color: string) {
+  const formula = (tex: string) => `<b data-by="${color}">${tex}</b>`;
+  const drawing = () => `<svg data-by="${color}"></svg>`;
+  const lines = (code: string) => code.split('\n').map((line) => [{content: line, color}]);
+  const math: MathEngine = {draw: async (tex) => formula(tex), peek: formula};
+  const diagram: DiagramEngine = {draw: async () => drawing(), peek: drawing};
+  const highlighter: HighlighterEngine<HighlightedLines> = {
+    highlight: async (code) => lines(code),
+    draft: async (code) => lines(code),
+    peek: lines,
+  };
+  return {math, diagram, highlighter};
+}
+
+const red = fakeEngines('red');
+const blue = fakeEngines('blue');
+
+/** A part of each kind with its own engine, blue. */
+const blueParts = {
+  math: (props: MarkdownMathProps) => <Formula {...props} engine={blue.math} />,
+  diagram: (props: MarkdownDiagramProps) => <Diagram {...props} engine={blue.diagram} />,
+  codeBlock: (props: MarkdownCodeBlockProps) => (
+    <CodeBlock {...props} highlighter={blue.highlighter} />
+  ),
+};
+
+const drawnText = '$y$\n\n```mermaid\ngraph TD\n```\n\n```js\na\n```';
+
+/**
+ * Which engine drew the formula, the diagram and the code on the server, `source` for none: the
+ * text inside `providers`, the first outermost, with `components`.
+ */
+function drawnBy(providers: readonly MarkdownEngines[], components?: typeof blueParts) {
+  const page = served(
+    providers.reduceRight(
+      (inside, engines) => (
+        <MarkdownEnginesProvider engines={engines}>{inside}</MarkdownEnginesProvider>
+      ),
+      <Markdown text={drawnText} components={components} />,
+    ),
+  );
+  return {
+    formula: page.querySelector('[data-tex] [data-by]')?.getAttribute('data-by') ?? 'source',
+    diagram: page.querySelector('figure [data-by]')?.getAttribute('data-by') ?? 'source',
+    code: page.querySelector<HTMLElement>('code [style]')?.style.color ?? 'source',
+  };
+}
+
+test.each<[string, MarkdownEngines[], typeof blueParts | undefined, ReturnType<typeof drawnBy>]>([
+  [
+    'no provider: the sources',
+    [],
+    undefined,
+    {formula: 'source', diagram: 'source', code: 'source'},
+  ],
+  ['the provider’s engines', [red], undefined, {formula: 'red', diagram: 'red', code: 'red'}],
+  [
+    'an inner provider’s engine, the outer one’s for the rest',
+    [red, {math: blue.math}],
+    undefined,
+    {formula: 'blue', diagram: 'red', code: 'red'},
+  ],
+  [
+    'a part’s own engine before the provider’s',
+    [red],
+    blueParts,
+    {formula: 'blue', diagram: 'blue', code: 'blue'},
+  ],
+])('the default parts draw with %s', (_, providers, components, expected) => {
+  expect(drawnBy(providers, components)).toEqual(expected);
+});
+
+test('KaTeX and Pele, through Elanor’s adapters, draw from the provider', async () => {
+  const math = katexMath(async () => katex);
+  const diagram = peleDiagrams(async () => pele);
+  await math.draw('y', 'inline');
+  await diagram.draw('graph TD');
+  const page = served(
+    <MarkdownEnginesProvider engines={{math, diagram}}>
+      <Markdown text={drawnText} />
+    </MarkdownEnginesProvider>,
+  );
+  // KaTeX's MathML and Pele's SVG: the server's HTML, its class names taken out.
+  expect({
+    formula: page.querySelector('[data-tex] annotation')?.textContent,
+    diagram: page.querySelector('figure[data-state="drawn"] svg[viewBox]') !== null,
+  }).toEqual({formula: 'y', diagram: true});
 });

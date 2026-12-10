@@ -4,10 +4,11 @@ import {
   type CodeSnippetProps,
   type HighlightedLines,
 } from '@earendil-works/elanor-react';
-import {useEffect, useRef, useState, type ReactNode} from 'react';
+import {use, useEffect, useRef, useState, type ReactNode} from 'react';
 
 import type {HighlighterEngine} from '../engines/index.ts';
 import type {MarkdownCodeBlockProps} from './components.ts';
+import {MarkdownEnginesContext} from './context.ts';
 import {useDrawing} from './drawing.ts';
 
 export interface CodeBlockProps
@@ -15,7 +16,8 @@ export interface CodeBlockProps
   /**
    * Colors the code by its `language`, such as with Shiki: make it with `highlighterEngine`, once,
    * outside components. While the block is open, only its complete lines. It keeps the colors of
-   * finished blocks, so a block colored before shows them at once, also on mount.
+   * finished blocks, so a block colored before shows them at once, also on mount. Without it, the
+   * block colors with `MarkdownEnginesProvider`'s `highlighter`, and without that, it stays plain.
    */
   readonly highlighter?: HighlighterEngine<HighlightedLines> | undefined;
 }
@@ -120,11 +122,12 @@ function Highlighted({lines, open, language, highlighter}: HighlightedLinesProps
 }
 
 /**
- * A code block: `CodeSnippet` with a `CopyButton`, colored by a `highlighter` if you pass one. A
+ * A code block: `CodeSnippet` with a `CopyButton`, colored by a `highlighter` if it has one. A
  * long line scrolls sideways, fading at an edge with more.
  * Its root renders `data-reveal="with-next"`: its fill comes with its first line.
  */
-export function CodeBlock({code, language, open, highlighter, ...props}: CodeBlockProps) {
+export function CodeBlock({code, language, open, highlighter: own, ...props}: CodeBlockProps) {
+  const highlighter = own ?? use(MarkdownEnginesContext).highlighter;
   const lines = code.split('\n');
   let content: ReactNode = code;
   if (highlighter !== undefined && language !== null) {
