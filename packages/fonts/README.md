@@ -21,13 +21,13 @@ import '@earendil-works/elanor-fonts/niphra-mono.css';
 | `niphra-mono.css`    | `Niphra Mono`   | 200–700 | normal, italic |
 | `departure-mono.css` | `DepartureMono` | 400     | normal         |
 
-The Niphra fonts are variable fonts: one file per style covers every weight. The [Niphra repository](https://github.com/earendil-works/niphra) builds them (`fonts/web`, copied here unchanged) and keeps the original fonts they come from. Niphra Sans comes from Alegreya Sans. Niphra Mono is Commit Mono, adjusted to sit evenly in Niphra Serif text. Both match Niphra Serif's x-height. Before version 0.2.0 the family had the name Mallos.
+The Niphra fonts are variable fonts: one file per style covers every weight. The [Niphra repository](https://github.com/earendil-works/niphra) builds them (`fonts/web`, copied here unchanged) and keeps the original fonts they come from. Niphra Sans comes from Alegreya Sans. Niphra Mono is Commit Mono, adjusted to sit evenly in Niphra Serif text. Both match Niphra Serif's x-height. The files are Niphra font version 0.2.0, which renamed the family from Mallos. The font version is separate from this package's version.
 
 All Niphra fonts have the same line metrics: their natural line height is 1.3, with capitals centred in the line, so mixed text and boxes line up.
 
 Niphra Sans sets lining figures by default. Use `font-variant-numeric: tabular-nums` for figures in columns and `oldstyle-nums` for old-style figures in prose.
 
-Both families also cover Greek, Cyrillic, Vietnamese, and Arabic with extra files, made from open source fonts to match them (EB Garamond and Noto Naskh Arabic for Niphra Serif, Noto Sans Arabic for Niphra Sans). Each file has a `unicode-range`, so the browser downloads it only when a page uses its characters. An English page loads the Latin files only.
+All three Niphra families cover Greek, Cyrillic, and Vietnamese. Niphra Serif and Niphra Sans also cover Arabic. Characters a font lacks come from open source fonts made to match it: EB Garamond and Noto Naskh Arabic for Niphra Serif, Noto Sans Arabic for Niphra Sans. Every family ships one file per script with its own `unicode-range`, so the browser downloads a file only when a page uses its characters. An English page loads the Latin files only.
 
 `niphra-serif.css` also defines `Niphra Serif Fallback`: Georgia from the device, resized to Niphra Serif's line length and line height, so text doesn't move when Niphra Serif arrives. Put it right after `Niphra Serif` in a font stack, as the design tokens do.
 
