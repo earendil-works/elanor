@@ -33,6 +33,27 @@
     margin: 0;
   }
 
+  /* A line is as high as a control (32px) and has its paddings, so a command lines up with a button
+     beside it. Its code stays in the code type, centered in that height. */
+  .root[data-variant='line'] {
+    align-items: center;
+    min-block-size: var(--semantic-dimension-size-medium);
+  }
+
+  .root[data-variant='line'] .scrollArea {
+    align-self: center;
+  }
+
+  .root[data-variant='line'] .content {
+    padding-block: var(--semantic-dimension-space-control-padding-block-small);
+    padding-inline: var(--semantic-dimension-space-control-padding-inline-small);
+  }
+
+  .root[data-variant='line'] .actions {
+    margin-block: var(--semantic-dimension-space-control-padding-block-small);
+    margin-inline-end: var(--semantic-dimension-space-control-padding-inline-small);
+  }
+
   .code {
     display: block;
     font: var(--semantic-typography-code-primary);
@@ -66,7 +87,11 @@
       position: absolute;
       inset-block-start: 0;
       inset-inline-end: 0;
-      box-sizing: content-box;
+      /* Border-box and sized here, so an app's unlayered box-sizing reset changes nothing: one line
+         and its padding. */
+      box-sizing: border-box;
+      block-size: calc(1lh + 2 * var(--semantic-dimension-space-padding-medium));
+      margin: 0;
       padding-block: var(--semantic-dimension-space-padding-medium);
       padding-inline: var(--semantic-dimension-space-padding-small);
       border-start-end-radius: inherit;
@@ -86,6 +111,15 @@
       );
       content: '';
       pointer-events: none;
+    }
+
+    /* In a line, the overlay is as high as the snippet: the line and a control's medium block
+       padding. The button keeps 4px to the top, the bottom and the end. */
+    .root[data-variant='line'] .actions {
+      block-size: calc(1lh + 2 * var(--semantic-dimension-space-control-padding-block-medium));
+      margin: 0;
+      padding-block: var(--semantic-dimension-space-control-padding-block-medium);
+      padding-inline-end: var(--semantic-dimension-space-control-padding-inline-x-small);
     }
 
     .actions:dir(rtl)::before {
