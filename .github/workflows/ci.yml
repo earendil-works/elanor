@@ -42,7 +42,8 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # React's and Markdown's browser tests run in Chromium, and Markdown's SVG check's in WebKit too.
+      # React's and Markdown's browser tests run in Chromium, and Markdown's SVG check's in WebKit
+      # too: what they test needs a page's parser or layout.
       - name: Install Chromium and WebKit for browser tests
         run: pnpm --filter @earendil-works/elanor-react exec playwright install --with-deps chromium-headless-shell webkit
 
