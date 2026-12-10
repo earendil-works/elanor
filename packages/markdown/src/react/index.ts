@@ -19,10 +19,12 @@ export type {
   MarkdownTableProps,
   MarkdownTableRowProps,
 } from './components.ts';
-export type {MarkdownTasks} from './context.ts';
+export type {MarkdownEngines, MarkdownTasks} from './context.ts';
 export {imageLinks, markdownComponents} from './defaults.tsx';
 export {Diagram} from './diagram.tsx';
 export type {DiagramProps} from './diagram.tsx';
+export {MarkdownEnginesProvider} from './engines-provider.tsx';
+export type {MarkdownEnginesProviderProps} from './engines-provider.tsx';
 export {Formula} from './formula.tsx';
 export type {FormulaProps} from './formula.tsx';
 export {Markdown, MarkdownBlock, MarkdownRoot, useMarkdownBlocks} from './markdown.tsx';

@@ -1,8 +1,9 @@
 import {InlineCode, ScrollArea} from '@earendil-works/elanor-react';
-import {useMemo, useState} from 'react';
+import {use, useMemo, useState} from 'react';
 
 import type {MathEngine} from '../engines/index.ts';
 import type {MarkdownMathProps} from './components.ts';
+import {MarkdownEnginesContext} from './context.ts';
 import {useDrawing} from './drawing.ts';
 import {useInserted, useReportedOnce, useStylesApplied} from './inserted.ts';
 import {stylesAside} from './styles-aside.ts';
@@ -12,8 +13,8 @@ import styles from './markdown.module.css';
 export interface FormulaProps extends MarkdownMathProps {
   /**
    * Draws the formula, such as with KaTeX: make it with `mathEngine`, once, outside components.
-   * Once its renderer has loaded, formulas draw at once, also on mount. Without it, the TeX shows
-   * as written.
+   * Once its renderer has loaded, formulas draw at once, also on mount. Without it, the formula
+   * draws with `MarkdownEnginesProvider`'s `math`, and without that, the TeX shows as written.
    */
   readonly engine?: MathEngine | undefined;
 }
@@ -25,11 +26,12 @@ const sidewaysOnly = {overflowY: 'hidden'} as const;
 const asDrawn = () => {};
 
 /**
- * A formula, drawn by `engine`. Until the engine has drawn it, and when it can't, its TeX shows as
+ * A formula, drawn by its engine. Until the engine has drawn it, and when it can't, its TeX shows as
  * inline code. Renders `data-state` (`loading`, `drawn` or `source`), `data-reveal="whole"`, and
  * `data-tex` with the TeX and its delimiters, which a copy of the text gives in its place.
  */
-export function Formula({tex, layout, engine}: FormulaProps) {
+export function Formula({tex, layout, engine: own}: FormulaProps) {
+  const engine = own ?? use(MarkdownEnginesContext).math;
   const drawing = useDrawing(
     engine,
     `${layout}\n${tex}`,

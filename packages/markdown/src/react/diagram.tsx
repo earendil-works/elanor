@@ -1,8 +1,9 @@
-import {useEffectEvent, useId, useLayoutEffect, useMemo, useState} from 'react';
+import {use, useEffectEvent, useId, useLayoutEffect, useMemo, useState} from 'react';
 
 import type {DiagramEngine} from '../engines/index.ts';
 import {CodeBlock} from './code-block.tsx';
 import type {MarkdownDiagramProps} from './components.ts';
+import {MarkdownEnginesContext} from './context.ts';
 import {useDrawing} from './drawing.ts';
 import {useInserted, useReportedOnce, useStylesApplied} from './inserted.ts';
 import {checkedSvg, svgRisk} from './svg-check.ts';
@@ -13,7 +14,8 @@ export interface DiagramProps extends MarkdownDiagramProps {
   /**
    * Draws the diagram's source as SVG, such as with Pele: make it with `diagramEngine`, once,
    * outside components. It keeps its drawings, so a diagram drawn before shows at once, also on
-   * mount. Without it, the source shows as a code block.
+   * mount. Without it, the diagram draws with `MarkdownEnginesProvider`'s `diagram`, and without
+   * that, the source shows as a code block.
    */
   readonly engine?: DiagramEngine | undefined;
   /**
@@ -126,7 +128,7 @@ function useFitting(
 const contained = {contain: 'paint'} as const;
 
 /**
- * A Mermaid diagram, drawn by `engine`. Until the engine has drawn it, and when it can't, its
+ * A Mermaid diagram, drawn by its engine. Until the engine has drawn it, and when it can't, its
  * source shows as a `CodeBlock`. So does a drawing that could run or load something, such as one
  * with a script, an event handler, `foreignObject`, a link that isn't to a web or mail address, or
  * a `style` element: the engine draws what a text says, and the text may come from anyone. The
@@ -134,7 +136,8 @@ const contained = {contain: 'paint'} as const;
  * `rel="noopener noreferrer"`. Renders `data-state` (`loading`, `drawn` or `source`) and,
  * drawn, `data-reveal="whole"`.
  */
-export function Diagram({source, engine, label = 'Diagram'}: DiagramProps) {
+export function Diagram({source, engine: own, label = 'Diagram'}: DiagramProps) {
+  const engine = own ?? use(MarkdownEnginesContext).diagram;
   // The drawing's ids, its own on the page: React's id, such as `_r_1_`, after a letter, so that
   // each id starts as an id does.
   const prefix = `d${useId().replaceAll(/[^\w-]/g, '')}-`;
