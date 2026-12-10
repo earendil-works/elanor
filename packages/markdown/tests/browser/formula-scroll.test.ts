@@ -81,6 +81,8 @@ test.each([
   ],
 ])('%s neither scrolls up and down nor loses anything to its box', async (_, tex) => {
   const {formula, remove} = await shown(tex, 600);
+  // Nothing to scroll: the keyboard passes it by.
+  expect(formula.querySelector<HTMLElement>('[tabindex]')?.tabIndex).toBe(-1);
   for (const scroller of scrollers(formula)) {
     expect(scroller.scrollHeight).toBeLessThanOrEqual(scroller.clientHeight);
     // No browser scrollbar takes room in it: one takes 8 pixels or more.
@@ -111,6 +113,8 @@ test('a formula wider than the text scrolls sideways in a ScrollArea, and the pa
   // formula, and none up and down.
   await expect.poll(() => formula.querySelector('[data-orientation="horizontal"]')).not.toBeNull();
   expect(formula.querySelectorAll('[data-orientation="vertical"]')).toHaveLength(0);
+  // It scrolls with the keyboard too.
+  await expect.poll(() => formula.querySelector<HTMLElement>('[tabindex]')?.tabIndex).toBe(0);
   expect(document.scrollingElement?.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
   remove();
 });
