@@ -1,8 +1,9 @@
 // A formula on its own, with Elanor's tokens and KaTeX's style sheet on the page: it never scrolls
 // up and down, and nothing of it is cut off (KaTeX's boxes reach past its line), while one wider than
-// the text scrolls sideways in Elanor's ScrollArea, the browser's scrollbars never shown. The
-// browsers here draw classic scrollbars, which take room, as a Mac set to always show them does.
+// the text scrolls sideways in Elanor's ScrollArea, the browser's scrollbars never shown. Scrollbars
+// here take room, as a Mac set to always show them draws them (classic-scrollbars.ts).
 import '@earendil-works/design-tokens/elanor.css';
+import './classic-scrollbars.ts';
 import 'katex/dist/katex.min.css';
 import katex from 'katex';
 import {createElement} from 'react';

@@ -13,10 +13,16 @@ const browserConditions = ['source', 'module', 'browser', 'development|productio
  */
 const browserTestTimeout = 30_000;
 
-/** A browser for the browser tests: headless. */
+/**
+ * A browser for the browser tests: headless. Headless Chromium hides scrollbars by default
+ * (`--hide-scrollbars`); without that, a test can give them room, as a Mac set to always show them
+ * draws them (classic-scrollbars.ts).
+ */
 const inBrowser = (browser: 'chromium' | 'webkit') => ({
   enabled: true,
-  provider: playwright(),
+  provider: playwright(
+    browser === 'chromium' ? {launchOptions: {ignoreDefaultArgs: ['--hide-scrollbars']}} : {},
+  ),
   headless: true,
   screenshotFailures: false,
   instances: [{browser}],
@@ -71,6 +77,7 @@ export default defineConfig({
             'tests/browser/style-csp.test.ts',
             'tests/browser/formula-spacing.test.ts',
             'tests/browser/formula-scroll.test.ts',
+            'tests/browser/diagram-scroll.test.ts',
           ],
           sequence: {groupOrder: 0},
           testTimeout: browserTestTimeout,
