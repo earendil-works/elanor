@@ -2,9 +2,12 @@ import {useEffect, useLayoutEffect, useMemo, useRef, type RefObject} from 'react
 
 import type {TrustedMarkup, TrustedTypesPolicy} from '../engines/index.ts';
 
+/** Markup an engine drew as it goes into the page: what a Trusted Types policy made, or a string. */
+export type InsertedMarkup = TrustedMarkup | string;
+
 /** Markup an engine drew, as it goes into the page, or why it doesn't. */
 export type Inserted =
-  | {readonly html: TrustedMarkup | string; readonly refusal: null}
+  | {readonly html: InsertedMarkup; readonly refusal: null}
   | {readonly html: null; readonly refusal: Error};
 
 /** The page's Trusted Types, as far as this file reads them; TypeScript's DOM types lack them. */
@@ -72,7 +75,9 @@ export function useInserted(
  * markup has checked, and the part's, which keep the markup in its box. Runs again when the markup
  * changes.
  */
-export function useStylesApplied<Part extends Element>(markup: unknown): RefObject<Part | null> {
+export function useStylesApplied<Part extends Element>(
+  markup: InsertedMarkup | null,
+): RefObject<Part | null> {
   const part = useRef<Part>(null);
   useLayoutEffect(() => {
     const own = part.current?.hasAttribute('style') === true ? [part.current] : [];
