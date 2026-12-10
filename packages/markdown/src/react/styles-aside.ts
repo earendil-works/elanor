@@ -43,10 +43,10 @@ const attribute = new RegExp(
 /**
  * `html` with each start tag's `style` attribute in its own place as a mark, and the styles, as the
  * page would read them. Reads start tags as HTML does, and leaves text, comments and the content of
- * elements such as `textarea` as they are. Refuses, with a `TypeError`, HTML with an attribute that
- * is a mark, which could name a style for another element: only these name a style.
+ * elements such as `textarea` as they are. `null` for HTML with an attribute that is a mark, which
+ * could name a style for another element: only these name a style.
  */
-export function stylesAside(html: string): StylesAside {
+export function stylesAside(html: string): StylesAside | null {
   const styles: string[] = [];
   let refused = false;
   /** A start tag, its style aside: `null` for one with a mark of its own. */
@@ -96,8 +96,5 @@ export function stylesAside(html: string): StylesAside {
       return tag === null ? whole : tag + (rawName === undefined ? '' : rawContent);
     },
   );
-  if (refused) {
-    throw new TypeError(`A formula's HTML has its own ${styleMark}, so it shows as its TeX.`);
-  }
-  return {markup: marked, styles};
+  return refused ? null : {markup: marked, styles};
 }

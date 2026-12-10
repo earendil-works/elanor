@@ -112,5 +112,5 @@ test.each([
   ['one in capitals', '<span DATA-MARKDOWN-STYLE="0">x</span>'],
   ['one on an element whose content is text', '<textarea data-markdown-style="0"></textarea>'],
 ])('HTML with %s of its own is refused', (_, html) => {
-  expect(() => stylesAside(html)).toThrow(TypeError);
+  expect(stylesAside(html)).toBeNull();
 });

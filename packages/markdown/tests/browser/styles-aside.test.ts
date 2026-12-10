@@ -20,7 +20,8 @@ function read(html: string, styles: readonly string[] = []) {
 
 /** What the page makes of `html`, and of it with its styles aside. */
 function compared(html: string) {
-  const aside = stylesAside(html);
+  // None of these has a mark of its own, which would be refused.
+  const aside = stylesAside(html) ?? {markup: 'refused', styles: []};
   const original = read(html).map(({name, style}) => ({name, style, kept: false}));
   return {html, original, aside: read(aside.markup, aside.styles)};
 }
