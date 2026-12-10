@@ -86,7 +86,4 @@ When a person prefers reduced motion, nothing new shows while the text streams. 
 
 The reveal paints with the CSS Custom Highlight API. It names its highlights `elanor-reveal-hidden` and `elanor-reveal-fade-0` to `elanor-reveal-fade-5`: don't use those names. It adds its own ranges to them and takes back only those.
 
-Where the page has no highlights, such as Firefox before 140, the reveal masks the Root instead: the lines above the reveal point, and its own line up to it, its newest letters fading. It adds no element to the text. The mask has limits:
-
-- Only the reveal point's line fades. A burst that spans lines shows the lines above it at once.
-- It assumes lines run left to right. In right-to-left text, it shows the reveal point's line from its left end.
+In Firefox before 140, which has no highlights, the text shows as it arrives, and `TextReveal.useRevealing` turns `false` once it's complete. Firefox styles `::highlight()` only in part before 149. The reveal sets only `color` in it.

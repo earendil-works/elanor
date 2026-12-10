@@ -5,9 +5,7 @@
 // - Hiding: the CSS Custom Highlight API. One range from the reveal point to the end is painted
 //   `color: transparent`, so the text keeps its place in the layout: a word takes its whole width
 //   from its first letter, and nothing moves. The letters shown in the last fade are six more
-//   ranges, six steps of transparency.
-// - Without highlights: a mask on the Root, over the lines above the reveal point and its own line
-//   up to the point, fading out at its end. It adds no element to the text: wrapping letters would
+//   ranges, six steps of transparency. It adds no element to the text: wrapping letters would
 //   split React's text nodes, and React's next update would write the text twice.
 // - Finding new text: a MutationObserver, whose callback runs before the browser paints what React
 //   added, so new text never shows before it's hidden.
@@ -35,11 +33,19 @@ const FADES = [0, 1, 2, 3, 4, 5].map((step) => `elanor-reveal-fade-${step}`);
 const LONGEST_FRAME = 100;
 const reducedMotion = '(prefers-reduced-motion: reduce)';
 
+/**
+ * The page's highlights, or `undefined` where the browser has none, such as Firefox before 140:
+ * there, the text shows as it arrives.
+ */
+export function highlightRegistry(): HighlightRegistry | undefined {
+  return globalThis.CSS?.highlights;
+}
+
 /** Reveals the text in `root`, keeping its point in `handle`'s state. */
 export class Revealer {
   readonly #root: HTMLElement;
   readonly #state: RevealState;
-  readonly #highlights = globalThis.CSS?.highlights;
+  readonly #highlights: HighlightRegistry;
   readonly #reduced = matchMedia(reducedMotion);
   readonly #observer = new MutationObserver(() => this.#changed());
   readonly #pace: Pace;
@@ -69,11 +75,13 @@ export class Revealer {
 
   constructor(
     root: HTMLElement,
+    highlights: HighlightRegistry,
     handle: TextRevealHandle,
     from: TextRevealFrom,
     complete: boolean,
   ) {
     this.#root = root;
+    this.#highlights = highlights;
     this.#state = stateOf(handle);
     this.#complete = complete;
     this.#pace = paceOf(getComputedStyle(root));
@@ -96,11 +104,8 @@ export class Revealer {
       attributes: true,
       attributeFilter: ['data-state', 'data-reveal'],
     });
-    if (this.#highlights) {
-      addTo(this.#highlights, HIDDEN, this.#hidden);
-      for (const [step, range] of this.#fades.entries())
-        addTo(this.#highlights, FADES[step]!, range);
-    }
+    addTo(highlights, HIDDEN, this.#hidden);
+    for (const [step, range] of this.#fades.entries()) addTo(highlights, FADES[step]!, range);
     document.addEventListener('visibilitychange', this.#returned);
     root.setAttribute('data-revealing', '');
     this.#paint(performance.now());
@@ -285,7 +290,7 @@ export class Revealer {
     return this.#history.at(-1)?.time ?? Number.NEGATIVE_INFINITY;
   }
 
-  /** Paints the reveal: highlights where the page has them, else the mask. */
+  /** Paints the reveal: the hidden rest, and a range for each step of the fade. */
   #paint(now: number): void {
     const history = this.#history;
     if (this.#reduced.matches) history.length = 0;
@@ -294,12 +299,6 @@ export class Revealer {
     while (history.length > 1 && history[1]!.time <= now - this.#pace.fade) history.shift();
     if (this.#painted === this.#visible && now - this.#lastMoved() >= this.#pace.fade) return;
     this.#painted = this.#visible;
-    if (this.#highlights) this.#ranges(now);
-    else this.#mask(now);
-  }
-
-  /** The hidden rest, and a range for each step of the fade, newest letters first. */
-  #ranges(now: number): void {
     this.#set(this.#hidden, this.#visible, this.#total);
     const step = this.#pace.fade / FADES.length;
     for (const [index, range] of this.#fades.entries()) {
@@ -342,45 +341,6 @@ export class Revealer {
     }
   }
 
-  /**
-   * The mask where the page has no highlights: the lines above the reveal point, and its own line
-   * up to the point, its last fade's letters fading out. It assumes left-to-right lines.
-   */
-  #mask(now: number): void {
-    const style = this.#root.style;
-    if (this.#visible >= this.#total) {
-      style.removeProperty('mask');
-      return;
-    }
-    const point = this.#charRect(this.#visible - 1);
-    if (!point) {
-      style.setProperty('mask', 'linear-gradient(transparent, transparent)');
-      return;
-    }
-    const root = this.#root.getBoundingClientRect();
-    const top = Math.max(point.top - root.top, 0);
-    const fading = this.#charRect(this.#pointAt(now - this.#pace.fade) - 1);
-    const start = fading && Math.abs(fading.top - point.top) < 1 ? fading.left - root.left : 0;
-    style.setProperty(
-      'mask',
-      `linear-gradient(#000, #000) 0 0 / 100% ${top}px no-repeat, ` +
-        `linear-gradient(to right, #000 ${start}px, transparent ${point.right - root.left}px) ` +
-        `0 ${top}px / 100% ${point.height}px no-repeat`,
-    );
-  }
-
-  /** The box of the character at text offset `offset`, if there is one. */
-  #charRect(offset: number): DOMRect | undefined {
-    if (offset < 0 || offset >= this.#total) return undefined;
-    const index = this.#nodeAt(offset);
-    const at = offset - this.#starts[index]!;
-    const range = new Range();
-    range.setStart(this.#texts[index]!, at);
-    range.setEnd(this.#texts[index]!, at + 1);
-    const rects = range.getClientRects();
-    return rects[rects.length - 1];
-  }
-
   /** The reveal point at `time`, from the points painted over the last fade. */
   #pointAt(time: number): number {
     let point = this.#history[0]?.point ?? this.#visible;
@@ -409,21 +369,18 @@ export class Revealer {
     this.#state.finish();
   }
 
-  /** Stops the loop and takes back what it painted: ranges, tints, the mask and the attribute. */
+  /** Stops the loop and takes back what it painted: its ranges, tints and attribute. */
   #detach(): void {
     cancelAnimationFrame(this.#frame);
     this.#frame = 0;
     this.#observer.disconnect();
     document.removeEventListener('visibilitychange', this.#returned);
-    if (this.#highlights) {
-      removeFrom(this.#highlights, HIDDEN, this.#hidden);
-      for (const [step, range] of this.#fades.entries()) {
-        removeFrom(this.#highlights, FADES[step]!, range);
-      }
+    removeFrom(this.#highlights, HIDDEN, this.#hidden);
+    for (const [step, range] of this.#fades.entries()) {
+      removeFrom(this.#highlights, FADES[step]!, range);
     }
     for (const element of this.#tinted) element.style.removeProperty('--text-reveal-color');
     this.#tinted.clear();
-    this.#root.style.removeProperty('mask');
     this.#root.removeAttribute('data-revealing');
   }
 }

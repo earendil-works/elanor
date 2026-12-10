@@ -3,7 +3,7 @@ import {useRender} from '@base-ui/react/use-render';
 import {useEffectEvent, useLayoutEffect, useRef, useState} from 'react';
 
 import {createHandle, stateOf, type TextRevealHandle} from './handle.ts';
-import {Revealer, type TextRevealFrom} from './revealer.ts';
+import {highlightRegistry, Revealer, type TextRevealFrom} from './revealer.ts';
 
 import styles from './text-reveal.module.css';
 
@@ -55,13 +55,15 @@ export function TextRevealRoot({
   const revealer = useRef<Revealer>(undefined);
   // Reads `from` and `complete` as they are when a reveal starts, without restarting it.
   const reveal = useEffectEvent(
-    (element: HTMLElement) => new Revealer(element, kept, from, complete),
+    (element: HTMLElement, highlights: HighlightRegistry) =>
+      new Revealer(element, highlights, kept, from, complete),
   );
 
   // Before the browser paints: text that arrives is hidden in the frame React adds it.
   useLayoutEffect(() => {
-    if (!root.current || stateOf(kept).done) return undefined;
-    const running = reveal(root.current);
+    const highlights = highlightRegistry();
+    if (!root.current || !highlights || stateOf(kept).done) return undefined;
+    const running = reveal(root.current, highlights);
     revealer.current = running;
     return () => {
       running.stop();
@@ -69,7 +71,11 @@ export function TextRevealRoot({
     };
   }, [kept]);
 
-  useLayoutEffect(() => revealer.current?.complete(complete), [complete]);
+  useLayoutEffect(() => {
+    if (revealer.current) revealer.current.complete(complete);
+    // Without highlights, the text shows as it arrives: its reveal ends once it's complete.
+    else if (complete && !highlightRegistry()) stateOf(kept).finish();
+  }, [complete, kept]);
 
   return useRender({
     defaultTagName: 'div',
