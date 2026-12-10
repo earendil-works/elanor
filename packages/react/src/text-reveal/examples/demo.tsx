@@ -111,14 +111,13 @@ function Answer({arrived}: {readonly arrived: number}) {
 
 interface FooterProps {
   readonly handle: TextRevealHandle;
-  readonly complete: boolean;
   readonly onRepeat: () => void;
 }
 
-/** Shows once all of the answer arrived and its last letter shows. */
-function Footer({handle, complete, onRepeat}: FooterProps) {
+/** Shows once the answer's last letter shows. */
+function Footer({handle, onRepeat}: FooterProps) {
   const revealing = TextReveal.useRevealing(handle);
-  if (!complete || revealing) return null;
+  if (revealing) return null;
   return (
     <footer>
       <Button hierarchy="secondary" onClick={onRepeat}>
@@ -131,15 +130,18 @@ function Footer({handle, complete, onRepeat}: FooterProps) {
 export default function TextRevealDemo() {
   const [run, setRun] = useState(() => ({id: 0, handle: TextReveal.createHandle()}));
   const arrived = useStream(run.id);
-  const complete = arrived === LENGTH;
   return (
     <div className={styles.answer}>
-      <TextReveal.Root key={run.id} handle={run.handle} complete={complete} render={<Prose />}>
+      <TextReveal.Root
+        key={run.id}
+        handle={run.handle}
+        complete={arrived === LENGTH}
+        render={<Prose />}
+      >
         <Answer arrived={arrived} />
       </TextReveal.Root>
       <Footer
         handle={run.handle}
-        complete={complete}
         onRepeat={() => setRun({id: run.id + 1, handle: TextReveal.createHandle()})}
       />
     </div>
