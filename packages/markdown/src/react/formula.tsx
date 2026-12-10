@@ -1,5 +1,5 @@
 import {InlineCode, ScrollArea} from '@earendil-works/elanor-react';
-import {useMemo} from 'react';
+import {useMemo, useState} from 'react';
 
 import type {MathEngine} from '../engines/index.ts';
 import type {MarkdownMathProps} from './components.ts';
@@ -47,7 +47,8 @@ export function Formula({tex, layout, engine}: FormulaProps) {
     'The page refused a formula’s HTML, so it shows as its TeX.',
   );
   const shown = inserted !== null && inserted.refusal === null ? inserted.html : null;
-  const styled = useStylesApplied<HTMLSpanElement>(shown, aside?.styles);
+  const [part, setPart] = useState<HTMLSpanElement | null>(null);
+  useStylesApplied(part, shown, aside?.styles);
   const delimiter = layout === 'inline' ? '$' : '$$';
   const attributes = {
     className: layout === 'display' ? `${styles.formula} ${styles.display}` : styles.formula,
@@ -64,7 +65,7 @@ export function Formula({tex, layout, engine}: FormulaProps) {
     );
   }
   if (layout === 'inline') {
-    return <span {...attributes} ref={styled} dangerouslySetInnerHTML={{__html: shown}} />;
+    return <span {...attributes} ref={setPart} dangerouslySetInnerHTML={{__html: shown}} />;
   }
   // Wider than the text, it scrolls sideways, and never up and down.
   return (
@@ -72,7 +73,7 @@ export function Formula({tex, layout, engine}: FormulaProps) {
       <ScrollArea.Root className={styles.displayScroll} render={<span />}>
         <ScrollArea.Viewport render={<span />} style={sidewaysOnly}>
           <ScrollArea.Content className={styles.displayContent} render={<span />}>
-            <span ref={styled} dangerouslySetInnerHTML={{__html: shown}} />
+            <span ref={setPart} dangerouslySetInnerHTML={{__html: shown}} />
           </ScrollArea.Content>
         </ScrollArea.Viewport>
         <ScrollArea.Scrollbar orientation="horizontal" visibility="scrolling" render={<span />}>

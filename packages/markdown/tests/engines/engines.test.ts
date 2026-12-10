@@ -79,6 +79,29 @@ test.each([
   expect(peek('1')).not.toBeUndefined();
 });
 
+test.each([
+  ['a column of 300 pixels', 300, {maxWidth: 240}],
+  ['one just below the breakpoint', 639, {maxWidth: 560}],
+  ['one at the breakpoint', 640, {maxWidth: 640}],
+  ['one narrower than a step', 50, {maxWidth: 80}],
+  ['none measured', 0, {}],
+  ['none known', undefined, {}],
+])('a diagram engine draws for %s in the step it reaches', async (_, maxWidth, fit) => {
+  const drawer = vi.fn<DiagramDrawer>(async (source) => `<svg>${source}</svg>`);
+  await diagramEngine(drawer).draw('a', {maxWidth});
+  expect(drawer).toHaveBeenCalledWith('a', fit);
+});
+
+test('a diagram engine draws a source once for each step of width, at most', async () => {
+  const drawer = vi.fn<DiagramDrawer>(async (source) => `<svg>${source}</svg>`);
+  const engine = diagramEngine(drawer);
+  // 200 widths, from 300 to 1295 pixels: 14 steps, from 240 to 1280.
+  for (let width = 300; width < 1300; width += 5) await engine.draw('a', {maxWidth: width});
+  expect(drawer).toHaveBeenCalledTimes(14);
+  expect(engine.peek('a', {maxWidth: 1000})).toBe('<svg>a</svg>');
+  expect(engine.peek('a')).toBeUndefined();
+});
+
 test('an engine of size 0 keeps nothing, and a size must be a whole number', async () => {
   const engine = diagramEngine(svgOf, {size: 0});
   await engine.draw('a');

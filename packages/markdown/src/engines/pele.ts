@@ -11,9 +11,16 @@ export interface PeleOptions {
   readonly images: false;
 }
 
-/** What `peleDiagrams` uses of Pele: its `pele/lazy` module. Tested with Pele 1.13. */
+/**
+ * What `peleDiagrams` uses of Pele: its `pele/lazy` module. Tested with Pele 1.13. `maxWidth`: the
+ * column's width, which Pele fits the drawing to its own way, such as turning a diagram that runs
+ * left to right to run top to bottom, below its breakpoint of 640 pixels.
+ */
 export interface Pele {
-  readonly renderAsync: (source: string, options: PeleOptions) => Promise<{readonly svg: string}>;
+  readonly renderAsync: (
+    source: string,
+    options: PeleOptions & {readonly maxWidth?: number},
+  ) => Promise<{readonly svg: string}>;
   readonly PeleError: abstract new (...args: never) => Error;
 }
 
@@ -35,10 +42,12 @@ export function peleDiagrams(
 ): DiagramEngine {
   const library = loadedOnce(load);
 
-  return diagramEngine(async (source) => {
+  return diagramEngine(async (source, {maxWidth}) => {
     const pele = await library.get();
     try {
-      return (await pele.renderAsync(source, options)).svg;
+      return (
+        await pele.renderAsync(source, maxWidth === undefined ? options : {...options, maxWidth})
+      ).svg;
     } catch (error) {
       if (error instanceof pele.PeleError) return null;
       throw error;

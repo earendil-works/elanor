@@ -71,15 +71,15 @@ Markdown bundles no library and depends on none: each adapter describes the part
 Two engines draw with a library you install:
 
 - `katexMath(load)` draws formulas with KaTeX, as HTML and MathML. A parse error keeps the TeX quietly, and the engine reports any other error. `markdown.css` sets a formula at 1.15 times the text's size and spaces one on its own as a paragraph, in place of KaTeX's own size and margins. A formula on its own that's wider than the text scrolls sideways in a [Scroll area](/components/scroll-area/), never up and down.
-- `peleDiagrams(load, {size})` draws diagrams with Pele, from `pele/lazy`, its text at 14 pixels. Pele's own errors keep the source quietly, and the engine reports any other error. Its CSS variables are Elanor's tokens in `markdown.css`.
+- `peleDiagrams(load, {size})` draws diagrams with Pele, from `pele/lazy`, its text at 14 pixels, to fit its column: Pele fits a diagram its own way, such as turning one that runs left to right to run top to bottom in a column narrower than 640 pixels, so its text stays readable, and scaling it down in a wider one. Pele's own errors keep the source quietly, and the engine reports any other error. Its CSS variables are Elanor's tokens in `markdown.css`.
 
 The others make an engine from a function of yours:
 
 - `highlighterEngine(highlighter, {size})` keeps the colors of finished blocks. While a block is still open, `CodeBlock` colors its complete lines, one request at a time: the next colors the lines that came meanwhile.
 - `mathEngine(load)` takes a function that loads a renderer. It keeps the renderer, so formulas draw at once after it has loaded, and draws each formula again: that takes KaTeX about 10 to 50 microseconds.
-- `diagramEngine(draw, {size})` takes a function that draws a diagram's source as SVG.
+- `diagramEngine(draw, {size})` takes a function that draws a diagram's source as SVG, `draw(source, {maxWidth})`, to fit its column's width, in steps of 80 pixels (`diagramWidthStep`), and none on a server.
 
-Each engine keeps what it made, not the module: make one for each app, or one for each request on a server. A highlighter engine keeps the last 64 finished blocks, and a diagram engine the last 256 drawings, or as many as its `size` option says: the ones shown or made last stay. A code block's colors take about 68 KB for 30 lines with Shiki, so 64 take about 4 MB. A block the engine dropped takes about 4 ms to color again. A drawing of Pele's takes about 4 KB, so 256 take about 1 MB. Give an engine a larger `size` to keep more, or a smaller one to hold less memory. What an engine has shows at once on mount. Otherwise the source shows until it answers, and for what it can't draw. A failed engine keeps the source and reports the error.
+Each engine keeps what it made, not the module: make one for each app, or one for each request on a server. `Diagram` measures its column and draws again when the column's width passes a step, showing the last drawing meanwhile. A highlighter engine keeps the last 64 finished blocks, and a diagram engine the last 256 drawings, one for each width it drew a diagram at, or as many as its `size` option says: the ones shown or made last stay. A code block's colors take about 68 KB for 30 lines with Shiki, so 64 take about 4 MB. A block the engine dropped takes about 4 ms to color again. A drawing of Pele's takes about 4 KB, so 256 take about 1 MB. Give an engine a larger `size` to keep more, or a smaller one to hold less memory. What an engine has shows at once on mount. Otherwise the source shows until it answers, and for what it can't draw. A failed engine keeps the source and reports the error.
 
 ### Safety of drawings
 

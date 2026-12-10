@@ -28,8 +28,11 @@ const inBrowser = (browser: 'chromium' | 'webkit') => ({
   instances: [{browser}],
 });
 
-/** Pele and what it loads for each kind of diagram, and KaTeX, bundled before the tests run. */
-const bundledFirst = {include: ['pele/lazy', 'katex']};
+/**
+ * Pele and what it loads for each kind of diagram, KaTeX, and React's server renderer, bundled
+ * before the tests run.
+ */
+const bundledFirst = {include: ['pele/lazy', 'katex', 'react-dom/server']};
 
 export default defineConfig({
   // Elanor's components from their source, as the docs read them in development: no build first.
@@ -78,6 +81,7 @@ export default defineConfig({
             'tests/browser/formula-spacing.test.ts',
             'tests/browser/formula-scroll.test.ts',
             'tests/browser/diagram-scroll.test.ts',
+            'tests/browser/diagram-width.test.ts',
           ],
           sequence: {groupOrder: 0},
           testTimeout: browserTestTimeout,

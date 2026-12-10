@@ -1,5 +1,5 @@
-export {diagramEngine} from './diagram.ts';
-export type {DiagramDrawer, DiagramEngine, DiagramEngineOptions} from './diagram.ts';
+export {diagramEngine, diagramWidthStep} from './diagram.ts';
+export type {DiagramDrawer, DiagramEngine, DiagramEngineOptions, DiagramFit} from './diagram.ts';
 export {highlighterEngine} from './highlighter.ts';
 export type {Highlighter, HighlighterEngine} from './highlighter.ts';
 export {katexMath} from './katex.ts';
