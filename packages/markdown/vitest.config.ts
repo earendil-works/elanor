@@ -29,10 +29,29 @@ const inBrowser = (browser: 'chromium' | 'webkit') => ({
 });
 
 /**
- * Pele and what it loads for each kind of diagram, KaTeX, and React's server renderer, bundled
- * before the tests run.
+ * Bundled before the tests run, so a cold cache doesn't make Vite reload a page mid-run: Pele and
+ * what it loads for each kind of diagram, KaTeX, React's renderers, and what Elanor's components
+ * load. Elanor's icons are a linked workspace package, which Vite doesn't bundle unless asked: its
+ * entry re-exports thousands of icon modules, which a test page would otherwise load one by one.
  */
-const bundledFirst = {include: ['pele/lazy', 'katex', 'react-dom/server']};
+const bundledFirst = {
+  include: [
+    'pele/lazy',
+    'katex',
+    'react-dom/client',
+    'react-dom/server',
+    ...[
+      '@base-ui/react/button',
+      '@base-ui/react/checkbox',
+      '@base-ui/react/checkbox-group',
+      '@base-ui/react/dialog',
+      '@base-ui/react/merge-props',
+      '@base-ui/react/scroll-area',
+      '@base-ui/react/use-render',
+      '@earendil-works/elanor-icons-react',
+    ].map((module) => `@earendil-works/elanor-react > ${module}`),
+  ],
+};
 
 export default defineConfig({
   // Elanor's components from their source, as the docs read them in development: no build first.

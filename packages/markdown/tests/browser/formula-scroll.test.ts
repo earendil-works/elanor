@@ -81,6 +81,7 @@ test.each([
   ],
 ])('%s neither scrolls up and down nor loses anything to its box', async (_, tex) => {
   const {formula, remove} = await shown(tex, 600);
+  expect(scrollers(formula)).not.toEqual([]);
   // Nothing to scroll: the keyboard passes it by.
   expect(formula.querySelector<HTMLElement>('[tabindex]')?.tabIndex).toBe(-1);
   for (const scroller of scrollers(formula)) {
@@ -89,9 +90,9 @@ test.each([
     const box = scroller.getBoundingClientRect();
     expect(box.width - scroller.clientWidth).toBeLessThan(1);
     expect(box.height - scroller.clientHeight).toBeLessThan(1);
-    for (const shape of drawn(formula)) {
-      expect(shape.top).toBeGreaterThanOrEqual(box.top - 0.5);
-      expect(shape.bottom).toBeLessThanOrEqual(box.top + scroller.clientHeight + 0.5);
+    for (const ink of drawn(formula)) {
+      expect(ink.top).toBeGreaterThanOrEqual(box.top - 0.5);
+      expect(ink.bottom).toBeLessThanOrEqual(box.top + scroller.clientHeight + 0.5);
     }
   }
   remove();

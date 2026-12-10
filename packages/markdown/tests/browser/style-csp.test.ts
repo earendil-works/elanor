@@ -73,7 +73,7 @@ test('a diagram’s shapes keep their fills', async () => {
   );
   expect(page.querySelector('figure')?.getAttribute('data-state')).toBe('drawn');
   const fills = [...page.querySelectorAll('figure rect, figure polygon, figure path')].map(
-    (shape) => getComputedStyle(shape).fill,
+    (outline) => getComputedStyle(outline).fill,
   );
   expect(fills.length).toBeGreaterThan(0);
   // Without its style, a shape paints in SVG's default fill, black.

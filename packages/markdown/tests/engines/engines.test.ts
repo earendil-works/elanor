@@ -54,8 +54,8 @@ test('an engine keeps its last `size` drawings, the least recently used dropped 
 
 /** An engine's way to make a result for a key, and to peek at it. */
 interface Keeping {
-  readonly make: (key: string) => Promise<unknown>;
-  readonly peek: (key: string) => unknown;
+  readonly make: (key: string) => Promise<string | null>;
+  readonly peek: (key: string) => string | null | undefined;
 }
 
 function highlighting(): Keeping {
