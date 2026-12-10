@@ -80,7 +80,7 @@ createRoot(document.getElementById('root')!).render(
 
 Every `Markdown` inside the provider draws with its engines, and so does a `CodeBlock`, `Formula` or `Diagram` you render yourself. An engine you pass to the part itself comes first. A provider inside another one sets only the engines in its `engines`, and the others come from the outer one.
 
-A new engine starts with nothing drawn, so every formula, diagram and code block draws again. Make each engine once, never in a render. The object around them may be new in each render: the provider looks at each engine, not at the object.
+A new engine starts with nothing drawn, so the parts it draws draw again: a new `math` draws every formula again, while diagrams and code keep what their engines drew. Make each engine once, never in a render. The object around them may be new in each render: the provider looks at each engine, not at the object.
 
 A host that makes its engines once, such as from its own loaders, passes its object as it is:
 

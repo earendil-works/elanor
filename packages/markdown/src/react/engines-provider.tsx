@@ -5,8 +5,8 @@ import {MarkdownEnginesContext, type MarkdownEngines} from './context.ts';
 export interface MarkdownEnginesProviderProps {
   /**
    * The engines: `highlighter` colors code, `math` draws formulas, `diagram` draws diagrams. Make
-   * each engine once, outside components or in a `useState` initializer: a new one draws
-   * everything again. The object may be new in each render.
+   * each engine once, outside components or in a `useState` initializer: a new one draws its parts
+   * again. The object may be new in each render.
    */
   readonly engines: MarkdownEngines;
   readonly children?: ReactNode;
