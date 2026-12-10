@@ -1,0 +1,92 @@
+---
+category: content
+---
+
+# Text reveal
+
+Brings in text that arrives while a person watches, such as an agent's answer, letter by letter at an even pace, however it streams. For text that was there before, render it without one.
+
+<Demo example="./examples/demo.tsx" />
+
+The example streams an answer in bursts, the last one after a long pause. Its footer, with **Write again**, waits for the last letter.
+
+## Usage
+
+```tsx
+import {TextReveal} from '@earendil-works/elanor-react';
+
+const handle = TextReveal.createHandle();
+
+<TextReveal.Root handle={handle} complete={answer.done}>
+  {answer.text}
+</TextReveal.Root>;
+```
+
+- **Root** holds the text. Render the text inside it as it arrives, in any elements, such as your Markdown.
+- `TextReveal.createHandle()` makes a handle that keeps a text's reveal outside the Root.
+- `TextReveal.useRevealing(handle)` says whether the text is still coming in.
+
+Set `complete` once all of the text arrived. The reveal ends when its last letter shows.
+
+The reveal doesn't render: React renders the text only when text arrives, and a loop outside React paints over it, with the [CSS Custom Highlight API](https://developer.mozilla.org/en-US/docs/Web/API/CSS_Custom_Highlight_API). Batch your stream's updates to at most one each animation frame, as your chat library's throttle does. The text is in the page at once, for screen readers, search and copying: the reveal changes only what shows.
+
+## Pace
+
+Letters come in at `semantic.number.transcript.reveal.pace`, 300 characters a second, about as fast as a model writes. When a burst arrives, the reveal speeds up to show what arrived within `semantic.duration.transcript.reveal.catchUp`, 600ms, and slows down gently once it has. When the stream pauses, the reveal catches up and waits.
+
+Each letter fades in over `semantic.transition.fade.content`, in six steps. A word takes its whole width from its first letter: the browser lays out the rest of it unseen, so no word jumps to the next line midway.
+
+## From now or from the start
+
+With `from="now"`, the default, the text there when the Root mounts shows at once, and only what arrives after it comes in. A conversation opened again, or a page that comes back, shows as it was. With `from="start"`, all of the text comes in, such as an answer that arrives whole after a person sent a message.
+
+```tsx
+<TextReveal.Root from="start" handle={handle} complete={answer.done}>
+  {answer.text}
+</TextReveal.Root>
+```
+
+What arrived while the page was in the background shows at once when it comes back.
+
+## Mounted again
+
+Keep one handle for each text, such as in your store with its message, and pass it to one Root at a time. A Root mounted again with the handle, such as a row of a virtual list scrolled back into view, goes on where the reveal was. A text the reveal showed whole shows at once. Without a handle, the reveal starts again with each mount.
+
+## What follows the text
+
+`TextReveal.useRevealing(handle)` is `true` while the Root reveals: more text is on its way, or part of what arrived doesn't show yet. Show what follows the text, such as an answer's footer, once the text is complete and it's `false`. Before the Root mounts, such as in HTML rendered on the server, it's `false` too.
+
+```tsx from="./examples/demo.tsx"
+const revealing = TextReveal.useRevealing(handle);
+if (!complete || revealing) return null;
+```
+
+It's `false` for a complete text there before from its first render, so its footer never flickers. It re-renders its component twice for each text: when the reveal starts and when it ends.
+
+## The reveal contract
+
+The reveal reads attributes from the text's elements. Elanor Markdown's default components set them. Set them on your own elements:
+
+| Attribute                 | On                                                                                     | Comes in                                                                           |
+| ------------------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `data-reveal="whole"`     | Links, file chips, table rows, pictures, formulas, diagrams                            | At once, fading in as one piece, when the reveal reaches it                        |
+| `data-reveal="with-next"` | List items, for their markers, checkboxes, code blocks, tables, rules, quotes          | Fading in with the first letter after it                                           |
+| `data-reveal="hold"`      | An empty `span` where text that can't show in part starts, such as a link half written | Not yet: the reveal waits there while it's in the text and the text isn't complete |
+| `data-state`              | An element with `data-reveal="whole"` that draws, such as a picture or a formula       | Waited for while it's `loading`, then at once                                      |
+
+A table row with `data-reveal="whole"` waits collapsed, with `visibility: collapse`, so its columns are as wide as all the rows that arrived from the start. Render a link only once it's complete, and a `hold` in its place until then, so half a link never shows.
+
+The Root sets `data-revealing` on itself while it reveals, and `data-reveal-shown` on each element of the contract it reached: `fade`, or `instant` for one that was there before. Your CSS can select them.
+
+## Reduced motion
+
+When a person prefers reduced motion, nothing new shows while the text streams. Once it's complete, all of it shows at once, with what follows it.
+
+## Browser support
+
+The reveal paints with the CSS Custom Highlight API. It names its highlights `elanor-reveal-hidden` and `elanor-reveal-fade-0` to `elanor-reveal-fade-5`: don't use those names. It adds its own ranges to them and takes back only those.
+
+Where the page has no highlights, such as Firefox before 140, the reveal masks the Root instead: the lines above the reveal point, and its own line up to it, its newest letters fading. It adds no element to the text. The mask has limits:
+
+- Only the reveal point's line fades. A burst that spans lines shows the lines above it at once.
+- It assumes lines run left to right. In right-to-left text, it shows the reveal point's line from its left end.
