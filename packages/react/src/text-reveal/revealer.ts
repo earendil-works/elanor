@@ -12,9 +12,8 @@
 // - Finding new text: a MutationObserver, whose callback runs before the browser paints what React
 //   added, so new text never shows before it's hidden.
 
-import {durationMs} from '../utils/css.ts';
 import {stateOf, type RevealState, type TextRevealHandle} from './handle.ts';
-import {nextSpeed, type Pace} from './pace.ts';
+import {nextSpeed, paceOf, type Pace} from './pace.ts';
 
 /** Where the reveal starts: after the text there when it starts, or at the text's start. */
 export type TextRevealFrom = 'now' | 'start';
@@ -77,7 +76,7 @@ export class Revealer {
     this.#root = root;
     this.#state = stateOf(handle);
     this.#complete = complete;
-    this.#pace = paceOf(root);
+    this.#pace = paceOf(getComputedStyle(root));
     this.#speed = this.#pace.least;
     this.#index();
     this.#cursor = this.#state.point ?? (from === 'now' ? this.#total : 0);
@@ -427,16 +426,6 @@ export class Revealer {
     this.#root.style.removeProperty('mask');
     this.#root.removeAttribute('data-revealing');
   }
-}
-
-/** The reveal's timing, from the tokens on `root`. */
-function paceOf(root: HTMLElement): Pace {
-  const style = getComputedStyle(root);
-  return {
-    least: Number.parseFloat(style.getPropertyValue('--semantic-number-transcript-reveal-pace')),
-    catchUp: durationMs(style.getPropertyValue('--semantic-duration-transcript-reveal-catch-up')),
-    fade: durationMs(style.getPropertyValue('--semantic-transition-fade-content-duration')),
-  };
 }
 
 /** Adds `range` to the page's highlight `name`, making it if the page has none. */

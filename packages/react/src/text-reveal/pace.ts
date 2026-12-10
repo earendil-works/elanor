@@ -1,3 +1,5 @@
+import {durationMs} from '../utils/css.ts';
+
 /** The reveal's timing, from the tokens on its Root. */
 export interface Pace {
   /** `semantic.number.transcript.reveal.pace`: the least pace, in characters a second. */
@@ -6,6 +8,28 @@ export interface Pace {
   readonly catchUp: number;
   /** `semantic.transition.fade.content`'s duration, in ms: how long a letter fades in. */
   readonly fade: number;
+}
+
+/**
+ * The tokens' values in the Text reveal spec, for a page without Elanor's tokens: without them,
+ * the reveal would never move.
+ */
+const SPEC: Pace = {least: 300, catchUp: 600, fade: 300};
+
+/** The reveal's timing from the tokens in `style`, the spec's values for any that's missing. */
+export function paceOf(style: Pick<CSSStyleDeclaration, 'getPropertyValue'>): Pace {
+  const least = Number.parseFloat(
+    style.getPropertyValue('--semantic-number-transcript-reveal-pace'),
+  );
+  const catchUp = durationMs(
+    style.getPropertyValue('--semantic-duration-transcript-reveal-catch-up'),
+  );
+  const fade = durationMs(style.getPropertyValue('--semantic-transition-fade-content-duration'));
+  return {
+    least: least > 0 ? least : SPEC.least,
+    catchUp: Number.isFinite(catchUp) ? catchUp : SPEC.catchUp,
+    fade: Number.isFinite(fade) ? fade : SPEC.fade,
+  };
 }
 
 /**
