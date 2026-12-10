@@ -38,7 +38,7 @@ const families = [
   },
   {
     entry: 'departure-mono',
-    families: {DepartureMono: {}},
+    families: {DepartureMono: {weight: '400'}},
     files: ['DepartureMono-Regular.woff2'],
   },
 ];
@@ -96,7 +96,6 @@ for (const {entry, families: names, files, licenses = []} of families) {
     const rules = await faces(entry);
     const used = new Set();
     const ranges = new Map();
-    const pieceWeights = new Map();
     for (const rule of rules) {
       const family = rule['font-family'].replaceAll("'", '');
       const spec = names[family];
@@ -118,7 +117,9 @@ for (const {entry, families: names, files, licenses = []} of families) {
       const file = /^url\('\.\/files\/([^']+)'\) format\('woff2'\)$/.exec(rule.src)?.[1];
       assert(file, `${entry}: unexpected src ${rule.src}`);
       assert.equal(rule['font-display'], 'swap');
-      if (spec.weight) assert.equal(rule['font-weight'], spec.weight);
+      // Browsers combine faces by unicode-range only when their descriptors are identical, so every file of a family
+      // is declared for the same weights.
+      assert.equal(rule['font-weight'], spec.weight);
       used.add(file);
       const asset = new URL(`files/${file}`, root);
       assert.equal(import.meta.resolve(`${manifest.name}/files/${file}`), asset.href);
@@ -132,22 +133,9 @@ for (const {entry, families: names, files, licenses = []} of families) {
           seen.add(c);
         }
         ranges.set(key, seen);
-        // Browsers combine faces by unicode-range only when their descriptors are identical, so every piece of a
-        // family and style is declared for the same weights.
-        const piece = `${family} ${rule['font-style']}`;
-        const byRange = pieceWeights.get(piece) ?? new Map();
-        byRange.set(rule['unicode-range'], [
-          ...(byRange.get(rule['unicode-range']) ?? []),
-          rule['font-weight'],
-        ]);
-        pieceWeights.set(piece, byRange);
       }
     }
     assert.deepEqual([...used].sort(), [...files].sort());
-    for (const [piece, byRange] of pieceWeights) {
-      const [first, ...rest] = [...byRange.values()].map((weights) => weights.toSorted().join());
-      for (const weights of rest) assert.equal(weights, first, `${piece}: weights differ by piece`);
-    }
   });
 
   test(`${entry} ships its CSS and complete font licenses`, async () => {
