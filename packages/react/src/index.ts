@@ -537,6 +537,12 @@ export type {
   ImageViewerPayload,
   ImageViewerItem,
 } from './image-viewer/handle.ts';
+export type {ImageViewerZoom} from './image-viewer/zoom.ts';
+export type {
+  ImageViewerZoomButtonProps,
+  ImageViewerZoomLevelProps,
+  ImageViewerZoomProps,
+} from './image-viewer/zoom-controls.tsx';
 
 export {InlineCode} from './inline-code/inline-code.tsx';
 export type {InlineCodeProps, InlineCodeVariant} from './inline-code/inline-code.tsx';

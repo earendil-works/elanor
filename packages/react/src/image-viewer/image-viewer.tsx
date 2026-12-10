@@ -32,14 +32,16 @@ import {useMergedRef} from '../utils/refs.ts';
 import {
   ImageViewerContext,
   ImageViewerPopupContext,
+  ImageViewerZoomContext,
   useImageViewerContext,
   useImageViewerPopupContext,
   type ImageViewerContextValue,
+  type ImageViewerPopupContextValue,
   type ImageViewerStepReason,
   type Placeholder,
 } from './context.ts';
 import {aim, focusable, landing, placeholderOf} from './flight.ts';
-import {attachGestures, type Gestures} from './gestures.ts';
+import {attachGestures, type Gestures, type ZoomLevel} from './gestures.ts';
 import {
   connect,
   stateOf,
@@ -47,6 +49,7 @@ import {
   type ImageViewerItem,
   type RootLink,
 } from './handle.ts';
+import type {ImageViewerZoom} from './zoom.ts';
 
 import styles from './image-viewer.module.css';
 
@@ -293,19 +296,43 @@ export interface ImageViewerPopupProps extends Omit<BaseDialog.Popup.Props, 'fin
    * "Image 2 of 5".
    */
   readonly label?: ((index: number, count: number) => string) | undefined;
+  /**
+   * `{}` lets a person zoom with the mouse, the trackpad, the keyboard and the `Zoom` buttons,
+   * from half the fitted size to `max`. Defaults to `"off"`: only a touch screen's pinch zooms.
+   */
+  readonly zoom?: ImageViewerZoom | undefined;
 }
 
 const defaultLabel = (index: number, count: number) => `Image ${index + 1} of ${count}`;
+
+const FIT: ZoomLevel = {scale: 1, min: 1, max: 1};
+
+/** = is + without Shift. */
+const zoomKeys = new Map<string, 'in' | 'out' | 'fit'>([
+  ['+', 'in'],
+  ['=', 'in'],
+  ['-', 'out'],
+  ['0', 'fit'],
+]);
+
+const panKeys = new Map<string, readonly [-1 | 0 | 1, -1 | 0 | 1]>([
+  ['ArrowLeft', [-1, 0]],
+  ['ArrowRight', [1, 0]],
+  ['ArrowUp', [0, -1]],
+  ['ArrowDown', [0, 1]],
+]);
 
 /**
  * The full-screen dialog on the dark stage, holding the `Picture` and the controls. Named by the
  * picture's `alt`, else by `label`. ← and → step (flipped in right-to-left text), Escape closes,
  * and focus returns to the current picture's thumbnail, else to the opener. Announces each step.
+ * With `zoom` on, + and − zoom, 0 zooms back to fit, and the arrow keys pan a zoomed picture.
  * Renders a `div`.
  */
 export function ImageViewerPopup({
   ref,
   label = defaultLabel,
+  zoom = 'off',
   className,
   onKeyDown,
   children,
@@ -315,9 +342,27 @@ export function ImageViewerPopup({
   const popup = useRef<HTMLDivElement>(null);
   const backdrop = useRef<HTMLDivElement>(null);
   const popupRef = useMergedRef(ref, popup);
-  const [elements] = useState(() => ({
+  const zoomOption = useRef(zoom);
+  useLayoutEffect(() => {
+    zoomOption.current = zoom;
+  });
+  const gestures = useRef<Gestures>(undefined);
+  // Only a settled zoom: no render per frame of a pinch or a wheel.
+  const [level, setLevel] = useState(FIT);
+  const [elements] = useState((): ImageViewerPopupContextValue => ({
     popup: () => popup.current,
     backdrop: () => backdrop.current,
+    zoomOption: () => zoomOption.current,
+    connect: (attached) => {
+      gestures.current = attached;
+      return () => {
+        if (gestures.current === attached) gestures.current = undefined;
+      };
+    },
+    settled: (next) =>
+      setLevel((last) =>
+        last.scale === next.scale && last.min === next.min && last.max === next.max ? last : next,
+      ),
   }));
   // Undefined while closed, so opening and closing aren't announced as steps.
   const shown = useRef<number>(undefined);
@@ -346,7 +391,17 @@ export function ImageViewerPopup({
           onKeyDown?.(event);
           // React bubbles keys from a portaled menu through here.
           const inside = event.target instanceof Node && event.currentTarget.contains(event.target);
-          if (!inside || state.count < 2) return;
+          if (!inside) return;
+          if (zoom !== 'off' && !event.altKey && !event.ctrlKey && !event.metaKey) {
+            const to = zoomKeys.get(event.key);
+            const pan = panKeys.get(event.key);
+            if (to) gestures.current?.zoom(to);
+            if (to || (pan && gestures.current?.pan(...pan))) {
+              event.preventDefault();
+              return;
+            }
+          }
+          if (state.count < 2) return;
           if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
           event.preventDefault();
           const rtl = getComputedStyle(event.currentTarget).direction === 'rtl';
@@ -357,7 +412,17 @@ export function ImageViewerPopup({
           );
         }}
       >
-        <ImageViewerPopupContext value={elements}>{children}</ImageViewerPopupContext>
+        <ImageViewerPopupContext value={elements}>
+          <ImageViewerZoomContext
+            value={
+              zoom === 'off'
+                ? null
+                : {state: level, actions: {zoom: (to) => gestures.current?.zoom(to)}}
+            }
+          >
+            {children}
+          </ImageViewerZoomContext>
+        </ImageViewerPopupContext>
       </BaseDialog.Popup>
     </BaseDialog.Portal>
   );
@@ -371,14 +436,16 @@ export interface ImageViewerPictureProps extends Omit<
 /**
  * The picture area: the current picture and its neighbours, as large as the stage allows but
  * never larger than the picture. Takes the touch gestures: swipe sideways to step, down or up to
- * close, pinch or double-tap to zoom. A tap or click beside the picture closes. Each `img` has
- * `data-image-viewer-picture`. Renders a `div`, with `data-zoomed` while zoomed. For the picture's
+ * close, pinch or double-tap to zoom. A tap or click beside the picture closes. With Popup's
+ * `zoom` on, Ctrl or ⌘ with the wheel and a trackpad's pinch zoom at the pointer, a double click
+ * zooms, and the wheel or a drag pans a zoomed picture. Each `img` has `data-image-viewer-picture`. Renders a `div`, with `data-zoomed` while zoomed. For the picture's
  * menu, render Picture as the `ContextMenu.Trigger` (`render={<ImageViewer.Picture />}`), so a
  * long press doesn't move the picture and Escape closes only the menu.
  */
 export function ImageViewerPicture({ref = null, render, ...props}: ImageViewerPictureProps) {
   const {state, actions, meta} = useImageViewerContext('ImageViewer.Picture');
-  const {popup, backdrop} = useImageViewerPopupContext('ImageViewer.Picture');
+  const {popup, backdrop, zoomOption, connect, settled} =
+    useImageViewerPopupContext('ImageViewer.Picture');
   const {surface} = meta;
   const track = useRef<HTMLDivElement>(null);
   const slot = useRef<HTMLDivElement>(null);
@@ -386,6 +453,7 @@ export function ImageViewerPicture({ref = null, render, ...props}: ImageViewerPi
   const flight = useRef<HTMLDivElement>(null);
   const gestures = useRef<Gestures>(undefined);
   const count = useEffectEvent(() => state.count);
+  const ownWidth = useEffectEvent(() => state.picture.width);
   // Synchronous, as the gestures require.
   const step = useEffectEvent((direction: 1 | -1, event: PointerEvent) => {
     let stepped = false;
@@ -408,10 +476,17 @@ export function ImageViewerPicture({ref = null, render, ...props}: ImageViewerPi
       count,
       step,
       close,
+      zoomOption,
+      ownWidth,
+      settled,
     });
     gestures.current = attached;
-    return attached.detach;
-  }, [backdrop, popup, surface]);
+    const disconnect = connect(attached);
+    return () => {
+      disconnect();
+      attached.detach();
+    };
+  }, [backdrop, popup, surface, zoomOption, connect, settled]);
 
   useLayoutEffect(() => gestures.current?.reset(), [state.position]);
 

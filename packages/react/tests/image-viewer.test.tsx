@@ -1,0 +1,223 @@
+import {describe, expect, test, vi} from 'vitest';
+import {page, userEvent} from 'vitest/browser';
+
+import type {ImageViewerItem} from '../src/image-viewer/handle.ts';
+import * as ImageViewer from '../src/image-viewer/index.ts';
+import type {ImageViewerZoom} from '../src/image-viewer/zoom.ts';
+import {render} from './render.tsx';
+
+/** A picture 800 × 500 px: smaller than the stage, so its fitted width is its own, 800 px. */
+function drawing(fill: string): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500"><rect width="800" height="500" fill="${fill}"/></svg>`;
+}
+
+const ridge: ImageViewerItem = {
+  src: `data:image/svg+xml,${encodeURIComponent(drawing('#4f6a78'))}`,
+  alt: 'The ridge',
+  width: 800,
+  height: 500,
+};
+
+const lake: ImageViewerItem = {...ridge, alt: 'The lake'};
+
+interface ViewerProps {
+  readonly zoom?: ImageViewerZoom;
+}
+
+/** Opens a viewer with every part on `pictures`, the first one shown. */
+async function open(pictures: readonly ImageViewerItem[], props: ViewerProps = {}) {
+  const handle = ImageViewer.createHandle();
+  render(
+    <ImageViewer.Root handle={handle}>
+      <ImageViewer.Popup zoom={props.zoom}>
+        <ImageViewer.Picture />
+        <ImageViewer.Close />
+        <ImageViewer.Previous />
+        <ImageViewer.Next />
+        <ImageViewer.Zoom>
+          <ImageViewer.ZoomOut />
+          <ImageViewer.ZoomLevel />
+          <ImageViewer.ZoomIn />
+          <ImageViewer.ZoomReset />
+        </ImageViewer.Zoom>
+      </ImageViewer.Popup>
+    </ImageViewer.Root>,
+  );
+  // Rendered: the handle reaches the Root once it has committed.
+  await vi.waitUntil(() => document.body.childElementCount > 0);
+  await vi.waitUntil(() => {
+    handle.open({pictures, index: 0});
+    return handle.isOpen;
+  });
+  await expect.element(page.getByRole('dialog')).toBeVisible();
+}
+
+/** The current picture as shown: its `img`, or what `renderItem` drew. */
+function shown(): HTMLElement {
+  const element = document.querySelector<HTMLElement>('[data-current] [data-image-viewer-picture]');
+  if (!element) throw new Error('No current picture.');
+  return element;
+}
+
+const width = () => Math.round(shown().getBoundingClientRect().width);
+const level = () => page.getByRole('group', {name: 'Zoom'}).getByRole('status');
+const button = (name: string) => page.getByRole('button', {name, exact: true});
+
+/** A wheel's turn over the stage at a point, as a mouse or a trackpad sends it. */
+function wheel(x: number, y: number, init: WheelEventInit) {
+  const target = document.elementFromPoint(x, y);
+  if (!target) throw new Error('Nothing at the point.');
+  target.dispatchEvent(
+    new WheelEvent('wheel', {clientX: x, clientY: y, bubbles: true, cancelable: true, ...init}),
+  );
+}
+
+describe('ImageViewer zoom', () => {
+  test('is off by default: no zoom parts, and the mouse, the wheel and the keys leave the picture at fit', async () => {
+    await open([ridge]);
+    expect(width()).toBe(800);
+    expect(document.querySelector('[role="group"][aria-label="Zoom"]')).toBeNull();
+    expect(document.querySelector('[aria-label="Zoom in"]')).toBeNull();
+
+    const {left, top} = shown().getBoundingClientRect();
+    wheel(left + 100, top + 100, {deltaY: -100, ctrlKey: true});
+    await userEvent.keyboard('+');
+    await userEvent.dblClick(shown());
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(width()).toBe(800);
+  });
+
+  test('Zoom in, Zoom out and Reset zoom step through the levels and show them', async () => {
+    await open([ridge], {zoom: {}});
+    await expect.element(level()).toHaveTextContent('100%');
+    await expect.element(button('Reset zoom')).toHaveAttribute('aria-disabled', 'true');
+
+    await userEvent.click(button('Zoom in'));
+    await expect.element(level()).toHaveTextContent('150%');
+    expect(width()).toBe(1200);
+    await userEvent.click(button('Zoom in'));
+    await expect.element(level()).toHaveTextContent('200%');
+    await userEvent.click(button('Zoom out'));
+    await expect.element(level()).toHaveTextContent('150%');
+    await userEvent.click(button('Reset zoom'));
+    await expect.element(level()).toHaveTextContent('100%');
+    expect(width()).toBe(800);
+
+    await userEvent.click(button('Zoom out'));
+    await expect.element(level()).toHaveTextContent('75%');
+    expect(width()).toBe(600);
+    await userEvent.click(button('Zoom out'));
+    await expect.element(level()).toHaveTextContent('50%');
+    await expect.element(button('Zoom out')).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  test('Zoom in stops at `max`, and keeps the focus there', async () => {
+    await open([ridge], {zoom: {max: 2}});
+    await userEvent.click(button('Zoom in'));
+    await userEvent.click(button('Zoom in'));
+    await expect.element(level()).toHaveTextContent('200%');
+    await expect.element(button('Zoom in')).toHaveAttribute('aria-disabled', 'true');
+    await expect.element(button('Zoom in')).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await expect.element(level()).toHaveTextContent('200%');
+  });
+
+  test('+ and − zoom a step, and 0 zooms back to fit', async () => {
+    await open([ridge], {zoom: {}});
+    await userEvent.keyboard('+');
+    await expect.element(level()).toHaveTextContent('150%');
+    await userEvent.keyboard('-');
+    await userEvent.keyboard('-');
+    await expect.element(level()).toHaveTextContent('75%');
+    await userEvent.keyboard('0');
+    await expect.element(level()).toHaveTextContent('100%');
+    expect(width()).toBe(800);
+  });
+
+  test('Ctrl with the wheel zooms at the pointer, keeping the point under it', async () => {
+    await open([ridge], {zoom: {}});
+    // Zoomed in first, so the picture's edges stay outside the stage's and don't hold it back.
+    await userEvent.keyboard('++');
+    await expect.element(level()).toHaveTextContent('200%');
+    const before = shown().getBoundingClientRect();
+    const x = innerWidth / 2 + 100;
+    const y = innerHeight / 2 + 50;
+    for (let turn = 0; turn < 3; turn++) wheel(x, y, {deltaY: -10, ctrlKey: true});
+    await expect.poll(width).toBeGreaterThan(1600);
+
+    const after = shown().getBoundingClientRect();
+    expect((x - after.left) / after.width).toBeCloseTo((x - before.left) / before.width, 3);
+    expect((y - after.top) / after.height).toBeCloseTo((y - before.top) / before.height, 3);
+    // Shown once the wheel has settled.
+    await expect.element(level()).toHaveTextContent(`${Math.round(after.width / 8)}%`);
+  });
+
+  test('the wheel alone never zooms, and pans a zoomed picture', async () => {
+    await open([ridge], {zoom: {}});
+    const fit = shown().getBoundingClientRect();
+    wheel(fit.left + 10, fit.top + 10, {deltaY: 100});
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(shown().getBoundingClientRect().toJSON()).toEqual(fit.toJSON());
+
+    await userEvent.keyboard('++');
+    await expect.element(level()).toHaveTextContent('200%');
+    const zoomed = shown().getBoundingClientRect();
+    wheel(zoomed.left + 500, zoomed.top + 500, {deltaY: 100});
+    await expect.poll(() => shown().getBoundingClientRect().top).toBe(zoomed.top - 100);
+    expect(width()).toBe(1600);
+  });
+
+  test('a double click zooms to 250%, and another back to fit', async () => {
+    await open([ridge], {zoom: {}});
+    await userEvent.dblClick(shown());
+    await expect.element(level()).toHaveTextContent('250%');
+    expect(width()).toBe(2000);
+    await userEvent.dblClick(shown());
+    await expect.element(level()).toHaveTextContent('100%');
+    expect(width()).toBe(800);
+  });
+
+  test('the arrow keys step at fit, and pan a zoomed picture', async () => {
+    await open([ridge, lake], {zoom: {}});
+    await userEvent.keyboard('{ArrowRight}');
+    await expect.element(page.getByRole('dialog', {name: 'The lake'})).toBeVisible();
+
+    await userEvent.keyboard('++');
+    await expect.element(level()).toHaveTextContent('200%');
+    const zoomed = shown().getBoundingClientRect();
+    await userEvent.keyboard('{ArrowRight}');
+    await expect.poll(() => shown().getBoundingClientRect().left).toBeLessThan(zoomed.left);
+    await userEvent.keyboard('{ArrowDown}');
+    await expect.poll(() => shown().getBoundingClientRect().top).toBeLessThan(zoomed.top);
+    await expect.element(page.getByRole('dialog', {name: 'The lake'})).toBeVisible();
+  });
+
+  test('a mouse drags a zoomed picture without closing the viewer', async () => {
+    await open([ridge], {zoom: {}});
+    await userEvent.keyboard('++');
+    await expect.element(level()).toHaveTextContent('200%');
+    const zoomed = shown().getBoundingClientRect();
+    const x = Math.round(innerWidth / 2);
+    const y = Math.round(innerHeight / 2);
+    // The first move starts the drag, from where it gets to.
+    await userEvent.pointer([
+      {coords: {x, y}, keys: '[MouseLeft>]'},
+      {coords: {x: x - 10, y}},
+      {coords: {x: x - 130, y: y - 80}},
+      {keys: '[/MouseLeft]'},
+    ]);
+    await expect.poll(() => shown().getBoundingClientRect().left).toBeCloseTo(zoomed.left - 120, 0);
+    expect(shown().getBoundingClientRect().top).toBeCloseTo(zoomed.top - 80, 0);
+    await expect.element(page.getByRole('dialog')).toBeVisible();
+  });
+
+  test('the next picture starts at fit', async () => {
+    await open([ridge, lake], {zoom: {}});
+    await userEvent.click(button('Zoom in'));
+    await expect.element(level()).toHaveTextContent('150%');
+    await userEvent.click(button('Next image'));
+    await expect.element(page.getByRole('dialog', {name: 'The lake'})).toBeVisible();
+    await expect.element(level()).toHaveTextContent('100%');
+    expect(width()).toBe(800);
+  });
+});

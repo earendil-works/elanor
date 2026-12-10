@@ -25,6 +25,10 @@
       var(--semantic-dimension-space-padding-large),
       env(safe-area-inset-top)
     );
+    --image-viewer-edge-block-end: max(
+      var(--semantic-dimension-space-padding-large),
+      env(safe-area-inset-bottom)
+    );
     --image-viewer-edge-inline: max(
       var(--semantic-dimension-space-padding-large),
       env(safe-area-inset-left),
@@ -177,6 +181,15 @@
     transition: visibility var(--semantic-transition-fade-content);
   }
 
+  /* With zoom on, a mouse drags a zoomed picture. */
+  .picture[data-zoomed] [data-image-viewer-picture] {
+    cursor: grab;
+  }
+
+  .picture[data-zoomed]:active [data-image-viewer-picture] {
+    cursor: grabbing;
+  }
+
   .slot[data-status='error'] .zoom {
     visibility: hidden;
   }
@@ -190,15 +203,15 @@
     color: var(--semantic-color-text-on-media);
   }
 
-  .popup .control {
-    position: absolute;
+  /* The viewer's buttons, and every icon button in its groups, such as yours. */
+  .popup :is(.control, .group [data-icon-button]) {
     inline-size: var(--semantic-dimension-size-large);
     block-size: var(--semantic-dimension-size-large);
     color: var(--semantic-color-text-on-media);
     transition: opacity var(--semantic-transition-fade);
   }
 
-  .popup .control::before {
+  .popup :is(.control, .group [data-icon-button])::before {
     inline-size: var(--semantic-dimension-size-large);
     block-size: var(--semantic-dimension-size-large);
     background: var(--semantic-color-background-scrim);
@@ -207,7 +220,7 @@
   /* IconButton's hover and press shades replace its fill: layer them over the scrim instead, so a
      button keeps its scrim over a light picture. */
   @media (hover: hover) {
-    .popup .control[data-icon-button]:hover:not([data-disabled])::before {
+    .popup :is(.control, .group [data-icon-button]):hover:not([data-disabled])::before {
       background:
         linear-gradient(
           var(--semantic-color-background-fill-ghost-neutral-hover),
@@ -217,7 +230,7 @@
     }
   }
 
-  .popup .control[data-icon-button]:active:not([data-disabled])::before {
+  .popup :is(.control, .group [data-icon-button]):active:not([data-disabled])::before {
     background:
       linear-gradient(
         var(--semantic-color-background-fill-ghost-neutral-active),
@@ -226,9 +239,30 @@
       var(--semantic-color-background-scrim);
   }
 
+  .close,
+  .step {
+    position: absolute;
+  }
+
   .close {
     inset-block-start: var(--image-viewer-edge-block);
     inset-inline-end: var(--image-viewer-edge-inline);
+  }
+
+  .group {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    gap: var(--semantic-dimension-space-gap-x-small);
+    transition: opacity var(--semantic-transition-fade);
+  }
+
+  .zoomBar {
+    inset-block-end: var(--image-viewer-edge-block-end);
+    inset-inline: 0;
+    justify-content: center;
+    inline-size: fit-content;
+    margin-inline: auto;
   }
 
   .step {
@@ -254,6 +288,10 @@
     position: absolute;
     inset-block-start: var(--image-viewer-edge-block);
     inset-inline-start: var(--image-viewer-edge-inline);
+  }
+
+  .count,
+  .level {
     display: flex;
     align-items: center;
     block-size: var(--semantic-dimension-size-large);
@@ -266,14 +304,22 @@
     transition: opacity var(--semantic-transition-fade);
   }
 
-  .popup[data-dragging] :is(.control, .count) {
+  /* As wide as "2000%", so the buttons beside it don't move as it changes. */
+  .level {
+    justify-content: center;
+    /* stylelint-disable-next-line design-tokens/no-hardcoded-token-values -- Five characters of the readout, in its own font. */
+    min-inline-size: 5ch;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .popup[data-dragging] :is(.control, .count, .group) {
     opacity: var(--semantic-number-opacity-hidden);
     pointer-events: none;
   }
 
   @media (pointer: coarse) {
     /* 48px targets; the 40px fill stays in place. */
-    .popup .control {
+    .popup :is(.control, .group [data-icon-button]) {
       inline-size: var(--semantic-dimension-size-x-large);
       block-size: var(--semantic-dimension-size-x-large);
     }
@@ -285,6 +331,18 @@
       );
       inset-inline-end: calc(
         var(--image-viewer-edge-inline) -
+          (var(--semantic-dimension-size-x-large) - var(--semantic-dimension-size-large)) / 2
+      );
+    }
+
+    /* The 48px targets touch; their fills keep 8px apart. */
+    .group {
+      gap: 0;
+    }
+
+    .zoomBar {
+      inset-block-end: calc(
+        var(--image-viewer-edge-block-end) -
           (var(--semantic-dimension-size-x-large) - var(--semantic-dimension-size-large)) / 2
       );
     }
@@ -309,6 +367,7 @@
 
   @media (forced-colors: active) {
     .count,
+    .level,
     .broken {
       color: CanvasText;
     }

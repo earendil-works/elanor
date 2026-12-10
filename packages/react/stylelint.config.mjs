@@ -60,6 +60,7 @@ const strictConfig = createStrictConfig({
     '--image-viewer-zoom',
     // Internal: the controls' distance from the screen edges, outside the safe area.
     '--image-viewer-edge-block',
+    '--image-viewer-edge-block-end',
     '--image-viewer-edge-inline',
     // Base UI's ScrollArea.Viewport (and the static behavior): the distance (px) to each end of its
     // content, for the scroll area's and Ticker.Detail's fades.
