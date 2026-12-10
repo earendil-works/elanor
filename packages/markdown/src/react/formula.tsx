@@ -43,7 +43,7 @@ export function Formula({tex, layout, engine}: FormulaProps) {
   const drawn = useStylesApplied<HTMLSpanElement>(shown);
   const delimiter = layout === 'inline' ? '$' : '$$';
   const attributes = {
-    className: layout === 'display' ? styles.display : undefined,
+    className: layout === 'display' ? `${styles.formula} ${styles.display}` : styles.formula,
     'data-tex': `${delimiter}${tex}${delimiter}`,
     'data-state': shown === null && drawing.state === 'drawn' ? 'source' : drawing.state,
     'data-reveal': 'whole',

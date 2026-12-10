@@ -70,6 +70,12 @@
     min-inline-size: calc(var(--markdown-column-line) * 1ch);
   }
 
+  /* A drawn formula at 1.15 times the text's size, where KaTeX's own is 1.21: its letters as tall as
+     the text's (the Math spec). KaTeX's style sheet sizes `.katex` in it, outside any layer. */
+  .formula[data-state='drawn'] {
+    font-size: calc(100% * 1.15 / 1.21);
+  }
+
   /* A formula on its own: centred on its line, scrolling sideways when wider than the text. */
   .display {
     display: block;

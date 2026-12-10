@@ -83,8 +83,8 @@ test('a formula shows its TeX until the renderer loads, and draws at once on the
 
   const first = await mount(<Formula tex="x^2" layout="inline" engine={engine} />);
   await settle();
-  expect(first.container.innerHTML).toBe(
-    '<span data-tex="$x^2$" data-state="drawn" data-reveal="whole"><b>inline:x^2</b></span>',
+  expect(first.container.innerHTML).toMatch(
+    /^<span class="[^"]*" data-tex="\$x\^2\$" data-state="drawn" data-reveal="whole"><b>inline:x\^2<\/b><\/span>$/,
   );
   await first.unmount();
 
