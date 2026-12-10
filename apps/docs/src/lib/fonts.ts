@@ -1,4 +1,4 @@
-import {access, readFile, stat} from 'node:fs/promises';
+import {readFile, stat} from 'node:fs/promises';
 import {resolve} from 'node:path';
 
 import {type ApiToken, type ApiTokenValue, loadTokens} from './api.ts';
@@ -9,36 +9,40 @@ import {firstFamily, tokenAreaHref, tokenAreaPage, tokenBrandOptions} from './to
 
 interface FamilySpec {
   readonly stylesheet: string;
-  readonly license: string;
+  /** Every license file the stylesheet's fonts need, in `licenses/`. */
+  readonly licenses: readonly string[];
   readonly role: string;
   readonly sample: string;
 }
 
 const familySpecs: readonly FamilySpec[] = [
   {
-    stylesheet: 'mallos-serif.css',
-    license: 'mallos-serif.txt',
+    stylesheet: 'niphra-serif.css',
+    licenses: ['niphra-serif.txt', 'niphra-serif-extended.txt', 'niphra-arabic.txt'],
     role: 'Serif for text and headings.',
     sample: 'Sphinx of black quartz, judge my vow.',
   },
   {
-    stylesheet: 'commit-mono.css',
-    license: 'commit-mono.txt',
+    stylesheet: 'niphra-sans.css',
+    licenses: ['niphra-sans.txt', 'niphra-arabic.txt'],
+    role: 'Sans-serif, made from Alegreya Sans.',
+    sample: 'Sphinx of black quartz, judge my vow.',
+  },
+  {
+    stylesheet: 'niphra-mono.css',
+    licenses: ['niphra-mono.txt'],
     role: 'Monospace for code.',
     sample: 'if (count >= 10) stop();',
   },
   {
     stylesheet: 'departure-mono.css',
-    license: 'departure-mono.txt',
+    licenses: ['departure-mono.txt'],
     role: 'Pixel monospace for Lefos.',
     sample: 'Pack my box with five dozen liquor jugs.',
   },
 ];
 
 const licensesHref = 'https://github.com/earendil-works/elanor/blob/main/packages/fonts/licenses';
-
-/** Served by `pages/fonts/files/[file].ts`. */
-const fontDownloadHref = (file: string) => `/fonts/files/${file}`;
 
 export interface FontLink {
   readonly label: string;
@@ -53,6 +57,23 @@ export interface FontFace {
   /** No file has this face; the browser synthesizes it. */
   readonly synthesized: boolean;
 }
+
+/** A variable font: the sample at one of `stops`, `regular` first, upright or, with `italic`, slanted. */
+export interface VariableFontSpecimen {
+  readonly kind: 'variable';
+  readonly stops: readonly number[];
+  readonly regular: number;
+  readonly italic: boolean;
+}
+
+/** Static fonts: the sample once per face. */
+export interface StaticFontSpecimen {
+  readonly kind: 'static';
+  readonly faces: readonly FontFace[];
+}
+
+/** How the page shows a family's weights. */
+export type FontSpecimen = VariableFontSpecimen | StaticFontSpecimen;
 
 /** The text styles and family tokens that use a family in one brand. */
 export interface FontUsage {
@@ -70,12 +91,15 @@ export interface FontFamily {
   readonly stylesheet: string;
   readonly role: string;
   readonly sample: string;
-  readonly faces: readonly FontFace[];
+  readonly specimen: FontSpecimen;
+  /** The lightest to the boldest weight, e.g. `100–900`. */
+  readonly weights: string;
+  /** E.g. `normal, italic`. */
+  readonly styles: string;
   /** E.g. `4 WOFF2 files, 35–43 KB each`. */
   readonly files: string;
-  /** Desktop font files, one per face that has one. */
-  readonly downloads: readonly FontLink[];
-  readonly license: FontLink;
+  /** SIL OFL 1.1 license files, labelled by filename. */
+  readonly licenses: readonly FontLink[];
   readonly usage: readonly FontUsage[];
 }
 
@@ -100,23 +124,28 @@ interface FaceRule {
   readonly format: string;
 }
 
+/** The stylesheet's web font faces; faces of device fonts (`local()`, such as a metric-matched fallback) are skipped. */
 function faceRules(css: string, stylesheet: string): FaceRule[] {
-  return [...css.matchAll(/@font-face\s*\{([^}]*)\}/g)].map(([, block = '']) => {
+  const rules: FaceRule[] = [];
+  for (const [, block = ''] of css.matchAll(/@font-face\s*\{([^}]*)\}/g)) {
     const read = (property: string) => {
       const value = new RegExp(`${property}:\\s*([^;]+);`).exec(block)?.[1]?.trim();
       if (!value) throw new Error(`${stylesheet}: @font-face without ${property}`);
       return value;
     };
-    const src = /url\('\.\/files\/([^']+)'\)\s*format\('([^']+)'\)/.exec(read('src'));
-    if (!src?.[1] || !src[2]) throw new Error(`${stylesheet}: unexpected src ${read('src')}`);
-    return {
+    const src = read('src');
+    if (src.startsWith('local(')) continue;
+    const url = /url\('\.\/files\/([^']+)'\)\s*format\('([^']+)'\)/.exec(src);
+    if (!url?.[1] || !url[2]) throw new Error(`${stylesheet}: unexpected src ${src}`);
+    rules.push({
       family: read('font-family').replaceAll(/['"]/g, ''),
       weight: read('font-weight'),
       style: read('font-style'),
-      file: src[1],
-      format: src[2],
-    };
-  });
+      file: url[1],
+      format: url[2],
+    });
+  }
+  return rules;
 }
 
 /** `400` → `['400']`; a variable range `400 700` → `['400', '700']`. */
@@ -124,29 +153,20 @@ const weightsOf = (weight: string) => weight.split(/\s+/);
 const faceLabel = (weight: string, style: string) =>
   style === 'normal' ? weight : `${weight} ${style}`;
 const kilobytes = (bytes: number) => Math.round(bytes / 1000);
-const exists = (path: string) =>
-  access(path).then(
-    () => true,
-    () => false,
+
+/**
+ * The weights a variable font's preview offers from `lightest` to `boldest`: every hundred when there are at most
+ * five, else the lightest, light (300), `regular`, bold (700) and the boldest.
+ */
+function previewStops(lightest: number, boldest: number, regular: number): number[] {
+  const hundreds = Array.from(
+    {length: Math.floor((boldest - lightest) / 100) + 1},
+    (_, index) => lightest + index * 100,
   );
-
-/** The `.otf` next to a web font, if any. */
-async function desktopFile(file: string): Promise<string | undefined> {
-  const otf = file.replace(/\.[^.]+$/, '.otf');
-  return (await exists(resolve(fontsDist, 'files', otf))) ? otf : undefined;
-}
-
-/** Every desktop file, for the download route. */
-export async function fontDownloads(): Promise<string[]> {
-  const files: string[] = [];
-  for (const spec of familySpecs) {
-    const css = await readFile(resolve(fontsDist, spec.stylesheet), 'utf8');
-    for (const rule of faceRules(css, spec.stylesheet)) {
-      const otf = await desktopFile(rule.file);
-      if (otf) files.push(otf);
-    }
-  }
-  return files;
+  if (hundreds.length <= 5) return hundreds;
+  return [...new Set([lightest, 300, regular, 700, boldest])]
+    .filter((weight) => weight >= lightest && weight <= boldest)
+    .sort((a, b) => a - b);
 }
 
 // Tokens
@@ -226,6 +246,30 @@ function usageOf(name: string, brands: readonly BrandTypography[]): FontUsage[] 
 
 // Page
 
+/** The preview of a variable font, or the faces of static fonts; `faces` has one rule per weight and style. */
+function specimenOf(faces: readonly FaceRule[], lightest: number, boldest: number): FontSpecimen {
+  // A variable font's face covers a weight range (`400 700`).
+  if (faces.some((rule) => weightsOf(rule.weight).length > 1)) {
+    const regular = Math.min(Math.max(400, lightest), boldest);
+    return {
+      kind: 'variable',
+      stops: previewStops(lightest, boldest, regular),
+      regular,
+      italic: faces.some((rule) => rule.style === 'italic'),
+    };
+  }
+  const shown: FontFace[] = faces.map((rule) => ({
+    label: faceLabel(rule.weight, rule.style),
+    weight: rule.weight,
+    style: rule.style,
+    synthesized: false,
+  }));
+  // Text styles use bold; without a bold file, show the synthesized face.
+  if (boldest < 600)
+    shown.push({label: '700, synthesized', weight: '700', style: 'normal', synthesized: true});
+  return {kind: 'static', faces: shown};
+}
+
 async function family(spec: FamilySpec, brands: readonly BrandTypography[]): Promise<FontFamily> {
   const rules = faceRules(
     await readFile(resolve(fontsDist, spec.stylesheet), 'utf8'),
@@ -241,30 +285,19 @@ async function family(spec: FamilySpec, brands: readonly BrandTypography[]): Pro
   const low = Math.min(...sizes);
   const high = Math.max(...sizes);
   const formats = [...new Set(rules.map((rule) => rule.format.toUpperCase()))].join(', ');
+  // A face can be split into several files by unicode-range (Latin, Greek, Arabic …); each style is shown once.
+  const styles = [...new Map(rules.map((rule) => [`${rule.weight} ${rule.style}`, rule])).values()];
   const files =
     rules.length === 1
       ? `1 ${formats} file, ${low} KB`
-      : `${rules.length} ${formats} files, ${low === high ? low : `${low}–${high}`} KB each`;
+      : `${rules.length} ${formats} files, ${low === high ? low : `${low}–${high}`} KB each` +
+        (rules.length > styles.length
+          ? ', split by script: a page loads the ones its text needs'
+          : '');
 
-  // A variable font's face covers a weight range (`400 700`): show its lightest and boldest weight.
-  const faces: FontFace[] = rules.flatMap((rule) =>
-    weightsOf(rule.weight).map((weight) => ({
-      label: faceLabel(weight, rule.style),
-      weight,
-      style: rule.style,
-      synthesized: false,
-    })),
-  );
-  // Text styles use bold; without a bold file, show the synthesized face.
-  if (!rules.some((rule) => Math.max(...weightsOf(rule.weight).map(Number)) >= 600))
-    faces.push({label: '700, synthesized', weight: '700', style: 'normal', synthesized: true});
-
-  const downloads: FontLink[] = [];
-  for (const rule of rules) {
-    const otf = await desktopFile(rule.file);
-    if (otf)
-      downloads.push({label: faceLabel(rule.weight, rule.style), href: fontDownloadHref(otf)});
-  }
+  const weights = styles.flatMap((rule) => weightsOf(rule.weight).map(Number));
+  const lightest = Math.min(...weights);
+  const boldest = Math.max(...weights);
 
   return {
     id: spec.stylesheet.replace(/\.css$/, ''),
@@ -272,10 +305,11 @@ async function family(spec: FamilySpec, brands: readonly BrandTypography[]): Pro
     stylesheet: spec.stylesheet,
     role: spec.role,
     sample: spec.sample,
-    faces,
+    specimen: specimenOf(styles, lightest, boldest),
+    weights: lightest === boldest ? `${lightest}` : `${lightest}–${boldest}`,
+    styles: [...new Set(styles.map((rule) => rule.style))].join(', '),
     files,
-    downloads,
-    license: {label: 'SIL OFL 1.1', href: `${licensesHref}/${spec.license}`},
+    licenses: spec.licenses.map((file) => ({label: file, href: `${licensesHref}/${file}`})),
     usage: usageOf(name, brands),
   };
 }

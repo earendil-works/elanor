@@ -4,7 +4,14 @@ export const packages = [
   [
     '@earendil-works/elanor-fonts',
     'packages/fonts',
-    ['licenses/mallos-serif.txt', 'licenses/commit-mono.txt', 'licenses/departure-mono.txt'],
+    [
+      'licenses/niphra-serif.txt',
+      'licenses/niphra-serif-extended.txt',
+      'licenses/niphra-arabic.txt',
+      'licenses/niphra-sans.txt',
+      'licenses/niphra-mono.txt',
+      'licenses/departure-mono.txt',
+    ],
   ],
   [
     '@earendil-works/elanor-icons-react',

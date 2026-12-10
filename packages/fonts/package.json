@@ -1,7 +1,7 @@
 {
   "name": "@earendil-works/elanor-fonts",
   "version": "0.1.0",
-  "description": "Mallos Serif, Commit Mono, and DepartureMono fonts with self-hosted CSS entry points.",
+  "description": "Niphra Serif, Niphra Sans, Niphra Mono, and DepartureMono fonts with self-hosted CSS entry points.",
   "license": "OFL-1.1",
   "repository": {
     "type": "git",
@@ -26,8 +26,9 @@
     "README.md"
   ],
   "exports": {
-    "./mallos-serif.css": "./mallos-serif.css",
-    "./commit-mono.css": "./commit-mono.css",
+    "./niphra-serif.css": "./niphra-serif.css",
+    "./niphra-sans.css": "./niphra-sans.css",
+    "./niphra-mono.css": "./niphra-mono.css",
     "./departure-mono.css": "./departure-mono.css",
     "./files/*": "./files/*",
     "./licenses/*": "./licenses/*"
