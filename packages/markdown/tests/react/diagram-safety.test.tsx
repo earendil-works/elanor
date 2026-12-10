@@ -274,10 +274,21 @@ test('a drawing it passes, it writes again with its ids prefixed and its links w
       'p-',
     ),
   ).toEqual({
-    svg: '<svg aria-labelledby="p-t p-d" role="img"><title id="p-t">T</title><desc ID="p-d">D</desc><defs><linearGradient id="p-g"/></defs><rect fill="url(#p-g)" style="stroke:url(\'#p-g\')"/><use xlink:href="#p-g"/><a href="https://example.com" target="_blank" rel="noopener noreferrer"><text>x</text></a><a href="#p-t" rel="noopener noreferrer"><text>y</text></a></svg>',
+    svg: '<svg aria-labelledby="p-t p-d" role="img"><title id="p-t">T</title><desc ID="p-d">D</desc><defs><linearGradient id="p-g"/></defs><rect fill="url(#p-g)" data-markdown-style="0"/><use xlink:href="#p-g"/><a href="https://example.com" target="_blank" rel="noopener noreferrer"><text>x</text></a><a href="#p-t" rel="noopener noreferrer"><text>y</text></a></svg>',
+    // Its style aside, for the page to set through the CSSOM, in place of the attribute.
+    styles: ["stroke:url('#p-g')"],
     labelledBy: 'p-t p-d',
     describedBy: null,
     risk: null,
+  });
+});
+
+test('a drawing’s own mark of a kept style goes: only the check marks one', () => {
+  expect(
+    checkedSvg('<svg><g data-markdown-style="0"/><g style="fill:red"/></svg>', 'p-'),
+  ).toMatchObject({
+    svg: '<svg><g/><g data-markdown-style="0"/></svg>',
+    styles: ['fill:red'],
   });
 });
 

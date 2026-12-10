@@ -1,9 +1,11 @@
 import {InlineCode} from '@earendil-works/elanor-react';
+import {useMemo} from 'react';
 
 import type {MathEngine} from '../engines/index.ts';
 import type {MarkdownMathProps} from './components.ts';
 import {useDrawing} from './drawing.ts';
 import {useInserted, useStylesApplied} from './inserted.ts';
+import {stylesAside} from './styles-aside.ts';
 
 import styles from './markdown.module.css';
 
@@ -31,16 +33,18 @@ export function Formula({tex, layout, engine}: FormulaProps) {
     (drawer) => drawer.peek(tex, layout),
     (drawer) => drawer.draw(tex, layout),
   );
-  // The engine's Trusted Types policy makes it insertable. Should it refuse the formula, its TeX
-  // shows, and the refusal is reported once.
+  // Its styles aside, to set once it's in the page; then the engine's Trusted Types policy makes it
+  // insertable. Should it refuse the formula, its TeX shows, and the refusal is reported once.
+  const drawn = drawing.state === 'drawn' ? drawing.result : null;
+  const aside = useMemo(() => (drawn === null ? null : stylesAside(drawn)), [drawn]);
   const inserted = useInserted(
-    drawing.state === 'drawn' ? drawing.result : null,
+    aside?.markup ?? null,
     engine?.trustedTypesPolicy,
     asDrawn,
     'The page refused a formula’s HTML, so it shows as its TeX.',
   );
   const shown = inserted !== null && inserted.refusal === null ? inserted.html : null;
-  const drawn = useStylesApplied<HTMLSpanElement>(shown);
+  const styled = useStylesApplied<HTMLSpanElement>(shown, aside?.styles);
   const delimiter = layout === 'inline' ? '$' : '$$';
   const attributes = {
     className: layout === 'display' ? `${styles.formula} ${styles.display}` : styles.formula,
@@ -50,7 +54,7 @@ export function Formula({tex, layout, engine}: FormulaProps) {
   };
   // A span also for a formula on its own: one in a line of text is inside a paragraph.
   return shown !== null ? (
-    <span {...attributes} ref={drawn} dangerouslySetInnerHTML={{__html: shown}} />
+    <span {...attributes} ref={styled} dangerouslySetInnerHTML={{__html: shown}} />
   ) : (
     <span {...attributes}>
       <InlineCode>{tex}</InlineCode>

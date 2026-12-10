@@ -1,6 +1,7 @@
 // A page whose CSP allows only its own style sheets (`style-src 'self'`, no `'unsafe-inline'`), as a
-// header would make it: it drops the `style` attributes in markup, and KaTeX's and Pele's markup
-// draws with them. A formula keeps its height, and a diagram its fills.
+// header would make it: it drops the `style` attributes in markup, and reports each, and KaTeX's and
+// Pele's markup draws with them. A formula keeps its height, and a diagram its fills, and neither
+// sets off a report.
 import 'katex/dist/katex.min.css';
 import katex from 'katex';
 import * as pele from 'pele/lazy';
@@ -12,10 +13,17 @@ import {beforeAll, expect, test, vi} from 'vitest';
 import {katexMath, peleDiagrams} from '../../src/engines/index.ts';
 import {Diagram, Formula} from '../../src/react/index.ts';
 
+/** The page's reports of what its CSP refused, by what was refused: an attribute's sample. */
+const violations: string[] = [];
+
 beforeAll(() => {
+  document.addEventListener('securitypolicyviolation', (event) =>
+    violations.push(`${event.violatedDirective}: ${event.sample}`),
+  );
   const policy = document.createElement('meta');
   policy.httpEquiv = 'Content-Security-Policy';
-  policy.content = "style-src 'self'";
+  // `'report-sample'`: a report names the start of what it refused.
+  policy.content = "style-src 'self' 'report-sample'";
   document.head.append(policy);
 });
 
@@ -71,4 +79,36 @@ test('a diagram’s shapes keep their fills', async () => {
   // Without its style, a shape paints in SVG's default fill, black.
   expect(fills.filter((fill) => fill === 'rgb(0, 0, 0)')).toEqual([]);
   remove();
+});
+
+/** Has the page refuse a style of its own, and waits for its report: reports come in order. */
+async function refusedStyle(color: string) {
+  document.createElement('div').innerHTML = `<span style="color: ${color}"></span>`;
+  await expect.poll(() => violations.at(-1)).toMatch(new RegExp(`color: ${color}`));
+}
+
+test('a formula and a diagram draw without a style the page refuses', async () => {
+  // From here on, only this test's reports.
+  await refusedStyle('blue');
+  violations.length = 0;
+  const formula = await mounted(
+    createElement(Formula, {
+      tex: 'x=\\frac{-b\\pm\\sqrt{b^2-4ac}}{2a}',
+      layout: 'display',
+      engine: katexMath(async () => katex),
+    }),
+  );
+  const diagram = await mounted(
+    createElement(Diagram, {
+      source: 'flowchart LR\n  A[Request] --> B{Cached?}',
+      engine: peleDiagrams(async () => pele),
+    }),
+  );
+  expect(formula.page.querySelector('[data-state]')?.getAttribute('data-state')).toBe('drawn');
+  expect(diagram.page.querySelector('figure')?.getAttribute('data-state')).toBe('drawn');
+  // A style the page refuses after them: its report comes after any of theirs.
+  await refusedStyle('red');
+  expect(violations.slice(0, -1)).toEqual([]);
+  formula.remove();
+  diagram.remove();
 });

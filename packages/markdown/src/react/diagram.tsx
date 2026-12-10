@@ -36,8 +36,9 @@ const contained = {contain: 'paint'} as const;
  * A Mermaid diagram, drawn by `engine`. Until the engine has drawn it, and when it can't, its
  * source shows as a `CodeBlock`. So does a drawing that could run or load something, such as one
  * with a script, an event handler, `foreignObject`, a link that isn't to a web or mail address, or
- * a `style` element: the engine draws what a text says, and the text may come from anyone. The drawing's ids get a prefix of their own, so they name nothing outside it, and its
- * links `rel="noopener noreferrer"`. Renders `data-state` (`loading`, `drawn` or `source`) and,
+ * a `style` element: the engine draws what a text says, and the text may come from anyone. The
+ * drawing's ids get a prefix of their own, so they name nothing outside it, and its links
+ * `rel="noopener noreferrer"`. Renders `data-state` (`loading`, `drawn` or `source`) and,
  * drawn, `data-reveal="whole"`.
  */
 export function Diagram({source, engine, label = 'Diagram'}: DiagramProps) {
@@ -72,7 +73,10 @@ export function Diagram({source, engine, label = 'Diagram'}: DiagramProps) {
     checkedAgain,
     'The page refused a diagram’s drawing, so it shows as its source.',
   );
-  const drawn = useStylesApplied<HTMLElement>(inserted?.html ?? null);
+  const drawn = useStylesApplied<HTMLElement>(
+    inserted?.html ?? null,
+    checked?.risk === null ? checked.styles : undefined,
+  );
   return checked !== null &&
     checked.risk === null &&
     inserted !== null &&

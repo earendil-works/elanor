@@ -1,6 +1,7 @@
 import {useEffect, useLayoutEffect, useMemo, useRef, type RefObject} from 'react';
 
 import type {TrustedMarkup, TrustedTypesPolicy} from '../engines/index.ts';
+import {styleMark} from './styles-aside.ts';
 
 /** Markup an engine drew as it goes into the page: what a Trusted Types policy made, or a string. */
 export type InsertedMarkup = TrustedMarkup | string;
@@ -68,25 +69,31 @@ export function useInserted(
 }
 
 /**
- * A ref for the element a part inserts `markup` into. Once the markup is in, each `style` attribute
- * in it, and the part's own, is set again through its element's `style`: a page whose CSP allows no
- * `'unsafe-inline'` styles drops styles written in markup, also in server-rendered HTML, and
- * applies those set through the CSSOM. They're the markup's own styles, which whatever checked the
- * markup has checked, and the part's, which keep the markup in its box. Runs again when the markup
- * changes.
+ * A ref for the element a part inserts `markup` into. Once the markup is in, each element marked in
+ * it (`stylesAside`) gets its style through the CSSOM, and the part its own `style` attribute
+ * again: a page whose CSP allows no `'unsafe-inline'` styles refuses, and reports, styles written
+ * in markup, also in server-rendered HTML, and applies those set through the CSSOM. They're the
+ * markup's own styles, which whatever checked the markup has checked, and the part's, which keep
+ * the markup in its box. Runs again when the markup changes.
  */
 export function useStylesApplied<Part extends Element>(
   markup: InsertedMarkup | null,
+  styles: readonly string[] | undefined,
 ): RefObject<Part | null> {
   const part = useRef<Part>(null);
   useLayoutEffect(() => {
-    const own = part.current?.hasAttribute('style') === true ? [part.current] : [];
-    for (const element of [...own, ...(part.current?.querySelectorAll('[style]') ?? [])]) {
-      if (!('style' in element) || !(element.style instanceof CSSStyleDeclaration)) continue;
+    const own = part.current;
+    if (own !== null && 'style' in own && own.style instanceof CSSStyleDeclaration) {
       // Set through the CSSOM, the declarations write the attribute again, in its place.
-      element.style.cssText = element.getAttribute('style') ?? '';
+      if (own.hasAttribute('style')) own.style.cssText = own.getAttribute('style') ?? '';
     }
-  }, [markup]);
+    for (const element of own?.querySelectorAll(`[${styleMark}]`) ?? []) {
+      const style = styles?.[Number(element.getAttribute(styleMark))];
+      element.removeAttribute(styleMark);
+      if (style === undefined || !('style' in element)) continue;
+      if (element.style instanceof CSSStyleDeclaration) element.style.cssText = style;
+    }
+  }, [markup, styles]);
   return part;
 }
 

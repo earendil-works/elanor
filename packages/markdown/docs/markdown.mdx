@@ -114,7 +114,7 @@ Without either policy, formulas and diagrams show their source and report why on
 
 ### A page's CSP
 
-A page whose CSP allows only its own style sheets, such as `style-src 'self'` without `'unsafe-inline'`, drops the `style` attributes in markup. KaTeX's HTML and Pele's SVG draw with them: a fraction's lines would stack on one another, and a diagram's shapes would fill black. So `Formula` and `Diagram` move each `style` attribute of their markup to the element's `style` once it's in the page, where such a CSP applies it. They're the markup's own styles: `Diagram` checks a drawing's before it goes in. Load `markdown.css` and KaTeX's style sheet from your own origin, as such a CSP requires.
+A page whose CSP allows only its own style sheets, such as `style-src 'self'` without `'unsafe-inline'`, drops the `style` attributes in markup, and reports each one to its `report-uri` or `report-to`. KaTeX's HTML and Pele's SVG draw with them: a fraction's lines would stack on one another, and a diagram's shapes would fill black. So `Formula` and `Diagram` take each `style` attribute out of their markup before it goes into the page, mark its place, and set it through the element's `style` once the markup is in: such a CSP applies it, and reports nothing. They're the markup's own styles: `Diagram` checks a drawing's before it goes in. Load `markdown.css` and KaTeX's style sheet from your own origin, as such a CSP requires.
 
 ## Tables
 

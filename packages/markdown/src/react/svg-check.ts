@@ -14,6 +14,7 @@
 // element fails it: CSS in a drawing's attributes is read alone, for what it could load.
 
 import {linkTarget} from '../core/safety.ts';
+import {styleMark} from './styles-aside.ts';
 
 /** Still SVG: no scripts, `foreignObject`, pictures, filters, animations or style elements. */
 const elements = new Set([
@@ -162,17 +163,20 @@ function rewritten(element: string, name: string, value: string, prefix: string)
   // Its own replaces it.
   if (element === 'a' && lower === 'rel') return null;
   // A drawing takes no focus of its own as it shows, and sets no tab order: a link has its tab
-  // stop anyway, in the text's order.
-  if (lower === 'autofocus' || lower === 'tabindex') return null;
+  // stop anyway, in the text's order. Only the check marks a style it kept aside.
+  if (lower === 'autofocus' || lower === 'tabindex' || lower === styleMark) return null;
   const read = decoded(value) ?? '';
   if (lower === 'id') return escaped(prefix + read);
   if (idReferences.has(lower)) return escaped(prefixedIds(read, prefix));
   if (lower.slice(lower.lastIndexOf(':') + 1) === 'href') {
     return escaped(fragment.test(read) ? read.replace(fragment, `#${prefix}`) : read);
   }
-  localUrl.lastIndex = 0;
-  return escaped(read.replaceAll(localUrl, (_, quote: string) => `url(${quote}#${prefix}`));
+  return escaped(prefixedUrls(read, prefix));
 }
+
+/** CSS with `prefix` before each id a `url(#…)` names. */
+const prefixedUrls = (css: string, prefix: string) =>
+  css.replaceAll(localUrl, (_, quote: string) => `url(${quote}#${prefix}`);
 
 /** Elements whose content is text alone: in a page, the parser reads theirs as HTML. */
 const textOnly = new Set(['title', 'desc']);
@@ -184,6 +188,8 @@ const textOnly = new Set(['title', 'desc']);
 export type CheckedSvg =
   | {
       readonly svg: string;
+      /** The drawing's `style` attributes, kept aside: `svg` marks each one's place. */
+      readonly styles: readonly string[];
       readonly labelledBy: string | null;
       readonly describedBy: string | null;
       readonly risk: null;
@@ -207,6 +213,7 @@ export function checkedSvg(svg: string, prefix: string): CheckedSvg {
   }
   const fail = (risk: string) => ({svg: null, risk}) as const;
   const written: string[] = [];
+  const styles: string[] = [];
   let labelledBy: string | null = null;
   let describedBy: string | null = null;
   // The open elements, the innermost last, as the page's parser keeps them; and whether the root
@@ -249,13 +256,24 @@ export function checkedSvg(svg: string, prefix: string): CheckedSvg {
     const root = parent === undefined;
     if (root && element !== 'svg') return fail(`a drawing whose root is ${start?.[1]}`);
     written.push(start?.[0] ?? '');
+    let styled = false;
     for (let found = matchAt(attribute); found !== null; found = matchAt(attribute)) {
       const [, name = '', value = ''] = found;
       const risk = attributeRisk(element, name, value);
       if (risk !== null) return fail(risk);
+      const lower = name.toLowerCase();
+      // A style waits aside for the page, which may refuse it in markup and set it through the
+      // CSSOM: its first, as the page keeps the first of an attribute.
+      if (lower === 'style') {
+        if (!styled) {
+          styles.push(prefixedUrls(decoded(value) ?? '', prefix));
+          written.push(` ${styleMark}="${styles.length - 1}"`);
+          styled = true;
+        }
+        continue;
+      }
       const kept = rewritten(element, name, value, prefix);
       if (kept !== null) written.push(` ${name}="${kept}"`);
-      const lower = name.toLowerCase();
       if (root && lower === 'aria-labelledby')
         labelledBy ??= prefixedIds(decoded(value) ?? '', prefix);
       if (root && lower === 'aria-describedby')
@@ -274,7 +292,7 @@ export function checkedSvg(svg: string, prefix: string): CheckedSvg {
   }
   if (open.length > 0) return fail(`the element ${open.at(-1)} left open`);
   if (!closed) return fail('no drawing');
-  return {svg: written.join(''), labelledBy, describedBy, risk: null};
+  return {svg: written.join(''), styles, labelledBy, describedBy, risk: null};
 }
 
 /** What in `svg` could run or load something, or `null` when `checkedSvg` passes it. */
