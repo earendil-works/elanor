@@ -30,7 +30,8 @@ export default defineConfig({
       enabled: true,
       headless: true,
       screenshotFailures: false,
-      // Movement transitions become instant, as the motion tokens make them for a person who asks.
+      // Movement transitions become instant, as the motion tokens make them for a person who asks,
+      // and one device pixel per CSS pixel, also when someone runs the tests headed on a HiDPI screen.
       provider: playwright({contextOptions: {reducedMotion: 'reduce', deviceScaleFactor: 1}}),
       viewport: {width: 1024, height: 768},
       instances: [{browser: 'chromium'}],
