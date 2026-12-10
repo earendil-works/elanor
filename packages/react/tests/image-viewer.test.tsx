@@ -4,7 +4,7 @@ import {cdp, page, userEvent} from 'vitest/browser';
 
 import type {ImageViewerItem} from '../src/image-viewer/handle.ts';
 import * as ImageViewer from '../src/image-viewer/index.ts';
-import type {ImageViewerZoom} from '../src/image-viewer/zoom.ts';
+import type {ImageViewerZoomOption} from '../src/image-viewer/zoom.ts';
 import {nextFrames, render} from './render.tsx';
 
 /** A picture 800 × 500 px: smaller than the stage, so its fitted width is its own, 800 px. */
@@ -32,7 +32,7 @@ const flow: ImageViewerItem = {
 };
 
 interface ViewerProps {
-  readonly zoom?: ImageViewerZoom;
+  readonly zoom?: ImageViewerZoomOption;
   readonly renderItem?: (item: ImageViewerItem) => ReactNode;
   readonly actions?: ReactNode;
 }

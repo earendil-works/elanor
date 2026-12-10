@@ -2,7 +2,7 @@ import {createContext, use, type RefObject} from 'react';
 
 import type {Gestures, ImageViewerCloseReason, ZoomLevel} from './gestures.ts';
 import type {ImageViewerItem} from './handle.ts';
-import type {ImageViewerZoom} from './zoom.ts';
+import type {ImageViewerZoomOption} from './zoom.ts';
 
 export type ImageViewerStepReason = 'swipe' | 'keyboard' | 'increment-press' | 'decrement-press';
 export type ImageViewerStepEvent = PointerEvent | MouseEvent | KeyboardEvent;
@@ -62,7 +62,7 @@ export interface ImageViewerPopupContextValue {
   readonly popup: () => HTMLDivElement | null;
   readonly backdrop: () => HTMLDivElement | null;
   /** Popup's `zoom`, as last rendered. */
-  readonly zoomOption: () => ImageViewerZoom;
+  readonly zoomOption: () => ImageViewerZoomOption;
   /** Lends the Picture's gestures to the keys and the zoom buttons; returns the undo. */
   readonly connect: (gestures: Gestures) => () => void;
   readonly settled: (level: ZoomLevel) => void;

@@ -16,6 +16,7 @@ import {
   useEffect,
   useEffectEvent,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -38,6 +39,7 @@ import {
   type ImageViewerContextValue,
   type ImageViewerPopupContextValue,
   type ImageViewerStepReason,
+  type ImageViewerZoomContextValue,
   type Placeholder,
 } from './context.ts';
 import {aim, focusable, landing, placeholderOf} from './flight.ts';
@@ -49,7 +51,7 @@ import {
   type ImageViewerItem,
   type RootLink,
 } from './handle.ts';
-import type {ImageViewerZoom} from './zoom.ts';
+import type {ImageViewerZoomOption} from './zoom.ts';
 
 import styles from './image-viewer.module.css';
 
@@ -300,7 +302,7 @@ export interface ImageViewerPopupProps extends Omit<BaseDialog.Popup.Props, 'fin
    * `{}` lets a person zoom with the mouse, the trackpad, the keyboard and the `Zoom` buttons,
    * from half the fitted size to `max`. Defaults to `"off"`: only a touch screen's pinch zooms.
    */
-  readonly zoom?: ImageViewerZoom | undefined;
+  readonly zoom?: ImageViewerZoomOption | undefined;
 }
 
 const defaultLabel = (index: number, count: number) => `Image ${index + 1} of ${count}`;
@@ -401,6 +403,19 @@ export function ImageViewerPopup({
     const place = label(state.index, state.count);
     announce(state.picture.alt ? `${place}, ${state.picture.alt}` : place, element);
   });
+  const zoomOn = zoom !== 'off';
+  // Its parts render only when the settled zoom changes, not when the Popup does.
+  const zoomContext = useMemo(
+    (): ImageViewerZoomContextValue | null =>
+      zoomOn
+        ? {
+            state: level,
+            actions: {zoom: (to) => gestures.current?.zoom(to)},
+            meta: {subscribe: frames.subscribe},
+          }
+        : null,
+    [zoomOn, level, frames],
+  );
   if (!viewer) return null;
   const {state, actions, meta} = viewer;
   return (
@@ -449,19 +464,7 @@ export function ImageViewerPopup({
         }}
       >
         <ImageViewerPopupContext value={elements}>
-          <ImageViewerZoomContext
-            value={
-              zoom === 'off'
-                ? null
-                : {
-                    state: level,
-                    actions: {zoom: (to) => gestures.current?.zoom(to)},
-                    meta: {subscribe: frames.subscribe},
-                  }
-            }
-          >
-            {children}
-          </ImageViewerZoomContext>
+          <ImageViewerZoomContext value={zoomContext}>{children}</ImageViewerZoomContext>
         </ImageViewerPopupContext>
       </BaseDialog.Popup>
     </BaseDialog.Portal>

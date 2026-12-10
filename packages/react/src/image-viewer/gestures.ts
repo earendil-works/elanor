@@ -21,7 +21,8 @@ import {
   wheelDelta,
   wheelFactor,
   zoomLimits,
-  type ImageViewerZoom,
+  type ImageViewerZoomOption,
+  type Point,
   type ZoomLimits,
 } from './zoom.ts';
 
@@ -48,11 +49,6 @@ const DOUBLE_TAP_DISTANCE = 30;
 const WHEEL_SETTLE = 150;
 /** An arrow key pans a zoomed picture by this share of the stage. */
 const KEY_PAN = 1 / 8;
-
-interface Point {
-  readonly x: number;
-  readonly y: number;
-}
 
 interface Sample extends Point {
   readonly time: number;
@@ -100,7 +96,7 @@ export interface GestureHost {
    */
   readonly step: (direction: 1 | -1, event: PointerEvent) => boolean;
   readonly close: (reason: ImageViewerCloseReason, event: PointerEvent) => void;
-  readonly zoomOption: () => ImageViewerZoom;
+  readonly zoomOption: () => ImageViewerZoomOption;
   /** The current picture's own width, in px. */
   readonly ownWidth: () => number;
   /** A zoom has settled. Called only while zoom is on. */

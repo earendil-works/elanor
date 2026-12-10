@@ -5,7 +5,7 @@
  * Whether a person can zoom with the mouse, the trackpad, the keyboard and the zoom buttons:
  * `"off"`, or the most it zooms. A touch screen's pinch zooms either way.
  */
-export type ImageViewerZoom =
+export type ImageViewerZoomOption =
   | 'off'
   | {
       /**
@@ -14,6 +14,11 @@ export type ImageViewerZoom =
        */
       readonly max?: number | undefined;
     };
+
+export interface Point {
+  readonly x: number;
+  readonly y: number;
+}
 
 export interface ZoomLimits {
   readonly min: number;
@@ -31,7 +36,7 @@ const EPSILON = 0.01;
  * `fitted` is the fitted size over the picture's own size. With `"off"`, the pinch's limits from
  * before there was a zoom option.
  */
-export function zoomLimits(zoom: ImageViewerZoom, fitted: number): ZoomLimits {
+export function zoomLimits(zoom: ImageViewerZoomOption, fitted: number): ZoomLimits {
   if (zoom === 'off') return {min: 1, max: 4, double: 2};
   const max = zoom.max ?? Math.max(6, 4 / fitted);
   return {min: 0.5, max, double: Math.min(max, 2.5)};
@@ -54,7 +59,7 @@ export function stepZoom(scale: number, limits: ZoomLimits, direction: 1 | -1): 
 export const isFit = (scale: number) => Math.abs(scale - 1) < EPSILON;
 
 /** A wheel's turn in px, its lines and pages as long as browsers scroll them. */
-export function wheelDelta(event: WheelEvent): {readonly x: number; readonly y: number} {
+export function wheelDelta(event: WheelEvent): Point {
   const unit =
     event.deltaMode === WheelEvent.DOM_DELTA_LINE
       ? 16
