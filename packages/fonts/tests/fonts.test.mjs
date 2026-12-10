@@ -163,20 +163,12 @@ for (const {entry, families: names, files, licenses = []} of families) {
   });
 }
 
-test('desktop downloads are OpenType files', async () => {
-  for (const file of families.flatMap(({downloads = []}) => downloads)) {
-    const asset = new URL(`files/${file}`, root);
-    assert.equal(import.meta.resolve(`${manifest.name}/files/${file}`), asset.href);
-    assert.equal((await readFile(asset)).toString('ascii', 0, 4), 'OTTO');
-  }
-});
-
 test('package preserves CSS side effects and covers every font asset', async () => {
   assert.deepEqual(manifest.sideEffects, ['**/*.css']);
   assert.equal(manifest.license, 'OFL-1.1');
   assert.deepEqual(manifest.files, ['*.css', 'files', 'licenses', 'README.md']);
   assert.deepEqual(
     (await readdir(new URL('files/', root))).sort(),
-    families.flatMap(({files, downloads = []}) => [...files, ...downloads]).sort(),
+    families.flatMap(({files}) => files).sort(),
   );
 });

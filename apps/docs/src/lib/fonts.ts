@@ -1,4 +1,4 @@
-import {access, readFile, stat} from 'node:fs/promises';
+import {readFile, stat} from 'node:fs/promises';
 import {resolve} from 'node:path';
 
 import {type ApiToken, type ApiTokenValue, loadTokens} from './api.ts';
@@ -44,9 +44,6 @@ const familySpecs: readonly FamilySpec[] = [
 
 const licensesHref = 'https://github.com/earendil-works/elanor/blob/main/packages/fonts/licenses';
 
-/** Served by `pages/fonts/files/[file].ts`. */
-const fontDownloadHref = (file: string) => `/fonts/files/${file}`;
-
 export interface FontLink {
   readonly label: string;
   readonly href: string;
@@ -80,8 +77,6 @@ export interface FontFamily {
   readonly faces: readonly FontFace[];
   /** E.g. `4 WOFF2 files, 35–43 KB each`. */
   readonly files: string;
-  /** Desktop font files, one per face that has one. */
-  readonly downloads: readonly FontLink[];
   /** SIL OFL 1.1 license files, labelled by filename. */
   readonly licenses: readonly FontLink[];
   readonly usage: readonly FontUsage[];
@@ -137,30 +132,6 @@ const weightsOf = (weight: string) => weight.split(/\s+/);
 const faceLabel = (weight: string, style: string) =>
   style === 'normal' ? weight : `${weight} ${style}`;
 const kilobytes = (bytes: number) => Math.round(bytes / 1000);
-const exists = (path: string) =>
-  access(path).then(
-    () => true,
-    () => false,
-  );
-
-/** The `.otf` next to a web font, if any. */
-async function desktopFile(file: string): Promise<string | undefined> {
-  const otf = file.replace(/\.[^.]+$/, '.otf');
-  return (await exists(resolve(fontsDist, 'files', otf))) ? otf : undefined;
-}
-
-/** Every desktop file, for the download route. */
-export async function fontDownloads(): Promise<string[]> {
-  const files: string[] = [];
-  for (const spec of familySpecs) {
-    const css = await readFile(resolve(fontsDist, spec.stylesheet), 'utf8');
-    for (const rule of faceRules(css, spec.stylesheet)) {
-      const otf = await desktopFile(rule.file);
-      if (otf) files.push(otf);
-    }
-  }
-  return files;
-}
 
 // Tokens
 
@@ -277,13 +248,6 @@ async function family(spec: FamilySpec, brands: readonly BrandTypography[]): Pro
   if (!rules.some((rule) => Math.max(...weightsOf(rule.weight).map(Number)) >= 600))
     faces.push({label: '700, synthesized', weight: '700', style: 'normal', synthesized: true});
 
-  const downloads: FontLink[] = [];
-  for (const rule of rules) {
-    const otf = await desktopFile(rule.file);
-    if (otf)
-      downloads.push({label: faceLabel(rule.weight, rule.style), href: fontDownloadHref(otf)});
-  }
-
   return {
     id: spec.stylesheet.replace(/\.css$/, ''),
     name,
@@ -292,7 +256,6 @@ async function family(spec: FamilySpec, brands: readonly BrandTypography[]): Pro
     sample: spec.sample,
     faces,
     files,
-    downloads,
     licenses: spec.licenses.map((file) => ({label: file, href: `${licensesHref}/${file}`})),
     usage: usageOf(name, brands),
   };

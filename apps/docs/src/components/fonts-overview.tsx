@@ -92,18 +92,6 @@ function Family({family}: {readonly family: FontFamily}): React.JSX.Element {
           <InlineCode>{family.stylesheet}</InlineCode>
         </Fact>
         <Fact label="Files">{family.files}</Fact>
-        {family.downloads.length > 0 ? (
-          <Fact label="Desktop">
-            OTF{' '}
-            <CommaList>
-              {family.downloads.map((download) => (
-                <Link key={download.href} href={download.href} download data-astro-prefetch="false">
-                  {download.label}
-                </Link>
-              ))}
-            </CommaList>
-          </Fact>
-        ) : null}
         {family.usage.map((usage) => (
           <Fact key={usage.brand} label={`${usage.label} tokens`}>
             <span className={styles.usage}>
