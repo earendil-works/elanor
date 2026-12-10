@@ -16,20 +16,20 @@ interface FamilySpec {
 
 const familySpecs: readonly FamilySpec[] = [
   {
-    stylesheet: 'mallos-serif.css',
-    license: 'mallos-serif.txt',
+    stylesheet: 'niphra-serif.css',
+    license: 'niphra-serif.txt',
     role: 'Serif for text and headings.',
     sample: 'Sphinx of black quartz, judge my vow.',
   },
   {
-    stylesheet: 'mallos-sans.css',
-    license: 'mallos-sans.txt',
-    role: 'Sans-serif, an interim stand-in made from Lato 3.',
+    stylesheet: 'niphra-sans.css',
+    license: 'niphra-sans.txt',
+    role: 'Sans-serif, made from Alegreya Sans.',
     sample: 'Sphinx of black quartz, judge my vow.',
   },
   {
-    stylesheet: 'mallos-mono.css',
-    license: 'mallos-mono.txt',
+    stylesheet: 'niphra-mono.css',
+    license: 'niphra-mono.txt',
     role: 'Monospace for code.',
     sample: 'if (count >= 10) stop();',
   },

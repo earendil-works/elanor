@@ -17,8 +17,8 @@ Requires React 19.2 or later. The styles come precompiled, so your bundler doesn
 Import the fonts, your brand's tokens, and the component styles once, in your app's entry module:
 
 ```ts
-import '@earendil-works/elanor-fonts/mallos-serif.css';
-import '@earendil-works/elanor-fonts/mallos-mono.css';
+import '@earendil-works/elanor-fonts/niphra-serif.css';
+import '@earendil-works/elanor-fonts/niphra-mono.css';
 import '@earendil-works/design-tokens/radius.css'; // or pi, earendil, lefos, elanor
 import '@earendil-works/elanor-react/elanor.min.css';
 ```

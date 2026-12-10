@@ -13,28 +13,28 @@ const split = (name, styles = ['', '-Italic']) =>
 // several files, each limited to its own characters by unicode-range; `local` families come from the device.
 const families = [
   {
-    entry: 'mallos-serif',
+    entry: 'niphra-serif',
     families: {
-      'Mallos Serif': {weight: '400 700'},
-      'Mallos Serif Fallback': {local: true},
+      'Niphra Serif': {weight: '400 700'},
+      'Niphra Serif Fallback': {local: true},
     },
     files: [
-      'MallosSerif.woff2',
-      'MallosSerif-Italic.woff2',
-      ...split('MallosSerifExtended'),
-      'MallosSerifArabic.woff2',
+      'NiphraSerif.woff2',
+      'NiphraSerif-Italic.woff2',
+      ...split('NiphraSerifExtended'),
+      'NiphraSerifArabic.woff2',
     ],
-    licenses: ['mallos-serif-extended', 'mallos-arabic'],
+    licenses: ['niphra-serif-extended', 'niphra-arabic'],
   },
   {
-    entry: 'mallos-sans',
-    families: {'Mallos Sans': {weight: '100 900'}},
-    files: [...split('MallosSans'), 'MallosSansArabic.woff2'],
+    entry: 'niphra-sans',
+    families: {'Niphra Sans': {weight: '100 900'}},
+    files: [...split('NiphraSans'), 'NiphraSansArabic.woff2'],
   },
   {
-    entry: 'mallos-mono',
-    families: {'Mallos Mono': {weight: '200 700'}},
-    files: split('MallosMono'),
+    entry: 'niphra-mono',
+    families: {'Niphra Mono': {weight: '200 700'}},
+    files: split('NiphraMono'),
   },
   {
     entry: 'departure-mono',

@@ -6,7 +6,7 @@
       "$type": "fontFamily",
       "mono": {
         "$value": [
-          "Mallos Mono",
+          "Niphra Mono",
           "SFMono-Regular",
           "ui-monospace",
           "Menlo",
@@ -16,10 +16,10 @@
         ]
       },
       "serif": {
-        "$value": ["Mallos Serif", "Mallos Serif Fallback", "Georgia", "serif"]
+        "$value": ["Niphra Serif", "Niphra Serif Fallback", "Georgia", "serif"]
       },
       "sansSerif": {
-        "$value": ["Mallos Sans", "Helvetica Neue", "Arial", "sans-serif"]
+        "$value": ["Niphra Sans", "Helvetica Neue", "Arial", "sans-serif"]
       }
     }
   }
