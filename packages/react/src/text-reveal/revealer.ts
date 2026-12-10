@@ -55,8 +55,8 @@ export class Revealer {
   /** The first mark that doesn't show yet. */
   #next = 0;
   /** Where the pace has reached, and what shows: past a whole element the cursor is in. */
-  #cursor: number;
-  #visible: number;
+  #cursor = 0;
+  #visible = 0;
   #wholeEnd = 0;
   #speed: number;
   /** When the text that arrived last should show: its arrival plus the catch-up. */
@@ -83,7 +83,8 @@ export class Revealer {
     this.#cursor = this.#state.point ?? (from === 'now' ? this.#total : 0);
     if (this.#reduced.matches) this.#cursor = this.#limit();
     this.#visible = this.#cursor;
-    this.#showMarks('instant');
+    // What shows when the reveal starts shows without fading; a mark where it starts fades in.
+    this.#passMarks(this.#complete && this.#visible >= this.#total);
     if (this.#over(performance.now())) {
       // Nothing to reveal, such as a complete text there before: it shows as it is.
       this.#state.finish();
@@ -124,6 +125,7 @@ export class Revealer {
   /** React changed the text: index it again and paint before the browser paints the change. */
   #changed(): void {
     this.#index();
+    this.#passMarks(false);
     this.#showMarks(this.#motion());
     this.#paint(performance.now());
     this.#schedule();
@@ -224,6 +226,22 @@ export class Revealer {
     this.#visible = Math.max(this.#visible, this.#cursor, Math.min(this.#wholeEnd, this.#total));
   }
 
+  /**
+   * Shows the marks before what shows without fading, as they were, also an element React
+   * rendered again; with `all`, every mark. The rest wait for the cursor.
+   */
+  #passMarks(all: boolean): void {
+    let next = 0;
+    while (next < this.#marks.length && (all || this.#marks[next]!.start < this.#visible)) {
+      const element = this.#marks[next]!.element;
+      if (!element.hasAttribute('data-reveal-shown')) {
+        element.setAttribute('data-reveal-shown', 'instant');
+      }
+      next += 1;
+    }
+    this.#next = next;
+  }
+
   /** The text's nodes, their offsets and the marks, walked again after each change. */
   #index(): void {
     const texts: Text[] = [];
@@ -260,17 +278,6 @@ export class Revealer {
     if (offset > this.#total) this.#deadline = performance.now() + this.#pace.catchUp;
     this.#total = offset;
     this.#marks = marks;
-    // The marks the reveal passed keep showing, also an element React rendered again; the rest
-    // wait for the cursor.
-    let next = 0;
-    while (next < marks.length && marks[next]!.start < this.#visible) {
-      const element = marks[next]!.element;
-      if (!element.hasAttribute('data-reveal-shown')) {
-        element.setAttribute('data-reveal-shown', 'instant');
-      }
-      next += 1;
-    }
-    this.#next = next;
     this.#painted = -1;
   }
 
