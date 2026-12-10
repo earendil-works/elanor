@@ -72,6 +72,18 @@ test('lists keep their start, and each item its marker’s reveal and its own di
   }
 });
 
+// A reveal hides text by its color: what an element draws itself, a background or a line, would
+// show ahead of the text, so it comes in with the text after it, or a key whole.
+test.each([
+  ['inline code', '`npm install`', 'code', 'with-next'],
+  ['highlighted text', 'a <mark>key</mark> point', 'mark', 'with-next'],
+  ['struck text', 'not ~~this~~', 'del', 'with-next'],
+  ['underlined text', 'an <u>underlined</u> word', 'u', 'with-next'],
+  ['a key', 'press <kbd>Enter</kbd>', 'kbd', 'whole'],
+])('%s comes in as the reveal says', (_, text, name, reveal) => {
+  expect(render(text).querySelector(name)?.getAttribute('data-reveal')).toBe(reveal);
+});
+
 test('tables keep their head and their columns’ alignment', () => {
   const shown = render('| a | b |\n|:-|-:|\n| 1 | 2 |');
   expect(
