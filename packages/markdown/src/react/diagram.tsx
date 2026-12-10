@@ -106,7 +106,7 @@ function useFitting(
     fitTo(contentWidth(part));
     // A page without one, such as jsdom in an app's own tests, which lays nothing out: the diagram
     // keeps the first fit.
-    if (typeof ResizeObserver === 'undefined') return undefined;
+    if (!('ResizeObserver' in globalThis)) return undefined;
     let settling: ReturnType<typeof setTimeout> | undefined;
     // Its content box: a transform on the page changes none of it.
     const observer = new ResizeObserver(([entry]) => {
