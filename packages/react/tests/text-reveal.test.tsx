@@ -104,6 +104,12 @@ function footerOf(handle: TextRevealHandle) {
   return {Footer, renders};
 }
 
+test('takes only a handle from createHandle', () => {
+  // @ts-expect-error An object of the handle's shape is no handle.
+  const forged: TextRevealHandle = {revealing: true};
+  expect(() => TextReveal.useRevealing(forged)).toThrow('TextReveal.createHandle()');
+});
+
 describe('with motion', () => {
   fakeClock();
   beforeEach(async () => {

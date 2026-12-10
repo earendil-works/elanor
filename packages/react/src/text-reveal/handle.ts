@@ -1,9 +1,13 @@
+const handleBrand: unique symbol = Symbol('TextRevealHandle');
+
 /**
  * One text's reveal, kept outside the element that shows it. From `TextReveal.createHandle()`.
  * Keep one for each text, such as each answer in a conversation, and pass it to one
  * `TextReveal.Root` at a time.
  */
 export interface TextRevealHandle {
+  /** Makes the type opaque, so only `TextReveal.createHandle()` makes a handle. */
+  readonly [handleBrand]: true;
   /**
    * Whether the text is still coming in: `true` from the handle's creation until its reveal ends,
    * also while no Root shows it. Read it in a render with `TextReveal.useRevealing`.
@@ -22,6 +26,7 @@ export interface TextRevealHandleOptions {
 
 /** What a handle keeps between the Roots that show its text. Not on the public handle type. */
 export class RevealState implements TextRevealHandle {
+  readonly [handleBrand] = true as const;
   /** Where the reveal is, in characters of the text; `undefined` before it started. */
   point: number | undefined = undefined;
   /** The reveal ended: the text was complete and all of it showed. */
