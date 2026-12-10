@@ -1,0 +1,200 @@
+// @vitest-environment jsdom
+// What a reader does with a text, and what MarkdownRoot warns about in development.
+import type {ImageViewerHandle} from '@earendil-works/elanor-react';
+import {act} from 'react';
+import {afterEach, expect, test, vi} from 'vitest';
+
+import {Markdown, type MarkdownTasks} from '../../src/react/index.ts';
+import {mount} from './client.tsx';
+import {plainComponents} from './support.tsx';
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+const checkboxes = (container: HTMLElement) =>
+  [...container.querySelectorAll('[role="checkbox"]')].map((box) =>
+    box.getAttribute('aria-checked'),
+  );
+
+const click = (element: Element | null | undefined) =>
+  act(async () => {
+    element?.dispatchEvent(new MouseEvent('click', {bubbles: true}));
+  });
+
+test('a reader ticks a task item; the text stays as written', async () => {
+  const text = '- [ ] one\n- [x] two';
+  const mounted = await mount(<Markdown text={text} />);
+  expect(checkboxes(mounted.container)).toEqual(['false', 'true']);
+  await click(mounted.container.querySelector('[role="checkbox"]'));
+  expect(checkboxes(mounted.container)).toEqual(['true', 'true']);
+  // Settled blocks of a text that grows keep the tick.
+  await mounted.render(<Markdown text={`${text}\n\nMore.`} />);
+  expect(checkboxes(mounted.container)).toEqual(['true', 'true']);
+  await mounted.unmount();
+});
+
+test('with `tasks`, a tick goes to its owner', async () => {
+  const onChange = vi.fn<MarkdownTasks['onChange']>();
+  const tasks: MarkdownTasks = {ticked: new Map(), onChange};
+  const mounted = await mount(<Markdown text={'- [ ] one\n- [x] two'} tasks={tasks} />);
+  await click(mounted.container.querySelectorAll('[role="checkbox"]')[1]);
+  expect(onChange).toHaveBeenCalledWith(1, false);
+  // The owner hasn't changed the ticks, so the item shows as written.
+  expect(checkboxes(mounted.container)).toEqual(['false', 'true']);
+  await mounted.unmount();
+});
+
+test('a press on a picture opens the viewer with the text’s pictures', async () => {
+  const open = vi.fn<ImageViewerHandle['open']>();
+  const viewer: ImageViewerHandle = {open, close: () => {}, isOpen: false};
+  const mounted = await mount(
+    <Markdown
+      text={
+        '![a](https://e.com/a.png)\n\nText.\n\n![b](https://e.com/b.png) ![c](https://e.com/c.png)'
+      }
+      viewer={viewer}
+    />,
+  );
+  const buttons = mounted.container.querySelectorAll('button[data-image-grid-item]');
+  await click(buttons[1]);
+  expect(open).toHaveBeenCalledWith(
+    {
+      pictures: ['a', 'b', 'c'].map((name) => ({
+        src: `https://e.com/${name}.png`,
+        alt: name,
+        width: 1,
+        height: 1,
+      })),
+      index: 1,
+    },
+    buttons[1],
+  );
+  await mounted.unmount();
+});
+
+test('a new `components` object each render is warned about', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const mounted = await mount(<Markdown text="a" components={{...plainComponents}} />);
+  await mounted.render(<Markdown text="a" components={plainComponents} />);
+  await mounted.render(<Markdown text="b" components={plainComponents} />);
+  expect(warn).toHaveBeenCalledTimes(1);
+  expect(warn.mock.calls[0]?.[0]).toMatch(/`components` changed/);
+  await mounted.unmount();
+});
+
+test('a new `tasks` object without a new tick is warned about, one with a new tick isn’t', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const onChange = () => {};
+  const ticked = new Map<number, boolean>();
+  const mounted = await mount(<Markdown text="- [ ] a" tasks={{ticked, onChange}} />);
+  await mounted.render(
+    <Markdown text="- [ ] a" tasks={{ticked: new Map([[0, true]]), onChange}} />,
+  );
+  expect(warn).not.toHaveBeenCalled();
+  await mounted.render(<Markdown text="- [ ] a" tasks={{ticked, onChange}} />);
+  await mounted.render(<Markdown text="- [ ] a" tasks={{ticked, onChange}} />);
+  expect(warn).toHaveBeenCalledTimes(1);
+  expect(warn.mock.calls[0]?.[0]).toMatch(/`tasks` changed/);
+  await mounted.unmount();
+});
+
+test('a text without a viewer opens its own', async () => {
+  const mounted = await mount(<Markdown text="![a](https://e.com/a.png)" />);
+  await click(mounted.container.querySelector('button[data-image-grid-item]'));
+  expect(document.querySelector('[role="dialog"]')?.getAttribute('aria-label')).toBe('a');
+  await mounted.unmount();
+});
+
+interface Copied {
+  readonly text: string;
+  readonly html: string;
+  readonly intercepted: boolean;
+}
+
+/** Copies `range` as a person would, the event at the text's root. */
+function copy(range: Range): Copied {
+  getSelection()?.removeAllRanges();
+  getSelection()?.addRange(range);
+  const clipboardData = new DataTransfer();
+  const event = new ClipboardEvent('copy', {bubbles: true, cancelable: true, clipboardData});
+  const root =
+    range.commonAncestorContainer instanceof Element
+      ? range.commonAncestorContainer
+      : range.commonAncestorContainer.parentElement;
+  root?.closest('[data-text-context]')?.dispatchEvent(event);
+  return {
+    text: clipboardData.getData('text/plain'),
+    html: clipboardData.getData('text/html'),
+    intercepted: event.defaultPrevented,
+  };
+}
+
+function rangeOf(container: HTMLElement, start: [Node, number], end: [Node, number]): Range {
+  const range = document.createRange();
+  range.setStart(...start);
+  range.setEnd(...end);
+  if (!container.contains(range.commonAncestorContainer)) throw new Error('Out of the text.');
+  return range;
+}
+
+/** The text's root element, `Prose`. */
+function rootOf(container: HTMLElement): Element {
+  const root = container.querySelector('[data-text-context]');
+  if (!root) throw new Error('No text rendered.');
+  return root;
+}
+
+const textIn = (container: HTMLElement, selector: string): Node => {
+  const node = container.querySelector(selector)?.firstChild;
+  if (!node) throw new Error(`Nothing at ${selector}.`);
+  return node;
+};
+
+test('a copy from inside a formula takes the whole formula, and keeps the paragraph break', async () => {
+  const mounted = await mount(<Markdown text={'Area $\\pi r^2$ here.\n\nNext paragraph.'} />);
+  const {container} = mounted;
+  const copied = copy(
+    rangeOf(container, [textIn(container, '[data-tex] code'), 2], [textIn(container, 'p + p'), 4]),
+  );
+  expect(copied).toMatchObject({text: '$\\pi r^2$ here.\n\nNext', intercepted: true});
+  // The HTML keeps the formula as it shows.
+  expect(copied.html).toMatch(/^<p[^>]*><span[^>]* data-tex="\$\\pi r\^2\$"/);
+  await mounted.unmount();
+});
+
+test('a copy that ends inside a formula takes the whole formula', async () => {
+  const mounted = await mount(<Markdown text="Before $x^2$ after" />);
+  const {container} = mounted;
+  const copied = copy(
+    rangeOf(container, [textIn(container, 'p'), 0], [textIn(container, '[data-tex] code'), 1]),
+  );
+  expect(copied.text).toBe('Before $x^2$');
+  await mounted.unmount();
+});
+
+test('a formula on its own copies with $$, on a line of its own', async () => {
+  const mounted = await mount(<Markdown text={'Before.\n\n$$\nz\n$$\n\nAfter.'} />);
+  const range = document.createRange();
+  range.selectNodeContents(rootOf(mounted.container));
+  expect(copy(range).text).toBe('Before.\n\n$$z$$\n\nAfter.');
+  await mounted.unmount();
+});
+
+test('list items, table rows and line breaks copy on lines of their own, cells a tab apart', async () => {
+  const mounted = await mount(
+    <Markdown text={'- a $x$\n- b  \n  c\n\n| h | i |\n|---|---|\n| 1 | 2 |'} />,
+  );
+  const range = document.createRange();
+  range.selectNodeContents(rootOf(mounted.container));
+  expect(copy(range).text).toBe('a $x$\nb\nc\n\nh\ti\n1\t2');
+  await mounted.unmount();
+});
+
+test('without a formula, the browser copies as it does', async () => {
+  const mounted = await mount(<Markdown text={'One.\n\nTwo.'} />);
+  const range = document.createRange();
+  range.selectNodeContents(rootOf(mounted.container));
+  expect(copy(range)).toEqual({text: '', html: '', intercepted: false});
+  await mounted.unmount();
+});

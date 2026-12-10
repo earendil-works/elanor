@@ -4,11 +4,16 @@ import {defineCollection} from 'astro:content';
 
 import {componentCategories} from './lib/component-categories.ts';
 
+// Elanor's components, and Markdown from its own package. A page's ID is its file's name.
 const components = defineCollection({
   loader: glob({
-    pattern: '*/*.mdx',
-    base: '../../packages/react/src',
-    generateId: ({entry}) => entry.split('/')[0] ?? entry,
+    pattern: ['react/src/*/*.mdx', 'markdown/docs/*.mdx'],
+    base: '../../packages',
+    generateId: ({entry}) =>
+      entry
+        .split('/')
+        .at(-1)
+        ?.replace(/\.mdx$/, '') ?? entry,
   }),
   schema: z.object({category: z.enum(componentCategories)}),
 });

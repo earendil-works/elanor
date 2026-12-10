@@ -4,7 +4,9 @@
     "rootDir": "src",
     "outDir": "dist",
     "declarationMap": false,
-    "sourceMap": false
+    "sourceMap": false,
+    "allowImportingTsExtensions": true,
+    "rewriteRelativeImportExtensions": true
   },
   "include": ["src"]
 }

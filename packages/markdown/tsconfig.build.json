@@ -1,0 +1,16 @@
+{
+  "extends": "../../tsconfig.base.json",
+  // Core and engines alone, without the DOM's and Node's types, so they can't use either. The react
+  // subpath has its own build: Rollup for its code and CSS, tsconfig.react.json for its declarations.
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "declarationMap": false,
+    "sourceMap": false,
+    "lib": ["ES2022"],
+    "types": [],
+    "allowImportingTsExtensions": true,
+    "rewriteRelativeImportExtensions": true
+  },
+  "include": ["src/core", "src/engines"]
+}

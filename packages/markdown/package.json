@@ -1,0 +1,113 @@
+{
+  "name": "@earendil-works/elanor-markdown",
+  "version": "0.1.0",
+  "description": "Markdown for Elanor: a safe, streaming-aware parser and its React rendering with Elanor components.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/earendil-works/elanor.git",
+    "directory": "packages/markdown"
+  },
+  "homepage": "https://github.com/earendil-works/elanor/tree/main/packages/markdown#readme",
+  "bugs": {
+    "url": "https://github.com/earendil-works/elanor/issues"
+  },
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      "./core": {
+        "types": "./dist/core/index.d.ts",
+        "import": "./dist/core/index.js",
+        "default": "./dist/core/index.js"
+      },
+      "./react": {
+        "types": "./dist/react/index.d.ts",
+        "import": "./dist/react/index.js",
+        "default": "./dist/react/index.js"
+      },
+      "./engines": {
+        "types": "./dist/engines/index.d.ts",
+        "import": "./dist/engines/index.js",
+        "default": "./dist/engines/index.js"
+      },
+      "./markdown.css": "./dist/markdown.css"
+    }
+  },
+  "exports": {
+    "./core": {
+      "source": "./src/core/index.ts",
+      "types": "./dist/core/index.d.ts",
+      "import": "./dist/core/index.js",
+      "default": "./dist/core/index.js"
+    },
+    "./react": {
+      "source": "./src/react/index.ts",
+      "types": "./dist/react/index.d.ts",
+      "import": "./dist/react/index.js",
+      "default": "./dist/react/index.js"
+    },
+    "./engines": {
+      "source": "./src/engines/index.ts",
+      "types": "./dist/engines/index.d.ts",
+      "import": "./dist/engines/index.js",
+      "default": "./dist/engines/index.js"
+    },
+    "./markdown.css": "./dist/markdown.css"
+  },
+  "scripts": {
+    "clean": "rm -rf dist",
+    "build": "pnpm run clean && tsc -p tsconfig.build.json && rollup --config && tsc -p tsconfig.react.json --emitDeclarationOnly && node scripts/check-dist.mjs",
+    "check": "pnpm run lint && pnpm run check:types",
+    "check:types": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.build.json --noEmit && tsc -p tsconfig.react.json --noEmit",
+    "lint": "pnpm run lint:oxlint && pnpm run lint:stylelint",
+    "lint:oxlint": "oxlint . --max-warnings 0 --report-unused-disable-directives",
+    "lint:stylelint": "pnpm run lint:stylelint:prepare && stylelint \"src/**/*.css\" --max-warnings 0 --allow-empty-input",
+    "lint:stylelint:prepare": "pnpm --filter @earendil-works/design-tokens run build:radius && pnpm --filter @earendil-works/stylelint-plugin-design-tokens run build",
+    "test": "vitest run",
+    "spec:import": "node scripts/import-spec-examples.mjs"
+  },
+  "dependencies": {
+    "character-entities": "2.0.2",
+    "marked-cjk-friendly": "^0.1.3"
+  },
+  "peerDependencies": {
+    "@earendil-works/elanor-react": "workspace:^",
+    "marked": "^18.3.0",
+    "react": "^19.2.0"
+  },
+  "devDependencies": {
+    "@earendil-works/design-tokens": "workspace:*",
+    "@earendil-works/elanor-code-themes": "workspace:*",
+    "@earendil-works/elanor-fonts": "workspace:*",
+    "@earendil-works/elanor-react": "workspace:*",
+    "@earendil-works/stylelint-plugin-design-tokens": "workspace:*",
+    "@rollup/plugin-swc": "0.4.1",
+    "@swc/core": "1.16.13",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitest/browser-playwright": "5.1.2",
+    "autoprefixer": "10.6.1",
+    "jsdom": "31.0.1",
+    "katex": "0.19.1",
+    "marked": "^18.3.0",
+    "pele": "1.13.0",
+    "playwright": "1.65.1",
+    "postcss": "8.5.29",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "rollup": "4.64.0",
+    "rollup-plugin-postcss": "4.0.2",
+    "shiki": "4.4.3",
+    "stylelint": "^17.15.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

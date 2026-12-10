@@ -1,0 +1,67 @@
+Results per run:
+
+| Run | Status | Speed |
+| --: | :----- | :---- |
+| 1 | ok | slow |
+| 2 | ok | fast |
+| 3 | ok | slow |
+| 4 | ok | fast |
+| 5 | ok | slow |
+| 6 | ok | fast |
+| 7 | ok | slow |
+| 8 | ok | fast |
+| 9 | ok | slow |
+| 10 | ok | fast |
+| 11 | ok | slow |
+| 12 | ok | fast |
+| 13 | ok | slow |
+| 14 | ok | fast |
+| 15 | ok | slow |
+| 16 | ok | fast |
+| 17 | ok | slow |
+| 18 | ok | fast |
+| 19 | ok | slow |
+| 20 | ok | fast |
+| 21 | ok | slow |
+| 22 | ok | fast |
+| 23 | ok | slow |
+| 24 | ok | fast |
+| 25 | ok | slow |
+| 26 | ok | fast |
+| 27 | ok | slow |
+| 28 | ok | fast |
+| 29 | ok | slow |
+| 30 | ok | fast |
+| 31 | ok | slow |
+| 32 | ok | fast |
+| 33 | ok | slow |
+| 34 | ok | fast |
+| 35 | ok | slow |
+| 36 | ok | fast |
+| 37 | ok | slow |
+| 38 | ok | fast |
+| 39 | ok | slow |
+| 40 | ok | fast |
+| 41 | ok | slow |
+| 42 | ok | fast |
+| 43 | ok | slow |
+| 44 | ok | fast |
+| 45 | ok | slow |
+| 46 | ok | fast |
+| 47 | ok | slow |
+| 48 | ok | fast |
+| 49 | ok | slow |
+| 50 | ok | fast |
+| 51 | ok | slow |
+| 52 | ok | fast |
+| 53 | ok | slow |
+| 54 | ok | fast |
+| 55 | ok | slow |
+| 56b | failed: the upstream service timed out after thirty seconds, twice in a row | slow |
+| 56 | ok | fast |
+| 57 | ok | slow |
+| 58 | ok | fast |
+| 59 | ok | slow |
+| 60 | ok | fast |
+
+One run failed.

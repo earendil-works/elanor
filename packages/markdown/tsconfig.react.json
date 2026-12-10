@@ -1,0 +1,18 @@
+{
+  "extends": "../../tsconfig.base.json",
+  // The react subpath's declarations; Rollup builds its code (rollup.config.mjs).
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "declarationMap": false,
+    "sourceMap": false,
+    "jsx": "react-jsx",
+    // For `process.env.NODE_ENV`, which bundlers replace, as in React's own code.
+    "types": ["node"],
+    // Elanor's components' types from their source: no build of them first.
+    "customConditions": ["source"],
+    "allowImportingTsExtensions": true,
+    "rewriteRelativeImportExtensions": true
+  },
+  "include": ["src/react"]
+}

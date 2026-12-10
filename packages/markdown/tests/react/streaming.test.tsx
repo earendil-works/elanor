@@ -1,0 +1,104 @@
+// @vitest-environment jsdom
+// A text that streams in: each block renders again only when it changes, and keeps its elements
+// from open to settled.
+import {expect, test} from 'vitest';
+
+import {
+  MarkdownBlocks,
+  parse,
+  repairOpenEnd,
+  type MarkdownBlocksUpdate,
+} from '../../src/core/index.ts';
+import {
+  Markdown,
+  type MarkdownComponents,
+  type MarkdownContentProps,
+} from '../../src/react/index.ts';
+import {mount} from './client.tsx';
+import {plainComponents} from './support.tsx';
+
+let paragraphRenders = 0;
+
+function CountedParagraph({children}: MarkdownContentProps) {
+  paragraphRenders++;
+  return <p>{children}</p>;
+}
+
+const counted: MarkdownComponents = {...plainComponents, paragraph: CountedParagraph};
+
+/** Paragraphs and headings only, so each paragraph is a top-level block. */
+const text = [
+  '# Release notes',
+  'The release brings *two* changes,\nand it fixes a crash.',
+  'Parsing is faster: a long answer takes **half** the time it did.',
+  '## Fixes',
+  'A table without rows no longer crashes, and a link at the end of an answer holds until its address is complete.',
+  'Thanks to everyone who reported them.',
+].join('\n\n');
+
+const paragraphs = (source: string) =>
+  parse(source).filter((node) => node.type === 'paragraph').length;
+
+test('each block renders again only when it changes, and keeps its elements as it settles', async () => {
+  const steps = Array.from({length: Math.ceil(text.length / 3)}, (_, step) =>
+    text.slice(0, (step + 1) * 3),
+  );
+  // What renders if each block renders only when it or whether it grows changes: its paragraphs.
+  const blocks = new MarkdownBlocks();
+  let shownBefore = new Map<number, string>();
+  let expected = 0;
+  const count = (update: MarkdownBlocksUpdate, writing: boolean) => {
+    const growing = writing ? update.open.at(-1) : undefined;
+    // A block whose start went away and came back mounts again.
+    const shownNow = new Map<number, string>();
+    for (const block of [...update.settled, ...update.open]) {
+      const props = `${block === growing}\u0000${block.source}`;
+      if (shownBefore.get(block.start) !== props) {
+        expected += paragraphs(block === growing ? repairOpenEnd(block.source).text : block.source);
+      }
+      shownNow.set(block.start, props);
+    }
+    shownBefore = shownNow;
+  };
+  for (const step of steps) count(blocks.update(step), true);
+  count(blocks.update(text), false);
+
+  paragraphRenders = 0;
+  const mounted = await mount(<Markdown text="" writing components={counted} />);
+  let first: HTMLParagraphElement | null = null;
+  for (const step of steps) {
+    await mounted.render(<Markdown text={step} writing components={counted} />);
+    first ??= mounted.container.querySelector('p');
+  }
+  await mounted.render(<Markdown text={text} components={counted} />);
+
+  expect(paragraphRenders).toBe(expected);
+  // The first block's element stays from when it was open, through settling, to the finished text.
+  expect(first).not.toBeNull();
+  expect(mounted.container.querySelector('p')).toBe(first);
+  await mounted.unmount();
+});
+
+test('a paragraph keeps its element when the block after it starts', async () => {
+  const mounted = await mount(<Markdown text="One two three" writing components={counted} />);
+  const first = mounted.container.querySelector('p');
+  await mounted.render(<Markdown text={'One two three\n\nFour'} writing components={counted} />);
+  expect(mounted.container.querySelector('p')).toBe(first);
+  // Followed by another block, it's complete: its last two words go together.
+  expect(first?.innerHTML).toMatch(/^One <span[^>]*>two three<\/span>$/);
+  await mounted.unmount();
+});
+
+test.each([
+  ['a list', 'a\n\n- one', 'a\n\n- one\n- two', 'ul'],
+  ['a fence', '```js\nlet a', '```js\nlet a\n```\n\nDone.', 'pre'],
+])('%s that goes on after the text was complete stays one', async (_, ended, more, tag) => {
+  const mounted = await mount(<Markdown text={ended} components={counted} />);
+  await mounted.render(<Markdown text={more} writing components={counted} />);
+  await mounted.render(<Markdown text={more} components={counted} />);
+  expect(mounted.container.querySelectorAll(tag)).toHaveLength(1);
+  const fresh = await mount(<Markdown text={more} components={counted} />);
+  expect(mounted.container.innerHTML).toBe(fresh.container.innerHTML);
+  await fresh.unmount();
+  await mounted.unmount();
+});

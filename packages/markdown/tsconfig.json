@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    // Elanor's components from their source, as the tests and the docs read them: no build first.
+    "customConditions": ["source"],
+    "jsx": "react-jsx",
+    "allowImportingTsExtensions": true
+  },
+  "include": ["src", "tests", "vitest.config.ts"]
+}

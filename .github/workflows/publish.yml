@@ -58,9 +58,10 @@ jobs:
         if: steps.release.outputs.publish == 'true'
         run: pnpm install --frozen-lockfile
 
-      - name: Install Chromium for browser tests
+      # As in ci.yml: React's and Markdown's browser tests need Chromium and WebKit.
+      - name: Install Chromium and WebKit for browser tests
         if: steps.release.outputs.publish == 'true'
-        run: pnpm --filter @earendil-works/elanor-react exec playwright install --with-deps chromium-headless-shell
+        run: pnpm --filter @earendil-works/elanor-react exec playwright install --with-deps chromium-headless-shell webkit
 
       - name: Run checks
         if: steps.release.outputs.publish == 'true'
