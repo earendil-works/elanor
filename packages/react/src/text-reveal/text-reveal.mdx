@@ -54,14 +54,14 @@ Keep one handle for each text, such as in your store with its message, and pass 
 
 ## What follows the text
 
-`TextReveal.useRevealing(handle)` is `true` while the Root reveals: more text is on its way, or part of what arrived doesn't show yet. Show what follows the text, such as an answer's footer, once the text is complete and it's `false`. Before the Root mounts, such as in HTML rendered on the server, it's `false` too.
+`TextReveal.useRevealing(handle)` is `true` until the handle's reveal ends: more text is on its way, or part of what arrived doesn't show yet. It stays `true` while no Root shows the text, such as a row scrolled out of view. Show what follows the text, such as an answer's footer, once the text is complete and it's `false`.
 
 ```tsx from="./examples/demo.tsx"
 const revealing = TextReveal.useRevealing(handle);
 if (!complete || revealing) return null;
 ```
 
-It's `false` for a complete text there before from its first render, so its footer never flickers. It re-renders its component twice for each text: when the reveal starts and when it ends.
+For a complete text there before, it turns `false` as the Root mounts, before the page paints, so its footer shows with the text. In HTML rendered on the server, it's `true`.
 
 ## The reveal contract
 

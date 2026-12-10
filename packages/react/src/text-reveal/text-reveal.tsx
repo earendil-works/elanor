@@ -1,6 +1,6 @@
 import {mergeProps} from '@base-ui/react/merge-props';
 import {useRender} from '@base-ui/react/use-render';
-import {useEffectEvent, useLayoutEffect, useRef, useState, useSyncExternalStore} from 'react';
+import {useEffectEvent, useLayoutEffect, useRef, useState} from 'react';
 
 import {createHandle, stateOf, type TextRevealHandle} from './handle.ts';
 import {Revealer, type TextRevealFrom} from './revealer.ts';
@@ -81,12 +81,19 @@ export function TextRevealRoot({
 
 /**
  * Whether `handle`'s text is still coming in, for what follows the text, such as an answer's
- * footer that waits for its last letter. `false` before its Root mounts and once all of the text
- * shows; with reduced motion, until the text is complete.
+ * footer that waits for its last letter: `true` until its reveal ends, also while no Root shows
+ * it, and in HTML rendered on the server.
  */
 export function useRevealing(handle: TextRevealHandle): boolean {
   const state = stateOf(handle);
-  return useSyncExternalStore(state.subscribe, state.isRevealing, notRevealing);
+  const [revealing, setRevealing] = useState(state.isRevealing);
+  // In a layout effect, so a reveal that ends as its Root mounts, such as a text there before,
+  // renders what follows it before the page paints. `useSyncExternalStore` subscribes after the
+  // paint, and would show such a footer a frame late.
+  useLayoutEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- The Root's layout effect may have ended the reveal before this one subscribed.
+    setRevealing(state.isRevealing());
+    return state.subscribe(() => setRevealing(state.isRevealing()));
+  }, [state]);
+  return revealing;
 }
-
-const notRevealing = () => false;

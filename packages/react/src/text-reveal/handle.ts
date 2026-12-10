@@ -5,8 +5,8 @@
  */
 export interface TextRevealHandle {
   /**
-   * Whether the text is still coming in: more is on its way, or some of what arrived doesn't
-   * show yet. Read it in a render with `TextReveal.useRevealing`.
+   * Whether the text is still coming in: `true` from the handle's creation until its reveal ends,
+   * also while no Root shows it. Read it in a render with `TextReveal.useRevealing`.
    */
   readonly revealing: boolean;
 }
@@ -17,11 +17,10 @@ export class RevealState implements TextRevealHandle {
   point: number | undefined = undefined;
   /** The reveal ended: the text was complete and all of it showed. */
   done = false;
-  #revealing = false;
   readonly #listeners = new Set<() => void>();
 
   get revealing(): boolean {
-    return this.#revealing;
+    return !this.done;
   }
 
   readonly subscribe = (listener: () => void): (() => void) => {
@@ -29,18 +28,13 @@ export class RevealState implements TextRevealHandle {
     return () => this.#listeners.delete(listener);
   };
 
-  readonly isRevealing = (): boolean => this.#revealing;
+  readonly isRevealing = (): boolean => !this.done;
 
-  setRevealing(revealing: boolean): void {
-    if (revealing === this.#revealing || (revealing && this.done)) return;
-    this.#revealing = revealing;
-    for (const listener of this.#listeners) listener();
-  }
-
-  finish(point: number): void {
-    this.point = point;
+  /** The reveal ended: the text shows whole, now and in every Root mounted again. */
+  finish(): void {
+    if (this.done) return;
     this.done = true;
-    this.setRevealing(false);
+    for (const listener of this.#listeners) listener();
   }
 }
 

@@ -86,7 +86,7 @@ export class Revealer {
     this.#showMarks('instant');
     if (this.#over(performance.now())) {
       // Nothing to reveal, such as a complete text there before: it shows as it is.
-      this.#state.finish(this.#visible);
+      this.#state.finish();
       return;
     }
     this.#observer.observe(root, {
@@ -103,7 +103,6 @@ export class Revealer {
     }
     document.addEventListener('visibilitychange', this.#returned);
     root.setAttribute('data-revealing', '');
-    this.#state.setRevealing(true);
     this.#paint(performance.now());
     this.#schedule();
   }
@@ -401,7 +400,7 @@ export class Revealer {
   /** All of the text shows and it's complete: the reveal is over, now and when shown again. */
   #finish(): void {
     this.#detach();
-    this.#state.finish(this.#visible);
+    this.#state.finish();
   }
 
   /** Stops the loop and takes back what it painted: ranges, tints, the mask and the attribute. */
@@ -420,7 +419,6 @@ export class Revealer {
     this.#tinted.clear();
     this.#root.style.removeProperty('mask');
     this.#root.removeAttribute('data-revealing');
-    this.#state.setRevealing(false);
   }
 }
 
