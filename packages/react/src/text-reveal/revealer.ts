@@ -379,6 +379,9 @@ export class Revealer {
   /** All of the text shows and it's complete: the reveal is over, now and when shown again. */
   #finish(): void {
     this.#detach();
+    // Its marks faded in already: without the attribute, one shown again, such as after
+    // `display: none`, doesn't fade in again.
+    for (const mark of this.#marks) mark.element.removeAttribute('data-reveal-shown');
     this.#state.finish();
   }
 

@@ -206,13 +206,15 @@ describe('with motion', () => {
     const total = (container.textContent ?? '').length;
     const linkEnd = before.length + link.textContent!.length;
     const seen: number[] = [];
+    const shownAs = new Set<string | null>();
     await framesUntil(() => {
       seen.push(total - hiddenText().length);
+      shownAs.add(link.getAttribute('data-reveal-shown'));
       return container.querySelector('[data-revealing]') === null;
     });
     expect(seen.some((shown) => shown < before.length)).toBe(true);
     expect(seen.some((shown) => shown > before.length && shown < linkEnd)).toBe(false);
-    expect(link.getAttribute('data-reveal-shown')).toBe('fade');
+    expect(shownAs).toContain('fade');
   });
 
   test('fades in what starts the text when it comes in from the start', async () => {
@@ -234,8 +236,29 @@ describe('with motion', () => {
     expect(container.querySelector('li')!.hasAttribute('data-reveal-shown')).toBe(false);
     await frames(16);
     expect(container.querySelector('li')!.getAttribute('data-reveal-shown')).toBe('fade');
+    const link = container.querySelector('a')!;
+    await framesUntil(() => link.hasAttribute('data-reveal-shown'));
+    expect(link.getAttribute('data-reveal-shown')).toBe('fade');
+  });
+
+  test('fades in nothing again once the reveal ended', async () => {
+    const {container} = mount(
+      <p>
+        Read{' '}
+        <a href="https://esbuild.github.io/" data-reveal="whole">
+          esbuild&apos;s notes
+        </a>{' '}
+        on paths.
+      </p>,
+      {from: 'start', complete: true},
+    );
+    await committed(container, 'on paths.');
     await framesUntil(() => container.querySelector('[data-revealing]') === null);
-    expect(container.querySelector('a')!.getAttribute('data-reveal-shown')).toBe('fade');
+    const root = container.querySelector('div')!;
+    root.style.display = 'none';
+    root.getBoundingClientRect();
+    root.style.removeProperty('display');
+    expect(container.querySelector('a')!.getAnimations()).toEqual([]);
   });
 
   test('waits at a drawing until it is drawn', async () => {

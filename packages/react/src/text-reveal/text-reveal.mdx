@@ -86,7 +86,7 @@ The reveal hides letters by their color only. An element's fill, border or text 
 
 A table row with `data-reveal="whole"` waits collapsed, with `visibility: collapse`, so its columns are as wide as all the rows that arrived from the start. Render a link only once it's complete, and a `hold` in its place until then, so half a link never shows.
 
-The Root sets `data-revealing` on itself while it reveals, and `data-reveal-shown` on each element of the contract it reached: `fade`, or `instant` for one that was there before. Your CSS can select them.
+While it reveals, the Root sets `data-revealing` on itself, and `data-reveal-shown` on each element of the contract it reached: `fade`, or `instant` for one that was there before. Your CSS can select them. Once the reveal ends, it takes both away.
 
 ## Reduced motion
 
