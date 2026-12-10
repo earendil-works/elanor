@@ -393,6 +393,12 @@ test.each<[string, MarkdownEngines[], typeof blueParts | undefined, ReturnType<t
     {formula: 'blue', diagram: 'red', code: 'red'},
   ],
   [
+    'an inner provider’s undefined engine, the outer one’s',
+    [red, {math: undefined}],
+    undefined,
+    {formula: 'red', diagram: 'red', code: 'red'},
+  ],
+  [
     'a part’s own engine before the provider’s',
     [red],
     blueParts,
