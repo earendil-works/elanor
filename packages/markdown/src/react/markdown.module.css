@@ -107,18 +107,6 @@
     max-block-size: var(--semantic-dimension-size-max-height-markdown-image);
   }
 
-  /* A table column whose text fits stays on one line; see defaults.tsx for the widths. */
-  .cell[data-fit='line'] {
-    white-space: nowrap;
-  }
-
-  /* One that wraps is at least as wide as the text that would fit. Chromium, Firefox and WebKit
-     each keep a table cell's own minimum. */
-  .cell[data-fit='wrap'] {
-    /* stylelint-disable-next-line design-tokens/no-non-token-custom-properties -- Internal: the table cell sets it, in characters (defaults.tsx). */
-    min-inline-size: calc(var(--markdown-column-line) * 1ch);
-  }
-
   /* A drawn formula at 1.15 times the text's size, where KaTeX's own is 1.21: its letters as tall as
      the text's (the Math spec). KaTeX's style sheet sizes `.katex` in it, outside any layer. */
   .formula[data-state='drawn'] {

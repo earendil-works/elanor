@@ -16,7 +16,7 @@ import {
   type ImageGridItemState,
   type ImageGridStatus,
 } from '@earendil-works/elanor-react';
-import {Children, useId, type ComponentPropsWithRef, type CSSProperties} from 'react';
+import {Children, useId, type ComponentPropsWithRef} from 'react';
 
 import type {ListItemTask} from '../core/index.ts';
 import {CodeBlock} from './code-block.tsx';
@@ -196,20 +196,12 @@ const firstColumnLine = 24;
 /** How many characters of text each other column fits on one line. */
 const otherColumnLine = 16;
 
-/** A column wider than its line wraps, at least that wide: the CSS reads it. */
-const lineStyle = (line: number): CSSProperties & {'--markdown-column-line': number} => ({
-  '--markdown-column-line': line,
-});
-
-/** `data-fit`: `line` for a column that stays on one line, `wrap` for one that wraps. */
+/** A column that fits its line stays on one; a wider one wraps, its lines no shorter than that. */
 function MarkdownTableCell({head, align, column, columnWidth, children}: MarkdownTableCellProps) {
   const line = column === 0 ? firstColumnLine : otherColumnLine;
-  const fits = columnWidth <= line;
   const cell = {
     align: align ?? 'start',
-    className: styles.cell,
-    'data-fit': fits ? 'line' : 'wrap',
-    style: fits ? undefined : lineStyle(line),
+    measure: columnWidth <= line ? 'nowrap' : line,
     children,
   } as const;
   return head ? <Table.HeaderCell scope="col" {...cell} /> : <Table.Cell {...cell} />;

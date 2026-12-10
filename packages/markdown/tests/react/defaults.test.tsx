@@ -109,19 +109,22 @@ test('tables keep their head and their columns’ alignment', () => {
 
 test('a table column stays on one line up to 24 characters in the first column, 16 in the others', () => {
   const fits = (rows: string) =>
-    [...render(`| a | b |\n|-|-|\n${rows}`).querySelectorAll('td')].map((cell) => {
-      const least = cell.getAttribute('style')?.match(/--markdown-column-line:\s*(\d+)/)?.[1];
-      return `${cell.getAttribute('data-fit')}${least === undefined ? '' : `, at least ${least}ch`}`;
-    });
-  expect(fits(`| ${'x'.repeat(24)} | ${'y'.repeat(16)} |`)).toEqual(['line', 'line']);
-  expect(fits(`| ${'x'.repeat(25)} | ${'y'.repeat(17)} |`)).toEqual([
-    'wrap, at least 24ch',
-    'wrap, at least 16ch',
+    [...render(`| a | b |\n|-|-|\n${rows}`).querySelectorAll('th, td')].map((cell) =>
+      cell.getAttribute('data-measure'),
+    );
+  expect(fits(`| ${'x'.repeat(24)} | ${'y'.repeat(16)} |`)).toEqual([
+    'nowrap',
+    'nowrap',
+    'nowrap',
+    'nowrap',
   ]);
+  expect(fits(`| ${'x'.repeat(25)} | ${'y'.repeat(17)} |`)).toEqual(['24', '16', '24', '16']);
   // A wide character counts as two.
   expect(fits(`| ${'名'.repeat(12)} | ${'名'.repeat(9)} |`)).toEqual([
-    'line',
-    'wrap, at least 16ch',
+    'nowrap',
+    '16',
+    'nowrap',
+    '16',
   ]);
 });
 

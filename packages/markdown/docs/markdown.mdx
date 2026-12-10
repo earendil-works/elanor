@@ -118,7 +118,7 @@ A page whose CSP allows only its own style sheets, such as `style-src 'self'` wi
 
 ## Tables
 
-A column whose widest text has up to 24 characters, in the first column, or 16, in the others, stays on one line (`data-fit="line"`). A column with longer text wraps, at least that wide (`data-fit="wrap"`). A wide CJK character or an emoji counts as two.
+A column whose widest text has up to 24 characters, in the first column, or 16, in the others, stays on one line: its cells' `measure`, Table's, is `nowrap`. A column with longer text wraps, its lines no shorter than that: its `measure` is 24 or 16. A wide CJK character or an emoji counts as two.
 
 `./core` measures each column as it parses the table: the table node's `columnWidths`. A `tableCell` component of yours gets its column's width as `columnWidth`, and its `column`. A settled table parses once. The one still streaming in measures only its last rows again with each update: `./core` reads a long list or table in parts of about a thousand characters, and parses each complete part once.
 
