@@ -308,6 +308,16 @@ describe('ImageViewer zoom', () => {
     },
   );
 
+  test('a zoomed picture just short of the stage stays inside it, with controls only above', async () => {
+    // 511 px high at fit: 767 at 150%, a pixel short of the stage's 768.
+    await open([{...ridge, height: 511}], {zoom: {}, zoomBar: false});
+    await userEvent.keyboard('+');
+    await expect.poll(width).toBe(1200);
+    const {top, bottom} = shown().getBoundingClientRect();
+    expect(top).toBeGreaterThanOrEqual(0);
+    expect(bottom).toBeLessThanOrEqual(innerHeight);
+  });
+
   test('the wheel alone never zooms, and pans a zoomed picture', async () => {
     await open([ridge], {zoom: {}});
     const fit = shown().getBoundingClientRect();

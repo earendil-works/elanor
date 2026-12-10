@@ -255,14 +255,17 @@ export function attachGestures(picture: HTMLElement, host: GestureHost): Gesture
   const within = (scale: number) => Math.min(limits.max, Math.max(limits.min, scale));
 
   /**
-   * Keeps a zoomed picture's edges outside the stage's where it's larger than the stage, and at
-   * its place at rest where it isn't.
+   * Keeps a zoomed picture's edges outside the stage's where it's larger than the stage, and where
+   * it isn't, at its place at rest as far as the stage holds it all.
    */
   const clamp = (next: View): View => {
     const edges = (offset: number, size: number, start: number, end: number, center: number) => {
       const half = (size * next.scale) / 2;
-      if (half * 2 <= end - start) return 0;
-      return Math.min(start - center + half, Math.max(end - center - half, offset));
+      // The offsets that put the picture's start at the stage's start, and its end at the end.
+      const atStart = start - center + half;
+      const atEnd = end - center - half;
+      if (half * 2 <= end - start) return Math.min(atEnd, Math.max(atStart, 0));
+      return Math.min(atStart, Math.max(atEnd, offset));
     };
     return {
       scale: next.scale,
