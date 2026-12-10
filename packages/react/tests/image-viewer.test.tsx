@@ -86,6 +86,49 @@ function wheel(x: number, y: number, init: WheelEventInit) {
   );
 }
 
+/** Longer than the wheel takes to settle, and than a double click or a double tap. */
+const settled = () => new Promise((resolve) => setTimeout(resolve, 400));
+
+/** A finger's pointer event on the picture, as a touch screen sends it. */
+function touch(type: string, pointerId: number, x: number, y: number) {
+  shown().dispatchEvent(
+    new PointerEvent(type, {
+      pointerId,
+      pointerType: 'touch',
+      isPrimary: pointerId === 1,
+      clientX: x,
+      clientY: y,
+      bubbles: true,
+      cancelable: true,
+    }),
+  );
+}
+
+/** Two fingers on the picture's center, spread to `times` their distance, and lifted. */
+function pinch(times: number) {
+  const x = innerWidth / 2;
+  const y = innerHeight / 2;
+  touch('pointerdown', 1, x - 20, y);
+  touch('pointerdown', 2, x + 20, y);
+  for (let step = 1; step <= 10; step++) {
+    const spread = 20 * (1 + ((times - 1) * step) / 10);
+    touch('pointermove', 1, x - spread, y);
+    touch('pointermove', 2, x + spread, y);
+  }
+  touch('pointerup', 1, x - 20 * times, y);
+  touch('pointerup', 2, x + 20 * times, y);
+}
+
+/** Two short taps on the picture's center. */
+function doubleTap() {
+  const x = innerWidth / 2;
+  const y = innerHeight / 2;
+  for (const pointerId of [1, 2]) {
+    touch('pointerdown', pointerId, x, y);
+    touch('pointerup', pointerId, x, y);
+  }
+}
+
 afterEach(() => {
   vi.restoreAllMocks();
 });
@@ -99,10 +142,36 @@ describe('ImageViewer zoom', () => {
 
     const {left, top} = shown().getBoundingClientRect();
     wheel(left + 100, top + 100, {deltaY: -100, ctrlKey: true});
-    await userEvent.keyboard('+');
-    await userEvent.dblClick(shown());
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    await settled();
     expect(width()).toBe(800);
+    await userEvent.keyboard('+');
+    await settled();
+    expect(width()).toBe(800);
+    await userEvent.dblClick(shown());
+    await settled();
+    expect(width()).toBe(800);
+  });
+
+  test('is off by default: a pinch stops at 4 times, as before there was a zoom option', async () => {
+    await open([ridge]);
+    pinch(10);
+    await expect.poll(width).toBe(3200);
+  });
+
+  test('is off by default: a double tap zooms to twice the size, as before there was a zoom option', async () => {
+    await open([ridge]);
+    doubleTap();
+    await expect.poll(width).toBe(1600);
+  });
+
+  test('with zoom on, a pinch goes past 4 times and a double tap to 250%', async () => {
+    await open([ridge], {zoom: {}});
+    pinch(10);
+    await expect.poll(width).toBe(4800);
+    await userEvent.click(button('Reset zoom'));
+    await expect.poll(width).toBe(800);
+    doubleTap();
+    await expect.poll(width).toBe(2000);
   });
 
   test('Zoom in, Zoom out and Reset zoom step through the levels and show them', async () => {
