@@ -268,6 +268,12 @@ const chips = {
       </Tooltip.Trigger>
     </Tooltip.Root>
   ),
+  'after a short place': (name: string) => (
+    <Chip.Root variant="soft" density="compact">
+      <Chip.Label>to</Chip.Label>
+      <Mention>{`@${name}`}</Mention>
+    </Chip.Root>
+  ),
   'after a medium place': (name: string) => (
     <Chip.Root variant="soft" density="compact">
       <Chip.Label>Weekly planning with the design and research teams</Chip.Label>
@@ -314,6 +320,7 @@ test.each<MentionLayout>([
   ),
   {chip: 'after a medium place', width: 568, dir: 'ltr', name: 'pi', cut: []},
   {chip: 'after a medium place', width: 568, dir: 'rtl', name: 'pi', cut: []},
+  {chip: 'after a short place', width: 568, dir: 'ltr', name: longName, cut: ['name']},
 ])(
   'keeps a mention $chip within its chip, in a $width px $dir prompt: @$name',
   async ({chip, name, width, dir, cut}) => {
