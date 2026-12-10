@@ -88,7 +88,8 @@ export default defineConfig({
       },
       {
         // Where WebKit's HTML parser reads a drawing's markup as the SVG check does, or not, where a
-        // page's CSP drops styles in markup, and how a formula on its own is spaced.
+        // page's CSP drops styles in markup, how a formula on its own is spaced, and where a list's
+        // markers are.
         extends: true,
         optimizeDeps: bundledFirst,
         resolve: {conditions: browserConditions},
@@ -102,6 +103,7 @@ export default defineConfig({
             'tests/browser/diagram-scroll.test.ts',
             'tests/browser/diagram-width.test.ts',
             'tests/browser/styles-aside.test.ts',
+            'tests/browser/list-markers.test.ts',
           ],
           sequence: {groupOrder: 0},
           testTimeout: browserTestTimeout,

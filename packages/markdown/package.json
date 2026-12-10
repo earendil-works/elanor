@@ -86,6 +86,7 @@
   "devDependencies": {
     "@earendil-works/design-tokens": "workspace:*",
     "@earendil-works/elanor-code-themes": "workspace:*",
+    "@earendil-works/elanor-fonts": "workspace:*",
     "@earendil-works/elanor-react": "workspace:*",
     "@earendil-works/stylelint-plugin-design-tokens": "workspace:*",
     "@rollup/plugin-swc": "0.4.1",

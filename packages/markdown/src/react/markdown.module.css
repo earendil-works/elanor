@@ -20,6 +20,55 @@
     white-space: nowrap;
   }
 
+  /* On the item's side, so a right-to-left item in a left-to-right list has its marker's room. */
+  .root :is(ol, ul) {
+    padding-inline-start: 0;
+  }
+
+  .root li {
+    margin-inline-start: var(--semantic-dimension-space-padding-xx-large);
+  }
+
+  /* Elanor's gutter fits two digits; a numbered list is a digit wider for each digit beyond. */
+  /* stylelint-disable design-tokens/no-hardcoded-token-values -- A digit's width: no token has one. */
+  .root ol[data-digits='3'] > li {
+    margin-inline-start: calc(var(--semantic-dimension-space-padding-xx-large) + 1ch);
+  }
+
+  .root ol[data-digits='4'] > li {
+    margin-inline-start: calc(var(--semantic-dimension-space-padding-xx-large) + 2ch);
+  }
+
+  .root ol[data-digits='5'] > li {
+    margin-inline-start: calc(var(--semantic-dimension-space-padding-xx-large) + 3ch);
+  }
+
+  .root ol[data-digits='6'] > li {
+    margin-inline-start: calc(var(--semantic-dimension-space-padding-xx-large) + 4ch);
+  }
+
+  .root ol[data-digits='7'] > li {
+    margin-inline-start: calc(var(--semantic-dimension-space-padding-xx-large) + 5ch);
+  }
+
+  .root ol[data-digits='8'] > li {
+    margin-inline-start: calc(var(--semantic-dimension-space-padding-xx-large) + 6ch);
+  }
+
+  .root ol[data-digits='9'] > li {
+    margin-inline-start: calc(var(--semantic-dimension-space-padding-xx-large) + 7ch);
+  }
+
+  .root ol[data-digits='10'] > li {
+    margin-inline-start: calc(var(--semantic-dimension-space-padding-xx-large) + 8ch);
+  }
+  /* stylelint-enable design-tokens/no-hardcoded-token-values */
+
+  /* WebKit's `match-parent` would align a right-to-left item away from its marker. */
+  .root li {
+    text-align: start;
+  }
+
   /* A task item: its checkbox is its marker. It sits in the list's marker column, centred on the
      first line, so lines keep their height and a wrapped line starts under the text. */
   .task {

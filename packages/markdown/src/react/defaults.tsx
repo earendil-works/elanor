@@ -16,7 +16,7 @@ import {
   type ImageGridItemState,
   type ImageGridStatus,
 } from '@earendil-works/elanor-react';
-import {useId, type ComponentPropsWithRef, type CSSProperties} from 'react';
+import {Children, useId, type ComponentPropsWithRef, type CSSProperties} from 'react';
 
 import type {ListItemTask} from '../core/index.ts';
 import {CodeBlock} from './code-block.tsx';
@@ -161,13 +161,17 @@ function MarkdownListItem({task, children}: MarkdownListItemProps) {
   );
 }
 
+/** `data-digits`: a numbered list's last number's digits, from three on, which widen its gutter. */
 function MarkdownList(props: MarkdownListProps) {
-  return props.ordered ? (
-    <List.Root render={<ol start={props.start === 1 ? undefined : props.start} />}>
+  if (!props.ordered) return <List.Root>{props.children}</List.Root>;
+  const digits = String(props.start + Children.count(props.children) - 1).length;
+  return (
+    <List.Root
+      render={<ol start={props.start === 1 ? undefined : props.start} />}
+      data-digits={digits > 2 ? digits : undefined}
+    >
       {props.children}
     </List.Root>
-  ) : (
-    <List.Root>{props.children}</List.Root>
   );
 }
 
