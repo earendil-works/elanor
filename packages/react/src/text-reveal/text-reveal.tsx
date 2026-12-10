@@ -50,8 +50,8 @@ export function TextRevealRoot({
   handle,
   ...props
 }: TextRevealRootProps) {
-  const [own] = useState(createHandle);
-  const kept = handle ?? own;
+  const own = useRef<TextRevealHandle>(undefined);
+  const kept = handle ?? (own.current ??= createHandle());
   const root = useRef<HTMLDivElement>(null);
   const revealer = useRef<Revealer>(undefined);
   // Reads `from` and `complete` as they are when a reveal starts, without restarting it.
@@ -97,15 +97,15 @@ export function useRevealing(handle: TextRevealHandle): boolean {
   // that ended its reveal before this boundary hydrated. The layout effect catches up.
   const hydrating = useHydrating();
   const [revealing, setRevealing] = useState(() =>
-    hydrating ? state.revealingAtFirst : state.isRevealing(),
+    hydrating ? state.revealingAtFirst : state.revealing,
   );
   // In a layout effect, so a reveal that ends as its Root mounts, such as a text there before,
   // renders what follows it before the page paints. `useSyncExternalStore` subscribes after the
   // paint, and would show such a footer a frame late.
   useLayoutEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- The Root's layout effect may have ended the reveal before this one subscribed.
-    setRevealing(state.isRevealing());
-    return state.subscribe(() => setRevealing(state.isRevealing()));
+    setRevealing(state.revealing);
+    return state.subscribe(() => setRevealing(state.revealing));
   }, [state]);
   return revealing;
 }

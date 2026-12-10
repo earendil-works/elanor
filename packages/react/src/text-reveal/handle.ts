@@ -49,8 +49,6 @@ export class RevealState implements TextRevealHandle {
     return () => this.#listeners.delete(listener);
   };
 
-  readonly isRevealing = (): boolean => !this.done;
-
   /** The reveal ended: the text shows whole, now and in every Root mounted again. */
   finish(): void {
     if (this.done) return;
