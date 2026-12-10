@@ -272,14 +272,12 @@ export function ComposerSuggestions<I>({
     const end = (event: Event) => {
       if (inEditor(event)) setComposition(null);
     };
-    document.addEventListener('compositionstart', start);
-    document.addEventListener('compositionend', end);
-    document.addEventListener('focusout', end);
-    return () => {
-      document.removeEventListener('compositionstart', start);
-      document.removeEventListener('compositionend', end);
-      document.removeEventListener('focusout', end);
-    };
+    const attachment = new AbortController();
+    const {signal} = attachment;
+    document.addEventListener('compositionstart', start, {signal});
+    document.addEventListener('compositionend', end, {signal});
+    document.addEventListener('focusout', end, {signal});
+    return () => attachment.abort();
   }, [editor]);
   const held =
     match !== null &&

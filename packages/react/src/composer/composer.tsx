@@ -131,11 +131,14 @@ function useFileDrag(editor: EditorBinding) {
   useEffect(() => {
     if (!dragOver) return undefined;
     // A drag from the page cancelled over the input group ends with `dragend`.
-    const end = () => setDragOver(false);
-    window.addEventListener('dragend', end, true);
+    const attachment = new AbortController();
+    window.addEventListener('dragend', () => setDragOver(false), {
+      capture: true,
+      signal: attachment.signal,
+    });
     return () => {
       clearTimeout(timer.current);
-      window.removeEventListener('dragend', end, true);
+      attachment.abort();
     };
   }, [dragOver]);
   const ref = useCallback(
@@ -163,14 +166,12 @@ function useFileDrag(editor: EditorBinding) {
         setDragOver(false);
         if (!event.defaultPrevented && editor.dropFiles(event)) event.preventDefault();
       };
-      group.addEventListener('dragover', onDragOver);
-      group.addEventListener('dragleave', onDragLeave);
-      group.addEventListener('drop', onDrop, true);
-      return () => {
-        group.removeEventListener('dragover', onDragOver);
-        group.removeEventListener('dragleave', onDragLeave);
-        group.removeEventListener('drop', onDrop, true);
-      };
+      const attachment = new AbortController();
+      const {signal} = attachment;
+      group.addEventListener('dragover', onDragOver, {signal});
+      group.addEventListener('dragleave', onDragLeave, {signal});
+      group.addEventListener('drop', onDrop, {capture: true, signal});
+      return () => attachment.abort();
     },
     [editor],
   );

@@ -18,6 +18,7 @@ import {
 } from 'react';
 
 import {classes, mergeClassName} from '../utils/class-names.ts';
+import {scrollContainerOf, watchStickyShadow} from './sticky-shadow.ts';
 
 import styles from './table-of-contents.module.css';
 
@@ -156,26 +157,6 @@ const MenuCloseContext = /* @__PURE__ */ createContext<(() => void) | null>(null
 
 export interface TableOfContentsMenuProps extends useRender.ComponentProps<'div'> {}
 
-/** How far content scrolls beneath the menu bar until its shadow is fully shown, in pixels. */
-const SHADOW_FADE_DISTANCE = 32;
-
-/**
- * The element the bar sticks within: its nearest ancestor that clips or scrolls its overflow,
- * like `position: sticky` uses, or `null` for the document.
- */
-function getScrollContainer(element: HTMLElement): HTMLElement | null {
-  for (let node = element.parentElement; node; node = node.parentElement) {
-    if (node === document.body || node === document.documentElement) return null;
-    if (/auto|scroll|overlay|hidden/.test(getComputedStyle(node).overflowY)) return node;
-  }
-  return null;
-}
-
-/** Scrolling position of a scroll container, or of the document for `null`. */
-function scrollTopOf(container: HTMLElement | null): number {
-  return container ? container.scrollTop : scrollY;
-}
-
 export function TableOfContentsMenu({ref, render, children, ...props}: TableOfContentsMenuProps) {
   const barRef = useRef<HTMLDivElement>(null);
   const actionsRef = useRef<BasePopover.Root.Actions>(null);
@@ -188,67 +169,14 @@ export function TableOfContentsMenu({ref, render, children, ...props}: TableOfCo
   useEffect(() => {
     const bar = barRef.current;
     if (!open || !bar) return undefined;
-    const target = getScrollContainer(bar) ?? window;
+    const target = scrollContainerOf(bar) ?? window;
     target.addEventListener('scroll', close, {passive: true});
     return () => target.removeEventListener('scroll', close);
   }, [open, close]);
 
-  // Fade the shadow in as content scrolls beneath the bar: 0 at its resting position, 1 once
-  // content has scrolled the fade distance beneath it.
   useEffect(() => {
     const bar = barRef.current;
-    if (!bar) return undefined;
-    const container = getScrollContainer(bar);
-    const target = container ?? window;
-    let restingTop = 0;
-    let stickyTop = 0;
-    let frame = 0;
-    function update(): void {
-      frame = 0;
-      const progress = (scrollTopOf(container) + stickyTop - restingTop) / SHADOW_FADE_DISTANCE;
-      bar?.style.setProperty('--sticky-progress', String(Math.min(Math.max(progress, 0), 1)));
-    }
-    // The resting position, in the container's scrolling coordinates, changes only with the
-    // layout; measure it with sticking turned off, then restore any inline position.
-    function measure(): void {
-      if (!bar) return;
-      const position = bar.style.position;
-      bar.style.position = 'static';
-      const containerTop = container
-        ? container.getBoundingClientRect().top + container.clientTop
-        : 0;
-      restingTop = bar.getBoundingClientRect().top - containerTop + scrollTopOf(container);
-      bar.style.position = position;
-      stickyTop = Number.parseFloat(getComputedStyle(bar).insetBlockStart) || 0;
-      update();
-    }
-    function scheduleUpdate(): void {
-      if (!frame) frame = requestAnimationFrame(update);
-    }
-    // Re-measure when the content around the bar changes size: the document's body, or the
-    // container and what it holds, since a scroller keeps its own size as its content grows,
-    // including children added later.
-    const observer = new ResizeObserver(measure);
-    const children = new MutationObserver((records) => {
-      for (const record of records) {
-        for (const node of record.addedNodes) if (node instanceof Element) observer.observe(node);
-      }
-      measure();
-    });
-    if (container) {
-      for (const element of [container, ...container.children]) observer.observe(element);
-      children.observe(container, {childList: true});
-    } else {
-      observer.observe(document.body);
-    }
-    target.addEventListener('scroll', scheduleUpdate, {passive: true});
-    measure();
-    return () => {
-      cancelAnimationFrame(frame);
-      observer.disconnect();
-      children.disconnect();
-      target.removeEventListener('scroll', scheduleUpdate);
-    };
+    return bar ? watchStickyShadow(bar) : undefined;
   }, []);
 
   return useRender({
