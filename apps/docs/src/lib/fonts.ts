@@ -9,7 +9,8 @@ import {firstFamily, tokenAreaHref, tokenAreaPage, tokenBrandOptions} from './to
 
 interface FamilySpec {
   readonly stylesheet: string;
-  readonly license: string;
+  /** Every license file the stylesheet's fonts need, in `licenses/`. */
+  readonly licenses: readonly string[];
   readonly role: string;
   readonly sample: string;
 }
@@ -17,25 +18,25 @@ interface FamilySpec {
 const familySpecs: readonly FamilySpec[] = [
   {
     stylesheet: 'niphra-serif.css',
-    license: 'niphra-serif.txt',
+    licenses: ['niphra-serif.txt', 'niphra-serif-extended.txt', 'niphra-arabic.txt'],
     role: 'Serif for text and headings.',
     sample: 'Sphinx of black quartz, judge my vow.',
   },
   {
     stylesheet: 'niphra-sans.css',
-    license: 'niphra-sans.txt',
+    licenses: ['niphra-sans.txt', 'niphra-arabic.txt'],
     role: 'Sans-serif, made from Alegreya Sans.',
     sample: 'Sphinx of black quartz, judge my vow.',
   },
   {
     stylesheet: 'niphra-mono.css',
-    license: 'niphra-mono.txt',
+    licenses: ['niphra-mono.txt'],
     role: 'Monospace for code.',
     sample: 'if (count >= 10) stop();',
   },
   {
     stylesheet: 'departure-mono.css',
-    license: 'departure-mono.txt',
+    licenses: ['departure-mono.txt'],
     role: 'Pixel monospace for Lefos.',
     sample: 'Pack my box with five dozen liquor jugs.',
   },
@@ -81,7 +82,8 @@ export interface FontFamily {
   readonly files: string;
   /** Desktop font files, one per face that has one. */
   readonly downloads: readonly FontLink[];
-  readonly license: FontLink;
+  /** SIL OFL 1.1 license files, labelled by filename. */
+  readonly licenses: readonly FontLink[];
   readonly usage: readonly FontUsage[];
 }
 
@@ -291,7 +293,7 @@ async function family(spec: FamilySpec, brands: readonly BrandTypography[]): Pro
     faces,
     files,
     downloads,
-    license: {label: 'SIL OFL 1.1', href: `${licensesHref}/${spec.license}`},
+    licenses: spec.licenses.map((file) => ({label: file, href: `${licensesHref}/${file}`})),
     usage: usageOf(name, brands),
   };
 }

@@ -133,7 +133,15 @@ function Family({family}: {readonly family: FontFamily}): React.JSX.Element {
           </Fact>
         ))}
         <Fact label="License">
-          <Link href={family.license.href}>{family.license.label}</Link>
+          SIL OFL 1.1 (
+          <CommaList>
+            {family.licenses.map((license) => (
+              <Link key={license.href} href={license.href}>
+                {license.label}
+              </Link>
+            ))}
+          </CommaList>
+          )
         </Fact>
       </KeyValue.Grid>
     </section>
