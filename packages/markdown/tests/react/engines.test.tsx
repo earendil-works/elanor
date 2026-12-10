@@ -71,7 +71,7 @@ test('without an engine, each part shows its source, with a copy button where it
   ]);
 
   const diagram = served(<Diagram source="graph TD" />);
-  expect(diagram.querySelector('pre')?.getAttribute('data-state')).toBe('source');
+  expect(diagram.querySelector('[data-code-snippet]')?.getAttribute('data-state')).toBe('source');
   expect(diagram.querySelector('code')?.textContent).toBe('graph TD');
   expect(diagram.querySelector('button')?.getAttribute('aria-label')).toBe('Copy');
 });
@@ -164,7 +164,9 @@ test('a diagram shows its source as a code block until drawn, and when it can’
     return drawing.promise;
   });
   const drawn = await mount(<Diagram source="graph TD" engine={engine} />);
-  expect(drawn.container.querySelector('pre')?.getAttribute('data-state')).toBe('loading');
+  expect(drawn.container.querySelector('[data-code-snippet]')?.getAttribute('data-state')).toBe(
+    'loading',
+  );
   drawings.get('graph TD')?.resolve('<svg></svg>');
   await settle();
   expect(drawn.container.innerHTML).toMatch(
@@ -176,7 +178,9 @@ test('a diagram shows its source as a code block until drawn, and when it can’
   await settle();
   drawings.get('nonsense')?.resolve(null);
   await settle();
-  expect(notDrawn.container.querySelector('pre')?.getAttribute('data-state')).toBe('source');
+  expect(notDrawn.container.querySelector('[data-code-snippet]')?.getAttribute('data-state')).toBe(
+    'source',
+  );
   expect(notDrawn.container.querySelector('code')?.textContent).toBe('nonsense');
   await notDrawn.unmount();
 });
@@ -191,7 +195,7 @@ test('a diagram drawn before shows at once on mount, but only from its own engin
     '<figure style="contain:paint" role="img" aria-label="Diagram" data-state="drawn" data-reveal="whole"><svg data-source="a"></svg></figure>',
   );
   expect(html(<Diagram source="a" engine={diagramEngine(draw)} />)).toMatch(
-    /^<pre data-reveal="with-next" data-state="loading">/,
+    /^<div data-reveal="with-next" data-state="loading" data-code-snippet="">/,
   );
   expect(draw).toHaveBeenCalledTimes(1);
 });
@@ -221,7 +225,7 @@ const colorsOf = (code: string): HighlightedLines =>
 test('a finished code block keeps its colors in the engine, an open one doesn’t', async () => {
   const highlighter = vi.fn<Highlighter<HighlightedLines>>(async (code) => colorsOf(code));
   const engine = highlighterEngine(highlighter);
-  const colored = (container: HTMLElement) => container.querySelectorAll('[style]').length;
+  const colored = (container: HTMLElement) => container.querySelectorAll('code [style]').length;
 
   const open = await mount(<CodeBlock code={'a\nb'} language="js" open highlighter={engine} />);
   await settle();
@@ -237,7 +241,7 @@ test('a finished code block keeps its colors in the engine, an open one doesn’
 
   // The finished block shows its colors on the first render of the next mount, before any effect.
   expect(html(<CodeBlock code={'a\nb'} language="js" open={false} highlighter={engine} />)).toMatch(
-    /^<pre data-reveal="with-next"><code><span><span style="color:red">a<\/span>\n<\/span>/,
+    /<pre><code><span><span style="color:red">a<\/span>\n<\/span>/,
   );
   expect(highlighter).toHaveBeenCalledTimes(2);
 });
@@ -249,7 +253,7 @@ test('an open block has one draft on its way, and the next colors the lines that
     drafts.push({code, resolve: draft.resolve});
     return draft.promise;
   });
-  const colored = (container: HTMLElement) => container.querySelectorAll('[style]').length;
+  const colored = (container: HTMLElement) => container.querySelectorAll('code [style]').length;
   const block = (code: string) => <CodeBlock code={code} language="js" open highlighter={engine} />;
 
   const mounted = await mount(block('a\n'));

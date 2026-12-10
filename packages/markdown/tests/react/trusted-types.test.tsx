@@ -58,7 +58,9 @@ test('a drawing that fails the check never reaches the engine’s policy', async
   });
   const mounted = await mount(<Diagram source="graph TD" engine={diagrams} />);
   await settle();
-  expect(mounted.container.querySelector('pre')?.getAttribute('data-state')).toBe('source');
+  expect(mounted.container.querySelector('[data-code-snippet]')?.getAttribute('data-state')).toBe(
+    'source',
+  );
   expect(createHTML).not.toHaveBeenCalled();
   await mounted.unmount();
 });
@@ -92,7 +94,9 @@ test('a drawing the policy refuses shows its source, and the refusal is reported
   );
   await settle();
   expect(mounted.container.querySelector('p')?.textContent).toBe('Before');
-  expect(mounted.container.querySelector('pre')?.getAttribute('data-state')).toBe('source');
+  expect(mounted.container.querySelector('[data-code-snippet]')?.getAttribute('data-state')).toBe(
+    'source',
+  );
   expect(mounted.container.querySelector('figure')).toBeNull();
   expect(reported.mock.calls).toEqual([[refusal]]);
   await mounted.unmount();
@@ -117,7 +121,9 @@ test('a refusal is reported once, in StrictMode too, also one thrown as nothing'
     </StrictMode>,
   );
   await settle();
-  expect(mounted.container.querySelector('pre')?.getAttribute('data-state')).toBe('source');
+  expect(mounted.container.querySelector('[data-code-snippet]')?.getAttribute('data-state')).toBe(
+    'source',
+  );
   expect(reported).toHaveBeenCalledOnce();
   expect(reported.mock.calls[0]?.[0]).toBeInstanceOf(Error);
   await mounted.unmount();

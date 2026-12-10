@@ -255,14 +255,18 @@ test('a drawing that fails the check shows its source, reported by each diagram 
   const hostile = diagramEngine(async () => '<svg onload="alert(1)"></svg>');
   const mounted = await mount(<Diagram source="graph TD" engine={hostile} />);
   await settle();
-  expect(mounted.container.querySelector('pre')?.getAttribute('data-state')).toBe('source');
+  expect(mounted.container.querySelector('[data-code-snippet]')?.getAttribute('data-state')).toBe(
+    'source',
+  );
   expect(mounted.container.querySelector('[onload]')).toBeNull();
   expect(reported).toHaveBeenCalledOnce();
   await mounted.unmount();
 
   // The engine kept the drawing: on the next mount, the check rejects it at once, and says why.
   const again = await mount(<Diagram source="graph TD" engine={hostile} />);
-  expect(again.container.querySelector('pre')?.getAttribute('data-state')).toBe('source');
+  expect(again.container.querySelector('[data-code-snippet]')?.getAttribute('data-state')).toBe(
+    'source',
+  );
   expect(reported).toHaveBeenCalledTimes(2);
   await again.unmount();
 });

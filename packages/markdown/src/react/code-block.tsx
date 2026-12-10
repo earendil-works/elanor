@@ -121,7 +121,7 @@ function Highlighted({lines, open, language, highlighter}: HighlightedLinesProps
 
 /**
  * A code block: `CodeSnippet` with a `CopyButton`, colored by a `highlighter` if you pass one.
- * The `pre` renders `data-reveal="with-next"`: its fill comes with its first line.
+ * Its root renders `data-reveal="with-next"`: its fill comes with its first line.
  */
 export function CodeBlock({code, language, open, highlighter, ...props}: CodeBlockProps) {
   const lines = code.split('\n');

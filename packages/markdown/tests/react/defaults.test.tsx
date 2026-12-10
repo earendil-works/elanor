@@ -173,7 +173,7 @@ test('code, formulas and diagrams render as CodeBlock, Formula and Diagram', () 
     'source',
   ]);
   expect(
-    [...shown.querySelectorAll('pre')].map((block) => [
+    [...shown.querySelectorAll('[data-code-snippet]')].map((block) => [
       block.querySelector('code')?.textContent,
       block.getAttribute('data-state'),
     ]),

@@ -146,13 +146,13 @@ What's left is the app's to check:
 
 The default components mark what a text reveal needs as attributes, so your CSS or script can bring the text in as it streams:
 
-| Attribute                 | On                                                                                                                                      | Meaning                                                   |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| `data-reveal="whole"`     | Links, table rows, pictures, formulas, diagrams, keys                                                                                   | Comes in at once, never in part                           |
-| `data-reveal="with-next"` | List items (their markers), checkboxes, code blocks' `pre`, tables, rules, quotes, inline code, highlighted, struck and underlined text | Comes in with the text that follows it                    |
-| `data-reveal="hold"`      | An empty `span` at the end of what shows                                                                                                | What comes after it waits until it can show in whole      |
-| `data-state`              | Pictures, formulas, diagrams                                                                                                            | `loading`, `drawn`, or `source` (shown as written)        |
-| `data-line-complete`      | The lines of an open code block                                                                                                         | The line is complete. The last line, still open, has none |
+| Attribute                 | On                                                                                                                               | Meaning                                                   |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `data-reveal="whole"`     | Links, table rows, pictures, formulas, diagrams, keys                                                                            | Comes in at once, never in part                           |
+| `data-reveal="with-next"` | List items (their markers), checkboxes, code blocks, tables, rules, quotes, inline code, highlighted, struck and underlined text | Comes in with the text that follows it                    |
+| `data-reveal="hold"`      | An empty `span` at the end of what shows                                                                                         | What comes after it waits until it can show in whole      |
+| `data-state`              | Pictures, formulas, diagrams                                                                                                     | `loading`, `drawn`, or `source` (shown as written)        |
+| `data-line-complete`      | The lines of an open code block                                                                                                  | The line is complete. The last line, still open, has none |
 
 Inline code, keys, highlighted, struck and underlined text draw a background or a line of their own. A reveal that hides text by its color would leave those showing ahead of the text, so they come in with the text after them, and a key whole.
 
