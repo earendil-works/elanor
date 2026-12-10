@@ -14,8 +14,8 @@ export interface DiagramProps extends MarkdownDiagramProps {
   /**
    * Draws the diagram's source as SVG, such as with Pele: make it with `diagramEngine`, once,
    * outside components. It keeps its drawings, so a diagram drawn before shows at once, also on
-   * mount. Without it, the diagram draws with `MarkdownEnginesProvider`'s `diagram`, and without
-   * that, the source shows as a code block.
+   * mount. Without it, the diagram draws with the nearest `MarkdownEnginesProvider`'s `diagram`,
+   * and without that, the source shows as a code block.
    */
   readonly engine?: DiagramEngine | undefined;
   /**

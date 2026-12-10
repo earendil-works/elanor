@@ -1,4 +1,4 @@
-import {use, useMemo, type ReactNode} from 'react';
+import {useMemo, type ReactNode} from 'react';
 
 import {MarkdownEnginesContext, type MarkdownEngines} from './context.ts';
 
@@ -14,20 +14,12 @@ export interface MarkdownEnginesProviderProps {
 
 /**
  * The engines every `CodeBlock`, `Formula` and `Diagram` inside draws with, `Markdown`'s defaults
- * included. An engine passed to a part itself comes first. Inside another provider, an engine
- * `engines` doesn't have comes from the outer one.
+ * included. An engine passed to a part itself comes first. The nearest provider wins: the parts of
+ * an engine it leaves out show their source.
  */
 export function MarkdownEnginesProvider({engines, children}: MarkdownEnginesProviderProps) {
-  const outer = use(MarkdownEnginesContext);
   const {math, diagram, highlighter} = engines;
   // By each engine, not the object: an object literal in each render renders no part again.
-  const value = useMemo(
-    () => ({
-      math: math ?? outer.math,
-      diagram: diagram ?? outer.diagram,
-      highlighter: highlighter ?? outer.highlighter,
-    }),
-    [math, diagram, highlighter, outer],
-  );
+  const value = useMemo(() => ({math, diagram, highlighter}), [math, diagram, highlighter]);
   return <MarkdownEnginesContext value={value}>{children}</MarkdownEnginesContext>;
 }

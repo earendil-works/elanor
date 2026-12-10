@@ -14,7 +14,8 @@ export interface FormulaProps extends MarkdownMathProps {
   /**
    * Draws the formula, such as with KaTeX: make it with `mathEngine`, once, outside components.
    * Once its renderer has loaded, formulas draw at once, also on mount. Without it, the formula
-   * draws with `MarkdownEnginesProvider`'s `math`, and without that, the TeX shows as written.
+   * draws with the nearest `MarkdownEnginesProvider`'s `math`, and without that, the TeX shows as
+   * written.
    */
   readonly engine?: MathEngine | undefined;
 }
