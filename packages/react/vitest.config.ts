@@ -1,5 +1,14 @@
 import {playwright} from '@vitest/browser-playwright';
 import {defineConfig} from 'vitest/config';
+import type {BrowserCommand} from 'vitest/node';
+
+// The context reduces motion; tests of motion turn it off for themselves.
+const emulateReducedMotion: BrowserCommand<[reducedMotion: 'reduce' | 'no-preference']> = async (
+  {page},
+  reducedMotion,
+) => {
+  await page.emulateMedia({reducedMotion});
+};
 
 // A real browser, not a DOM simulator: the components depend on layout, CSS and focus.
 export default defineConfig({
@@ -46,6 +55,7 @@ export default defineConfig({
       provider: playwright({contextOptions: {reducedMotion: 'reduce', deviceScaleFactor: 1}}),
       viewport: {width: 1024, height: 768},
       instances: [{browser: 'chromium'}],
+      commands: {emulateReducedMotion},
     },
   },
 });

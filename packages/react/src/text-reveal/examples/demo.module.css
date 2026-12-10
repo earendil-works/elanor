@@ -1,0 +1,5 @@
+.answer {
+  display: grid;
+  gap: var(--semantic-dimension-space-gap-large);
+  justify-items: start;
+}

@@ -80,6 +80,8 @@ const strictConfig = createStrictConfig({
     '--button-fill',
     '--button-fill-hover',
     '--button-fill-active',
+    // Internal: the color TextReveal.Root's loop gives text whose letters fade in.
+    '--text-reveal-color',
     // Internal: IconButton's fills, set per hierarchy.
     '--icon-button-fill',
     '--icon-button-fill-hover',
