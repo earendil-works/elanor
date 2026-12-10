@@ -340,19 +340,18 @@ export class Revealer {
    * the text's. Reads every color before it writes one.
    */
   #tint(fading: readonly (readonly [from: number, to: number])[]): void {
-    const elements = new Set<HTMLElement>();
+    const untinted: HTMLElement[] = [];
     for (const [from, to] of fading) {
       for (let index = this.#nodeAt(from); index < this.#texts.length; index++) {
         if (this.#starts[index]! >= to) break;
         const element = this.#texts[index]!.parentElement;
-        if (element && !this.#tinted.has(element)) elements.add(element);
+        if (!element || this.#tinted.has(element)) continue;
+        this.#tinted.add(element);
+        untinted.push(element);
       }
     }
-    const colors = [...elements].map((element) => getComputedStyle(element).color);
-    for (const [index, element] of [...elements].entries()) {
-      this.#tinted.add(element);
-      element.style.setProperty('--text-reveal-color', colors[index]!);
-    }
+    const tints = untinted.map((element) => [element, getComputedStyle(element).color] as const);
+    for (const [element, color] of tints) element.style.setProperty('--text-reveal-color', color);
   }
 
   /** The reveal point at `time`, from the points painted over the last fade. */
