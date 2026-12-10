@@ -64,7 +64,8 @@ function partsOf(root: HTMLElement) {
 /**
  * Drives a server-rendered `ScrollArea.StaticRoot`'s scrollbars without React. Sets the React
  * parts' overflow attributes and, on the viewport, their `--scroll-area-overflow-*` distances, for
- * both axes whether or not they have a scrollbar, so `fade` works the same.
+ * both axes whether or not they have a scrollbar, so `fade` works the same. Makes the viewport a
+ * tab stop while it overflows, unless the markup sets its `tabindex`, which it keeps.
  */
 export function createScrollArea(root: HTMLElement): Behavior {
   const {viewport, axes, corner} = partsOf(root);
@@ -185,7 +186,22 @@ export function createScrollArea(root: HTMLElement): Behavior {
     for (const axis of shownAxes) {
       updateThumb(axis, max[axis.orientation], fromStart[axis.orientation], rightToLeft);
     }
-    viewport.tabIndex = max.vertical > 0 || max.horizontal > 0 ? 0 : -1;
+    const overflowing = max.vertical > 0 || max.horizontal > 0;
+    // A tabindex you set stays; otherwise the viewport is a tab stop only while it overflows.
+    if (staticTabIndex === null && overflowing !== viewport.hasAttribute('tabindex')) {
+      if (overflowing) viewport.setAttribute('tabindex', '0');
+      else viewport.removeAttribute('tabindex');
+    }
+    if (region && overflowing !== isRegion) setRegion(region, overflowing);
+  }
+
+  // A named region is one only while its content overflows, as the React viewport.
+  function setRegion(attributes: Record<string, string | null>, on: boolean): void {
+    isRegion = on;
+    for (const [name, value] of Object.entries(attributes)) {
+      if (on && value !== null) viewport.setAttribute(name, value);
+      else viewport.removeAttribute(name);
+    }
   }
 
   function onReaderInput(): void {
@@ -266,7 +282,18 @@ export function createScrollArea(root: HTMLElement): Behavior {
     for (const axis of axes) axis.scrollbar.toggleAttribute('data-hovering', false);
   }
 
-  const resizeObserver = new ResizeObserver(update);
+  // A resize updates in the next frame, once however many sizes changed: an update can change the
+  // layout, such as a scrollbar's room, which within the observer's callback would make the
+  // browser report a loop. Out of the page, nothing has a size to measure; once the root is back,
+  // it updates again.
+  let resizeFrame = 0;
+  const resizeObserver = new ResizeObserver(() => {
+    if (!root.isConnected || resizeFrame !== 0) return;
+    resizeFrame = requestAnimationFrame(() => {
+      resizeFrame = 0;
+      if (root.isConnected) update();
+    });
+  });
   resizeObserver.observe(viewport);
   for (const child of viewport.children) resizeObserver.observe(child);
 
@@ -284,6 +311,16 @@ export function createScrollArea(root: HTMLElement): Behavior {
   root.addEventListener('pointerenter', onPointerEnter);
   root.addEventListener('pointerleave', onPointerLeave);
   const staticTabIndex = viewport.getAttribute('tabindex');
+  const region =
+    viewport.getAttribute('role') === 'region' &&
+    (viewport.getAttribute('aria-label') || viewport.getAttribute('aria-labelledby'))
+      ? {
+          role: 'region',
+          'aria-label': viewport.getAttribute('aria-label'),
+          'aria-labelledby': viewport.getAttribute('aria-labelledby'),
+        }
+      : null;
+  let isRegion = region !== null;
   viewport.toggleAttribute('data-native-scrollbar-hidden', true);
   update();
 
@@ -291,6 +328,8 @@ export function createScrollArea(root: HTMLElement): Behavior {
     destroy() {
       clearTimeout(scrollingTimer);
       clearTimeout(scrollEndTimer);
+      cancelAnimationFrame(resizeFrame);
+      resizeFrame = 0;
       resizeObserver.disconnect();
       for (const type of readerInputs) viewport.removeEventListener(type, onReaderInput);
       viewport.removeEventListener('scroll', onScroll);
@@ -307,6 +346,7 @@ export function createScrollArea(root: HTMLElement): Behavior {
       viewport.removeAttribute('data-native-scrollbar-hidden');
       if (staticTabIndex === null) viewport.removeAttribute('tabindex');
       else viewport.setAttribute('tabindex', staticTabIndex);
+      if (region) setRegion(region, true);
       root.style.setProperty('--scroll-area-corner-width', '0px');
       root.style.setProperty('--scroll-area-corner-height', '0px');
       if (corner) corner.style.display = 'none';

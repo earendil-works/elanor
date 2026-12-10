@@ -5,7 +5,7 @@ import styles from './scroll-area.module.css';
 export default function ScrollAreaBothAxes() {
   return (
     <ScrollArea.Root className={styles.frame}>
-      <ScrollArea.Viewport role="region" aria-label="Deployment log">
+      <ScrollArea.Viewport aria-label="Deployment log">
         <ScrollArea.Content className={`${styles.entries} ${styles.wide}`}>
           {Array.from({length: 8}, (_, index) => (
             <Text key={index}>

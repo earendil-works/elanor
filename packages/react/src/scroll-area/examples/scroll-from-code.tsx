@@ -9,7 +9,7 @@ export default function ScrollAreaScrollFromCode() {
   return (
     <Stack gap="medium" align="stretch">
       <ScrollArea.Root className={styles.frame}>
-        <ScrollArea.Viewport ref={viewportRef} role="region" aria-label="Release notes">
+        <ScrollArea.Viewport ref={viewportRef} aria-label="Release notes">
           <ScrollArea.Content className={styles.entries}>
             {Array.from({length: 12}, (_, index) => (
               <Text key={index}>Release {index + 1}: navigation and layout improvements.</Text>

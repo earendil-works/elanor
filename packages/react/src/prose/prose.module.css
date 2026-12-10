@@ -28,9 +28,9 @@
       margin-block-start: var(--semantic-dimension-space-flow-small);
     }
 
-    /* Code blocks */
-    :where(:scope, li, blockquote) > :where(*) + :where(pre),
-    :where(:scope, li, blockquote) > :where(pre) + :where(*) {
+    /* Code blocks: code snippets and plain `pre` */
+    :where(:scope, li, blockquote) > :where(*) + :where(pre, [data-code-snippet]),
+    :where(:scope, li, blockquote) > :where(pre, [data-code-snippet]) + :where(*) {
       margin-block-start: var(--semantic-dimension-space-flow-medium);
     }
 
