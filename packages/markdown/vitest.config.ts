@@ -59,14 +59,18 @@ export default defineConfig({
         },
       },
       {
-        // Where WebKit's HTML parser reads a drawing's markup as the SVG check does, or not, and
-        // where a page's CSP drops styles in markup.
+        // Where WebKit's HTML parser reads a drawing's markup as the SVG check does, or not, where a
+        // page's CSP drops styles in markup, and how a formula on its own is spaced.
         extends: true,
         optimizeDeps: bundledFirst,
         resolve: {conditions: browserConditions},
         test: {
           name: 'webkit',
-          include: ['tests/browser/svg-check.test.ts', 'tests/browser/style-csp.test.ts'],
+          include: [
+            'tests/browser/svg-check.test.ts',
+            'tests/browser/style-csp.test.ts',
+            'tests/browser/formula-spacing.test.ts',
+          ],
           sequence: {groupOrder: 0},
           testTimeout: browserTestTimeout,
           browser: inBrowser('webkit'),

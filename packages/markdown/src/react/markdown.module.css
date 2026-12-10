@@ -124,3 +124,12 @@
     block-size: auto;
   }
 }
+
+/* KaTeX's style sheet gives a formula on its own margins of 1em, outside any layer, where a rule in
+   Markdown's layer can't override them, and Markdown's own box can't cancel them: a negative margin
+   would collapse with the next block's. Prose spaces the formula as a paragraph instead (the Math
+   spec). So this rule alone stays outside the layer, scoped to Markdown's formula, and wins by its
+   specificity. */
+.display > :global(.katex-display) {
+  margin-block: 0;
+}

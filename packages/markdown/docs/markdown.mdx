@@ -70,7 +70,7 @@ Markdown bundles no library and depends on none: each adapter describes the part
 
 Two engines draw with a library you install:
 
-- `katexMath(load)` draws formulas with KaTeX, as HTML and MathML. A parse error keeps the TeX quietly, and the engine reports any other error.
+- `katexMath(load)` draws formulas with KaTeX, as HTML and MathML. A parse error keeps the TeX quietly, and the engine reports any other error. `markdown.css` sets a formula at 1.15 times the text's size and spaces one on its own as a paragraph, in place of KaTeX's own size and margins.
 - `peleDiagrams(load, {size})` draws diagrams with Pele, from `pele/lazy`, its text at 14 pixels. Pele's own errors keep the source quietly, and the engine reports any other error. Its CSS variables are Elanor's tokens in `markdown.css`.
 
 The others make an engine from a function of yours:
