@@ -62,6 +62,7 @@ Define the object outside your component. A new object renders every block again
 import {shikiHighlighter} from '@earendil-works/elanor-code-themes/shiki';
 import {highlighterEngine, katexMath, peleDiagrams} from '@earendil-works/elanor-markdown/engines';
 import {MarkdownEnginesProvider} from '@earendil-works/elanor-markdown/react';
+import {createRoot} from 'react-dom/client';
 
 const engines = {
   math: katexMath(() => import('katex').then((module) => module.default)),
