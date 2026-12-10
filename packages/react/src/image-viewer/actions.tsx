@@ -51,8 +51,10 @@ const defaultFormats: readonly ImageViewerDownloadFormat[] = ['image'];
 
 /**
  * Downloads the current picture. Named "Download" unless you set `aria-label`. A picture from
- * another origin needs its server to allow CORS: else `image` opens it in a new tab, and `png`
- * fails. Renders an `IconButton`, or nothing when the picture has none of the `formats`.
+ * another origin needs its server to allow CORS: else `image` opens it in a new tab, or fails
+ * when the server took so long that the browser no longer lets the click open one, and `png`
+ * fails. A failure is announced. Renders an `IconButton`, or nothing when the picture has none
+ * of the `formats`.
  */
 export function ImageViewerDownload({
   ref,

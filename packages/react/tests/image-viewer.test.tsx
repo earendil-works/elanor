@@ -421,6 +421,19 @@ describe('ImageViewer actions', () => {
     await expect.poll(() => opened.mock.calls).toEqual([[src, '_blank', 'noopener']]);
   });
 
+  test('Download announces a picture it may not fetch when the click no longer lets it open a tab', async () => {
+    const opened = vi.spyOn(window, 'open').mockReturnValue(null);
+    vi.spyOn(window, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'));
+    // As after a slow server: the click's activation has run out.
+    vi.spyOn(UserActivation.prototype, 'isActive', 'get').mockReturnValue(false);
+    await open([{...ridge, src: 'https://pictures.example/ridge.jpg'}], {
+      actions: <ImageViewer.Download />,
+    });
+    await userEvent.click(button('Download'));
+    await expect.element(page.getByText('Could not download. Try again.')).toBeInTheDocument();
+    expect(opened).not.toHaveBeenCalled();
+  });
+
   test("Download announces a picture its server doesn't have, and opens no tab", async () => {
     const opened = vi.spyOn(window, 'open').mockReturnValue(null);
     vi.spyOn(window, 'fetch').mockImplementation(async () => new Response('', {status: 404}));

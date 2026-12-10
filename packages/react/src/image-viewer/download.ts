@@ -54,9 +54,11 @@ async function fetchImage(src: string, filename: string): Promise<File | null> {
   let response: Response;
   try {
     response = await fetch(src);
-  } catch {
+  } catch (error) {
     // The browser may not read it, such as a picture from another origin without CORS. In a tab
-    // of its own, a person can still save it.
+    // of its own, a person can still save it, but only while the click still lets the page open
+    // one: after a slow server it blocks the tab without a word, so the failure is announced.
+    if (navigator.userActivation?.isActive === false) throw error;
     window.open(src, '_blank', 'noopener');
     return null;
   }
