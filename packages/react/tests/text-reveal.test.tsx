@@ -1,11 +1,13 @@
 import {Profiler, type CSSProperties, type ReactNode} from 'react';
+import {hydrateRoot} from 'react-dom/client';
+import {renderToString} from 'react-dom/server';
 import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 import {commands} from 'vitest/browser';
 
 import type {TextRevealHandle} from '../src/text-reveal/handle.ts';
 import * as TextReveal from '../src/text-reveal/index.ts';
 import type {TextRevealRootProps} from '../src/text-reveal/text-reveal.tsx';
-import {render} from './render.tsx';
+import {render, renderHtml} from './render.tsx';
 
 const sentence =
   'The build fails because scripts/build.mjs still imports ./theme.css, which moved last week. ';
@@ -426,6 +428,36 @@ describe('without the CSS Custom Highlight API', () => {
     expect(container.querySelector('footer')).toBeNull();
     rerender(answer(prose(300), true));
     await expect.poll(() => container.querySelector('footer')).not.toBeNull();
+  });
+});
+
+describe('hydrated', () => {
+  test('renders what follows the text as the server did, then catches up', async () => {
+    // A reveal that ended on the page before this footer's boundary hydrated.
+    const ended = TextReveal.createHandle();
+    render(
+      <TextReveal.Root handle={ended} complete>
+        Short and complete.
+      </TextReveal.Root>,
+    );
+    await settled(() => !ended.revealing);
+    function Footer({handle}: {readonly handle: TextRevealHandle}) {
+      return TextReveal.useRevealing(handle) ? null : <footer>14:32</footer>;
+    }
+    const page = (handle: TextRevealHandle) => (
+      <div>
+        <Footer handle={handle} />
+      </div>
+    );
+    const container = renderHtml(renderToString(page(TextReveal.createHandle())));
+    expect(container.querySelector('footer')).toBeNull();
+    const errors: unknown[] = [];
+    const root = hydrateRoot(container, page(ended), {
+      onRecoverableError: (error) => errors.push(error),
+    });
+    await settled(() => container.querySelector('footer') !== null);
+    expect(errors).toEqual([]);
+    root.unmount();
   });
 });
 

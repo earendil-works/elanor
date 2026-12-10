@@ -17,6 +17,8 @@ export class RevealState implements TextRevealHandle {
   point: number | undefined = undefined;
   /** The reveal ended: the text was complete and all of it showed. */
   done = false;
+  /** Whether it was revealing when it was made: what the server rendered with. */
+  readonly revealingAtFirst = true;
   readonly #listeners = new Set<() => void>();
 
   get revealing(): boolean {

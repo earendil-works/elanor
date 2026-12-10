@@ -2,6 +2,7 @@ import {mergeProps} from '@base-ui/react/merge-props';
 import {useRender} from '@base-ui/react/use-render';
 import {useEffectEvent, useLayoutEffect, useRef, useState} from 'react';
 
+import {useHydrating} from '../utils/use-hydrating.ts';
 import {createHandle, stateOf, type TextRevealHandle} from './handle.ts';
 import {highlightRegistry, Revealer, type TextRevealFrom} from './revealer.ts';
 
@@ -92,7 +93,12 @@ export function TextRevealRoot({
  */
 export function useRevealing(handle: TextRevealHandle): boolean {
   const state = stateOf(handle);
-  const [revealing, setRevealing] = useState(state.isRevealing);
+  // While hydrating, as the server rendered: the handle may have changed since, such as a Root
+  // that ended its reveal before this boundary hydrated. The layout effect catches up.
+  const hydrating = useHydrating();
+  const [revealing, setRevealing] = useState(() =>
+    hydrating ? state.revealingAtFirst : state.isRevealing(),
+  );
   // In a layout effect, so a reveal that ends as its Root mounts, such as a text there before,
   // renders what follows it before the page paints. `useSyncExternalStore` subscribes after the
   // paint, and would show such a footer a frame late.
