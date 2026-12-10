@@ -260,15 +260,16 @@ function code(token: Tokens.Code): CodeContent {
 
 /**
  * A code block; a ```mermaid block as a diagram and a ```math block as a formula once their closing
- * fence is there.
+ * fence is there. As on GitHub, only `mermaid` and `math` in lower case draw (```Mermaid is Mermaid's
+ * code), and a language is the same in any case (```TS colors as `ts`): the node has it in lower case.
  */
 function codeBlock(token: Tokens.Code): BlockNode {
   // The info string's first word, as CommonMark has it.
-  const language = decodeReferences(token.lang?.trim().split(/\s/, 1)[0] ?? '');
+  const word = decodeReferences(token.lang?.trim().split(/\s/, 1)[0] ?? '');
   const {text, open} = code(token);
-  if (language === 'mermaid' && !open) return {type: 'diagram', source: text};
-  if (language === 'math' && !open) return {type: 'math', tex: text, layout: 'display'};
-  return {type: 'codeBlock', code: text, language: language === '' ? null : language, open};
+  if (word === 'mermaid' && !open) return {type: 'diagram', source: text};
+  if (word === 'math' && !open) return {type: 'math', tex: text, layout: 'display'};
+  return {type: 'codeBlock', code: text, language: word === '' ? null : word.toLowerCase(), open};
 }
 
 const alignments = {left: 'start', center: 'center', right: 'end'} as const;

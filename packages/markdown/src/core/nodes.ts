@@ -122,7 +122,8 @@ export interface TableCellNode {
 
 /**
  * A fenced or indented code block. `code`: its text, without the line break that ends it.
- * `language`: the first word of its fence's info string. `open`: its closing fence hasn't arrived.
+ * `language`: the first word of its fence's info string, in lower case. `open`: its closing fence
+ * hasn't arrived.
  */
 export interface CodeBlockNode {
   readonly type: 'codeBlock';
