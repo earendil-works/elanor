@@ -2,7 +2,7 @@ import type {ReactNode} from 'react';
 import {afterEach, describe, expect, test, vi} from 'vitest';
 import {cdp, page, userEvent} from 'vitest/browser';
 
-import type {ImageViewerItem} from '../src/image-viewer/handle.ts';
+import type {ImageViewerHandle, ImageViewerItem} from '../src/image-viewer/handle.ts';
 import * as ImageViewer from '../src/image-viewer/index.ts';
 import type {ImageViewerZoomOption} from '../src/image-viewer/zoom.ts';
 import {nextFrames, render} from './render.tsx';
@@ -35,12 +35,13 @@ interface ViewerProps {
   readonly zoom?: ImageViewerZoomOption;
   readonly renderItem?: (item: ImageViewerItem) => ReactNode;
   readonly actions?: ReactNode;
+  /** ZoomLevel's formatter. */
+  readonly level?: (percent: number) => string;
 }
 
-/** Opens a viewer with every part on `pictures`, the first one shown. */
-async function open(pictures: readonly ImageViewerItem[], props: ViewerProps = {}) {
-  const handle = ImageViewer.createHandle();
-  render(
+/** A viewer with every part. */
+function viewer(handle: ImageViewerHandle, props: ViewerProps) {
+  return (
     <ImageViewer.Root handle={handle}>
       <ImageViewer.Popup zoom={props.zoom}>
         <ImageViewer.Picture renderItem={props.renderItem} />
@@ -50,13 +51,19 @@ async function open(pictures: readonly ImageViewerItem[], props: ViewerProps = {
         <ImageViewer.Next />
         <ImageViewer.Zoom>
           <ImageViewer.ZoomOut />
-          <ImageViewer.ZoomLevel />
+          <ImageViewer.ZoomLevel>{props.level}</ImageViewer.ZoomLevel>
           <ImageViewer.ZoomIn />
           <ImageViewer.ZoomReset />
         </ImageViewer.Zoom>
       </ImageViewer.Popup>
-    </ImageViewer.Root>,
+    </ImageViewer.Root>
   );
+}
+
+/** Opens a viewer on `pictures`, the first one shown; `rerender` gives it other props. */
+async function open(pictures: readonly ImageViewerItem[], props: ViewerProps = {}) {
+  const handle = ImageViewer.createHandle();
+  const {rerender} = render(viewer(handle, props));
   // Rendered: the handle reaches the Root once it has committed.
   await vi.waitUntil(() => document.body.childElementCount > 0);
   await vi.waitUntil(() => {
@@ -64,6 +71,7 @@ async function open(pictures: readonly ImageViewerItem[], props: ViewerProps = {
     return handle.isOpen;
   });
   await expect.element(page.getByRole('dialog')).toBeVisible();
+  return {rerender: (next: ViewerProps) => rerender(viewer(handle, next))};
 }
 
 /** The current picture as shown: its `img`, or what `renderItem` drew. */
@@ -75,6 +83,9 @@ function shown(): HTMLElement {
 
 const width = () => Math.round(shown().getBoundingClientRect().width);
 const level = () => page.getByRole('group', {name: 'Zoom'}).getByRole('status');
+/** ZoomLevel's percentage as shown, which screen readers skip. */
+const shownLevel = () =>
+  document.querySelector('[role="group"][aria-label="Zoom"] span[aria-hidden="true"]')?.textContent;
 const button = (name: string) => page.getByRole('button', {name, exact: true});
 
 /** A wheel's turn over the stage at a point, as a mouse or a trackpad sends it. */
@@ -241,9 +252,6 @@ describe('ImageViewer zoom', () => {
 
   test('ZoomLevel shows the zoom in every frame of a wheel, and its status says it once it settles', async () => {
     await open([ridge], {zoom: {}});
-    const shownLevel = () =>
-      document.querySelector('[role="group"][aria-label="Zoom"] span[aria-hidden="true"]')
-        ?.textContent;
     expect(shownLevel()).toBe('100%');
     wheel(innerWidth / 2, innerHeight / 2, {deltaY: -30, ctrlKey: true});
     await nextFrames();
@@ -253,6 +261,14 @@ describe('ImageViewer zoom', () => {
     // Read once, not in every frame.
     await expect.element(level()).toHaveTextContent('100%');
     await expect.element(level()).toHaveTextContent(zoomed);
+  });
+
+  test('ZoomLevel shows a new formatter at once, also without a zoom', async () => {
+    const {rerender} = await open([ridge], {zoom: {}});
+    rerender({zoom: {}, level: (percent) => `Zoom ${percent}%`});
+    await expect.element(level()).toHaveTextContent('Zoom 100%');
+    await nextFrames();
+    expect(shownLevel()).toBe('Zoom 100%');
   });
 
   test('the wheel alone never zooms, and pans a zoomed picture', async () => {

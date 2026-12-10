@@ -2,7 +2,7 @@ import type {Button as BaseButton} from '@base-ui/react/button';
 import {mergeProps} from '@base-ui/react/merge-props';
 import {useRender} from '@base-ui/react/use-render';
 import {FitScreenIcon, ZoomInIcon, ZoomOutIcon} from '@earendil-works/elanor-icons-react';
-import {use, useEffectEvent, useLayoutEffect, useRef, type ReactNode} from 'react';
+import {use, useLayoutEffect, useRef, type ReactNode} from 'react';
 
 import {IconButton, type IconButtonProps} from '../icon-button/icon-button.tsx';
 import {ImageViewerZoomContext} from './context.ts';
@@ -128,16 +128,16 @@ export function ImageViewerZoomLevel({
 }: ImageViewerZoomLevelProps) {
   const zoom = use(ImageViewerZoomContext);
   const shown = useRef<HTMLSpanElement>(null);
-  const write = useEffectEvent((scale: number) => {
-    if (shown.current) shown.current.textContent = children(percentOf(scale));
-  });
   const scale = zoom?.state.scale ?? 1;
   const subscribe = zoom?.meta.subscribe;
-  // Written outside React, so a frame renders nothing.
+  // Written outside React, so a frame renders nothing. Again with a new `children`, too.
   useLayoutEffect(() => {
+    const write = (frame: number) => {
+      if (shown.current) shown.current.textContent = children(percentOf(frame));
+    };
     write(scale);
     return subscribe?.(write);
-  }, [scale, subscribe]);
+  }, [scale, subscribe, children]);
   const element = useRender({
     defaultTagName: 'span',
     render,
