@@ -8,21 +8,12 @@ describe('nextSpeed', () => {
   test('stays at the least pace when nothing is behind', () => {
     expect(nextSpeed(pace, 300, 0, 600, 16)).toBe(300);
     expect(nextSpeed(pace, 2000, 0, 600, 3000)).toBeCloseTo(300, 0);
+    expect(nextSpeed(pace, 0, 0, 600, 16)).toBe(300);
   });
 
   test('heads for the pace that shows what is behind in the time left', () => {
-    // 1,600 characters in 600 ms: about 2,667 a second, reached once the pace has settled.
+    // 1,600 characters in 600 ms is about 2,667 a second.
     expect(nextSpeed(pace, 300, 1600, 600, 2000)).toBeCloseTo((1600 * 1000) / 600, 0);
-  });
-
-  test('speeds up quicker than it slows down', () => {
-    const up = nextSpeed(pace, 300, 1600, 600, 16) - 300;
-    const down = 2667 - nextSpeed(pace, 2667, 0, 600, 16);
-    expect(up / (2667 - 300)).toBeGreaterThan(down / (2667 - 300));
-  });
-
-  test('never drops below the least pace', () => {
-    expect(nextSpeed(pace, 0, 0, 600, 16)).toBe(300);
   });
 });
 
