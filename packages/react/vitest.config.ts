@@ -55,6 +55,7 @@ export default defineConfig({
           include: ['tests/**/*.test.{ts,tsx}'],
           exclude: ['tests/node/**'],
           setupFiles: ['tests/setup.ts'],
+          globalSetup: ['tests/other-origin.ts'],
           // The files share one browser; under load a check can exceed the 1 s default.
           expect: {poll: {timeout: 10_000}},
           browser: {

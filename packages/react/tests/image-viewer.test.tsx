@@ -1,5 +1,5 @@
 import type {ReactNode} from 'react';
-import {afterEach, describe, expect, test, vi} from 'vitest';
+import {afterEach, describe, expect, inject, test, vi} from 'vitest';
 import {cdp, page, userEvent} from 'vitest/browser';
 
 import type {ImageViewerHandle, ImageViewerItem} from '../src/image-viewer/handle.ts';
@@ -541,6 +541,11 @@ describe('ImageViewer actions', () => {
     canvas.height = 200;
     const photo = {...ridge, filename: 'photo.jpg', src: canvas.toDataURL('image/jpeg')};
     expect(await pngOf(photo)).toEqual({width: 300, height: 200});
+  });
+
+  test('a PNG of a photo from another origin that allows it (CORS) has its own pixels', async () => {
+    const photo = {...ridge, filename: 'photo.jpg', src: `${inject('otherOrigin')}/photo.png`};
+    expect(await pngOf(photo)).toEqual({width: 30, height: 20});
   });
 
   test('a PNG of an SVG is twice its size', async () => {
