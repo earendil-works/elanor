@@ -1,10 +1,7 @@
-/** How many results an engine keeps by default: enough for the diagrams or code of a conversation. */
-const defaultSize = 256;
-
 export interface EngineOptions {
   /**
-   * How many results the engine keeps, the least recently used dropped first. Defaults to 256; `0`
-   * keeps none.
+   * How many results the engine keeps, the least recently used dropped first: by default 256 for a
+   * diagram engine, and 64 for a highlighter engine, whose results weigh more. `0` keeps none.
    */
   readonly size?: number | undefined;
 }
@@ -17,7 +14,12 @@ export interface Kept<Result> {
   readonly get: (key: string, make: () => Promise<Result | null>) => Promise<Result | null>;
 }
 
-export function kept<Result>({size = defaultSize}: EngineOptions = {}): Kept<Result> {
+/** Results by key, as many as `options` say, else `defaultSize`. */
+export function kept<Result>(
+  options: EngineOptions | undefined,
+  defaultSize: number,
+): Kept<Result> {
+  const size = options?.size ?? defaultSize;
   if (!Number.isInteger(size) || size < 0) {
     throw new RangeError(`An engine keeps a whole number of results, not ${size}.`);
   }

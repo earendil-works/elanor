@@ -52,6 +52,33 @@ test('an engine keeps its last `size` drawings, the least recently used dropped 
   expect(engine.peek('c')).toBe('<svg>c</svg>');
 });
 
+/** An engine's way to make a result for a key, and to peek at it. */
+interface Keeping {
+  readonly make: (key: string) => Promise<unknown>;
+  readonly peek: (key: string) => unknown;
+}
+
+function highlighting(): Keeping {
+  const engine = highlighterEngine<string>(async (code) => code);
+  return {make: (key) => engine.highlight(key, 'js'), peek: (key) => engine.peek(key, 'js')};
+}
+
+function drawing(): Keeping {
+  const engine = diagramEngine(async (source) => `<svg>${source}</svg>`);
+  return {make: (key) => engine.draw(key), peek: (key) => engine.peek(key)};
+}
+
+test.each([
+  ['a highlighter engine', 64, highlighting],
+  ['a diagram engine', 256, drawing],
+])('%s keeps its last %i results by default', async (_, size, keeping) => {
+  const {make, peek} = keeping();
+  for (let index = 0; index <= size; index++) await make(`${index}`);
+  // One more than it keeps: the first made goes, the second stays.
+  expect(peek('0')).toBeUndefined();
+  expect(peek('1')).not.toBeUndefined();
+});
+
 test('an engine of size 0 keeps nothing, and a size must be a whole number', async () => {
   const engine = diagramEngine(svgOf, {size: 0});
   await engine.draw('a');

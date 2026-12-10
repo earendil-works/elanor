@@ -17,13 +17,16 @@ export interface DiagramEngine {
 /** How many drawings a diagram engine keeps, and its Trusted Types policy. */
 export interface DiagramEngineOptions extends EngineOptions, TrustedTypesOptions {}
 
+/** How many drawings a diagram engine keeps by default: a drawing weighs about 4 KB, 256 about 1 MB. */
+const keptDrawings = 256;
+
 /**
  * A diagram engine that draws with `draw` and keeps its drawings, so a diagram drawn before shows
  * at once, also on mount. Each engine keeps its own: make one for each app, or each request on a
  * server.
  */
 export function diagramEngine(draw: DiagramDrawer, options?: DiagramEngineOptions): DiagramEngine {
-  const drawings = kept<string>(options);
+  const drawings = kept<string>(options, keptDrawings);
   return {
     draw: (source) => drawings.get(source, () => draw(source)),
     peek: (source) => drawings.peek(source),

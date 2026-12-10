@@ -16,6 +16,12 @@ export interface HighlighterEngine<Lines> {
   readonly peek: (code: string, language: string) => Lines | null | undefined;
 }
 
+/**
+ * How many finished blocks a highlighter engine keeps by default: their colored lines weigh about
+ * 68 KB for 30 lines with Shiki, so 64 weigh about 4 MB, and coloring one again takes about 4 ms.
+ */
+const highlightedBlocks = 64;
+
 // The language's length first, so that no language and code give the key of another pair.
 const codeKey = (code: string, language: string) => `${language.length}:${language}${code}`;
 
@@ -28,7 +34,7 @@ export function highlighterEngine<Lines>(
   highlighter: Highlighter<Lines>,
   options?: EngineOptions,
 ): HighlighterEngine<Lines> {
-  const colored = kept<Lines>(options);
+  const colored = kept<Lines>(options, highlightedBlocks);
   return {
     highlight: (code, language) =>
       colored.get(codeKey(code, language), () => highlighter(code, language)),
