@@ -62,6 +62,8 @@ const pieces = [
   '<!x style="y:z">',
   '<?x style="y:z">',
   '<textarea><b style="a:a"></textarea>',
+  '<textarea style="e:e" title=x><b style="f:f"></textarea>',
+  "<title style='g:g'>t</title>",
   '<title><i style="b:b"></title>',
   '<script><b style="c:c"></script>',
   '<style>b{x:y}</style>',

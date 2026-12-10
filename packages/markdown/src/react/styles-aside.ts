@@ -27,7 +27,7 @@ const markup = new RegExp(
     '<!--(?:-?>|[\\s\\S]*?--!?>|[\\s\\S]*$)',
     '<[!?][^>]*(?:>|$)',
     `</[A-Za-z][^\\t\\n\\f\\r />]*${tagRest}>`,
-    `<(${rawText})(?=[\\t\\n\\f\\r />])${tagRest}>[\\s\\S]*?(?:</\\1(?=[\\t\\n\\f\\r />])${tagRest}>|$)`,
+    `<(${rawText})(?=[\\t\\n\\f\\r />])(${tagRest})>([\\s\\S]*?(?:</\\1(?=[\\t\\n\\f\\r />])${tagRest}>|$))`,
     `<([A-Za-z][^\\t\\n\\f\\r />]*)(${tagRest})>`,
     '</?[A-Za-z][\\s\\S]*$',
   ].join('|'),
@@ -43,44 +43,61 @@ const attribute = new RegExp(
 /**
  * `html` with each start tag's `style` attribute in its own place as a mark, and the styles, as the
  * page would read them. Reads start tags as HTML does, and leaves text, comments and the content of
- * elements such as `textarea` as they are. Refuses, with a `TypeError`, HTML with a mark of its own,
- * which could name a style for another element: only these name a style.
+ * elements such as `textarea` as they are. Refuses, with a `TypeError`, HTML with an attribute that
+ * is a mark, which could name a style for another element: only these name a style.
  */
 export function stylesAside(html: string): StylesAside {
-  if (html.toLowerCase().includes(styleMark)) {
-    throw new TypeError(`A formula's HTML has its own ${styleMark}, so it shows as its TeX.`);
-  }
   const styles: string[] = [];
+  let refused = false;
+  /** A start tag, its style aside: `null` for one with a mark of its own. */
+  const tagAside = (name: string, attributes: string): string | null => {
+    let style: string | undefined;
+    let kept = '';
+    attribute.lastIndex = 0;
+    let end = 0;
+    for (
+      let found = attribute.exec(attributes);
+      found !== null && found[0] !== '';
+      found = attribute.exec(attributes)
+    ) {
+      end = attribute.lastIndex;
+      const [written, attributeName = '', double, single, bare] = found;
+      // As HTML reads a name: its ASCII letters in lower case, and only those.
+      const read = attributeName.replaceAll(/[A-Z]+/g, (letters) => letters.toLowerCase());
+      if (read === styleMark) return null;
+      if (read === 'style') {
+        // The first, as the page keeps the first of an attribute.
+        style ??= decodeReferences(double ?? single ?? bare ?? '');
+      } else {
+        // Its own separator, also where it followed a quoted value that's gone.
+        kept += /^[\t\n\f\r /]/.test(written) ? written : ` ${written}`;
+      }
+    }
+    // What's left: spaces and a slash before the `>`, which stays its last.
+    const rest = attributes.slice(end);
+    if (style === undefined) return `<${name}${kept}${rest}>`;
+    styles.push(style);
+    return `<${name}${kept} ${styleMark}="${styles.length - 1}"${rest}>`;
+  };
   const marked = html.replaceAll(
     markup,
-    (whole: string, _raw?: string, name?: string, attributes = '') => {
-      if (name === undefined) return whole;
-      let style: string | undefined;
-      let kept = '';
-      attribute.lastIndex = 0;
-      let end = 0;
-      for (
-        let found = attribute.exec(attributes);
-        found !== null;
-        found = attribute.exec(attributes)
-      ) {
-        if (found[0] === '') break;
-        end = attribute.lastIndex;
-        const [written, attributeName = '', double, single, bare] = found;
-        if (attributeName.toLowerCase() === 'style') {
-          // The first, as the page keeps the first of an attribute.
-          style ??= decodeReferences(double ?? single ?? bare ?? '');
-        } else {
-          // Its own separator, also where it followed a quoted value that's gone.
-          kept += /^[\t\n\f\r /]/.test(written) ? written : ` ${written}`;
-        }
-      }
-      // What's left: spaces and a slash before the `>`, which stays its last.
-      const rest = attributes.slice(end);
-      if (style === undefined) return `<${name}${kept}${rest}>`;
-      styles.push(style);
-      return `<${name}${kept} ${styleMark}="${styles.length - 1}"${rest}>`;
+    (
+      whole: string,
+      rawName?: string,
+      rawAttributes = '',
+      rawContent = '',
+      name?: string,
+      attributes = '',
+    ) => {
+      const tagName = rawName ?? name;
+      if (tagName === undefined) return whole;
+      const tag = tagAside(tagName, rawName === undefined ? attributes : rawAttributes);
+      if (tag === null) refused = true;
+      return tag === null ? whole : tag + (rawName === undefined ? '' : rawContent);
     },
   );
+  if (refused) {
+    throw new TypeError(`A formula's HTML has its own ${styleMark}, so it shows as its TeX.`);
+  }
   return {markup: marked, styles};
 }

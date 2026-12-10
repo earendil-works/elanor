@@ -77,6 +77,30 @@ test.each([
     '<b>x</b style="color:red"><!x style="a"><?x style="b">',
     [],
   ],
+  [
+    'on an element whose content is text, which keeps its content',
+    '<textarea style="color:red"><b style="x"></textarea>',
+    '<textarea data-markdown-style="0"><b style="x"></textarea>',
+    ['color:red'],
+  ],
+  [
+    'with the mark’s name as text, as `$\\text{data-markdown-style}$` draws it',
+    '<span class="mord text">data-markdown-style</span>',
+    '<span class="mord text">data-markdown-style</span>',
+    [],
+  ],
+  [
+    'with an attribute that only looks like the mark: HTML lowercases ASCII alone',
+    '<b data-mar\u212Adown-style="0">x</b>',
+    '<b data-mar\u212Adown-style="0">x</b>',
+    [],
+  ],
+  [
+    'with the mark in an end tag or a comment, which make no element',
+    '<b>x</b data-markdown-style="0"><!-- data-markdown-style="0" -->',
+    '<b>x</b data-markdown-style="0"><!-- data-markdown-style="0" -->',
+    [],
+  ],
 ])('%s', (_, html, markup, styles) => {
   expect(stylesAside(html)).toEqual({markup, styles});
 });
@@ -86,6 +110,7 @@ test.each([
   ['a mark', '<b data-markdown-style="5">x</b>'],
   ['one right after a quoted value', '<span title="x"data-markdown-style="0">x</span>'],
   ['one in capitals', '<span DATA-MARKDOWN-STYLE="0">x</span>'],
+  ['one on an element whose content is text', '<textarea data-markdown-style="0"></textarea>'],
 ])('HTML with %s of its own is refused', (_, html) => {
   expect(() => stylesAside(html)).toThrow(TypeError);
 });
