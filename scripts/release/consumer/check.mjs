@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import {existsSync, readdirSync, readFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
 
 import {build} from 'esbuild';
 
@@ -133,6 +134,20 @@ for (const name of readdirSync(scope)) {
     assert.ok(existsSync(url), `${specifier} resolves to a file not packed: ${url.pathname}`);
   }
 }
+
+// Markdown reads Markdown with the app's one copy of marked, a peer: here 18.3.0, the oldest of its
+// range. Its core loads with it, the changed text rule included, and parses with it.
+const markdownManifest = new URL('elanor-markdown/package.json', scope);
+const {dependencies, peerDependencies} = JSON.parse(readFileSync(markdownManifest, 'utf8'));
+assert.equal(dependencies?.marked, undefined, 'marked must be a peer dependency of Markdown');
+assert.ok(peerDependencies?.marked, 'Markdown must name marked as a peer dependency');
+assert.equal(
+  createRequire(markdownManifest).resolve('marked/package.json'),
+  createRequire(import.meta.url).resolve('marked/package.json'),
+  'Markdown must use the app’s copy of marked',
+);
+const {parse} = await import('@earendil-works/elanor-markdown/core');
+assert.equal(parse('Area $x$')[0]?.children?.[1]?.type, 'math');
 
 // Neither highlighter is installed here: the themes must load without them.
 const {default: shikiTheme} = await import('@earendil-works/elanor-code-themes/shiki');

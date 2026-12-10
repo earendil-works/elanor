@@ -8,6 +8,12 @@ The package is in development and not published yet.
 
 ## Set up
 
+Install it with marked, which reads the Markdown: your app keeps the one copy, from 18.3 on in marked 18.
+
+```sh
+pnpm add @earendil-works/elanor-markdown marked
+```
+
 Import the styles once, after Elanor's, and render the text with `Markdown`:
 
 ```tsx

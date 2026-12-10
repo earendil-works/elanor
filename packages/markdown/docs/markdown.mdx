@@ -17,7 +17,7 @@ import {Markdown} from '@earendil-works/elanor-markdown/react';
 <Markdown text={answer.text} />;
 ```
 
-Markdown comes from its own package, `@earendil-works/elanor-markdown`. Import its styles once, after Elanor's. Without `markdown.css`, the parts it styles, such as tables, formulas and diagrams, don't look or behave as described here.
+Markdown comes from its own package, `@earendil-works/elanor-markdown`. Install [marked](https://marked.js.org) with it, from 18.3 on in marked 18: Markdown reads the text with your app's copy, so the app has one. Markdown changes marked's rule for text, so with a marked whose rule differs it fails as it loads, with the error "marked's text rule changed". Import its styles once, after Elanor's. Without `markdown.css`, the parts it styles, such as tables, formulas and diagrams, don't look or behave as described here.
 
 It reads CommonMark with GitHub's tables, task lists, strikethrough and autolinks, plus formulas (`$…$`, `$$…$$`) and Mermaid diagrams. Each construct renders as an Elanor component inside [Prose](/components/prose/): a heading as [Heading](/components/heading/), a code block as [Code snippet](/components/code-snippet/), a table as [Table](/components/table/).
 
