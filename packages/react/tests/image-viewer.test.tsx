@@ -301,14 +301,14 @@ describe('ImageViewer zoom', () => {
     const zoomed = shown().getBoundingClientRect();
     const x = Math.round(innerWidth / 2);
     const y = Math.round(innerHeight / 2);
-    // The first move starts the drag, from where it gets to.
+    // The picture follows the whole drag, from the press, also the first moves before it's a drag.
     await userEvent.pointer([
       {coords: {x, y}, keys: '[MouseLeft>]'},
       {coords: {x: x - 10, y}},
       {coords: {x: x - 130, y: y - 80}},
       {keys: '[/MouseLeft]'},
     ]);
-    await expect.poll(() => shown().getBoundingClientRect().left).toBeCloseTo(zoomed.left - 120, 0);
+    await expect.poll(() => shown().getBoundingClientRect().left).toBeCloseTo(zoomed.left - 130, 0);
     expect(shown().getBoundingClientRect().top).toBeCloseTo(zoomed.top - 80, 0);
     await expect.element(page.getByRole('dialog')).toBeVisible();
   });

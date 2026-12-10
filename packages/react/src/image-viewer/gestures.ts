@@ -391,9 +391,10 @@ export function attachGestures(picture: HTMLElement, host: GestureHost): Gesture
         gesture = {kind: 'swipe', start: gesture.start, from: swipe};
       } else if (view.scale > 1) {
         hold(host.zoom());
-        // A mouse keeps panning outside the window.
+        // A mouse keeps panning outside the window, and pans from the press: a pointer that's
+        // precise doesn't lose the slop. A finger pans from here, as before.
         if (byMouse) picture.setPointerCapture(event.pointerId);
-        gesture = {kind: 'pan', start: point, from: view};
+        gesture = {kind: 'pan', start: byMouse ? gesture.start : point, from: view};
       } else if (byMouse) {
         // A mouse drags only a zoomed picture.
         return;
