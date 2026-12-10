@@ -539,15 +539,12 @@ describe('revealed', () => {
 });
 
 describe('cost', () => {
+  fakeClock();
   afterEach(async () => {
     await commands.emulateReducedMotion('reduce');
   });
 
-  function wait(ms: number): Promise<void> {
-    return new Promise((resolve) => setTimeout(resolve, ms));
-  }
-
-  /** Streams 1,600 characters in 20 chunks into `wrap`, and counts React's commits. */
+  /** Streams 1,600 characters in 20 chunks two frames apart into `wrap`, and counts React's commits. */
   async function stream(wrap: (text: string, complete: boolean) => ReactNode) {
     let commits = 0;
     const text = prose(1600);
@@ -558,11 +555,12 @@ describe('cost', () => {
     );
     const {container, rerender} = render(view(0));
     for (let chunk = 1; chunk <= 20; chunk++) {
-      await wait(30);
-      rerender(view((text.length * chunk) / 20));
+      const length = (text.length * chunk) / 20;
+      rerender(view(length));
+      await settled(() => container.textContent?.length === length);
+      await frames(32);
     }
-    await committed(container, text);
-    await wait(1200);
+    await framesUntil(() => container.querySelector('[data-revealing]') === null);
     return {commits, nodes: container.querySelectorAll('*').length, hidden: hiddenText()};
   }
 
