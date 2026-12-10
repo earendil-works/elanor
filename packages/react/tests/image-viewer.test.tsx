@@ -287,6 +287,27 @@ describe('ImageViewer zoom', () => {
     expect(shownLevel()).toBe('Zoom 100%');
   });
 
+  test.each([
+    {controls: 'above and below', zoomBar: undefined},
+    // So the picture's place at rest is off the stage's center.
+    {controls: 'only above', zoomBar: false},
+  ] as const)(
+    'the wheel pans a zoomed picture to the edges of the stage and no further, with controls $controls',
+    async ({zoomBar}) => {
+      await open([ridge], {zoom: {}, zoomBar});
+      await userEvent.keyboard('+++');
+      await expect.poll(width).toBe(2400);
+      const x = innerWidth / 2;
+      const y = innerHeight / 2;
+      wheel(x, y, {deltaX: -5000, deltaY: -5000});
+      await expect.poll(() => shown().getBoundingClientRect().top).toBe(0);
+      expect(shown().getBoundingClientRect().left).toBe(0);
+      wheel(x, y, {deltaX: 5000, deltaY: 5000});
+      await expect.poll(() => shown().getBoundingClientRect().bottom).toBe(innerHeight);
+      expect(shown().getBoundingClientRect().right).toBe(innerWidth);
+    },
+  );
+
   test('the wheel alone never zooms, and pans a zoomed picture', async () => {
     await open([ridge], {zoom: {}});
     const fit = shown().getBoundingClientRect();
