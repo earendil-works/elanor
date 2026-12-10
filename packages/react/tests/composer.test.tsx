@@ -299,13 +299,21 @@ test.each<MentionLayout>([
       (['ltr', 'rtl'] as const).flatMap((dir): MentionLayout[] => [
         {chip, width, dir, name: 'pi', cut: []},
         {chip, width, dir, name: 'mitsuhiko', cut: []},
-        {chip, width, dir, name: longName, cut: ['name']},
       ]),
     ),
   ),
+  // Not in a span: there, a long name stayed within its chip before the fix too.
+  ...([568, 280] as const).flatMap((width) =>
+    (['ltr', 'rtl'] as const).map((dir): MentionLayout => ({
+      chip: 'in a tooltip trigger’s button',
+      width,
+      dir,
+      name: longName,
+      cut: ['name'],
+    })),
+  ),
   {chip: 'after a medium place', width: 568, dir: 'ltr', name: 'pi', cut: []},
   {chip: 'after a medium place', width: 568, dir: 'rtl', name: 'pi', cut: []},
-  {chip: 'after a medium place', width: 280, dir: 'ltr', name: longName, cut: ['place', 'name']},
 ])(
   'keeps a mention $chip within its chip, in a $width px $dir prompt: @$name',
   async ({chip, name, width, dir, cut}) => {
