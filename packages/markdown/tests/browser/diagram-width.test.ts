@@ -168,6 +168,16 @@ test('mounted again with its fitted drawing kept, it shows that drawing from its
   column.remove();
 });
 
+test('in a column of a fraction of a pixel, it’s drawn once, to the whole pixels it has', async () => {
+  const {engine, fits} = counted();
+  const {remove} = await shown(flowchart, 700.5, engine);
+  await expect.poll(() => fits).toEqual([{}, {maxWidth: 700}]);
+  // Its first width and the ones after are read alike: no other drawing follows.
+  await new Promise((done) => setTimeout(done, 400));
+  expect(fits).toEqual([{}, {maxWidth: 700}]);
+  remove();
+});
+
 test('a sequence diagram fits a narrow column', async () => {
   const {column, remove} = await shown(sequence, 300);
   expect(drawing(column).width).toBeLessThanOrEqual(300);

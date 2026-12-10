@@ -67,6 +67,26 @@ function nextFit(
 }
 
 /**
+ * The width of `element`'s content box, as a `ResizeObserver` gives it: in fractions of a pixel, and
+ * as laid out, which a transform on the page doesn't change.
+ */
+function contentWidth(element: Element): number {
+  const style = getComputedStyle(element);
+  const width = Number.parseFloat(style.inlineSize);
+  if (style.boxSizing !== 'border-box') return width;
+  const around = [
+    'padding-inline-start',
+    'padding-inline-end',
+    'border-inline-start-width',
+    'border-inline-end-width',
+  ];
+  return around.reduce(
+    (left, property) => left - Number.parseFloat(style.getPropertyValue(property)),
+    width,
+  );
+}
+
+/**
  * Fits the diagram in `part` with `setFit`: at once to the width it has, then each time a change of
  * width settles. Its own size, `natural`, and the shown drawing's, `drawn`, as they are then.
  */
@@ -83,11 +103,11 @@ function useFitting(
   // its own size first.
   useLayoutEffect(() => {
     if (part === null) return undefined;
-    fitTo(part.clientWidth);
+    fitTo(contentWidth(part));
     let settling: ReturnType<typeof setTimeout> | undefined;
     // Its content box: a transform on the page changes none of it.
     const observer = new ResizeObserver(([entry]) => {
-      const width = entry?.contentBoxSize[0]?.inlineSize ?? part.clientWidth;
+      const width = entry?.contentBoxSize[0]?.inlineSize ?? contentWidth(part);
       clearTimeout(settling);
       settling = setTimeout(() => fitTo(width), settleAfter);
     });
