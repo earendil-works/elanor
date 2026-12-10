@@ -178,6 +178,23 @@ test('in a column of a fraction of a pixel, it’s drawn once, to the whole pixe
   remove();
 });
 
+test('hidden and shown again, it keeps its fitted drawing', async () => {
+  const {column, remove} = await shown(flowchart, 300);
+  await topToBottom(column);
+  const fitted = drawnWidth(column);
+  column.style.display = 'none';
+  // Hidden for longer than a change of width takes to count.
+  await new Promise((done) => setTimeout(done, 400));
+  column.style.display = '';
+  const widths: number[] = [];
+  for (let frame = 0; frame < 30; frame++) {
+    await new Promise((done) => requestAnimationFrame(done));
+    widths.push(drawnWidth(column));
+  }
+  expect(new Set(widths)).toEqual(new Set([fitted]));
+  remove();
+});
+
 test('a sequence diagram fits a narrow column', async () => {
   const {column, remove} = await shown(sequence, 300);
   expect(drawing(column).width).toBeLessThanOrEqual(300);
