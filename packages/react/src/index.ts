@@ -232,6 +232,7 @@ export {createCollapsible} from './collapsible/collapsible.behavior.ts';
 export type {
   ScrollAreaStaticPartProps,
   ScrollAreaStaticRootProps,
+  ScrollAreaStaticViewportProps,
   ScrollAreaStaticScrollbarProps,
 } from './scroll-area/scroll-area-static.tsx';
 export {createScrollArea} from './scroll-area/scroll-area.behavior.ts';

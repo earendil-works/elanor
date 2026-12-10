@@ -36,6 +36,18 @@ Add a horizontal Scrollbar and a Corner where the two scrollbars meet.
 
 <Demo example="./examples/both-axes.tsx" />
 
+## Fade
+
+Add `fade` to the Viewport to fade the content out at each edge with more to scroll to, such as a wide table or a long line of code. Each fade is `semantic.dimension.size.scrollArea.fade` deep and shrinks as a person scrolls to that end. Content that fits doesn't fade.
+
+The scrollbars don't fade. The fade would clip the Viewport's focus ring, so the Root draws it. Focused content scrolls clear of the fade. In forced colors, nothing fades.
+
+The fade only adds to the scrollbar, which still shows that the area scrolls. Keep the Scrollbar's default `visibility` with `fade`, not `visibility="scrolling"`. The fade also covers the Viewport's own border and background, so set them on the Root.
+
+With `fade`, the Root's `::after` draws the focus ring, so don't style an `::after` on the Root yourself. `overflowEdgeThreshold` on the Root (React only) turns the whole fade on or off, not one edge: each edge fades by its distance to the end of the content.
+
+<Demo example="./examples/fade.tsx" />
+
 ## Scrolling from code
 
 Call scroll methods on the Viewport.
@@ -62,6 +74,7 @@ The thumb is `semantic.color.border.primary` in every state, including while hov
 | `data-visibility`                              | `always` or `scrolling` (Scrollbar, React only)                             |
 | `data-reader-scrolling`                        | A person is scrolling (Scrollbar with `visibility="scrolling"`, React only) |
 | `data-orientation`                             | Scrollbar and Thumb axis                                                    |
+| `data-fade`                                    | The content fades at its edges (Viewport)                                   |
 
 `data-scrolling` is Base UI's guess at a person scrolling and also marks some scrolls from code. `data-reader-scrolling` marks only a person's own scrolling.
 
@@ -93,3 +106,5 @@ enhance({'scroll-area': createScrollArea});
 ```
 
 The behavior hides the native scrollbar and draws the custom one with the same states as the React parts. Without it, the viewport keeps its native scrollbar.
+
+`StaticViewport` takes `fade` too. The behavior measures how far the content goes past each edge, so nothing fades until it runs.
