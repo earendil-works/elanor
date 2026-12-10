@@ -195,7 +195,7 @@ describe(noHardcodedTokenValuesName, () => {
     expect(text).toContain('number value "9"');
   });
 
-  it('finds font-relative lengths but allows them as the unit of a token factor', async () => {
+  it('finds font-relative lengths, also multiplied by a token in calc()', async () => {
     const warnings = await lint(
       `.a {
       font-size: 0.875em;
@@ -217,6 +217,8 @@ describe(noHardcodedTokenValuesName, () => {
       expect.stringContaining('"60ch"'),
       expect.stringContaining('"1em"'),
       expect.stringContaining('"0.5ex"'),
+      expect.stringContaining('"1em"'),
+      expect.stringContaining('"1em"'),
     ]);
   });
 
