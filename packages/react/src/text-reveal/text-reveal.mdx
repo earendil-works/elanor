@@ -28,15 +28,15 @@ const handle = TextReveal.createHandle();
 
 Set `complete` once all of the text arrived. The reveal ends when its last letter shows.
 
-The reveal doesn't render: React renders the text only when text arrives, and a loop outside React paints over it, with the [CSS Custom Highlight API](https://developer.mozilla.org/en-US/docs/Web/API/CSS_Custom_Highlight_API). Batch your stream's updates to at most one each animation frame, as your chat library's throttle does. The text is in the page at once, for screen readers, search and copying: the reveal changes only what shows.
+The reveal doesn't render. React renders the text only when text arrives, and a loop outside React paints over it with the [CSS Custom Highlight API](https://developer.mozilla.org/en-US/docs/Web/API/CSS_Custom_Highlight_API). Batch your stream's updates to at most one each animation frame, as your chat library's throttle does. The text is in the page at once, for screen readers, search and copying. The reveal changes only what shows.
 
-The reveal point is a count of characters. Text that changes before it, such as markers that turn into formatting, moves what the point is at: change only the text after the point, as a stream that appends does.
+The reveal point is a count of characters. Text that changes before it, such as markers that turn into formatting, moves what the point is at. Change only the text after the point, as a stream that appends does.
 
 ## Pace
 
 Letters come in at `semantic.number.transcript.reveal.pace`, 300 characters a second, about as fast as a model writes. When a burst arrives, the reveal speeds up to show what arrived within `semantic.duration.transcript.reveal.catchUp`, 600ms, and slows down gently once it has. When the stream pauses, the reveal catches up and waits.
 
-Each letter fades in over `semantic.transition.fade.content`, in six steps. A word takes its whole width from its first letter: the browser lays out the rest of it unseen, so no word jumps to the next line midway.
+Each letter fades in over `semantic.transition.fade.content`, in six steps. A word takes its whole width from its first letter. The browser lays out the rest of it unseen, so no word jumps to the next line midway.
 
 ## From now or from the start
 
@@ -62,7 +62,7 @@ Keep one handle for each text, such as in your store with its message, and pass 
 
 ## What follows the text
 
-`TextReveal.useRevealing(handle)` is `true` until the handle's reveal ends: more text is on its way, or part of what arrived doesn't show yet. It stays `true` while no Root shows the text, such as a row scrolled out of view. Show what follows the text, such as an answer's footer, once it's `false`.
+`TextReveal.useRevealing(handle)` is `true` until the handle's reveal ends, while more text is on its way or part of what arrived doesn't show yet. It stays `true` while no Root shows the text, such as a row scrolled out of view. Show what follows the text, such as an answer's footer, once it's `false`.
 
 ```tsx from="./examples/demo.tsx"
 const revealing = TextReveal.useRevealing(handle);
@@ -77,18 +77,18 @@ While the page is in the background, the browser runs no animation frames. The r
 
 The reveal reads attributes from the text's elements. Elanor Markdown's default components set them. Set them on your own elements:
 
-| Attribute                 | On                                                                                                                                                                   | Comes in                                                                           |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `data-reveal="whole"`     | Links, file chips, table rows, pictures, formulas, diagrams                                                                                                          | At once, fading in as one piece, when the reveal reaches it                        |
-| `data-reveal="with-next"` | List items, for their markers, checkboxes, code blocks, tables, rules, quotes, and inline elements with a fill or a line, such as inline code, `mark`, `del` and `u` | Fading in with the first letter after it                                           |
-| `data-reveal="hold"`      | An empty `span` where text that can't show in part starts, such as a link half written                                                                               | Not yet: the reveal waits there while it's in the text and the text isn't complete |
-| `data-state`              | An element with `data-reveal="whole"` that draws, such as a picture or a formula                                                                                     | Waited for while it's `loading`, then at once                                      |
+| Attribute                 | On                                                                                                                                                                   | Comes in                                                           |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `data-reveal="whole"`     | Links, file chips, table rows, pictures, formulas, diagrams                                                                                                          | At once, fading in as one piece, when the reveal reaches it        |
+| `data-reveal="with-next"` | List items, for their markers, checkboxes, code blocks, tables, rules, quotes, and inline elements with a fill or a line, such as inline code, `mark`, `del` and `u` | Fading in with the first letter after it                           |
+| `data-reveal="hold"`      | An empty `span` where text that can't show in part starts, such as a link half written                                                                               | Not before the text is complete. The reveal waits there until then |
+| `data-state`              | An element with `data-reveal="whole"` that draws, such as a picture or a formula                                                                                     | Waited for while it's `loading`, then at once                      |
 
 The reveal hides letters by their color only. An element's fill, border or text decoration, such as inline code's chip or a `del` line, shows before its letters unless the element has `data-reveal="with-next"`.
 
 A table row with `data-reveal="whole"` waits collapsed, with `visibility: collapse`, so its columns are as wide as all the rows that arrived from the start. Render a link only once it's complete, and a `hold` in its place until then, so half a link never shows.
 
-While it reveals, the Root sets `data-revealing` on itself, and `data-reveal-shown` on each element of the contract it reached: `fade`, or `instant` for one that was there before. Your CSS can select them. Once the reveal ends, it takes both away.
+While it reveals, the Root sets `data-revealing` on itself, and `data-reveal-shown` on each element of the contract it reached. The value is `fade`, or `instant` for one that was there before. Your CSS can select them. Once the reveal ends, it takes both away.
 
 ## Reduced motion
 
@@ -96,6 +96,6 @@ When a person prefers reduced motion, nothing new shows while the text streams. 
 
 ## Browser support
 
-The reveal paints with the CSS Custom Highlight API. It names its highlights `elanor-reveal-hidden` and `elanor-reveal-fade-0` to `elanor-reveal-fade-5`: don't use those names. It adds its own ranges to them and takes back only those.
+The reveal paints with the CSS Custom Highlight API. It names its highlights `elanor-reveal-hidden` and `elanor-reveal-fade-0` to `elanor-reveal-fade-5`, so don't use those names. It adds its own ranges to them and takes back only those.
 
 In Firefox before 140, which has no highlights, the text shows as it arrives, and `TextReveal.useRevealing` turns `false` once it's complete. Firefox styles `::highlight()` only in part before 149. The reveal sets only `color` in it.
