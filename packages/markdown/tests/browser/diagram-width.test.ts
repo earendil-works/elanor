@@ -142,6 +142,32 @@ test('a column dragged from wide to narrow draws it again once it stops, not at 
   remove();
 });
 
+/** The width of the drawing's `viewBox` in `column`: the width it was drawn to fit. */
+const drawnWidth = (column: Element) =>
+  Number(column.querySelector('figure svg')?.getAttribute('viewBox')?.split(' ')[2]);
+
+test('mounted again with its fitted drawing kept, it shows that drawing from its first frame', async () => {
+  const engine = peleDiagrams(async () => pele);
+  const before = await shown(flowchart, 300, engine);
+  await topToBottom(before.column);
+  const fitted = drawnWidth(before.column);
+  before.remove();
+  const column = document.createElement('div');
+  column.style.inlineSize = '300px';
+  document.body.append(column);
+  const root = createRoot(column);
+  const components = {
+    diagram: (props: MarkdownDiagramProps) => createElement(Diagram, {...props, engine}),
+  };
+  flushSync(() =>
+    root.render(createElement(Markdown, {text: `\`\`\`mermaid\n${flowchart}\n\`\`\``, components})),
+  );
+  // Before the page paints anything.
+  expect(drawnWidth(column)).toBe(fitted);
+  root.unmount();
+  column.remove();
+});
+
 test('a sequence diagram fits a narrow column', async () => {
   const {column, remove} = await shown(sequence, 300);
   expect(drawing(column).width).toBeLessThanOrEqual(300);

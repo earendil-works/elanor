@@ -1,4 +1,4 @@
-import {useEffect, useEffectEvent, useId, useMemo, useState} from 'react';
+import {useEffectEvent, useId, useLayoutEffect, useMemo, useState} from 'react';
 
 import type {DiagramEngine} from '../engines/index.ts';
 import {CodeBlock} from './code-block.tsx';
@@ -79,7 +79,9 @@ function useFitting(
   const fitTo = useEffectEvent((measured: number) =>
     setFit((current) => nextFit(measured, natural, drawn, current)),
   );
-  useEffect(() => {
+  // Before the page paints: a diagram mounted again with its fitted drawing kept shows that, not
+  // its own size first.
+  useLayoutEffect(() => {
     if (part === null) return undefined;
     fitTo(part.clientWidth);
     let settling: ReturnType<typeof setTimeout> | undefined;
