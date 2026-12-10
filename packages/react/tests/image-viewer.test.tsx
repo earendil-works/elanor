@@ -470,27 +470,29 @@ describe('ImageViewer actions', () => {
 });
 
 describe('ImageViewer renderItem', () => {
-  test('draws an item in place of its img, filling its box, and zooms it', async () => {
+  test('draws an item in place of its img, named by its alt, filling its box, and zooms it', async () => {
     await open([flow], {
       zoom: {},
-      renderItem: (item) => (
-        <svg viewBox="0 0 800 500" role="img" aria-label={`Drawn: ${item.alt}`}>
+      renderItem: () => (
+        <svg viewBox="0 0 800 500">
           <rect width="800" height="500" />
         </svg>
       ),
     });
-    const drawn = page.getByRole('img', {name: 'Drawn: A flow from a to b'});
+    const drawn = page.getByRole('img', {name: 'A flow from a to b'});
     await expect.element(drawn).toBeVisible();
     expect(document.querySelector('[data-current] img')).toBeNull();
-    expect(Math.round(drawn.element().getBoundingClientRect().width)).toBe(800);
+    const drawing = () => drawn.element().querySelector('svg')?.getBoundingClientRect().width;
+    expect(drawing()).toBe(800);
 
     await userEvent.click(button('Zoom in'));
     await expect.element(level()).toHaveTextContent('150%');
-    expect(Math.round(drawn.element().getBoundingClientRect().width)).toBe(1200);
+    expect(drawing()).toBe(1200);
   });
 
-  test('returning undefined keeps the img', async () => {
-    await open([ridge], {renderItem: () => undefined});
+  test.each([undefined, null])('returning %s keeps the img', async (drawn) => {
+    await open([ridge], {renderItem: () => drawn});
     await expect.element(page.getByRole('img', {name: 'The ridge'})).toBeVisible();
+    expect(shown().tagName).toBe('IMG');
   });
 });

@@ -439,8 +439,8 @@ export interface ImageViewerPictureProps<
 > extends Omit<useRender.ComponentProps<'div'>, 'children'> {
   /**
    * Draws an item in place of its `img`, such as a diagram's live SVG: called for the current
-   * item and its neighbours. Fill the box it's given, which has the item's aspect ratio. Return
-   * `undefined` for the default `img`.
+   * item and its neighbours. Fill the box it's given, which has the item's aspect ratio and is
+   * an image named by its `alt`. Return `undefined` or `null` for the default `img`.
    */
   readonly renderItem?: ((item: Item) => ReactNode) | undefined;
 }
@@ -547,7 +547,7 @@ export function ImageViewerPicture<Item extends ImageViewerItem>({
                   picture={picture}
                   // SAFETY: Root only holds pictures passed to its handle's `open`, which are
                   // `Item`s; context can't carry the type parameter.
-                  drawn={renderItem?.(picture as Item)}
+                  drawn={renderItem?.(picture as Item) ?? undefined}
                   offset={offset}
                   placeholder={placeholder}
                   slotRef={current ? slot : undefined}
@@ -633,7 +633,12 @@ function Slot({picture, drawn, offset, placeholder, slotRef, zoomRef, flightRef}
               onError={() => setStatus('error')}
             />
           ) : (
-            <div className={styles.drawn} data-image-viewer-picture="">
+            <div
+              className={styles.drawn}
+              role={picture.alt ? 'img' : undefined}
+              aria-label={picture.alt || undefined}
+              data-image-viewer-picture=""
+            >
               {drawn}
             </div>
           )}

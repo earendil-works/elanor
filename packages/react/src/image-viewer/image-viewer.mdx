@@ -178,7 +178,7 @@ Put the picture's buttons in an `Actions` group, beside Close. **Download** save
 
 ## Diagrams and other drawings
 
-Give Picture `renderItem` to draw an item in place of its `img`, such as a diagram's live SVG, which stays sharp at any zoom. Keep the item's `src` as the drawing's file, for Download. Return `undefined` for the default `img`.
+Give Picture `renderItem` to draw an item in place of its `img`, such as a diagram's live SVG, which stays sharp at any zoom. Keep the item's `src` as the drawing's file, for Download. Return `undefined` or `null` for the default `img`.
 
 <Demo example="./examples/diagram.tsx" />
 
@@ -189,7 +189,7 @@ Give Picture `renderItem` to draw an item in place of its `img`, such as a diagr
 />
 ```
 
-What `renderItem` returns fills the box the viewer lays out from the item's `width` and `height`, and zooms as a picture does.
+What `renderItem` returns fills the box the viewer lays out from the item's `width` and `height`, and zooms as a picture does. The box is an image named by the item's `alt`, so screen readers read the `alt`, not the drawing's text.
 
 ## Loading
 
