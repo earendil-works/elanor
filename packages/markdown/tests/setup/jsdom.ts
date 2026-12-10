@@ -1,6 +1,8 @@
-// What the component tests need of a page that jsdom doesn't have: a copy's clipboard. The copy
-// test makes a `ClipboardEvent` with a `DataTransfer`, as a browser gives one to a copy's handler.
-// Only in a test that runs in jsdom; the others have no `document`.
+// What the component tests need of a page that jsdom doesn't have: a copy's clipboard, and an
+// element's animations. The copy test makes a `ClipboardEvent` with a `DataTransfer`, as a browser
+// gives one to a copy's handler. Base UI's ScrollArea, around a formula on its own, asks an element
+// for its animations after a timeout: jsdom animates nothing. Only in a test that runs in jsdom;
+// the others have no `document`.
 
 if ('document' in globalThis && !('DataTransfer' in globalThis)) {
   /** A clipboard's data by type, as far as a copy uses it. */
@@ -27,4 +29,8 @@ if ('document' in globalThis && !('DataTransfer' in globalThis)) {
   }
 
   Object.assign(globalThis, {DataTransfer, ClipboardEvent});
+}
+
+if ('document' in globalThis && !('getAnimations' in Element.prototype)) {
+  Object.assign(Element.prototype, {getAnimations: (): Animation[] => []});
 }
