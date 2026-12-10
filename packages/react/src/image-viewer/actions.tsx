@@ -50,9 +50,9 @@ export interface ImageViewerDownloadProps extends Omit<
 const defaultFormats: readonly ImageViewerDownloadFormat[] = ['image'];
 
 /**
- * Downloads the current picture. Named "Download" unless you set `aria-label`. A PNG of a picture
- * from another origin needs its server to allow CORS. Renders an `IconButton`, or nothing when
- * the picture has none of the `formats`.
+ * Downloads the current picture. Named "Download" unless you set `aria-label`. A picture from
+ * another origin needs its server to allow CORS: else `image` opens it in a new tab, and `png`
+ * fails. Renders an `IconButton`, or nothing when the picture has none of the `formats`.
  */
 export function ImageViewerDownload({
   ref,

@@ -10,7 +10,8 @@ export interface DownloadFile {
   readonly format: ImageViewerDownloadFormat;
   /** What the menu shows. The saved file's name may differ in its extension. */
   readonly filename: string;
-  readonly read: () => Promise<File>;
+  /** `null` when the browser shows the file in a new tab instead. */
+  readonly read: () => Promise<File | null>;
 }
 
 /** A blob URL stays this long (ms) after its download starts: Firefox reads it late. */
@@ -48,8 +49,16 @@ function matchType(filename: string, type: string): string {
   return extension && extension !== own ? `${withoutExtension(filename)}.${extension}` : filename;
 }
 
-async function fetchImage(src: string, filename: string): Promise<File> {
-  const response = await fetch(src);
+async function fetchImage(src: string, filename: string): Promise<File | null> {
+  let response: Response;
+  try {
+    response = await fetch(src);
+  } catch {
+    // The browser may not read it, such as a picture from another origin without CORS. In a tab
+    // of its own, a person can still save it.
+    window.open(src, '_blank', 'noopener');
+    return null;
+  }
   if (!response.ok) throw new Error(`Could not fetch ${src}: ${response.status}.`);
   const blob = await response.blob();
   return new File([blob], matchType(filename, blob.type), {type: blob.type});
@@ -98,9 +107,10 @@ export function filesOf(
   });
 }
 
-/** Saves the file through the browser's downloads. */
+/** Saves the file through the browser's downloads, or opens it in a new tab. */
 export async function save(file: DownloadFile): Promise<void> {
   const read = await file.read();
+  if (read === null) return;
   const url = URL.createObjectURL(read);
   const link = document.createElement('a');
   link.href = url;

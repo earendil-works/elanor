@@ -347,6 +347,24 @@ describe('ImageViewer actions', () => {
     expect(saved[0]?.name).toBe('image.svg');
   });
 
+  test('Download opens a picture the browser may not fetch, such as from another origin without CORS, in a new tab', async () => {
+    const opened = vi.spyOn(window, 'open').mockReturnValue(null);
+    vi.spyOn(window, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'));
+    const src = 'https://pictures.example/ridge.jpg';
+    await open([{...ridge, src}], {actions: <ImageViewer.Download />});
+    await userEvent.click(button('Download'));
+    await expect.poll(() => opened.mock.calls).toEqual([[src, '_blank', 'noopener']]);
+  });
+
+  test("Download announces a picture its server doesn't have, and opens no tab", async () => {
+    const opened = vi.spyOn(window, 'open').mockReturnValue(null);
+    vi.spyOn(window, 'fetch').mockResolvedValue(new Response('', {status: 404}));
+    await open([ridge], {actions: <ImageViewer.Download />});
+    await userEvent.click(button('Download'));
+    await expect.element(page.getByText('Could not download. Try again.')).toBeInTheDocument();
+    expect(opened).not.toHaveBeenCalled();
+  });
+
   test('Download with several formats offers each file by name', async () => {
     const saved = catchDownloads();
     await open([flow], {
