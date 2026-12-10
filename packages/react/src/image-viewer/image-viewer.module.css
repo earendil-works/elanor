@@ -181,6 +181,19 @@
     transition: visibility var(--semantic-transition-fade-content);
   }
 
+  /* What `renderItem` drew fills the box, as the `img` does. */
+  .drawn {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: stretch;
+  }
+
+  .drawn > :only-child {
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
   /* With zoom on, a mouse drags a zoomed picture. */
   .picture[data-zoomed] [data-image-viewer-picture] {
     cursor: grab;

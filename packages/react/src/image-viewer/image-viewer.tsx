@@ -428,21 +428,33 @@ export function ImageViewerPopup({
   );
 }
 
-export interface ImageViewerPictureProps extends Omit<
-  useRender.ComponentProps<'div'>,
-  'children'
-> {}
+export interface ImageViewerPictureProps<
+  Item extends ImageViewerItem = ImageViewerItem,
+> extends Omit<useRender.ComponentProps<'div'>, 'children'> {
+  /**
+   * Draws an item in place of its `img`, such as a diagram's live SVG: called for the current
+   * item and its neighbours. Fill the box it's given, which has the item's aspect ratio. Return
+   * `undefined` for the default `img`.
+   */
+  readonly renderItem?: ((item: Item) => ReactNode) | undefined;
+}
 
 /**
  * The picture area: the current picture and its neighbours, as large as the stage allows but
  * never larger than the picture. Takes the touch gestures: swipe sideways to step, down or up to
  * close, pinch or double-tap to zoom. A tap or click beside the picture closes. With Popup's
  * `zoom` on, Ctrl or ⌘ with the wheel and a trackpad's pinch zoom at the pointer, a double click
- * zooms, and the wheel or a drag pans a zoomed picture. Each `img` has `data-image-viewer-picture`. Renders a `div`, with `data-zoomed` while zoomed. For the picture's
+ * zooms, and the wheel or a drag pans a zoomed picture. Each `img`, or what `renderItem` drew, has
+ * `data-image-viewer-picture`. Renders a `div`, with `data-zoomed` while zoomed. For the picture's
  * menu, render Picture as the `ContextMenu.Trigger` (`render={<ImageViewer.Picture />}`), so a
  * long press doesn't move the picture and Escape closes only the menu.
  */
-export function ImageViewerPicture({ref = null, render, ...props}: ImageViewerPictureProps) {
+export function ImageViewerPicture<Item extends ImageViewerItem>({
+  ref = null,
+  render,
+  renderItem,
+  ...props
+}: ImageViewerPictureProps<Item>) {
   const {state, actions, meta} = useImageViewerContext('ImageViewer.Picture');
   const {popup, backdrop, zoomOption, connect, settled} =
     useImageViewerPopupContext('ImageViewer.Picture');
@@ -527,6 +539,9 @@ export function ImageViewerPicture({ref = null, render, ...props}: ImageViewerPi
                   // With `src`, so a new picture at the same position starts with a fresh status.
                   key={`${position} ${picture.src}`}
                   picture={picture}
+                  // SAFETY: Root only holds pictures passed to its handle's `open`, which are
+                  // `Item`s; context can't carry the type parameter.
+                  drawn={renderItem?.(picture as Item)}
                   offset={offset}
                   placeholder={placeholder}
                   slotRef={current ? slot : undefined}
@@ -547,6 +562,8 @@ type SlotStatus = 'loading' | 'loaded' | 'error';
 
 interface SlotProps {
   readonly picture: ImageViewerItem;
+  /** What `renderItem` drew in place of the `img`. */
+  readonly drawn: ReactNode;
   /** -1 before the current picture, 0 for it, 1 after it. */
   readonly offset: number;
   readonly placeholder: string | undefined;
@@ -556,8 +573,8 @@ interface SlotProps {
 }
 
 /** The zoom layer wraps the flight's box, so the flight's clip scales with the zoom. */
-function Slot({picture, offset, placeholder, slotRef, zoomRef, flightRef}: SlotProps) {
-  const [status, setStatus] = useState<SlotStatus>('loading');
+function Slot({picture, drawn, offset, placeholder, slotRef, zoomRef, flightRef}: SlotProps) {
+  const [status, setStatus] = useState<SlotStatus>(drawn === undefined ? 'loading' : 'loaded');
   const current = offset === 0;
   const slotStyle: CSSProperties & {'--image-viewer-offset': number} = {
     '--image-viewer-offset': offset,
@@ -578,7 +595,7 @@ function Slot({picture, offset, placeholder, slotRef, zoomRef, flightRef}: SlotP
       {status === 'error' ? <BrokenImageIcon className={styles.broken} /> : null}
       <div ref={zoomRef} className={styles.zoom}>
         <div ref={flightRef} className={styles.flight} style={boxStyle}>
-          {placeholder === undefined ? null : (
+          {placeholder === undefined || drawn !== undefined ? null : (
             <img
               className={styles.placeholder}
               src={placeholder}
@@ -587,27 +604,33 @@ function Slot({picture, offset, placeholder, slotRef, zoomRef, flightRef}: SlotP
               data-image-viewer-picture=""
             />
           )}
-          <img
-            className={styles.image}
-            src={picture.src}
-            srcSet={picture.srcSet}
-            sizes={picture.sizes}
-            width={picture.width}
-            height={picture.height}
-            alt={picture.alt}
-            draggable={false}
-            decoding="async"
-            fetchPriority={current ? 'high' : 'low'}
-            data-image-viewer-picture=""
-            // Shown only once decoded, never half-decoded over the placeholder.
-            onLoad={(event) => {
-              void event.currentTarget
-                .decode()
-                .catch(() => undefined)
-                .then(() => setStatus('loaded'));
-            }}
-            onError={() => setStatus('error')}
-          />
+          {drawn === undefined ? (
+            <img
+              className={styles.image}
+              src={picture.src}
+              srcSet={picture.srcSet}
+              sizes={picture.sizes}
+              width={picture.width}
+              height={picture.height}
+              alt={picture.alt}
+              draggable={false}
+              decoding="async"
+              fetchPriority={current ? 'high' : 'low'}
+              data-image-viewer-picture=""
+              // Shown only once decoded, never half-decoded over the placeholder.
+              onLoad={(event) => {
+                void event.currentTarget
+                  .decode()
+                  .catch(() => undefined)
+                  .then(() => setStatus('loaded'));
+              }}
+              onError={() => setStatus('error')}
+            />
+          ) : (
+            <div className={styles.drawn} data-image-viewer-picture="">
+              {drawn}
+            </div>
+          )}
         </div>
       </div>
     </div>

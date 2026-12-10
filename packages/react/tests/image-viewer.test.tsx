@@ -33,6 +33,7 @@ const flow: ImageViewerItem = {
 
 interface ViewerProps {
   readonly zoom?: ImageViewerZoom;
+  readonly renderItem?: (item: ImageViewerItem) => ReactNode;
   readonly actions?: ReactNode;
 }
 
@@ -42,7 +43,7 @@ async function open(pictures: readonly ImageViewerItem[], props: ViewerProps = {
   render(
     <ImageViewer.Root handle={handle}>
       <ImageViewer.Popup zoom={props.zoom}>
-        <ImageViewer.Picture />
+        <ImageViewer.Picture renderItem={props.renderItem} />
         <ImageViewer.Actions>{props.actions}</ImageViewer.Actions>
         <ImageViewer.Close />
         <ImageViewer.Previous />
@@ -315,5 +316,31 @@ describe('ImageViewer actions', () => {
     await expect
       .element(page.getByRole('group', {name: 'Actions'}).getByRole('button', {name: 'Share'}))
       .toBeVisible();
+  });
+});
+
+describe('ImageViewer renderItem', () => {
+  test('draws an item in place of its img, filling its box, and zooms it', async () => {
+    await open([flow], {
+      zoom: {},
+      renderItem: (item) => (
+        <svg viewBox="0 0 800 500" role="img" aria-label={`Drawn: ${item.alt}`}>
+          <rect width="800" height="500" />
+        </svg>
+      ),
+    });
+    const drawn = page.getByRole('img', {name: 'Drawn: A flow from a to b'});
+    await expect.element(drawn).toBeVisible();
+    expect(document.querySelector('[data-current] img')).toBeNull();
+    expect(Math.round(drawn.element().getBoundingClientRect().width)).toBe(800);
+
+    await userEvent.click(button('Zoom in'));
+    await expect.element(level()).toHaveTextContent('150%');
+    expect(Math.round(drawn.element().getBoundingClientRect().width)).toBe(1200);
+  });
+
+  test('returning undefined keeps the img', async () => {
+    await open([ridge], {renderItem: () => undefined});
+    await expect.element(page.getByRole('img', {name: 'The ridge'})).toBeVisible();
   });
 });
