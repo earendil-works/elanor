@@ -61,9 +61,8 @@ export class Revealer {
   #marks: Mark[] = [];
   /** The first mark that doesn't show yet. */
   #next = 0;
-  /** Where the pace has reached, and what shows: past a whole element the cursor is in. */
+  /** Where the pace has reached, and the end of the last whole element it reached. */
   #cursor = 0;
-  #visible = 0;
   #wholeEnd = 0;
   #speed: number;
   /** When the text that arrived last should show: its arrival plus the catch-up. */
@@ -93,7 +92,6 @@ export class Revealer {
     this.#index();
     this.#cursor = this.#state.point ?? (from === 'now' ? this.#total : 0);
     if (this.#reduced.matches) this.#cursor = this.#limit();
-    this.#visible = this.#cursor;
     // What shows when the reveal starts shows without fading; a mark where it starts fades in.
     this.#passMarks(this.#complete && this.#visible >= this.#total);
     if (this.#over(performance.now())) {
@@ -236,7 +234,6 @@ export class Revealer {
       }
       this.#next += 1;
     }
-    this.#visible = Math.max(this.#visible, this.#cursor, Math.min(this.#wholeEnd, this.#total));
   }
 
   /**
@@ -292,6 +289,11 @@ export class Revealer {
     this.#total = offset;
     this.#marks = marks;
     this.#painted = -1;
+  }
+
+  /** What shows: up to the cursor, or past it to the end of a whole element it's in. */
+  get #visible(): number {
+    return Math.max(this.#cursor, Math.min(this.#wholeEnd, this.#total));
   }
 
   /** The time the reveal point last moved. */
