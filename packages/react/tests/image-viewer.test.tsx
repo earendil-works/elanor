@@ -503,6 +503,17 @@ describe('ImageViewer actions', () => {
     expect(await pngOf(ridge)).toEqual({width: 1600, height: 1000});
   });
 
+  test('a PNG of an SVG whose type has a charset, with only a viewBox, is twice its size', async () => {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 240"><rect width="640" height="240"/></svg>`;
+    const diagram = {
+      ...ridge,
+      src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`,
+      width: 640,
+      height: 240,
+    };
+    expect(await pngOf(diagram)).toEqual({width: 1280, height: 480});
+  });
+
   test('a PNG stays within 16,384 px a side and 16.7 megapixels', async () => {
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="12000" height="6000"><rect width="12000" height="6000"/></svg>`;
     const wide = {

@@ -100,7 +100,8 @@ async function drawPng(picture: ImageViewerItem, filename: string): Promise<File
   } finally {
     URL.revokeObjectURL(url);
   }
-  const vector = blob.type === 'image/svg+xml';
+  // By the type before any parameter, such as `;charset=utf-8`.
+  const vector = extensionOf(blob.type) === 'svg';
   const {width, height} = canvasSize(
     vector ? picture.width * 2 : image.naturalWidth,
     vector ? picture.height * 2 : image.naturalHeight,
