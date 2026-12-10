@@ -50,6 +50,12 @@ With `from="now"`, the default, the text there when the Root mounts shows at onc
 
 What arrived while the page was in the background shows at once when it comes back.
 
+For text that was there before, such as a conversation's history, make its handle with `revealed: true`. Nothing reveals, and what follows the text renders with it, also in HTML rendered on the server. Make a handle without it for text that arrives while a person watches.
+
+```tsx
+const handle = TextReveal.createHandle({revealed: message.done});
+```
+
 ## Mounted again
 
 Keep one handle for each text, such as in your store with its message, and pass it to one Root at a time. A Root mounted again with the handle, such as a row of a virtual list scrolled back into view, goes on where the reveal was. A text the reveal showed whole shows at once. Without a handle, the reveal starts again with each mount.

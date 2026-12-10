@@ -11,15 +11,29 @@ export interface TextRevealHandle {
   readonly revealing: boolean;
 }
 
+export interface TextRevealHandleOptions {
+  /**
+   * Whether the text is there already, such as a conversation's history: nothing reveals, and
+   * `TextReveal.useRevealing` is `false` from the first render, also on the server.
+   * @default false
+   */
+  readonly revealed?: boolean | undefined;
+}
+
 /** What a handle keeps between the Roots that show its text. Not on the public handle type. */
 export class RevealState implements TextRevealHandle {
   /** Where the reveal is, in characters of the text; `undefined` before it started. */
   point: number | undefined = undefined;
   /** The reveal ended: the text was complete and all of it showed. */
-  done = false;
+  done: boolean;
   /** Whether it was revealing when it was made: what the server rendered with. */
-  readonly revealingAtFirst = true;
+  readonly revealingAtFirst: boolean;
   readonly #listeners = new Set<() => void>();
+
+  constructor(revealed: boolean) {
+    this.done = revealed;
+    this.revealingAtFirst = !revealed;
+  }
 
   get revealing(): boolean {
     return !this.done;
@@ -40,9 +54,12 @@ export class RevealState implements TextRevealHandle {
   }
 }
 
-/** A handle for one text's reveal (see `TextRevealHandle`). */
-export function createHandle(): TextRevealHandle {
-  return new RevealState();
+/**
+ * A handle for one text's reveal (see `TextRevealHandle`). Make one for text that arrives while a
+ * person watches, and one with `revealed: true` for text that was there before.
+ */
+export function createHandle({revealed = false}: TextRevealHandleOptions = {}): TextRevealHandle {
+  return new RevealState(revealed);
 }
 
 export function stateOf(handle: TextRevealHandle): RevealState {

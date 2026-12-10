@@ -876,7 +876,7 @@ export type {
   TabsTabState,
 } from './tabs/tabs.tsx';
 
-export type {TextRevealHandle} from './text-reveal/handle.ts';
+export type {TextRevealHandle, TextRevealHandleOptions} from './text-reveal/handle.ts';
 export type {TextRevealFrom, TextRevealRootProps} from './text-reveal/text-reveal.tsx';
 
 export type {

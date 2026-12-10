@@ -7,7 +7,7 @@ import {commands} from 'vitest/browser';
 import type {TextRevealHandle} from '../src/text-reveal/handle.ts';
 import * as TextReveal from '../src/text-reveal/index.ts';
 import type {TextRevealRootProps} from '../src/text-reveal/text-reveal.tsx';
-import {render, renderHtml} from './render.tsx';
+import {hydrate, render, renderHtml} from './render.tsx';
 
 const sentence =
   'The build fails because scripts/build.mjs still imports ./theme.css, which moved last week. ';
@@ -458,6 +458,30 @@ describe('hydrated', () => {
     await settled(() => container.querySelector('footer') !== null);
     expect(errors).toEqual([]);
     root.unmount();
+  });
+});
+
+describe('revealed', () => {
+  test('renders text there before with what follows it, on the server too', async () => {
+    const handle = TextReveal.createHandle({revealed: true});
+    function Footer() {
+      return TextReveal.useRevealing(handle) ? null : <footer>14:32</footer>;
+    }
+    const answer = (
+      <>
+        <TextReveal.Root handle={handle} from="start" complete>
+          {prose(300)}
+        </TextReveal.Root>
+        <Footer />
+      </>
+    );
+    expect(renderToString(answer)).toContain('<footer>14:32</footer>');
+    const errors: unknown[] = [];
+    const {container} = hydrate(answer, {onRecoverableError: (error) => errors.push(error)});
+    await settled(() => container.querySelector('footer') !== null);
+    expect(errors).toEqual([]);
+    expect(container.querySelector('[data-revealing]')).toBeNull();
+    expect(hiddenText()).toBe('');
   });
 });
 
