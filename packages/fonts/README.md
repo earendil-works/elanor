@@ -14,12 +14,12 @@ import '@earendil-works/elanor-fonts/niphra-sans.css';
 import '@earendil-works/elanor-fonts/niphra-mono.css';
 ```
 
-| Export               | CSS family      | Weights | Styles         |
-| -------------------- | --------------- | ------- | -------------- |
-| `niphra-serif.css`   | `Niphra Serif`  | 400–700 | normal, italic |
-| `niphra-sans.css`    | `Niphra Sans`   | 100–900 | normal, italic |
-| `niphra-mono.css`    | `Niphra Mono`   | 200–700 | normal, italic |
-| `departure-mono.css` | `DepartureMono` | 400     | normal         |
+| Export               | CSS family      | Weights | Styles         | License files                                                        |
+| -------------------- | --------------- | ------- | -------------- | -------------------------------------------------------------------- |
+| `niphra-serif.css`   | `Niphra Serif`  | 400–700 | normal, italic | `niphra-serif.txt`, `niphra-serif-extended.txt`, `niphra-arabic.txt` |
+| `niphra-sans.css`    | `Niphra Sans`   | 100–900 | normal, italic | `niphra-sans.txt`, `niphra-arabic.txt`                               |
+| `niphra-mono.css`    | `Niphra Mono`   | 200–700 | normal, italic | `niphra-mono.txt`                                                    |
+| `departure-mono.css` | `DepartureMono` | 400     | normal         | `departure-mono.txt`                                                 |
 
 The Niphra fonts are variable fonts: one file per style covers every weight. The [Niphra repository](https://github.com/earendil-works/niphra) builds them (`fonts/web`, copied here unchanged) and keeps the original fonts they come from. Niphra Sans comes from Alegreya Sans. Niphra Mono is Commit Mono, adjusted to sit evenly in Niphra Serif text. Both match Niphra Serif's x-height. The files are Niphra font version 0.2.0, which renamed the family from Mallos. The font version is separate from this package's version.
 
@@ -37,4 +37,4 @@ CSS uses relative URLs and `font-display: swap`. Without a bundler, serve the CS
 
 For preloading or custom CSS, import `@earendil-works/elanor-fonts/files/<filename>`.
 
-All families use SIL OFL 1.1. Include the matching file from `licenses/` when redistributing them.
+All families use SIL OFL 1.1. When you redistribute a stylesheet's fonts, include its license files from `licenses/`, as listed in the table.
