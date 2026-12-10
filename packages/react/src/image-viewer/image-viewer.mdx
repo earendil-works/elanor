@@ -36,7 +36,7 @@ const viewer = ImageViewer.createHandle<Picture>();
 - **Trigger** opens the viewer on one of the pictures, usually as an `ImageGrid.Item`'s `render`. It subscribes to nothing, so hundreds of them cost no more than plain buttons.
 - **Root** holds what's open and which picture shows. Put it once, outside any list.
 - **Popup** is the viewer, over the whole screen on `semantic.color.background.media`, in both color schemes.
-- **Picture** is the area with the picture, which takes the gestures. It fits the picture whole on the stage, `semantic.dimension.space.padding.xLarge` from its edges, and never shows it larger than it is.
+- **Picture** is the area with the picture, which takes the gestures. It fits the picture whole on the stage, `semantic.dimension.space.padding.xLarge` from its edges and clear of the controls above and below it, and never shows it larger than it is. Zoomed in, the picture may go under the controls.
 - **Count** shows where the picture is, such as "2 of 5", at the top start.
 - **Close** closes the viewer, at the top end.
 - **Previous** and **Next** step through the pictures at the stage's sides, and wrap round at the ends.

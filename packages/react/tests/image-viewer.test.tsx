@@ -703,3 +703,41 @@ describe('ImageViewer flight', () => {
     expect(await start()).toBeUndefined();
   });
 });
+
+describe('ImageViewer layout', () => {
+  /** A picture taller than the stage, so it fits by its height. */
+  const tall: ImageViewerItem = {...ridge, alt: 'A tall picture', width: 400, height: 1000};
+
+  /** Whether the picture at rest keeps clear of Close, Download and the zoom buttons. */
+  function clear() {
+    const picture = shown().getBoundingClientRect();
+    const above = ['Close', 'Download'].map((name) =>
+      button(name).element().getBoundingClientRect(),
+    );
+    const below = page.getByRole('group', {name: 'Zoom'}).element().getBoundingClientRect();
+    return {
+      above: Math.max(...above.map((control) => control.bottom)) <= picture.top,
+      below: picture.bottom <= below.top,
+    };
+  }
+
+  test('a picture that fits keeps clear of the controls above and below it', async () => {
+    await open([tall], {zoom: {}, actions: <ImageViewer.Download />});
+    expect(clear()).toEqual({above: true, below: true});
+  });
+
+  test('on a phone too', async () => {
+    await page.viewport(390, 812);
+    await cdp().send('Emulation.setTouchEmulationEnabled', {enabled: true, maxTouchPoints: 1});
+    try {
+      await open([{...tall, width: 380, height: 805}], {
+        zoom: {},
+        actions: <ImageViewer.Download />,
+      });
+      expect(clear()).toEqual({above: true, below: true});
+    } finally {
+      await cdp().send('Emulation.setTouchEmulationEnabled', {enabled: false});
+      await page.viewport(1024, 768);
+    }
+  });
+});

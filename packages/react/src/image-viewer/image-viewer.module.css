@@ -87,6 +87,17 @@
     container-type: size;
   }
 
+  /* At rest the picture keeps clear of the controls above and below it, with the same room on
+     both sides so it stays centered; zoomed in, it may go under them. */
+  .popup:has(.close, .count, .group) .slot {
+    /* stylelint-disable design-tokens/token-property-compatibility -- The controls' height and edge. */
+    padding-block: calc(
+      max(var(--image-viewer-edge-block), var(--image-viewer-edge-block-end)) +
+        var(--semantic-dimension-size-large) + var(--semantic-dimension-space-padding-small)
+    );
+    /* stylelint-enable design-tokens/token-property-compatibility */
+  }
+
   /* Keep the picture clear of Previous and Next where they show. */
   @media not all and (pointer: coarse) {
     .popup:has(.step) .slot {
@@ -305,7 +316,7 @@
     scale: -1 1;
   }
 
-  /* Vertically centred on Close, on the buttons' scrim: the picture can reach under it. */
+  /* Vertically centered on Close, on the buttons' scrim: a zoomed picture can reach under it. */
   .count {
     position: absolute;
     inset-block-start: var(--image-viewer-edge-block);
