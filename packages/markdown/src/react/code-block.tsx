@@ -17,7 +17,8 @@ export interface CodeBlockProps
    * Colors the code by its `language`, such as with Shiki: make it with `highlighterEngine`, once,
    * outside components. While the block is open, only its complete lines. It keeps the colors of
    * finished blocks, so a block colored before shows them at once, also on mount. Without it, the
-   * block colors with `MarkdownEnginesProvider`'s `highlighter`, and without that, it stays plain.
+   * block colors with the nearest `MarkdownEnginesProvider`'s `highlighter`, and without that, it
+   * stays plain.
    */
   readonly highlighter?: HighlighterEngine<HighlightedLines> | undefined;
 }

@@ -387,16 +387,16 @@ test.each<[string, MarkdownEngines[], typeof blueParts | undefined, ReturnType<t
   ],
   ['the provider’s engines', [red], undefined, {formula: 'red', diagram: 'red', code: 'red'}],
   [
-    'an inner provider’s engine, the outer one’s for the rest',
+    'the nearest provider’s engines, the sources for the ones it leaves out',
     [red, {math: blue.math}],
     undefined,
-    {formula: 'blue', diagram: 'red', code: 'red'},
+    {formula: 'blue', diagram: 'source', code: 'source'},
   ],
   [
-    'an inner provider’s undefined engine, the outer one’s',
-    [red, {math: undefined}],
+    'the nearest provider’s engines, the source for an undefined one',
+    [red, {math: undefined, diagram: blue.diagram, highlighter: blue.highlighter}],
     undefined,
-    {formula: 'red', diagram: 'red', code: 'red'},
+    {formula: 'source', diagram: 'blue', code: 'blue'},
   ],
   [
     'a part’s own engine before the provider’s',
