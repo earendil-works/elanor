@@ -29,9 +29,33 @@ import {Table} from '@earendil-works/elanor-react';
 </Table.Container>;
 ```
 
-The parts render native table elements. Container scrolls wide tables horizontally. Name the table with `aria-label` or a caption, and set `scope` on header cells. Align numbers with `align="end"` on both the header cell and the column's cells, so the header lines up with its values.
+The parts render native table elements, inside Container's [scroll area](/components/scroll-area/). Name the table with `aria-label` or a caption, and set `scope` on header cells. Align numbers with `align="end"` on both the header cell and the column's cells, so the header lines up with its values.
 
 Cells align to the top, so short cells line up with the first line of taller ones. Table text uses `semantic.typography.primary`, the UI style by default and the prose style inside long-form content (`data-text-context="prose"`), like [Text](/components/text/).
+
+## Scrolling
+
+A table wider than its room scrolls sideways in Container, a scroll area with its own scrollbar. Container's `className`, `style` and `dir` go to the scroll area's Root, which also holds the scrollbars, so a size, margin, border or maximum height applies to the whole area. `ref` and the other props go to the Viewport, the element that scrolls. While the table overflows, the Viewport is focusable, so people can scroll it with the keyboard.
+
+Name Container with `aria-label` or `aria-labelledby` when the table is a part of the page that people look for, such as a report. While the table overflows, Container is then a [region](/components/scroll-area/#region) with that name. While the table fits, it has no role or name. Leave it unnamed for a table in running text, such as one in a reply: it's still focusable while it overflows.
+
+When Container and the table take their name from the same heading, a screen reader announces the name twice as focus enters: once for the region, once for the table. Name Container only where finding the table as a landmark is worth that.
+
+Add `fade` to fade the table out at each edge with more to scroll to, as [scroll area's fade](/components/scroll-area/#fade) does.
+
+For right-to-left tables, set `DirectionProvider` to the same direction as `dir`. Without it, the scroll area measures its scroll position and fades as if left to right.
+
+<Demo example="./examples/scrolling.tsx" />
+
+## Column widths
+
+By default, the browser shares a table's width by how much text each column has, so a column of short names can shrink to its longest word beside a column of sentences. Set `measure` on a column's cells to say how narrow it may get. With `measure="nowrap"`, the text stays on one line. With a number, the text wraps, its lines no shorter than that many `ch`, the width of "0" in the body text, so a bold header cell doesn't widen its column. Give every cell of the column the same measure, the header cell too. A table whose columns don't fit then scrolls sideways.
+
+A number measure takes the cell's `::before`. To add a label in a cell with one, such as a column name in a stacked layout on narrow screens, put it on an element inside the cell.
+
+<Demo example="./examples/column-widths.tsx" />
+
+Elanor doesn't measure the text. Pick the measure from your data, such as `nowrap` for a column whose texts are all short. When rows arrive while the table shows, as in a streamed reply, update the measure as they come: a column can change from `nowrap` to a number once its text gets long.
 
 ## Two-line cells
 
@@ -44,3 +68,17 @@ Cells align to the top, so short cells line up with the first line of taller one
 Cells with `rowSpan` fill the same column in the rows below them. The first and last cell of a row drop their outer padding to line up with the table's edges, so tell later rows which edges spanning cells take with `spannedEdges`. Their first or last cell then keeps its padding and stays in line with its column.
 
 <Demo example="./examples/spanning-rows.tsx" />
+
+## Static pages
+
+On [static pages](/application-setup/#static-pages), Container renders the scroll area's static parts, and the table scrolls with the browser's scrollbar. Bind the scroll area's behavior to draw its own:
+
+```ts
+import {createScrollArea, enhance} from '@earendil-works/elanor-react';
+
+enhance({'scroll-area': createScrollArea});
+```
+
+A named Container is a region on the server. The behavior then keeps it one only while the table overflows, as the React parts do.
+
+In an app that hydrates server-rendered HTML, Container renders the static parts until it has hydrated, then the React parts. Switching remounts the table once, right after hydration: its cells lose what a person typed or checked before then, controlled or not, and focus. Apps rendered only in the browser get the React parts at once and never remount.

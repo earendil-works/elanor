@@ -849,6 +849,7 @@ export type {
 
 export type {
   TableBodyProps,
+  TableCellMeasure,
   TableCellPrimaryProps,
   TableCellProps,
   TableCellSecondaryProps,
