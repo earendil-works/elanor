@@ -6,6 +6,9 @@ import shikiTheme, {shikiHighlighter, type Shiki} from '@earendil-works/elanor-c
 import {SearchIcon as BoiledSearchIcon} from '@earendil-works/elanor-icons-boiled-react/search';
 import {SearchIcon} from '@earendil-works/elanor-icons-react/search';
 import {RadiusSymbol} from '@earendil-works/elanor-logos-react/radius/symbol';
+import {parse} from '@earendil-works/elanor-markdown/core';
+import {katexMath} from '@earendil-works/elanor-markdown/engines';
+import {Markdown} from '@earendil-works/elanor-markdown/react';
 import {
   Button,
   Collapsible,
@@ -46,3 +49,9 @@ export const behaviors: Readonly<Record<string, BehaviorFactory>> = {
   collapsible: createCollapsible,
 };
 export {enhance};
+
+// Markdown's subpaths and their types, without KaTeX installed: an engine loads it when it's asked.
+declare const loadKatex: Parameters<typeof katexMath>[0];
+export const math = katexMath(loadKatex);
+export const markdown = <Markdown text="Some **bold** text" />;
+export const nodes = parse('- a\n- b');

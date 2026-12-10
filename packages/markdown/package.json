@@ -1,7 +1,6 @@
 {
   "name": "@earendil-works/elanor-markdown",
   "version": "0.1.0",
-  "private": true,
   "description": "Markdown for Elanor: a safe, streaming-aware parser and its React rendering with Elanor components.",
   "license": "MIT",
   "repository": {
@@ -21,6 +20,27 @@
     "dist",
     "README.md"
   ],
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      "./core": {
+        "types": "./dist/core/index.d.ts",
+        "import": "./dist/core/index.js",
+        "default": "./dist/core/index.js"
+      },
+      "./react": {
+        "types": "./dist/react/index.d.ts",
+        "import": "./dist/react/index.js",
+        "default": "./dist/react/index.js"
+      },
+      "./engines": {
+        "types": "./dist/engines/index.d.ts",
+        "import": "./dist/engines/index.js",
+        "default": "./dist/engines/index.js"
+      },
+      "./markdown.css": "./dist/markdown.css"
+    }
+  },
   "exports": {
     "./core": {
       "source": "./src/core/index.ts",

@@ -24,6 +24,7 @@ export const packages = [
   ],
   ['@earendil-works/elanor-code-themes', 'packages/code-themes', ['LICENSE']],
   ['@earendil-works/elanor-react', 'packages/react', ['LICENSE', 'THIRD-PARTY-NOTICES']],
+  ['@earendil-works/elanor-markdown', 'packages/markdown', ['LICENSE']],
 ];
 
 // Keep in sync with Elanor's entry in earendil-works/pkg (src/config.ts).

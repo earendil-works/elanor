@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import {existsSync, readFileSync} from 'node:fs';
+import {spawnSync} from 'node:child_process';
+import {existsSync, readdirSync, readFileSync} from 'node:fs';
 
 import {build} from 'esbuild';
 
@@ -109,6 +110,30 @@ assert.deepEqual(
   'announce must bundle alone',
 );
 
+// Every export resolves to a packed file also with the `source` condition, as for an app that runs
+// its own sources with `node --conditions=source`: a `source` export would point at unpacked files.
+const scope = new URL('node_modules/@earendil-works/', import.meta.url);
+for (const name of readdirSync(scope)) {
+  const {exports} = JSON.parse(readFileSync(new URL(`${name}/package.json`, scope), 'utf8'));
+  const subpaths = typeof exports === 'string' ? ['.'] : Object.keys(exports ?? {});
+  for (const subpath of subpaths.filter((path) => !path.includes('*'))) {
+    const specifier = `@earendil-works/${name}${subpath.slice(1)}`;
+    const resolved = spawnSync(
+      process.execPath,
+      [
+        '--conditions=source',
+        '--input-type=module',
+        '--eval',
+        `console.log(import.meta.resolve(${JSON.stringify(specifier)}))`,
+      ],
+      {encoding: 'utf8'},
+    );
+    assert.equal(resolved.status, 0, `${specifier} doesn't resolve: ${resolved.stderr}`);
+    const url = new URL(resolved.stdout.trim());
+    assert.ok(existsSync(url), `${specifier} resolves to a file not packed: ${url.pathname}`);
+  }
+}
+
 // Neither highlighter is installed here: the themes must load without them.
 const {default: shikiTheme} = await import('@earendil-works/elanor-code-themes/shiki');
 const {default: highlightsTheme} = await import('@earendil-works/elanor-code-themes/highlights');
@@ -116,5 +141,5 @@ assert.equal(shikiTheme.fg, 'var(--semantic-color-text-code)');
 assert.equal(highlightsTheme.cssVariables.prefix, '--semantic-color-text-code-');
 
 console.log(
-  'Packed consumer passed: types, React-free behaviors, production JS/CSS/fonts, both icon variants and the code themes.',
+  'Packed consumer passed: types, React-free behaviors, production JS/CSS/fonts, both icon variants, the code themes, Markdown, and exports also with the source condition.',
 );
