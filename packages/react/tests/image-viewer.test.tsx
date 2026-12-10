@@ -356,6 +356,14 @@ describe('ImageViewer zoom', () => {
     expect(width()).toBe(800);
   });
 
+  test('the arrow keys in a field of yours in the viewer move its caret, not the pictures', async () => {
+    await open([ridge, lake], {actions: <input aria-label="Caption" defaultValue="Ridge" />});
+    await userEvent.click(page.getByRole('textbox', {name: 'Caption'}));
+    await userEvent.keyboard('{ArrowRight}');
+    await settled();
+    await expect.element(page.getByRole('dialog', {name: 'The ridge'})).toBeVisible();
+  });
+
   test('a zoomed picture shows the grab cursor only with zoom on, where a mouse drags it', async () => {
     await open([ridge]);
     pinch(2);

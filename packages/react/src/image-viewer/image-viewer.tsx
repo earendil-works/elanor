@@ -309,7 +309,7 @@ const defaultLabel = (index: number, count: number) => `Image ${index + 1} of ${
 
 const FIT: ZoomLevel = {scale: 1, min: 1, max: 1};
 
-/** Whether a key there types, such as in a field of yours: then + and 0 aren't the zoom's. */
+/** Whether keys there type, as in a field of yours: they're then the field's, not the viewer's. */
 const editable = (target: EventTarget) =>
   target instanceof HTMLElement &&
   (target.isContentEditable || target.matches('input, textarea, select'));
@@ -436,14 +436,9 @@ export function ImageViewerPopup({
           onKeyDown?.(event);
           // React bubbles keys from a portaled menu through here.
           const inside = event.target instanceof Node && event.currentTarget.contains(event.target);
-          if (!inside) return;
-          if (
-            zoom !== 'off' &&
-            !event.altKey &&
-            !event.ctrlKey &&
-            !event.metaKey &&
-            !editable(event.target)
-          ) {
+          // Keys typed in a field of yours are the field's.
+          if (!inside || editable(event.target)) return;
+          if (zoom !== 'off' && !event.altKey && !event.ctrlKey && !event.metaKey) {
             const to = zoomKeys.get(event.key);
             const pan = panKeys.get(event.key);
             if (to) gestures.current?.zoom(to);
