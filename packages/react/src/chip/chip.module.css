@@ -182,10 +182,10 @@
   }
 
   /*
-   * A label before another, or before a mention, is the place: quieter, and it keeps its width, so
-   * the name takes the ellipsis. Up to half the chip, so a long place can't push the name out.
+   * A label before another is the place: quieter, and it keeps its width, so the name takes the
+   * ellipsis. Up to half the chip, so a long place can't push the name out.
    */
-  .label:has(~ .label, ~ [data-mention]) {
+  .label:has(~ .label) {
     flex-shrink: 0;
     max-inline-size: 50%;
     color: var(--semantic-color-text-secondary);
