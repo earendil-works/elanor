@@ -76,11 +76,26 @@
     font-size: calc(100% * 1.15 / 1.21);
   }
 
-  /* A formula on its own: centred on its line, scrolling sideways when wider than the text. */
+  /* A formula on its own: centred on its line. Its box keeps the margins of its ScrollArea from
+     its neighbours'. */
   .display {
-    display: block;
-    overflow-x: auto;
+    display: flow-root;
     text-align: center;
+  }
+
+  /* Its ScrollArea scrolls sideways when the formula is wider than the text. KaTeX's boxes reach
+     past the formula's line, up to 0.42em above and 0.33em below: the content has room for them,
+     where the ScrollArea would clip them, and the ScrollArea takes the room back, so the formula
+     stands where it would. */
+  .displayScroll {
+    /* stylelint-disable-next-line design-tokens/no-hardcoded-token-values -- Room for KaTeX's boxes, in the formula's own size. */
+    margin-block: -0.5em;
+  }
+
+  .displayContent {
+    display: block;
+    /* stylelint-disable-next-line design-tokens/no-hardcoded-token-values -- Room for KaTeX's boxes, in the formula's own size. */
+    padding: 0.5em 0;
   }
 
   /* Pele's variables, as Elanor's tokens: a diagram follows the scheme and the brand. */
@@ -130,6 +145,6 @@
    would collapse with the next block's. Prose spaces the formula as a paragraph instead (the Math
    spec). So this rule alone stays outside the layer, scoped to Markdown's formula, and wins by its
    specificity. */
-.display > :global(.katex-display) {
+.display :global(.katex-display) {
   margin-block: 0;
 }

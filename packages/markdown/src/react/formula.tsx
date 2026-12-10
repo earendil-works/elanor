@@ -1,4 +1,4 @@
-import {InlineCode} from '@earendil-works/elanor-react';
+import {InlineCode, ScrollArea} from '@earendil-works/elanor-react';
 import {useMemo} from 'react';
 
 import type {MathEngine} from '../engines/index.ts';
@@ -17,6 +17,9 @@ export interface FormulaProps extends MarkdownMathProps {
    */
   readonly engine?: MathEngine | undefined;
 }
+
+/** A formula on its own scrolls sideways when wider than the text, never up and down. */
+const sidewaysOnly = {overflowY: 'hidden'} as const;
 
 /** A formula's HTML is its renderer's: nothing to check as it goes in. */
 const asDrawn = () => {};
@@ -52,12 +55,30 @@ export function Formula({tex, layout, engine}: FormulaProps) {
     'data-state': shown === null && drawing.state === 'drawn' ? 'source' : drawing.state,
     'data-reveal': 'whole',
   };
-  // A span also for a formula on its own: one in a line of text is inside a paragraph.
-  return shown !== null ? (
-    <span {...attributes} ref={styled} dangerouslySetInnerHTML={{__html: shown}} />
-  ) : (
+  // Spans also for a formula on its own: one in a line of text is inside a paragraph.
+  if (shown === null) {
+    return (
+      <span {...attributes}>
+        <InlineCode>{tex}</InlineCode>
+      </span>
+    );
+  }
+  if (layout === 'inline') {
+    return <span {...attributes} ref={styled} dangerouslySetInnerHTML={{__html: shown}} />;
+  }
+  // Wider than the text, it scrolls sideways, and never up and down.
+  return (
     <span {...attributes}>
-      <InlineCode>{tex}</InlineCode>
+      <ScrollArea.Root className={styles.displayScroll} render={<span />}>
+        <ScrollArea.Viewport render={<span />} style={sidewaysOnly}>
+          <ScrollArea.Content className={styles.displayContent} render={<span />}>
+            <span ref={styled} dangerouslySetInnerHTML={{__html: shown}} />
+          </ScrollArea.Content>
+        </ScrollArea.Viewport>
+        <ScrollArea.Scrollbar orientation="horizontal" visibility="scrolling" render={<span />}>
+          <ScrollArea.Thumb render={<span />} />
+        </ScrollArea.Scrollbar>
+      </ScrollArea.Root>
     </span>
   );
 }

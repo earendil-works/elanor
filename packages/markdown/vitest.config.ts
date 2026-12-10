@@ -70,6 +70,7 @@ export default defineConfig({
             'tests/browser/svg-check.test.ts',
             'tests/browser/style-csp.test.ts',
             'tests/browser/formula-spacing.test.ts',
+            'tests/browser/formula-scroll.test.ts',
           ],
           sequence: {groupOrder: 0},
           testTimeout: browserTestTimeout,
