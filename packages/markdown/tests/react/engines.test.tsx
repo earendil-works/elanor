@@ -76,6 +76,19 @@ test('without an engine, each part shows its source, with a copy button where it
   expect(diagram.querySelector('button')?.getAttribute('aria-label')).toBe('Copy');
 });
 
+test('a formula whose HTML marks a style itself shows its TeX, reported once', async () => {
+  const reported = vi.fn<typeof reportError>();
+  vi.stubGlobal('reportError', reported);
+  const engine = mathEngine(async () => () => '<b data-markdown-style="0">x</b>');
+  const shown = await mount(<Formula tex="x" layout="inline" engine={engine} />);
+  await settle();
+  expect(shown.container.querySelector('[data-tex]')?.getAttribute('data-state')).toBe('source');
+  expect(shown.container.querySelector('code')?.textContent).toBe('x');
+  expect(reported).toHaveBeenCalledTimes(1);
+  await shown.unmount();
+  vi.unstubAllGlobals();
+});
+
 test('a formula shows its TeX until the renderer loads, and draws at once on the next mount', async () => {
   const render = vi.fn<MathRenderer>((tex, layout) => `<b>${layout}:${tex}</b>`);
   const load = vi.fn<() => Promise<MathRenderer>>(async () => render);

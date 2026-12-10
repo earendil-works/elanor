@@ -4,8 +4,8 @@ import {useMemo, useState} from 'react';
 import type {MathEngine} from '../engines/index.ts';
 import type {MarkdownMathProps} from './components.ts';
 import {useDrawing} from './drawing.ts';
-import {useInserted, useStylesApplied} from './inserted.ts';
-import {stylesAside} from './styles-aside.ts';
+import {useInserted, useReportedOnce, useStylesApplied} from './inserted.ts';
+import {stylesAside, type StylesAside} from './styles-aside.ts';
 
 import styles from './markdown.module.css';
 
@@ -39,16 +39,26 @@ export function Formula({tex, layout, engine}: FormulaProps) {
   // Its styles aside, to set once it's in the page; then the engine's Trusted Types policy makes it
   // insertable. Should it refuse the formula, its TeX shows, and the refusal is reported once.
   const drawn = drawing.state === 'drawn' ? drawing.result : null;
-  const aside = useMemo(() => (drawn === null ? null : stylesAside(drawn)), [drawn]);
+  const aside = useMemo((): StylesAside | Error | null => {
+    if (drawn === null) return null;
+    try {
+      return stylesAside(drawn);
+    } catch (thrown) {
+      // HTML that marks a style itself: refused.
+      return thrown instanceof Error ? thrown : new Error('A formula’s HTML was refused.');
+    }
+  }, [drawn]);
+  const kept = aside instanceof Error ? null : aside;
+  useReportedOnce(aside instanceof Error ? aside : null);
   const inserted = useInserted(
-    aside?.markup ?? null,
+    kept?.markup ?? null,
     engine?.trustedTypesPolicy,
     asDrawn,
     'The page refused a formula’s HTML, so it shows as its TeX.',
   );
   const shown = inserted !== null && inserted.refusal === null ? inserted.html : null;
   const [part, setPart] = useState<HTMLSpanElement | null>(null);
-  useStylesApplied(part, shown, aside?.styles);
+  useStylesApplied(part, shown, kept?.styles);
   const delimiter = layout === 'inline' ? '$' : '$$';
   const attributes = {
     className: layout === 'display' ? `${styles.formula} ${styles.display}` : styles.formula,

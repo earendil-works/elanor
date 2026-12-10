@@ -36,11 +36,26 @@ test.each([
     [],
   ],
   [
-    'a mark already in it, which names no style',
-    '<b data-markdown-style="5">x</b>',
-    '<b>x</b>',
-    [],
+    'after a slash, which separates attributes as a space does',
+    '<span/style="color:red">x</span><i title="t"/style=top:0 />',
+    '<span data-markdown-style="0">x</span><i title="t" data-markdown-style="1" />',
+    ['color:red', 'top:0'],
+  ],
+  [
+    'right after a quoted value',
+    '<b title="t"style="color:red">x</b>',
+    '<b title="t" data-markdown-style="0">x</b>',
+    ['color:red'],
   ],
 ])('%s', (_, html, markup, styles) => {
   expect(stylesAside(html)).toEqual({markup, styles});
+});
+
+// A mark in the markup itself could name a style for another element: the markup is refused.
+test.each([
+  ['a mark', '<b data-markdown-style="5">x</b>'],
+  ['one right after a quoted value', '<span title="x"data-markdown-style="0">x</span>'],
+  ['one in capitals', '<span DATA-MARKDOWN-STYLE="0">x</span>'],
+])('HTML with %s of its own is refused', (_, html) => {
+  expect(() => stylesAside(html)).toThrow(TypeError);
 });
