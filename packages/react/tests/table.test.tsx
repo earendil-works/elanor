@@ -8,23 +8,16 @@ import {render} from './render.tsx';
 const sentence = 'Rebuild the marketing pages on the new design system with updated copy';
 
 /**
- * A typeface whose bold `0` is wider than its regular one on every system, from two of Elanor's
- * own fonts: Niphra Mono for the regular weight, Niphra Serif for the bold.
+ * A typeface whose bold `0` is wider than its regular one on every system: one of Elanor's fonts,
+ * Niphra Mono, with the bold face drawn 10% larger.
  */
 const typeface = 'Measure Test';
 
 beforeAll(async () => {
+  const file = `url(${new URL('../../fonts/files/NiphraMono-latin.woff2', import.meta.url).href})`;
   const faces = [
-    new FontFace(
-      typeface,
-      `url(${new URL('../../fonts/files/NiphraMono-latin.woff2', import.meta.url).href})`,
-      {weight: '400'},
-    ),
-    new FontFace(
-      typeface,
-      `url(${new URL('../../fonts/files/NiphraSerif.woff2', import.meta.url).href})`,
-      {weight: '700'},
-    ),
+    new FontFace(typeface, file, {weight: '400'}),
+    new FontFace(typeface, file, {weight: '700', sizeAdjust: '110%'}),
   ];
   for (const face of faces) document.fonts.add(await face.load());
 });
