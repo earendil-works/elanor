@@ -38,9 +38,9 @@
     "test": "vitest run"
   },
   "devDependencies": {
-    "@pierre/highlights": "0.3.0",
+    "@pierre/highlights": "0.6.0",
     "shiki": "^4.4.3",
     "typescript": "^7.0.2",
-    "vitest": "^5.0.4"
+    "vitest": "^5.1.2"
   }
 }

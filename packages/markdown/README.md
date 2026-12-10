@@ -1,0 +1,41 @@
+# `@earendil-works/elanor-markdown`
+
+Markdown for Elanor: text an agent or a person writes, shown with Elanor's components while it streams in and once it's complete. It reads CommonMark with GitHub's tables, task lists, strikethrough and autolinks, plus formulas and Mermaid diagrams. Raw HTML shows as text and only web and mail addresses become links, so the text may come from anyone.
+
+The package is in development and not published yet.
+
+**[Read the guide, with live examples →](https://elanor.earendil.com/components/markdown/)**
+
+## Set up
+
+Install it with marked, which reads the Markdown: your app keeps the one copy, from 18.3 on in marked 18.
+
+```sh
+pnpm add @earendil-works/elanor-markdown marked
+```
+
+Import the styles once, after Elanor's, and render the text with `Markdown`:
+
+```tsx
+import '@earendil-works/elanor-react/elanor.min.css';
+import '@earendil-works/elanor-markdown/markdown.css';
+
+import {Markdown} from '@earendil-works/elanor-markdown/react';
+
+<Markdown text={answer.text} writing={answer.streaming} breaks />;
+```
+
+## Subpaths
+
+- `./core` parses Markdown into Elanor's node tree, without React or the DOM.
+- `./react` renders the nodes with Elanor's components. Its styles are in `./markdown.css`.
+- `./engines` makes the engines that color code and draw formulas and diagrams, such as with KaTeX or Pele.
+
+## Development
+
+```sh
+pnpm --filter @earendil-works/elanor-markdown check
+pnpm --filter @earendil-works/elanor-markdown test
+```
+
+`check` runs oxlint, stylelint and the type checks, `test` the tests, as in the other packages: CI runs each once. The tests in `tests/browser` run in Chromium, with Playwright, and the SVG check's in WebKit too. Install them once with `pnpm --filter @earendil-works/elanor-markdown exec playwright install chromium-headless-shell webkit`. `build` builds core and engines with `tsc`, and the react subpath and its styles with Rollup.

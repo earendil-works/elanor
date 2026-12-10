@@ -16,3 +16,7 @@
   /* stylelint-disable-next-line design-tokens/no-hardcoded-token-values -- Demo frame size: content wider than the frame, so it scrolls. */
   inline-size: 76rem;
 }
+
+.line {
+  white-space: nowrap;
+}

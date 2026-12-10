@@ -1,15 +1,19 @@
 import {useCallback, useLayoutEffect, useRef, type Ref, type RefCallback} from 'react';
 
-/** One ref callback that sets both refs, such as a part's own ref and the one passed to it. */
-export function useMergedRef<T>(a: Ref<T> | undefined, b: Ref<T> | undefined): RefCallback<T> {
+/** One ref callback that sets all refs, such as a part's own ref and the one passed to it. */
+export function useMergedRef<T>(
+  a: Ref<T> | undefined,
+  b: Ref<T> | undefined,
+  c?: Ref<T> | undefined,
+): RefCallback<T> {
   return useCallback(
     (element: T) => {
-      const cleanups = [setRef(a, element), setRef(b, element)];
+      const cleanups = [setRef(a, element), setRef(b, element), setRef(c, element)];
       return () => {
         for (const cleanup of cleanups) cleanup();
       };
     },
-    [a, b],
+    [a, b, c],
   );
 }
 

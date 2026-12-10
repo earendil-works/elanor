@@ -16,7 +16,9 @@ import {CodeSnippet} from '@earendil-works/elanor-react';
 <CodeSnippet>pnpm install</CodeSnippet>;
 ```
 
-Code uses `semantic.typography.code.primary` in `semantic.color.text.code` on the `semantic.color.background.fill.secondary` fill, aligned to the start.
+The snippet is a `div` that takes its props and `ref`. It holds the code, in `pre` and `code`, and the actions beside it.
+
+Code uses `semantic.typography.code.primary` in `semantic.color.text.code` on the `semantic.color.background.fill.secondary` fill, aligned to the left.
 
 ## Copy action
 
@@ -29,6 +31,20 @@ Pass a [Copy button](/components/copy-button/) to `actions`. With a mouse, the a
 Code keeps its line breaks. Actions stay on the first line.
 
 <Demo example="./examples/multi-line.tsx" />
+
+## Long lines
+
+A long line scrolls sideways in a [Scroll area](/components/scroll-area/), with its scrollbar along the bottom. Code doesn't wrap, and the snippet shows every line, with no maximum height. If you cap its height, such as with `max-block-size`, the code also scrolls vertically, with a scrollbar along its end. Actions stay beside the code, so the code never scrolls under them. While a line overflows, people can focus the code and scroll it with the arrow keys.
+
+Code reads and scrolls left to right, also on a right-to-left page. The snippet's background and actions follow the page's direction.
+
+<Demo example="./examples/long-line.tsx" />
+
+## Fade
+
+Add `fade` to fade the code out at each side with more of a long line to scroll to. It's off by default. It works as the Scroll area's [fade](/components/scroll-area/#fade): it covers the snippet's padding first and shrinks as a person scrolls to that end. It adds to the scrollbar, which doesn't fade. Code that fits doesn't fade, and in forced colors nothing fades.
+
+<Demo example="./examples/fade.tsx" />
 
 ## Syntax highlighting
 
@@ -68,3 +84,15 @@ export const highlighter: CodeHighlighter = async (code, language) => {
 ```
 
 Highlights needs WebAssembly with SIMD. Under a Content Security Policy, allow `'wasm-unsafe-eval'`.
+
+## Static pages
+
+On [static pages](/application-setup/#static-pages), the snippet renders the static parts of a [Scroll area](/components/scroll-area/#static-pages). Bind their behavior once the page has loaded, so it draws the scrollbar. Without it, a long line keeps the browser's scrollbar.
+
+```ts
+import {createScrollArea, enhance} from '@earendil-works/elanor-react';
+
+enhance({'scroll-area': createScrollArea});
+```
+
+When React hydrates a server-rendered snippet, it renders the static parts first, then the React parts, which remounts the code once. So bind the behavior only to snippets React won't hydrate: pass `enhance` a scope outside them. An app rendered only in the browser, with `createRoot`, gets the React parts at once.

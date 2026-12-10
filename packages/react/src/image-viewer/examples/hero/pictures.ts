@@ -20,7 +20,7 @@ function picture(
     `<circle cx="72%" cy="30%" r="${Math.min(width, height) * 0.12}" fill="${sun}"/>` +
     `<path d="M0 78 30 42 55 70 80 50 100 80V100H0Z" fill="${hills}" transform="scale(${width / 100} ${height / 100})"/></svg>`;
   const src = `data:image/svg+xml,${encodeURIComponent(svg)}`;
-  return {id, name: `${id}.png`, src, width, height, alt};
+  return {id, name: `${id}.svg`, filename: `${id}.svg`, src, width, height, alt};
 }
 
 export const ridge = picture('ridge', 1600, 1000, 'The ridge at sunrise', [

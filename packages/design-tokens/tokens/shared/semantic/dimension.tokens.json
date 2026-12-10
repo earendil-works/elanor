@@ -140,6 +140,12 @@
               "$value": "{primitive.dimension.16000}",
               "$description": "Component token for the maximum block size of the media of a file card. The card truncates taller content and shows its Show more row."
             }
+          },
+          "markdown": {
+            "image": {
+              "$value": "{primitive.dimension.12000}",
+              "$description": "Component token for the maximum block size of a picture in Markdown text. A taller picture scales down to it, keeping its shape."
+            }
           }
         },
         "minHeight": {
@@ -149,6 +155,12 @@
               "$value": "{primitive.dimension.3200}",
               "$description": "Component token for the block size of the media of a file card while its content loads."
             }
+          }
+        },
+        "scrollArea": {
+          "fade": {
+            "$value": "{primitive.dimension.800}",
+            "$description": "Component token for how far a scroll area's content fades out at an edge with more to scroll to. Focused content scrolls this far clear of the edge."
           }
         },
         "sidebar": {

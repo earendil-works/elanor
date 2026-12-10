@@ -42,6 +42,7 @@ export * as Switch from './switch/index.ts';
 export * as Table from './table/index.ts';
 export * as TableOfContents from './table-of-contents/index.ts';
 export * as Tabs from './tabs/index.ts';
+export * as TextReveal from './text-reveal/index.ts';
 export * as Ticker from './ticker/index.ts';
 export * as Tooltip from './tooltip/index.ts';
 export * as TopNavigation from './top-navigation/index.ts';
@@ -232,6 +233,7 @@ export {createCollapsible} from './collapsible/collapsible.behavior.ts';
 export type {
   ScrollAreaStaticPartProps,
   ScrollAreaStaticRootProps,
+  ScrollAreaStaticViewportProps,
   ScrollAreaStaticScrollbarProps,
 } from './scroll-area/scroll-area-static.tsx';
 export {createScrollArea} from './scroll-area/scroll-area.behavior.ts';
@@ -534,7 +536,20 @@ export type {
   ImageViewerHandle,
   ImageViewerPayload,
   ImageViewerItem,
+  ImageViewerSource,
 } from './image-viewer/handle.ts';
+export type {
+  ImageViewerActionsProps,
+  ImageViewerCopySourceProps,
+  ImageViewerDownloadProps,
+} from './image-viewer/actions.tsx';
+export type {ImageViewerDownloadFormat} from './image-viewer/download.ts';
+export type {ImageViewerZoomOption} from './image-viewer/zoom.ts';
+export type {
+  ImageViewerZoomButtonProps,
+  ImageViewerZoomLevelProps,
+  ImageViewerZoomProps,
+} from './image-viewer/zoom-controls.tsx';
 
 export {InlineCode} from './inline-code/inline-code.tsx';
 export type {InlineCodeProps, InlineCodeVariant} from './inline-code/inline-code.tsx';
@@ -848,6 +863,7 @@ export type {
 
 export type {
   TableBodyProps,
+  TableCellMeasure,
   TableCellPrimaryProps,
   TableCellProps,
   TableCellSecondaryProps,
@@ -872,6 +888,9 @@ export type {
   TabsTabProps,
   TabsTabState,
 } from './tabs/tabs.tsx';
+
+export type {TextRevealHandle, TextRevealHandleOptions} from './text-reveal/handle.ts';
+export type {TextRevealFrom, TextRevealRootProps} from './text-reveal/text-reveal.tsx';
 
 export type {
   TickerDetailProps,

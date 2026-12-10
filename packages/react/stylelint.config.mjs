@@ -60,8 +60,13 @@ const strictConfig = createStrictConfig({
     '--image-viewer-zoom',
     // Internal: the controls' distance from the screen edges, outside the safe area.
     '--image-viewer-edge-block',
+    '--image-viewer-edge-block-end',
     '--image-viewer-edge-inline',
-    // Base UI's ScrollArea.Viewport: the distance (px) to the end of its content; Ticker.Detail's fade.
+    // Base UI's ScrollArea.Viewport (and the static behavior): the distance (px) to each end of its
+    // content, for the scroll area's and Ticker.Detail's fades.
+    '--scroll-area-overflow-x-start',
+    '--scroll-area-overflow-x-end',
+    '--scroll-area-overflow-y-start',
     '--scroll-area-overflow-y-end',
     // Internal: SearchableDropdown.Popup's kept size while filtering.
     '--searchable-dropdown-popup-block-size',
@@ -76,10 +81,16 @@ const strictConfig = createStrictConfig({
     '--button-fill',
     '--button-fill-hover',
     '--button-fill-active',
+    // Internal: the color TextReveal.Root's loop gives text whose letters fade in.
+    '--text-reveal-color',
     // Internal: IconButton's fills, set per hierarchy.
     '--icon-button-fill',
     '--icon-button-fill-hover',
     '--icon-button-fill-active',
+    // Internal: the inline direction of ScrollArea.Viewport's `fade`.
+    '--scroll-area-fade-x-direction',
+    // Internal: Table.Cell's and Table.HeaderCell's `measure` prop, in `ch`.
+    '--table-cell-measure',
   ],
 });
 

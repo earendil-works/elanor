@@ -1,5 +1,16 @@
+import {mergeProps} from '@base-ui/react/merge-props';
 import {ScrollArea as BaseScrollArea} from '@base-ui/react/scroll-area';
-import {createContext, use, useCallback, useMemo, useState} from 'react';
+import {
+  Children,
+  cloneElement,
+  createContext,
+  isValidElement,
+  use,
+  useCallback,
+  useMemo,
+  useState,
+  type ReactElement,
+} from 'react';
 
 import {mergeClassName} from '../utils/class-names.ts';
 import {useMergedRef} from '../utils/refs.ts';
@@ -16,7 +27,16 @@ export type {
 } from '@base-ui/react/scroll-area';
 
 export type ScrollAreaRootProps = BaseScrollArea.Root.Props;
-export type ScrollAreaViewportProps = BaseScrollArea.Viewport.Props;
+
+export interface ScrollAreaViewportProps extends BaseScrollArea.Viewport.Props {
+  /**
+   * Fades the content out at each edge with more to scroll to; a fade shrinks as a person scrolls
+   * to its edge. It adds to a visible Scrollbar, which doesn't fade. Root draws the focus ring.
+   * Renders `data-fade`.
+   */
+  readonly fade?: boolean | undefined;
+}
+
 export type ScrollAreaContentProps = BaseScrollArea.Content.Props;
 export type ScrollAreaScrollbarVisibility = 'always' | 'scrolling';
 
@@ -54,13 +74,91 @@ export function ScrollAreaRoot({ref, className, ...props}: ScrollAreaRootProps) 
   );
 }
 
-export function ScrollAreaViewport({ref, className, ...props}: ScrollAreaViewportProps) {
+type ViewportRender = NonNullable<BaseScrollArea.Viewport.Props['render']>;
+type ViewportRenderFunction = Extract<ViewportRender, (...args: never[]) => ReactElement>;
+type ViewportRenderProps = Parameters<ViewportRenderFunction>[0];
+type ViewportRenderElement = ReactElement<ViewportRenderProps>;
+
+/** `render` as Base UI reads it. */
+type ResolvedRender =
+  | {readonly type: 'function'; readonly render: ViewportRenderFunction}
+  | {readonly type: 'element'; readonly element: ViewportRenderElement};
+
+interface RegionName {
+  readonly 'aria-label': string | undefined;
+  readonly 'aria-labelledby': string | undefined;
+}
+
+// The type React gives a lazy node, as Base UI checks it.
+const reactLazy = Symbol.for('react.lazy');
+
+/**
+ * A function or an element; none for a falsy `render`, as in Base UI. A Server Component's element
+ * arrives wrapped as a lazy node, which `Children.toArray` unwraps, as in Base UI. Only lazy nodes:
+ * it rekeys an element, which would remount it when the name comes and goes.
+ */
+function resolveRender(render: ViewportRender | undefined): ResolvedRender | undefined {
+  if (!render) return undefined;
+  // The render union is only told apart at runtime; Base UI does the same.
+  if (typeof render === 'function') return {type: 'function', render};
+  const lazy = '$$typeof' in render && render.$$typeof === reactLazy;
+  const element = lazy ? Children.toArray(render)[0] : render;
+  if (!isValidElement<ViewportRenderProps>(element)) {
+    throw new Error('ScrollArea.Viewport: `render` must be a React element or a function.');
+  }
+  return {type: 'element', element};
+}
+
+/** Renders the Viewport, or your `render`, as a region with `name` while it overflows. */
+function renderRegion(
+  render: ResolvedRender | undefined,
+  name: RegionName,
+): ViewportRenderFunction {
+  const renderAsRegion: ViewportRenderFunction = (props, state) => {
+    const overflowing = state.hasOverflowX || state.hasOverflowY;
+    const viewportProps = overflowing ? {...props, role: 'region', ...name} : props;
+    if (render === undefined) return <div {...viewportProps} />;
+    if (render.type === 'function') return render.render(viewportProps, state);
+    // As Base UI renders an element: its own props merge over the Viewport's.
+    const {element} = render;
+    return cloneElement(element, {...mergeProps(viewportProps, element.props), ref: props.ref});
+  };
+  // Base UI warns about a component passed as `render` by the function's name.
+  if (render?.type === 'function') {
+    Object.defineProperty(renderAsRegion, 'name', {value: render.render.name});
+  }
+  return renderAsRegion;
+}
+
+/**
+ * A Viewport named with `aria-label` or `aria-labelledby` is a `region` landmark with that name
+ * while its content overflows, and has no role or name while it fits. Another `role` keeps its role
+ * and name.
+ */
+export function ScrollAreaViewport({
+  ref,
+  fade,
+  className,
+  render,
+  role,
+  'aria-label': label,
+  'aria-labelledby': labelledBy,
+  ...props
+}: ScrollAreaViewportProps) {
   const {setViewport} = useViewportContext();
-  const mergedRef = useMergedRef(ref, setViewport);
+  const region = Boolean(label || labelledBy) && (role === undefined || role === 'region');
+  const regionRender = region ? resolveRender(render) : undefined;
+  // Base UI merges a `render` element's ref only when it renders the element itself.
+  const elementRef = regionRender?.type === 'element' ? regionRender.element.props.ref : undefined;
+  const mergedRef = useMergedRef(ref, setViewport, elementRef);
   return (
     <BaseScrollArea.Viewport
       {...props}
+      {...(region
+        ? {render: renderRegion(regionRender, {'aria-label': label, 'aria-labelledby': labelledBy})}
+        : {render, role, 'aria-label': label, 'aria-labelledby': labelledBy})}
       ref={mergedRef}
+      data-fade={fade ? '' : undefined}
       className={mergeClassName<BaseScrollArea.Viewport.State>(styles.viewport, className)}
     />
   );

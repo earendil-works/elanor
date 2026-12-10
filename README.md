@@ -11,6 +11,7 @@ Earendil's design system. It provides UI building blocks. You supply routing, st
 | [Design tokens](./packages/design-tokens/README.md)                     | `@earendil-works/design-tokens`                                                                                                                          | Shared and brand-specific tokens, CSS exports                    |
 | [Stylelint plugin](./packages/stylelint-plugin-design-tokens/README.md) | `@earendil-works/stylelint-plugin-design-tokens`                                                                                                         | Token usage rules                                                |
 | [Code themes](./packages/code-themes/README.md)                         | `@earendil-works/elanor-code-themes`                                                                                                                     | Shiki and Highlights themes in Elanor's code colors              |
+| [Markdown](./packages/markdown/README.md)                               | `@earendil-works/elanor-markdown`                                                                                                                        | A safe, streaming Markdown parser and its React rendering        |
 
 The [docs app](./apps/docs) runs on Astro.
 

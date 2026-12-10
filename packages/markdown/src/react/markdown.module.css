@@ -1,0 +1,187 @@
+/* Markdown's own layer comes after Elanor's components and Prose, so its rules for the components it
+   arranges win regardless of specificity, and an app's unlayered CSS still overrides them all. */
+@layer elanor.components, elanor.prose, elanor.markdown;
+
+@layer elanor.markdown {
+  /* Lines break where they are full: Safari's `pretty`, Elanor's default, evens out a whole
+     paragraph again with each word that streams in, and moves the lines above. */
+  .root :is(p, li, h1, h2, h3, h4, h5, h6) {
+    text-wrap: wrap;
+  }
+
+  /* Headings in the text's typeface: the prose's, or the one a container switches it to, as
+     Message's bubble does. */
+  .root :is(h1, h2, h3, h4, h5, h6) {
+    font-family: var(--semantic-typography-prose-primary-font-family);
+  }
+
+  /* A complete paragraph's last two words, so its last word never stands alone on a line. */
+  .together {
+    white-space: nowrap;
+  }
+
+  /* On the item's side, so a right-to-left item in a left-to-right list has its marker's room. */
+  .root :is(ol, ul) {
+    padding-inline-start: 0;
+  }
+
+  .root li {
+    margin-inline-start: var(--semantic-dimension-space-padding-xx-large);
+  }
+
+  /* Elanor's gutter fits two digits; a numbered list is a digit wider for each digit beyond. */
+  /* stylelint-disable design-tokens/no-hardcoded-token-values -- A digit's width: no token has one. */
+  .root ol[data-digits='3'] > li {
+    margin-inline-start: calc(var(--semantic-dimension-space-padding-xx-large) + 1ch);
+  }
+
+  .root ol[data-digits='4'] > li {
+    margin-inline-start: calc(var(--semantic-dimension-space-padding-xx-large) + 2ch);
+  }
+
+  .root ol[data-digits='5'] > li {
+    margin-inline-start: calc(var(--semantic-dimension-space-padding-xx-large) + 3ch);
+  }
+
+  .root ol[data-digits='6'] > li {
+    margin-inline-start: calc(var(--semantic-dimension-space-padding-xx-large) + 4ch);
+  }
+
+  .root ol[data-digits='7'] > li {
+    margin-inline-start: calc(var(--semantic-dimension-space-padding-xx-large) + 5ch);
+  }
+
+  .root ol[data-digits='8'] > li {
+    margin-inline-start: calc(var(--semantic-dimension-space-padding-xx-large) + 6ch);
+  }
+
+  .root ol[data-digits='9'] > li {
+    margin-inline-start: calc(var(--semantic-dimension-space-padding-xx-large) + 7ch);
+  }
+
+  .root ol[data-digits='10'] > li {
+    margin-inline-start: calc(var(--semantic-dimension-space-padding-xx-large) + 8ch);
+  }
+  /* stylelint-enable design-tokens/no-hardcoded-token-values */
+
+  /* WebKit's `match-parent` would align a right-to-left item away from its marker. */
+  .root li {
+    text-align: start;
+  }
+
+  /* A task item: its checkbox is its marker. It sits in the list's marker column, centred on the
+     first line, so lines keep their height and a wrapped line starts under the text. */
+  .task {
+    position: relative;
+    list-style: none;
+  }
+
+  .task > .checkbox {
+    position: absolute;
+    inset-block-start: calc((1lh - var(--semantic-dimension-size-small)) / 2);
+    inset-inline-start: calc(
+      -1 * var(--semantic-dimension-size-small) - var(--semantic-dimension-space-gap-x-small)
+    );
+  }
+
+  .pictures {
+    border-radius: var(--semantic-dimension-radius-small);
+  }
+
+  /* One picture: at its own size, at most the text's width and 480px tall, its cell as large as
+     the picture. Several stay in the grid's two columns. */
+  .pictures:has(> .picture:only-of-type) {
+    inline-size: 100%;
+  }
+
+  .picture:only-of-type {
+    justify-self: start;
+    /* At least the grid's smallest picture, while it loads. */
+    min-inline-size: calc(2 * var(--semantic-dimension-size-x-large));
+    border-radius: var(--semantic-dimension-radius-small);
+  }
+
+  .picture:only-of-type > img {
+    inline-size: auto;
+    max-inline-size: 100cqi;
+    max-block-size: var(--semantic-dimension-size-max-height-markdown-image);
+  }
+
+  /* A drawn formula at 1.15 times the text's size, where KaTeX's own is 1.21: its letters as tall as
+     the text's (the Math spec). KaTeX's style sheet sizes `.katex` in it, outside any layer. */
+  .formula[data-state='drawn'] {
+    font-size: calc(100% * 1.15 / 1.21);
+  }
+
+  /* A formula on its own: centred on its line. Its box keeps the margins of its ScrollArea from
+     its neighbours'. */
+  .display {
+    display: flow-root;
+    text-align: center;
+  }
+
+  /* Its ScrollArea scrolls sideways when the formula is wider than the text. KaTeX's boxes reach
+     past the formula's line, up to 0.42em above and 0.33em below: the content has room for them,
+     where the ScrollArea would clip them, and the ScrollArea takes the room back, so the formula
+     stands where it would. */
+  .displayScroll {
+    /* stylelint-disable-next-line design-tokens/no-hardcoded-token-values -- Room for KaTeX's boxes, in the formula's own size. */
+    margin-block: -0.5em;
+  }
+
+  .displayContent {
+    display: block;
+    /* stylelint-disable-next-line design-tokens/no-hardcoded-token-values -- Room for KaTeX's boxes, in the formula's own size. */
+    padding: 0.5em 0;
+  }
+
+  /* Pele's variables, as Elanor's tokens: a diagram follows the scheme and the brand. */
+  .diagram {
+    --pele-bg: var(--semantic-color-background-canvas);
+    --pele-fg: var(--semantic-color-text-primary);
+    --pele-fg-on-light: var(--primitive-color-black);
+    --pele-fg-on-dark: var(--primitive-color-white);
+    --pele-muted: var(--semantic-color-text-secondary);
+    --pele-line: var(--semantic-color-border-primary);
+    --pele-surface: var(--semantic-color-background-fill-secondary);
+    --pele-surface-alt: var(--semantic-color-background-surface);
+    --pele-border: var(--semantic-color-border-secondary);
+    --pele-accent: var(--semantic-color-border-information);
+    --pele-critical: var(--semantic-color-border-negative);
+    --pele-error: var(--semantic-color-text-negative);
+    --pele-series-1: var(--semantic-color-background-fill-data-viz-100);
+    --pele-series-2: var(--semantic-color-background-fill-data-viz-200);
+    --pele-series-3: var(--semantic-color-background-fill-data-viz-300);
+    --pele-series-4: var(--semantic-color-background-fill-data-viz-400);
+    --pele-series-5: var(--semantic-color-background-fill-data-viz-500);
+    --pele-series-6: var(--semantic-color-background-fill-data-viz-600);
+    --pele-series-7: var(--semantic-color-background-fill-data-viz-700);
+    --pele-series-8: var(--semantic-color-background-fill-data-viz-800);
+    --pele-font: var(--semantic-font-family-ui);
+    --pele-font-mono: var(--semantic-font-family-code);
+    --pele-radius: var(--semantic-dimension-radius-default);
+    --pele-title-weight: var(--semantic-typography-ui-label-font-weight);
+    --pele-heading-weight: var(--semantic-typography-ui-label-font-weight);
+    --pele-bold-weight: var(--semantic-font-weight-ui-emphasis);
+
+    margin: 0;
+    overflow-x: auto;
+    /* Whatever its markup says, a drawing paints nothing outside its box: a drawing positioned
+       `fixed` has this box as its containing block, and is clipped to it. */
+    contain: paint;
+  }
+
+  .diagram > svg {
+    max-inline-size: 100%;
+    block-size: auto;
+  }
+}
+
+/* KaTeX's style sheet gives a formula on its own margins of 1em, outside any layer, where a rule in
+   Markdown's layer can't override them, and Markdown's own box can't cancel them: a negative margin
+   would collapse with the next block's. Prose spaces the formula as a paragraph instead (the Math
+   spec). So this rule alone stays outside the layer, scoped to Markdown's formula, and wins by its
+   specificity. */
+.display :global(.katex-display) {
+  margin-block: 0;
+}

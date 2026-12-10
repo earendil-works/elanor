@@ -1,3 +1,8 @@
+export {
+  ImageViewerActions as Actions,
+  ImageViewerCopySource as CopySource,
+  ImageViewerDownload as Download,
+} from './actions.tsx';
 export {createHandle} from './handle.ts';
 export {
   ImageViewerClose as Close,
@@ -10,3 +15,10 @@ export {
   ImageViewerTrigger as Trigger,
   usePicture,
 } from './image-viewer.tsx';
+export {
+  ImageViewerZoom as Zoom,
+  ImageViewerZoomIn as ZoomIn,
+  ImageViewerZoomLevel as ZoomLevel,
+  ImageViewerZoomOut as ZoomOut,
+  ImageViewerZoomReset as ZoomReset,
+} from './zoom-controls.tsx';

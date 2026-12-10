@@ -1,16 +1,15 @@
-// The grow from a thumbnail and the shrink back into one. JS only computes the far end: the box
-// transformed to cover the thumbnail, as `object-fit: cover` does, and clipped to its rect. CSS
-// runs the flight with Base UI's starting and ending styles.
+// The grow from the element that opened the viewer, such as a thumbnail, and the shrink back into
+// it. JS only computes the far end: the box transformed to cover the element, as `object-fit:
+// cover` does, and clipped to its rect. CSS runs the flight with Base UI's starting and ending
+// styles.
 
 function imageOf(element: Element): HTMLImageElement | null {
   return element instanceof HTMLImageElement ? element : element.querySelector('img');
 }
 
-/** The element if a picture can fly from or into it: in the page, on screen, its `img` loaded. */
+/** The element, whatever it shows, if a picture can fly from or into it: in the page, on screen. */
 export function landing(element: Element | null | undefined): Element | null {
   if (!element?.isConnected) return null;
-  const image = imageOf(element);
-  if (!image?.complete || image.naturalWidth === 0) return null;
   const rect = element.getBoundingClientRect();
   const view = element.ownerDocument.documentElement;
   const onScreen =
@@ -27,7 +26,7 @@ export function placeholderOf(element: Element | null): string | undefined {
   return image?.complete && image.naturalWidth > 0 ? image.currentSrc : undefined;
 }
 
-/** Without a thumbnail, removes the far end, so the stylesheet's "a little smaller" applies. */
+/** Without an element, removes the far end, so the stylesheet's "a little smaller" applies. */
 export function aim(slot: HTMLElement, flight: HTMLElement, thumbnail: Element | null): void {
   if (!thumbnail) {
     flight.style.removeProperty('--image-viewer-from-transform');
@@ -36,13 +35,15 @@ export function aim(slot: HTMLElement, flight: HTMLElement, thumbnail: Element |
     return;
   }
   const to = thumbnail.getBoundingClientRect();
-  // The slot's centre is the box's, and the slot has no transform of its own.
   const width = flight.offsetWidth;
   const height = flight.offsetHeight;
+  // The box's center at rest: its zoom layer's, by its layout, which the zoom's transform doesn't
+  // change. The slot has no transform of its own.
+  const layer = flight.parentElement ?? slot;
   const around = slot.getBoundingClientRect();
   const scale = Math.max(to.width / width, to.height / height);
-  const x = to.left + to.width / 2 - (around.left + around.width / 2);
-  const y = to.top + to.height / 2 - (around.top + around.height / 2);
+  const x = to.left + to.width / 2 - (around.left + layer.offsetLeft + layer.offsetWidth / 2);
+  const y = to.top + to.height / 2 - (around.top + layer.offsetTop + layer.offsetHeight / 2);
   // The clip is in the box's own px, before the scale.
   const insetX = Math.max(0, (width - to.width / scale) / 2);
   const insetY = Math.max(0, (height - to.height / scale) / 2);

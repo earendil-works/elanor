@@ -1,7 +1,17 @@
 @layer elanor.components {
+  /* Container's scroll area Root and Content. */
   .container {
     max-inline-size: 100%;
-    overflow: auto;
+  }
+
+  /*
+   * The scrollbars, `semantic.dimension.size.xxSmall` thick, overlay the table's edge cells, which
+   * make room for them in their padding (below), not around the table. The padding beside the
+   * vertical scrollbar can re-wrap a wrapping last column and so change whether the table
+   * overflows; the scroll area's behavior updates a frame later, so that doesn't loop.
+   */
+  .content {
+    padding: 0;
   }
 
   .table {
@@ -35,12 +45,52 @@
     padding-inline-end: 0;
   }
 
+  /* Room for Container's horizontal scrollbar, which overlays the last row. */
+  .table > :last-child > .row:last-child > .cell {
+    /* A value over several lines, which `disable-next-line` doesn't cover. */
+    /* stylelint-disable design-tokens/token-property-compatibility -- The scrollbar's size, not spacing. */
+    padding-block-end: max(
+      var(--semantic-dimension-space-padding-medium),
+      var(--semantic-dimension-size-xx-small)
+    );
+    /* stylelint-enable design-tokens/token-property-compatibility */
+  }
+
+  /* Room for Container's vertical scrollbar, which overlays the last column while it shows. */
+  .container
+    > [data-has-overflow-y]
+    > .content
+    > .table
+    > *
+    > .row:not([data-spanned-edges='end'], [data-spanned-edges='both'])
+    > .cell:last-child {
+    /* stylelint-disable-next-line design-tokens/token-property-compatibility -- The scrollbar's size, not spacing. */
+    padding-inline-end: var(--semantic-dimension-size-xx-small);
+  }
+
   .cell[data-align='center'] {
     text-align: center;
   }
 
   .cell[data-align='end'] {
     text-align: end;
+  }
+
+  /*
+   * `measure`: how narrow a cell may get when the table is short of room. The browser's automatic
+   * layout keeps a column at least as wide as its widest cell's minimum, then shares the rest.
+   */
+  .cell[data-measure='nowrap'] {
+    white-space: nowrap;
+  }
+
+  /* An empty line as long as the measure, in the body weight, so a bold header cell's wider `ch`
+     doesn't widen its column. */
+  .cell[data-measure]:not([data-measure='nowrap'])::before {
+    content: '';
+    display: block;
+    inline-size: var(--table-cell-measure);
+    font-weight: var(--semantic-typography-primary-font-weight);
   }
 
   .headerCell {

@@ -1,7 +1,8 @@
 import {createContext, use, type RefObject} from 'react';
 
-import type {ImageViewerCloseReason} from './gestures.ts';
+import type {Gestures, ImageViewerCloseReason, ZoomLevel} from './gestures.ts';
 import type {ImageViewerItem} from './handle.ts';
+import type {ImageViewerZoomOption} from './zoom.ts';
 
 export type ImageViewerStepReason = 'swipe' | 'keyboard' | 'increment-press' | 'decrement-press';
 export type ImageViewerStepEvent = PointerEvent | MouseEvent | KeyboardEvent;
@@ -53,10 +54,22 @@ export function useImageViewerContext(part: string): ImageViewerContextValue {
   return value;
 }
 
-/** For the gestures: a swipe down fades the stage and hides the controls. */
+/**
+ * For the gestures: a swipe down fades the stage and hides the controls; the Popup's keys and zoom
+ * buttons reach them, and they report a settled zoom.
+ */
 export interface ImageViewerPopupContextValue {
   readonly popup: () => HTMLDivElement | null;
   readonly backdrop: () => HTMLDivElement | null;
+  /** Popup's `zoom`, as last rendered. */
+  readonly zoomOption: () => ImageViewerZoomOption;
+  /** Lends the Picture's gestures to the keys and the zoom buttons; returns the undo. */
+  readonly connect: (gestures: Gestures) => () => void;
+  readonly settled: (level: ZoomLevel) => void;
+  /** The zoom of each frame drawn, as it moves. */
+  readonly drew: (scale: number) => void;
+  /** Close's button, which gets the focus on open. */
+  readonly close: RefObject<HTMLButtonElement | null>;
 }
 
 export const ImageViewerPopupContext =
@@ -67,3 +80,16 @@ export function useImageViewerPopupContext(part: string): ImageViewerPopupContex
   if (value === null) throw new Error(`${part} must be inside ImageViewer.Popup.`);
   return value;
 }
+
+/** The zoom buttons' and readout's: `null` while zoom is `"off"`. */
+export interface ImageViewerZoomContextValue {
+  readonly state: ZoomLevel;
+  readonly actions: {readonly zoom: (to: 'in' | 'out' | 'fit') => void};
+  readonly meta: {
+    /** Calls `listener` with the zoom of each frame drawn, outside React; returns the undo. */
+    readonly subscribe: (listener: (scale: number) => void) => () => void;
+  };
+}
+
+export const ImageViewerZoomContext =
+  /* @__PURE__ */ createContext<ImageViewerZoomContextValue | null>(null);

@@ -7,10 +7,24 @@
 // - A double tap zooms; its second press must be short, so tap + long press opens the menu.
 // - The menu opening (Base UI's ContextMenu, on the Picture) ends the gesture, so sliding to the
 //   menu or lifting the finger does nothing to the picture.
-// - A tap or click beside the picture closes. A mouse does nothing else.
+// - A tap or click beside the picture closes. A mouse does nothing else, unless zoom is on:
+//   then Ctrl or ⌘ with the wheel, and a trackpad's pinch, zoom at the pointer; the wheel and a
+//   drag pan a zoomed picture; a double click zooms.
 //
 // No React state per move: transforms are written once per frame, and `data-settling` turns on
-// the stylesheet's transition for a settle. Sizes are read once per gesture.
+// the stylesheet's transition for a settle. Sizes are read once per gesture or wheel turn. Only a
+// settled zoom is reported, for the zoom buttons and the readout.
+
+import {
+  isFit,
+  stepZoom,
+  wheelDelta,
+  wheelFactor,
+  zoomLimits,
+  type ImageViewerZoomOption,
+  type Point,
+  type ZoomLimits,
+} from './zoom.ts';
 
 /** Movement (px) before a press becomes a drag; the axis then stays locked. */
 const SLOP = 8;
@@ -31,19 +45,16 @@ const DOUBLE_TAP_PRESS = 250;
 /** Two taps this close in time (ms) and space (px) are a double tap. */
 const DOUBLE_TAP_TIME = 300;
 const DOUBLE_TAP_DISTANCE = 30;
-const MAX_SCALE = 4;
-const DOUBLE_TAP_SCALE = 2;
-
-interface Point {
-  readonly x: number;
-  readonly y: number;
-}
+/** The wheel has settled after this long (ms) without a turn. */
+const WHEEL_SETTLE = 150;
+/** An arrow key pans a zoomed picture by this share of the stage. */
+const KEY_PAN = 1 / 8;
 
 interface Sample extends Point {
   readonly time: number;
 }
 
-/** The picture's zoom: its scale, and its offset (px) from the centre of the stage. */
+/** The picture's zoom: its scale, and its offset (px) from its place at rest. */
 interface View {
   readonly scale: number;
   readonly x: number;
@@ -85,11 +96,29 @@ export interface GestureHost {
    */
   readonly step: (direction: 1 | -1, event: PointerEvent) => boolean;
   readonly close: (reason: ImageViewerCloseReason, event: PointerEvent) => void;
+  readonly zoomOption: () => ImageViewerZoomOption;
+  /** The current picture's own width, in px. */
+  readonly ownWidth: () => number;
+  /** A zoom has settled. Called only while zoom is on. */
+  readonly settled: (level: ZoomLevel) => void;
+  /** The zoom of a frame drawn. */
+  readonly drew: (scale: number) => void;
+}
+
+/** A settled zoom and its limits, as multiples of the fitted size. */
+export interface ZoomLevel {
+  readonly scale: number;
+  readonly min: number;
+  readonly max: number;
 }
 
 export interface Gestures {
   /** Call when another picture became current: track at rest, unzoomed. */
   readonly reset: () => void;
+  /** One step of the zoom ladder in or out, or back to fit, around the picture's center at rest. */
+  readonly zoom: (to: 'in' | 'out' | 'fit') => void;
+  /** Pans a zoomed picture an arrow key's distance; false, doing nothing, when not zoomed. */
+  readonly pan: (x: -1 | 0 | 1, y: -1 | 0 | 1) => boolean;
   readonly detach: () => void;
 }
 
@@ -111,6 +140,17 @@ export function attachGestures(picture: HTMLElement, host: GestureHost): Gesture
   /** The stage's rect and the picture's rest size, read as a gesture starts. */
   let stage = new DOMRect();
   let box: Size = {width: 0, height: 0};
+  /** The picture's center at rest, which the zoom scales around: off the stage's center where the
+   * room kept for the controls above differs from the room below. */
+  let origin: Point = {x: 0, y: 0};
+  let limits: ZoomLimits = zoomLimits('off', 1);
+  /** Mouse, trackpad and keyboard zoom: on with a zoom option other than `"off"`. */
+  const desktop = () => host.zoomOption() !== 'off';
+  /** Whether the last press was a mouse's: a double click after a double tap isn't a zoom. */
+  let pressedByMouse = false;
+  /** Safari's trackpad pinch: its scale at the last change. */
+  let trackpadScale = 1;
+  let wheelTimer: ReturnType<typeof setTimeout> | undefined;
   /** The zoom layer last drawn, so a new picture can clear it. */
   let drawn: HTMLElement | null = null;
   /** The step whose settle is running; the host steps when it ends. */
@@ -144,6 +184,7 @@ export function attachGestures(picture: HTMLElement, host: GestureHost): Gesture
       }
     }
     picture.toggleAttribute('data-zoomed', view.scale > 1);
+    host.drew(view.scale);
     const backdrop = host.backdrop();
     if (backdrop) {
       if (dismiss) {
@@ -180,28 +221,64 @@ export function attachGestures(picture: HTMLElement, host: GestureHost): Gesture
   };
   const settleZoom = (apply: () => void) => {
     const zoom = host.zoom();
-    if (zoom) void settle(zoom, apply);
+    if (!zoom) return;
+    void settle(zoom, apply).then((settled) => {
+      if (settled && attached) report();
+    });
+  };
+  /** Zooms to `scale` around `at`, or back to fit. */
+  const zoomTo = (scale: number, at: Point) =>
+    settleZoom(() => {
+      view = isFit(scale) ? IDENTITY : clamp(zoomAround(view, scale, at));
+    });
+  /** A double tap or double click: zoomed in, back to fit; else in to `at`. */
+  const toggle = (at: Point) => {
+    zoomTo(view.scale > 1 ? 1 : limits.double, at);
   };
 
-  /** Keeps a zoomed picture's edges outside the stage's where it's larger than the stage. */
+  const measure = () => {
+    stage = picture.getBoundingClientRect();
+    const current = host.box();
+    box = {width: current?.offsetWidth ?? 0, height: current?.offsetHeight ?? 0};
+    // The zoom layer's center by its layout, which its transform doesn't change: its origin.
+    const layer = host.zoom();
+    const slot = layer?.offsetParent?.getBoundingClientRect() ?? stage;
+    origin = {
+      x: slot.left + (layer?.offsetLeft ?? 0) + (layer?.offsetWidth ?? 0) / 2,
+      y: slot.top + (layer?.offsetTop ?? 0) + (layer?.offsetHeight ?? 0) / 2,
+    };
+    limits = zoomLimits(host.zoomOption(), box.width / host.ownWidth() || 1);
+  };
+  const report = () => {
+    if (desktop()) host.settled({scale: view.scale, min: limits.min, max: limits.max});
+  };
+  const within = (scale: number) => Math.min(limits.max, Math.max(limits.min, scale));
+
+  /**
+   * Keeps a zoomed picture's edges outside the stage's where it's larger than the stage, and where
+   * it isn't, at its place at rest as far as the stage holds it all.
+   */
   const clamp = (next: View): View => {
-    const maxX = Math.max(0, (box.width * next.scale - stage.width) / 2);
-    const maxY = Math.max(0, (box.height * next.scale - stage.height) / 2);
+    const edges = (offset: number, size: number, start: number, end: number, center: number) => {
+      const half = (size * next.scale) / 2;
+      // The offsets that put the picture's start at the stage's start, and its end at the end.
+      const atStart = start - center + half;
+      const atEnd = end - center - half;
+      if (half * 2 <= end - start) return Math.min(atEnd, Math.max(atStart, 0));
+      return Math.min(atStart, Math.max(atEnd, offset));
+    };
     return {
       scale: next.scale,
-      x: Math.min(maxX, Math.max(-maxX, next.x)),
-      y: Math.min(maxY, Math.max(-maxY, next.y)),
+      x: edges(next.x, box.width, stage.left, stage.right, origin.x),
+      y: edges(next.y, box.height, stage.top, stage.bottom, origin.y),
     };
   };
-  /** Zooms to `scale` keeping `at` (from the stage's centre) where it is on screen. */
+  /** Zooms to `scale` keeping `at` (from the picture's center at rest) where it is on screen. */
   const zoomAround = (from: View, scale: number, at: Point): View => {
     const ratio = scale / from.scale;
     return {scale, x: at.x - (at.x - from.x) * ratio, y: at.y - (at.y - from.y) * ratio};
   };
-  const centred = (point: Point): Point => ({
-    x: point.x - stage.left - stage.width / 2,
-    y: point.y - stage.top - stage.height / 2,
-  });
+  const centred = (point: Point): Point => ({x: point.x - origin.x, y: point.y - origin.y});
   /**
    * Speed (px/ms) from the oldest sample within SAMPLE_AGE of the release to the last move: 0 if
    * the finger had stopped. Measured to the last move, not the release, so a late release
@@ -227,12 +304,12 @@ export function attachGestures(picture: HTMLElement, host: GestureHost): Gesture
   const springBack = () => {
     const track = host.track();
     if (swipe && track) void settle(track, () => (swipe = 0));
-    if (dismiss || view.scale < 1 || view.scale > MAX_SCALE) {
+    if (dismiss || view.scale < limits.min || view.scale > limits.max) {
       dragging(false);
       settleZoom(() => {
         dismiss = 0;
-        view = clamp({...view, scale: Math.min(MAX_SCALE, Math.max(1, view.scale))});
-        if (view.scale <= 1) view = IDENTITY;
+        view = clamp({...view, scale: within(view.scale)});
+        if (isFit(view.scale)) view = IDENTITY;
       });
     }
   };
@@ -267,11 +344,8 @@ export function attachGestures(picture: HTMLElement, host: GestureHost): Gesture
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     const point = {x: event.clientX, y: event.clientY};
     pointers.set(event.pointerId, point);
-    if (pointers.size === 1) {
-      stage = picture.getBoundingClientRect();
-      const current = host.box();
-      box = {width: current?.offsetWidth ?? 0, height: current?.offsetHeight ?? 0};
-    }
+    pressedByMouse = event.pointerType === 'mouse';
+    if (pointers.size === 1) measure();
     if (pointers.size === 2) {
       if (gesture.kind === 'swipe' || gesture.kind === 'dismiss') springBack();
       const [a, b] = [...pointers.values()];
@@ -300,7 +374,8 @@ export function attachGestures(picture: HTMLElement, host: GestureHost): Gesture
 
   const move = (event: PointerEvent) => {
     const point = {x: event.clientX, y: event.clientY};
-    if (!pointers.has(event.pointerId) || event.pointerType === 'mouse') return;
+    const byMouse = event.pointerType === 'mouse';
+    if (!pointers.has(event.pointerId) || (byMouse && !desktop())) return;
     pointers.set(event.pointerId, point);
     latest = {...point, time: event.timeStamp};
     const last = samples.at(-1);
@@ -310,8 +385,8 @@ export function attachGestures(picture: HTMLElement, host: GestureHost): Gesture
       const [a, b] = [...pointers.values()];
       if (!a || !b) return;
       const raw = gesture.from.scale * (distance(a, b) / gesture.distance);
-      const scale =
-        raw > MAX_SCALE ? MAX_SCALE + (raw - MAX_SCALE) * 0.3 : raw < 1 ? 1 - (1 - raw) * 0.4 : raw;
+      const {min, max} = limits;
+      const scale = raw > max ? max + (raw - max) * 0.3 : raw < min ? min - (min - raw) * 0.4 : raw;
       const mid = centred(midpoint(a, b));
       const zoomed = zoomAround(gesture.from, scale, gesture.mid);
       view = {scale, x: zoomed.x + mid.x - gesture.mid.x, y: zoomed.y + mid.y - gesture.mid.y};
@@ -328,7 +403,13 @@ export function attachGestures(picture: HTMLElement, host: GestureHost): Gesture
         gesture = {kind: 'swipe', start: gesture.start, from: swipe};
       } else if (view.scale > 1) {
         hold(host.zoom());
-        gesture = {kind: 'pan', start: point, from: view};
+        // A mouse keeps panning outside the window, and pans from the press: a pointer that's
+        // precise doesn't lose the slop. A finger pans from here, as before.
+        if (byMouse) picture.setPointerCapture(event.pointerId);
+        gesture = {kind: 'pan', start: byMouse ? gesture.start : point, from: view};
+      } else if (byMouse) {
+        // A mouse drags only a zoomed picture.
+        return;
       } else if (Math.abs(dx) > Math.abs(dy)) {
         hold(host.track());
         gesture = {kind: 'swipe', start: gesture.start, from: 0};
@@ -362,8 +443,8 @@ export function attachGestures(picture: HTMLElement, host: GestureHost): Gesture
     pointers.delete(event.pointerId);
     const done = gesture;
     if (done.kind === 'pinch') {
-      view = clamp({...view, scale: Math.min(MAX_SCALE, Math.max(1, view.scale))});
-      if (view.scale <= 1.01) view = IDENTITY;
+      view = clamp({...view, scale: within(view.scale)});
+      if (isFit(view.scale)) view = IDENTITY;
       // One finger left: it pans from the settled view.
       const [left] = [...pointers.values()];
       gesture = left ? {kind: 'pan', start: left, from: view} : {kind: 'idle'};
@@ -428,10 +509,7 @@ export function attachGestures(picture: HTMLElement, host: GestureHost): Gesture
       return;
     }
     lastTap = undefined;
-    hold(host.zoom());
-    settleZoom(() => {
-      view = view.scale > 1 ? IDENTITY : clamp(zoomAround(view, DOUBLE_TAP_SCALE, centred(end)));
-    });
+    toggle(centred(end));
   };
 
   /**
@@ -472,8 +550,72 @@ export function attachGestures(picture: HTMLElement, host: GestureHost): Gesture
     lastTap = undefined;
     springBack();
   };
-  // Safari's own pinch (gesture events) would zoom the page.
-  const block = (event: Event) => event.preventDefault();
+  /**
+   * Ctrl or ⌘ with the wheel, and a trackpad's pinch in Chrome and Firefox, zoom at the pointer;
+   * the wheel alone pans a zoomed picture.
+   */
+  const wheel = (event: WheelEvent) => {
+    if (!desktop()) return;
+    // Else the page would zoom, or scroll under the dialog.
+    event.preventDefault();
+    if (pointers.size) return;
+    measure();
+    const delta = wheelDelta(event);
+    if (event.ctrlKey || event.metaKey) {
+      const at = centred({x: event.clientX, y: event.clientY});
+      view = clamp(zoomAround(view, within(view.scale * wheelFactor(delta.y)), at));
+    } else if (view.scale > 1) {
+      // Shift turns a mouse wheel sideways.
+      const sideways = event.shiftKey && !delta.x;
+      const dx = sideways ? delta.y : delta.x;
+      const dy = sideways ? 0 : delta.y;
+      view = clamp({...view, x: view.x - dx, y: view.y - dy});
+    } else return;
+    hold(host.zoom());
+    schedule();
+    clearTimeout(wheelTimer);
+    wheelTimer = setTimeout(() => {
+      host.zoom()?.style.removeProperty('will-change');
+      report();
+    }, WHEEL_SETTLE);
+  };
+  const doubleClick = (event: MouseEvent) => {
+    const target = event.target instanceof Element ? event.target : null;
+    if (!desktop() || !pressedByMouse || !target?.closest('[data-image-viewer-picture]')) return;
+    measure();
+    toggle(centred({x: event.clientX, y: event.clientY}));
+  };
+  // Safari's own pinch (gesture events) would zoom the page. With zoom on, a trackpad's pinch in
+  // Safari zooms the picture; a touch screen's pinch is the pointers'.
+  type SafariGesture = Event & {
+    readonly scale?: number;
+    readonly clientX?: number;
+    readonly clientY?: number;
+  };
+  const trackpadStart = (event: SafariGesture) => {
+    event.preventDefault();
+    trackpadScale = event.scale ?? 1;
+    if (desktop() && !pointers.size) measure();
+  };
+  const trackpadChange = (event: SafariGesture) => {
+    event.preventDefault();
+    if (!desktop() || pointers.size || !event.scale) return;
+    const factor = event.scale / trackpadScale;
+    trackpadScale = event.scale;
+    const at = centred({
+      x: event.clientX ?? origin.x,
+      y: event.clientY ?? origin.y,
+    });
+    hold(host.zoom());
+    view = clamp(zoomAround(view, within(view.scale * factor), at));
+    schedule();
+  };
+  const trackpadEnd = (event: Event) => {
+    event.preventDefault();
+    if (!desktop() || pointers.size) return;
+    host.zoom()?.style.removeProperty('will-change');
+    report();
+  };
 
   // The menu opened: the press that opened it belongs to the menu now.
   const menu = new MutationObserver(() => {
@@ -488,8 +630,11 @@ export function attachGestures(picture: HTMLElement, host: GestureHost): Gesture
   picture.addEventListener('pointermove', move);
   picture.addEventListener('pointerup', up);
   picture.addEventListener('pointercancel', cancel);
-  picture.addEventListener('gesturestart', block);
-  picture.addEventListener('gesturechange', block);
+  picture.addEventListener('wheel', wheel, {passive: false});
+  picture.addEventListener('dblclick', doubleClick);
+  picture.addEventListener('gesturestart', trackpadStart);
+  picture.addEventListener('gesturechange', trackpadChange);
+  picture.addEventListener('gestureend', trackpadEnd);
 
   const reset = () => {
     for (const element of [host.track(), drawn]) {
@@ -504,20 +649,41 @@ export function attachGestures(picture: HTMLElement, host: GestureHost): Gesture
     stepping = undefined;
     lastTap = undefined;
     draw();
+    measure();
+    report();
   };
 
   return {
     reset,
+    zoom: (to) => {
+      measure();
+      const center = {x: 0, y: 0};
+      zoomTo(to === 'fit' ? 1 : stepZoom(view.scale, limits, to === 'in' ? 1 : -1), center);
+    },
+    pan: (x, y) => {
+      if (view.scale <= 1) return false;
+      measure();
+      // An arrow moves the view, so the picture moves the other way.
+      const by = {x: -x * stage.width * KEY_PAN, y: -y * stage.height * KEY_PAN};
+      settleZoom(() => {
+        view = clamp({...view, x: view.x + by.x, y: view.y + by.y});
+      });
+      return true;
+    },
     detach: () => {
       attached = false;
       cancelAnimationFrame(frame);
+      clearTimeout(wheelTimer);
       menu.disconnect();
       picture.removeEventListener('pointerdown', down);
       picture.removeEventListener('pointermove', move);
       picture.removeEventListener('pointerup', up);
       picture.removeEventListener('pointercancel', cancel);
-      picture.removeEventListener('gesturestart', block);
-      picture.removeEventListener('gesturechange', block);
+      picture.removeEventListener('wheel', wheel);
+      picture.removeEventListener('dblclick', doubleClick);
+      picture.removeEventListener('gesturestart', trackpadStart);
+      picture.removeEventListener('gesturechange', trackpadChange);
+      picture.removeEventListener('gestureend', trackpadEnd);
     },
   };
 }
