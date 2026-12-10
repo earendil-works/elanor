@@ -9,6 +9,8 @@
 //   split React's text nodes, and React's next update would write the text twice.
 // - Finding new text: a MutationObserver, whose callback runs before the browser paints what React
 //   added, so new text never shows before it's hidden.
+// - The reveal point is a count of characters: text that changes before it moves what it points
+//   at.
 
 import {stateOf, type RevealState, type TextRevealHandle} from './handle.ts';
 import {nextSpeed, paceOf, type Pace} from './pace.ts';

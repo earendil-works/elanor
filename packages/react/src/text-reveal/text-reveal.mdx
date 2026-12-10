@@ -30,6 +30,8 @@ Set `complete` once all of the text arrived. The reveal ends when its last lette
 
 The reveal doesn't render: React renders the text only when text arrives, and a loop outside React paints over it, with the [CSS Custom Highlight API](https://developer.mozilla.org/en-US/docs/Web/API/CSS_Custom_Highlight_API). Batch your stream's updates to at most one each animation frame, as your chat library's throttle does. The text is in the page at once, for screen readers, search and copying: the reveal changes only what shows.
 
+The reveal point is a count of characters. Text that changes before it, such as markers that turn into formatting, moves what the point is at: change only the text after the point, as a stream that appends does.
+
 ## Pace
 
 Letters come in at `semantic.number.transcript.reveal.pace`, 300 characters a second, about as fast as a model writes. When a burst arrives, the reveal speeds up to show what arrived within `semantic.duration.transcript.reveal.catchUp`, 600ms, and slows down gently once it has. When the stream pauses, the reveal catches up and waits.
@@ -67,12 +69,14 @@ For a complete text there before, it turns `false` as the Root mounts, before th
 
 The reveal reads attributes from the text's elements. Elanor Markdown's default components set them. Set them on your own elements:
 
-| Attribute                 | On                                                                                     | Comes in                                                                           |
-| ------------------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `data-reveal="whole"`     | Links, file chips, table rows, pictures, formulas, diagrams                            | At once, fading in as one piece, when the reveal reaches it                        |
-| `data-reveal="with-next"` | List items, for their markers, checkboxes, code blocks, tables, rules, quotes          | Fading in with the first letter after it                                           |
-| `data-reveal="hold"`      | An empty `span` where text that can't show in part starts, such as a link half written | Not yet: the reveal waits there while it's in the text and the text isn't complete |
-| `data-state`              | An element with `data-reveal="whole"` that draws, such as a picture or a formula       | Waited for while it's `loading`, then at once                                      |
+| Attribute                 | On                                                                                                                                                                   | Comes in                                                                           |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `data-reveal="whole"`     | Links, file chips, table rows, pictures, formulas, diagrams                                                                                                          | At once, fading in as one piece, when the reveal reaches it                        |
+| `data-reveal="with-next"` | List items, for their markers, checkboxes, code blocks, tables, rules, quotes, and inline elements with a fill or a line, such as inline code, `mark`, `del` and `u` | Fading in with the first letter after it                                           |
+| `data-reveal="hold"`      | An empty `span` where text that can't show in part starts, such as a link half written                                                                               | Not yet: the reveal waits there while it's in the text and the text isn't complete |
+| `data-state`              | An element with `data-reveal="whole"` that draws, such as a picture or a formula                                                                                     | Waited for while it's `loading`, then at once                                      |
+
+The reveal hides letters by their color only. An element's fill, border or text decoration, such as inline code's chip or a `del` line, shows before its letters unless the element has `data-reveal="with-next"`.
 
 A table row with `data-reveal="whole"` waits collapsed, with `visibility: collapse`, so its columns are as wide as all the rows that arrived from the start. Render a link only once it's complete, and a `hold` in its place until then, so half a link never shows.
 
