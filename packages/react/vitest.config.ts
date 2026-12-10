@@ -26,11 +26,13 @@ export default defineConfig({
       '@base-ui/react/internals/form-context',
       '@base-ui/react/internals/labelable-provider',
       '@base-ui/react/internals/useValueChanged',
+      '@base-ui/react/menu',
       '@base-ui/react/merge-props',
       '@base-ui/react/popover',
       '@base-ui/react/progress',
       '@base-ui/react/scroll-area',
       '@base-ui/react/select',
+      '@base-ui/react/separator',
       '@base-ui/react/tooltip',
       '@base-ui/react/use-render',
       'react-dom',
@@ -42,20 +44,35 @@ export default defineConfig({
     ],
   },
   test: {
-    include: ['tests/**/*.test.{ts,tsx}'],
-    setupFiles: ['tests/setup.ts'],
-    // The files share one browser; under load a check can exceed the 1 s default.
-    expect: {poll: {timeout: 10_000}},
-    browser: {
-      enabled: true,
-      headless: true,
-      screenshotFailures: false,
-      // Reduced motion makes the motion tokens' transitions instant. A scale factor of 1 keeps
-      // headed runs on HiDPI screens at the same pixels.
-      provider: playwright({contextOptions: {reducedMotion: 'reduce', deviceScaleFactor: 1}}),
-      viewport: {width: 1024, height: 768},
-      instances: [{browser: 'chromium'}],
-      commands: {emulateReducedMotion},
-    },
+    projects: [
+      {
+        // Code that needs no page, such as parsing.
+        extends: true,
+        test: {name: 'node', include: ['tests/node/**/*.test.ts']},
+      },
+      {
+        extends: true,
+        test: {
+          name: 'chromium',
+          include: ['tests/**/*.test.{ts,tsx}'],
+          exclude: ['tests/node/**'],
+          setupFiles: ['tests/setup.ts'],
+          globalSetup: ['tests/other-origin.ts'],
+          // The files share one browser; under load a check can exceed the 1 s default.
+          expect: {poll: {timeout: 10_000}},
+          browser: {
+            enabled: true,
+            headless: true,
+            screenshotFailures: false,
+            // Reduced motion makes the motion tokens' transitions instant. A scale factor of 1 keeps
+            // headed runs on HiDPI screens at the same pixels.
+            provider: playwright({contextOptions: {reducedMotion: 'reduce', deviceScaleFactor: 1}}),
+            viewport: {width: 1024, height: 768},
+            instances: [{browser: 'chromium'}],
+            commands: {emulateReducedMotion},
+          },
+        },
+      },
+    ],
   },
 });

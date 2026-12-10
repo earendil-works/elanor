@@ -4,7 +4,7 @@ category: content
 
 # Image viewer
 
-A picture full screen on a dark stage, opened from a thumbnail. The reader steps through its pictures, zooms in on a touch screen, and closes it to be back where they were.
+A picture full screen on a dark stage, opened from a thumbnail. The reader steps through its pictures, zooms in, and closes it to be back where they were.
 
 <Demo example="./examples/demo.tsx" />
 
@@ -36,7 +36,7 @@ const viewer = ImageViewer.createHandle<Picture>();
 - **Trigger** opens the viewer on one of the pictures, usually as an `ImageGrid.Item`'s `render`. It subscribes to nothing, so hundreds of them cost no more than plain buttons.
 - **Root** holds what's open and which picture shows. Put it once, outside any list.
 - **Popup** is the viewer, over the whole screen on `semantic.color.background.media`, in both color schemes.
-- **Picture** is the area with the picture, which takes the gestures. It fits the picture whole on the stage, `semantic.dimension.space.padding.xLarge` from its edges, and never shows it larger than it is.
+- **Picture** is the area with the picture, which takes the gestures. It fits the picture whole on the stage, below the controls at the top and above the Zoom group, else `semantic.dimension.space.padding.xLarge` from the stage's edges, and never shows it larger than it is. On a screen less than 30rem high, such as a phone on its side, the Zoom group may cover the picture's foot. Zoomed in, the picture may go under the controls.
 - **Count** shows where the picture is, such as "2 of 5", at the top start.
 - **Close** closes the viewer, at the top end.
 - **Previous** and **Next** step through the pictures at the stage's sides, and wrap round at the ends.
@@ -67,17 +67,17 @@ render={
 
 The picture grows from the thumbnail, and shrinks back into the thumbnail of the picture showing when the viewer closes, if it's on screen. Focus goes back to that thumbnail, if it's in the page.
 
-For anything else that opens a picture, such as a menu's Open or a [pressable chip](/components/chip/#pressable-chips) with the picture's name, call `open()` on the handle with the element. In the example, lake.png and shore.png are such chips:
+For anything else that opens a picture, such as a menu's Open or a [pressable chip](/components/chip/#pressable-chips) with the picture's name, call `open()` on the handle with the element. In the example, lake.svg and shore.svg are such chips:
 
 ```tsx from="./examples/hero/picture-message.tsx"
 <PictureChip
   picture={picture}
-  // No picture to grow from: the viewer fades in from the chip.
+  // The picture grows from the chip, and shrinks back into it.
   onOpen={(chip) => viewer.open({pictures: message.pictures, index}, chip)}
 />
 ```
 
-The picture grows from an element that shows it. From one that doesn't, such as a chip, it fades in from a little smaller. Focus goes back to the thumbnail of the picture showing, if it's in the page, else to the element.
+The picture grows from the element, whatever it shows, such as a chip or a button with a diagram, and shrinks back into it. Without an element, or with one off screen, it fades in from a little smaller. Focus goes back to the thumbnail of the picture showing, if it's in the page, else to the element.
 
 ### Controlled
 
@@ -126,11 +126,72 @@ The viewer announces each step, such as "Image 2 of 5, The ridge at sunrise".
 
 ## Zooming and closing on a touch screen
 
-- Pinch to zoom up to four times, or double-tap to zoom to twice the size at the tap, and again to zoom out. A zoomed picture pans with one finger. The next picture starts unzoomed.
+- Pinch to zoom up to four times, or double-tap to zoom to twice the size at the tap, and again to zoom out. A zoomed picture pans with one finger. The next picture starts unzoomed. With Popup's `zoom` on, the limits of [Zoom](#zoom) apply instead.
 - Swipe the picture down or up to close: it follows the finger and the stage fades. Let go far enough, or with a flick, and it closes into its thumbnail, else it springs back.
 - Tap beside the picture to close.
 
-With a mouse, a click beside the picture closes, and there's no zoom: the picture is already as large as the screen allows. Escape and Close close the viewer everywhere.
+With a mouse, a click beside the picture closes, and there's no zoom unless you turn it on with Popup's `zoom`. Escape and Close close the viewer everywhere.
+
+## Zoom
+
+Pass `zoom={{}}` to Popup to let the reader zoom with the mouse, the trackpad and the keyboard too, and put the zoom buttons in a `Zoom` group. `zoom` is `"off"` by default.
+
+<Demo example="./examples/zoom.tsx" />
+
+```tsx from="./examples/zoom.tsx"
+<ImageViewer.Popup zoom={{}}>
+```
+
+```tsx from="./examples/zoom.tsx"
+<ImageViewer.Zoom>
+  <ImageViewer.ZoomOut />
+  <ImageViewer.ZoomLevel />
+  <ImageViewer.ZoomIn />
+  <ImageViewer.ZoomReset />
+</ImageViewer.Zoom>
+```
+
+- The zoom goes from half the picture's fitted size to six times it, or to four times the picture's own size where that's more. Set `zoom={{max: 4}}` for another limit, as a multiple of the fitted size.
+- **ZoomIn** and **ZoomOut** step through 50%, 75%, 100%, 150%, 200%, 300%, 400% and 600%, around the stage's center. **ZoomReset** zooms back to fit. **ZoomLevel** shows the zoom as a percentage of the fitted size. **Zoom** puts them at the bottom center.
+- Ctrl or ⌘ with the wheel, and a trackpad's pinch, zoom at the pointer. The wheel alone never zooms: it pans a zoomed picture, as dragging it does.
+- A double click or a double tap zooms to 250% at the pointer, and again back to fit.
+- On a touch screen, a pinch zooms from 50% to the limit.
+- The + and − keys zoom, and 0 zooms back to fit. The left and right arrow keys step at the fitted size, and all four arrow keys pan a zoomed picture.
+
+The zoom runs on transforms, without a render per frame. ZoomLevel's percentage follows each frame from outside React, and the buttons and what screen readers read update once a zoom has settled.
+
+## Actions
+
+Put the picture's buttons in an `Actions` group, beside Close. **Download** saves the picture, and **CopySource** copies its `source`. Add buttons of your own, such as an `IconButton` that shares the picture: they get the viewer's look.
+
+```tsx from="./examples/diagram.tsx"
+<ImageViewer.Actions>
+  <ImageViewer.CopySource />
+  <ImageViewer.Download formats={['image', 'png', 'source']} />
+</ImageViewer.Actions>
+```
+
+- Download's `formats` lists what the reader can save: `image` is the file at `src`, `png` the picture drawn as a PNG, and `source` the picture's `source`.
+- A PNG of a photo has the photo's own pixels, and a PNG of an SVG is twice the picture's `width` and `height`, so a diagram stays sharp. Either stays within 16,384 px a side and 16.7 megapixels, which every browser can draw. One format shows a button, and more show a menu of their filenames.
+- Download saves the picture as its `filename`, which defaults to the end of the URL's path, else `image`, with the extension of the file's type where it has another or none.
+- A picture from another origin needs its server to allow CORS. Without it, `image` opens the picture in a new tab, where the reader can save it, and `png` fails, which the viewer announces. When the server answers so late that the browser no longer lets the click open a tab, `image` fails and the viewer announces that too.
+- Under a Content Security Policy, a picture in a `data:` URL needs only what shows it, `img-src data:`: Download reads the URL itself and draws a PNG from `src`. Download fetches a picture at any other URL, which `connect-src` must allow, as `'self'` does for your own origin. A PNG of a photo it may not fetch is still drawn where `img-src` and CORS allow it. `'self'` doesn't cover a `blob:` URL: for a `blob:` `src`, allow `blob:` in `img-src` and `connect-src`.
+- CopySource and a `source` download show only for a picture with a `source`.
+
+## Diagrams and other drawings
+
+Give Picture `renderItem` to draw an item in place of its `img`, such as a diagram's live SVG, which stays sharp at any zoom. Keep the item's `src` as the drawing's file, for Download. Return `undefined` or `null` for the default `img`.
+
+<Demo example="./examples/diagram.tsx" />
+
+```tsx from="./examples/diagram.tsx"
+<ImageViewer.Picture
+  // Demo only: `drawing` is this file's own. Insert only a drawing that's been checked.
+  renderItem={() => <div dangerouslySetInnerHTML={{__html: drawing}} />}
+/>
+```
+
+What `renderItem` returns fills the box the viewer lays out from the item's `width` and `height`, and zooms as a picture does. The box is an image named by the item's `alt`, so screen readers read the `alt`, not the drawing's text.
 
 ## Loading
 
@@ -183,17 +244,18 @@ A long conversation may render only the rows near the screen. The viewer works t
 - Put Root once, outside the list. A Root inside a row would unmount with it.
 - The viewer steps through the `pictures` it opened with, also those whose rows have unmounted.
 - A Trigger registers its element by picture object, and unregisters when its row unmounts. Keep your picture objects the same between renders, so the viewer finds the current thumbnail.
-- When the viewer closes, the picture shrinks into the current picture's thumbnail if it's in the page, on screen and loaded, else into the opener under the same terms, else it fades.
+- When the viewer closes, the picture shrinks into the current picture's thumbnail if it's in the page and on screen, else into the opener under the same terms, else it fades.
 - The focus goes back to the current picture's thumbnail if it's in the page, else to the opener. Pass Root's `finalFocus` for where the focus goes when neither is, such as the list.
 - The viewer keeps no element of a row once it has closed.
 
 ## Accessibility
 
-- Popup is a modal dialog: it holds the focus, and Escape closes it. It's named by the picture's `alt`, else by its place, "Image 2 of 5". Pass `label` to Popup to write that in your reader's language.
+- Popup is a modal dialog: it opens with the focus on Close, holds the focus, and Escape closes it. It's named by the picture's `alt`, else by its place, "Image 2 of 5". Pass `label` to Popup to write that in your reader's language.
 - The names of Close, Previous and Next are "Close", "Previous image" and "Next image". Set `aria-label` to name them in your reader's language, and pass Count a function as its children for "2 of 5".
+- The zoom buttons are "Zoom in", "Zoom out" and "Reset zoom", the groups "Actions" and "Zoom", and Download and CopySource are "Download" and "Copy source". ZoomLevel is a status, so screen readers read each settled zoom. Pass it a function as its children for "150%". A zoom button that can't zoom further stays focusable.
 - Previous and Next stay for screen readers on touch screens, where a screen reader's swipes move its focus rather than the picture. They show while they have the keyboard's focus.
 - Focus goes back to the current picture's thumbnail, else to what opened the viewer, else to Root's `finalFocus`.
 - Give each picture an `alt`. Without one, the viewer names a picture by its place.
-- With reduced motion, the viewer only fades: the picture doesn't grow from its thumbnail or shrink back.
+- With reduced motion, the viewer only fades: the picture doesn't grow from what opened it or shrink back.
 - In forced colors mode, the buttons get an edge, the count is in the text color, and the focus ring is in the system's highlight color.
 - The picture's menu has no keyboard way to open it: offer its items elsewhere too, such as in the message's menu.

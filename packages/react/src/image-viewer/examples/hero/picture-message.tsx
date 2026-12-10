@@ -116,7 +116,7 @@ export function PictureMessage({message, viewer}: PictureMessageProps) {
                     {' '}
                     <PictureChip
                       picture={picture}
-                      // No picture to grow from: the viewer fades in from the chip.
+                      // The picture grows from the chip, and shrinks back into it.
                       onOpen={(chip) => viewer.open({pictures: message.pictures, index}, chip)}
                     />
                   </Fragment>

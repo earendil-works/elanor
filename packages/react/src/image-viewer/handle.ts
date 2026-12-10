@@ -12,6 +12,21 @@ export interface ImageViewerItem {
   readonly width: number;
   /** Its height in px. */
   readonly height: number;
+  /**
+   * The filename `Download` saves it as, such as `ridge.jpg`. Defaults to the end of an `http`
+   * or `https` `src`'s path, else `image`. Download gives it the extension of the file's type
+   * where it has another or none.
+   */
+  readonly filename?: string | undefined;
+  /** The text it's drawn from, such as a diagram's Mermaid code: for CopySource and Download. */
+  readonly source?: ImageViewerSource | undefined;
+}
+
+/** The text a picture is drawn from. */
+export interface ImageViewerSource {
+  readonly text: string;
+  /** The filename `Download` saves it as, such as `flow.mmd`. */
+  readonly filename: string;
 }
 
 /** All the pictures to step through, and the index of the first one shown. */
@@ -24,9 +39,9 @@ export interface ImageViewerPayload<Item extends ImageViewerItem = ImageViewerIt
 export interface ImageViewerHandle<Item extends ImageViewerItem = ImageViewerItem> {
   /**
    * Opens the viewer on `payload.index`, clamped to the pictures; does nothing with no pictures
-   * or no mounted Root. `origin` is the element that opened it: the picture grows from it if it
-   * shows the picture, and focus returns to it unless the current picture's Trigger is in the
-   * page.
+   * or no mounted Root. `origin` is the element that opened it: the picture grows from it if
+   * it's on screen, whatever it shows, and focus returns to it unless the current picture's
+   * Trigger is in the page.
    */
   readonly open: (payload: ImageViewerPayload<Item>, origin?: Element | null) => void;
   /** Closes the viewer. */

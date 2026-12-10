@@ -16,6 +16,7 @@ import {
   useEffect,
   useEffectEvent,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -32,14 +33,17 @@ import {useMergedRef} from '../utils/refs.ts';
 import {
   ImageViewerContext,
   ImageViewerPopupContext,
+  ImageViewerZoomContext,
   useImageViewerContext,
   useImageViewerPopupContext,
   type ImageViewerContextValue,
+  type ImageViewerPopupContextValue,
   type ImageViewerStepReason,
+  type ImageViewerZoomContextValue,
   type Placeholder,
 } from './context.ts';
 import {aim, focusable, landing, placeholderOf} from './flight.ts';
-import {attachGestures, type Gestures} from './gestures.ts';
+import {attachGestures, type Gestures, type ZoomLevel} from './gestures.ts';
 import {
   connect,
   stateOf,
@@ -47,6 +51,7 @@ import {
   type ImageViewerItem,
   type RootLink,
 } from './handle.ts';
+import type {ImageViewerZoomOption} from './zoom.ts';
 
 import styles from './image-viewer.module.css';
 
@@ -293,19 +298,50 @@ export interface ImageViewerPopupProps extends Omit<BaseDialog.Popup.Props, 'fin
    * "Image 2 of 5".
    */
   readonly label?: ((index: number, count: number) => string) | undefined;
+  /**
+   * `{}` lets a person zoom with the mouse, the trackpad, the keyboard and the `Zoom` buttons,
+   * from half the fitted size to `max`. Defaults to `"off"`: only a touch screen's pinch zooms.
+   */
+  readonly zoom?: ImageViewerZoomOption | undefined;
 }
 
 const defaultLabel = (index: number, count: number) => `Image ${index + 1} of ${count}`;
 
+const FIT: ZoomLevel = {scale: 1, min: 1, max: 1};
+
+/** Whether keys there type, as in a field of yours: they're then the field's, not the viewer's. */
+const editable = (target: EventTarget) =>
+  target instanceof HTMLElement &&
+  (target.isContentEditable || target.matches('input, textarea, select'));
+
+/** = is + without Shift. */
+const zoomKeys = new Map<string, 'in' | 'out' | 'fit'>([
+  ['+', 'in'],
+  ['=', 'in'],
+  ['-', 'out'],
+  ['0', 'fit'],
+]);
+
+const panKeys = new Map<string, readonly [-1 | 0 | 1, -1 | 0 | 1]>([
+  ['ArrowLeft', [-1, 0]],
+  ['ArrowRight', [1, 0]],
+  ['ArrowUp', [0, -1]],
+  ['ArrowDown', [0, 1]],
+]);
+
 /**
  * The full-screen dialog on the dark stage, holding the `Picture` and the controls. Named by the
- * picture's `alt`, else by `label`. ← and → step (flipped in right-to-left text), Escape closes,
+ * picture's `alt`, else by `label`. Opens with the focus on Close, unless you pass
+ * `initialFocus`. ← and → step (flipped in right-to-left text), Escape closes,
  * and focus returns to the current picture's thumbnail, else to the opener. Announces each step.
+ * With `zoom` on, + and − zoom, 0 zooms back to fit, and the arrow keys pan a zoomed picture.
  * Renders a `div`.
  */
 export function ImageViewerPopup({
   ref,
   label = defaultLabel,
+  zoom = 'off',
+  initialFocus,
   className,
   onKeyDown,
   children,
@@ -315,9 +351,45 @@ export function ImageViewerPopup({
   const popup = useRef<HTMLDivElement>(null);
   const backdrop = useRef<HTMLDivElement>(null);
   const popupRef = useMergedRef(ref, popup);
-  const [elements] = useState(() => ({
+  const zoomOption = useRef(zoom);
+  useLayoutEffect(() => {
+    zoomOption.current = zoom;
+  });
+  const gestures = useRef<Gestures>(undefined);
+  const close = useRef<HTMLButtonElement>(null);
+  // Only a settled zoom: no render per frame of a pinch or a wheel.
+  const [level, setLevel] = useState(FIT);
+  // Each frame's zoom, for ZoomLevel, outside React.
+  const [frames] = useState(() => {
+    const listeners = new Set<(scale: number) => void>();
+    return {
+      drew: (scale: number) => {
+        for (const listener of listeners) listener(scale);
+      },
+      subscribe: (listener: (scale: number) => void) => {
+        listeners.add(listener);
+        return () => {
+          listeners.delete(listener);
+        };
+      },
+    };
+  });
+  const [elements] = useState((): ImageViewerPopupContextValue => ({
     popup: () => popup.current,
     backdrop: () => backdrop.current,
+    zoomOption: () => zoomOption.current,
+    close,
+    connect: (attached) => {
+      gestures.current = attached;
+      return () => {
+        if (gestures.current === attached) gestures.current = undefined;
+      };
+    },
+    settled: (next) =>
+      setLevel((last) =>
+        last.scale === next.scale && last.min === next.min && last.max === next.max ? last : next,
+      ),
+    drew: frames.drew,
   }));
   // Undefined while closed, so opening and closing aren't announced as steps.
   const shown = useRef<number>(undefined);
@@ -331,6 +403,19 @@ export function ImageViewerPopup({
     const place = label(state.index, state.count);
     announce(state.picture.alt ? `${place}, ${state.picture.alt}` : place, element);
   });
+  const zoomOn = zoom !== 'off';
+  // Its parts render only when the settled zoom changes, not when the Popup does.
+  const zoomContext = useMemo(
+    (): ImageViewerZoomContextValue | null =>
+      zoomOn
+        ? {
+            state: level,
+            actions: {zoom: (to) => gestures.current?.zoom(to)},
+            meta: {subscribe: frames.subscribe},
+          }
+        : null,
+    [zoomOn, level, frames],
+  );
   if (!viewer) return null;
   const {state, actions, meta} = viewer;
   return (
@@ -340,13 +425,29 @@ export function ImageViewerPopup({
         aria-label={state.picture.alt || label(state.index, state.count)}
         {...props}
         ref={popupRef}
-        className={mergeClassName<BaseDialog.Popup.State>(styles.popup, className)}
+        className={mergeClassName<BaseDialog.Popup.State>(
+          zoom === 'off' ? styles.popup : `${styles.popup} ${styles.zoomable}`,
+          className,
+        )}
+        // Close, also when Actions come before it; else Base UI's first tabbable element.
+        initialFocus={initialFocus ?? (() => close.current ?? true)}
         finalFocus={() => meta.focusTarget() ?? true}
         onKeyDown={(event) => {
           onKeyDown?.(event);
           // React bubbles keys from a portaled menu through here.
           const inside = event.target instanceof Node && event.currentTarget.contains(event.target);
-          if (!inside || state.count < 2) return;
+          // Keys typed in a field of yours are the field's.
+          if (!inside || editable(event.target)) return;
+          if (zoom !== 'off' && !event.altKey && !event.ctrlKey && !event.metaKey) {
+            const to = zoomKeys.get(event.key);
+            const pan = panKeys.get(event.key);
+            if (to) gestures.current?.zoom(to);
+            if (to || (pan && gestures.current?.pan(...pan))) {
+              event.preventDefault();
+              return;
+            }
+          }
+          if (state.count < 2) return;
           if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
           event.preventDefault();
           const rtl = getComputedStyle(event.currentTarget).direction === 'rtl';
@@ -357,28 +458,44 @@ export function ImageViewerPopup({
           );
         }}
       >
-        <ImageViewerPopupContext value={elements}>{children}</ImageViewerPopupContext>
+        <ImageViewerPopupContext value={elements}>
+          <ImageViewerZoomContext value={zoomContext}>{children}</ImageViewerZoomContext>
+        </ImageViewerPopupContext>
       </BaseDialog.Popup>
     </BaseDialog.Portal>
   );
 }
 
-export interface ImageViewerPictureProps extends Omit<
-  useRender.ComponentProps<'div'>,
-  'children'
-> {}
+export interface ImageViewerPictureProps<
+  Item extends ImageViewerItem = ImageViewerItem,
+> extends Omit<useRender.ComponentProps<'div'>, 'children'> {
+  /**
+   * Draws an item in place of its `img`, such as a diagram's live SVG: called for the current
+   * item and its neighbours. Fill the box it's given, which has the item's aspect ratio and is
+   * an image named by its `alt`. Return `undefined` or `null` for the default `img`.
+   */
+  readonly renderItem?: ((item: Item) => ReactNode) | undefined;
+}
 
 /**
  * The picture area: the current picture and its neighbours, as large as the stage allows but
  * never larger than the picture. Takes the touch gestures: swipe sideways to step, down or up to
- * close, pinch or double-tap to zoom. A tap or click beside the picture closes. Each `img` has
+ * close, pinch or double-tap to zoom. A tap or click beside the picture closes. With Popup's
+ * `zoom` on, Ctrl or ⌘ with the wheel and a trackpad's pinch zoom at the pointer, a double click
+ * zooms, and the wheel or a drag pans a zoomed picture. Each `img`, or what `renderItem` drew, has
  * `data-image-viewer-picture`. Renders a `div`, with `data-zoomed` while zoomed. For the picture's
  * menu, render Picture as the `ContextMenu.Trigger` (`render={<ImageViewer.Picture />}`), so a
  * long press doesn't move the picture and Escape closes only the menu.
  */
-export function ImageViewerPicture({ref = null, render, ...props}: ImageViewerPictureProps) {
+export function ImageViewerPicture<Item extends ImageViewerItem>({
+  ref = null,
+  render,
+  renderItem,
+  ...props
+}: ImageViewerPictureProps<Item>) {
   const {state, actions, meta} = useImageViewerContext('ImageViewer.Picture');
-  const {popup, backdrop} = useImageViewerPopupContext('ImageViewer.Picture');
+  const {popup, backdrop, zoomOption, connect, settled, drew} =
+    useImageViewerPopupContext('ImageViewer.Picture');
   const {surface} = meta;
   const track = useRef<HTMLDivElement>(null);
   const slot = useRef<HTMLDivElement>(null);
@@ -386,6 +503,7 @@ export function ImageViewerPicture({ref = null, render, ...props}: ImageViewerPi
   const flight = useRef<HTMLDivElement>(null);
   const gestures = useRef<Gestures>(undefined);
   const count = useEffectEvent(() => state.count);
+  const ownWidth = useEffectEvent(() => state.picture.width);
   // Synchronous, as the gestures require.
   const step = useEffectEvent((direction: 1 | -1, event: PointerEvent) => {
     let stepped = false;
@@ -408,10 +526,18 @@ export function ImageViewerPicture({ref = null, render, ...props}: ImageViewerPi
       count,
       step,
       close,
+      zoomOption,
+      ownWidth,
+      settled,
+      drew,
     });
     gestures.current = attached;
-    return attached.detach;
-  }, [backdrop, popup, surface]);
+    const disconnect = connect(attached);
+    return () => {
+      disconnect();
+      attached.detach();
+    };
+  }, [backdrop, popup, surface, zoomOption, connect, settled, drew]);
 
   useLayoutEffect(() => gestures.current?.reset(), [state.position]);
 
@@ -452,6 +578,9 @@ export function ImageViewerPicture({ref = null, render, ...props}: ImageViewerPi
                   // With `src`, so a new picture at the same position starts with a fresh status.
                   key={`${position} ${picture.src}`}
                   picture={picture}
+                  // SAFETY: Root only holds pictures passed to its handle's `open`, which are
+                  // `Item`s; context can't carry the type parameter.
+                  drawn={renderItem?.(picture as Item) ?? undefined}
                   offset={offset}
                   placeholder={placeholder}
                   slotRef={current ? slot : undefined}
@@ -472,6 +601,8 @@ type SlotStatus = 'loading' | 'loaded' | 'error';
 
 interface SlotProps {
   readonly picture: ImageViewerItem;
+  /** What `renderItem` drew in place of the `img`. */
+  readonly drawn: ReactNode;
   /** -1 before the current picture, 0 for it, 1 after it. */
   readonly offset: number;
   readonly placeholder: string | undefined;
@@ -481,8 +612,8 @@ interface SlotProps {
 }
 
 /** The zoom layer wraps the flight's box, so the flight's clip scales with the zoom. */
-function Slot({picture, offset, placeholder, slotRef, zoomRef, flightRef}: SlotProps) {
-  const [status, setStatus] = useState<SlotStatus>('loading');
+function Slot({picture, drawn, offset, placeholder, slotRef, zoomRef, flightRef}: SlotProps) {
+  const [status, setStatus] = useState<SlotStatus>(drawn === undefined ? 'loading' : 'loaded');
   const current = offset === 0;
   const slotStyle: CSSProperties & {'--image-viewer-offset': number} = {
     '--image-viewer-offset': offset,
@@ -503,7 +634,7 @@ function Slot({picture, offset, placeholder, slotRef, zoomRef, flightRef}: SlotP
       {status === 'error' ? <BrokenImageIcon className={styles.broken} /> : null}
       <div ref={zoomRef} className={styles.zoom}>
         <div ref={flightRef} className={styles.flight} style={boxStyle}>
-          {placeholder === undefined ? null : (
+          {placeholder === undefined || drawn !== undefined ? null : (
             <img
               className={styles.placeholder}
               src={placeholder}
@@ -512,27 +643,38 @@ function Slot({picture, offset, placeholder, slotRef, zoomRef, flightRef}: SlotP
               data-image-viewer-picture=""
             />
           )}
-          <img
-            className={styles.image}
-            src={picture.src}
-            srcSet={picture.srcSet}
-            sizes={picture.sizes}
-            width={picture.width}
-            height={picture.height}
-            alt={picture.alt}
-            draggable={false}
-            decoding="async"
-            fetchPriority={current ? 'high' : 'low'}
-            data-image-viewer-picture=""
-            // Shown only once decoded, never half-decoded over the placeholder.
-            onLoad={(event) => {
-              void event.currentTarget
-                .decode()
-                .catch(() => undefined)
-                .then(() => setStatus('loaded'));
-            }}
-            onError={() => setStatus('error')}
-          />
+          {drawn === undefined ? (
+            <img
+              className={styles.image}
+              src={picture.src}
+              srcSet={picture.srcSet}
+              sizes={picture.sizes}
+              width={picture.width}
+              height={picture.height}
+              alt={picture.alt}
+              draggable={false}
+              decoding="async"
+              fetchPriority={current ? 'high' : 'low'}
+              data-image-viewer-picture=""
+              // Shown only once decoded, never half-decoded over the placeholder.
+              onLoad={(event) => {
+                void event.currentTarget
+                  .decode()
+                  .catch(() => undefined)
+                  .then(() => setStatus('loaded'));
+              }}
+              onError={() => setStatus('error')}
+            />
+          ) : (
+            <div
+              className={styles.drawn}
+              role={picture.alt ? 'img' : undefined}
+              aria-label={picture.alt || undefined}
+              data-image-viewer-picture=""
+            >
+              {drawn}
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -576,10 +718,11 @@ export function ImageViewerClose({
   'aria-label': ariaLabel = 'Close',
   ...props
 }: ImageViewerCloseProps) {
+  const closeRef = useMergedRef(ref, use(ImageViewerPopupContext)?.close);
   return (
     <BaseDialog.Close
       {...props}
-      ref={ref}
+      ref={closeRef}
       aria-label={ariaLabel}
       className={mergeClassName<BaseDialog.Close.State>(
         `${styles.control} ${styles.close}`,
