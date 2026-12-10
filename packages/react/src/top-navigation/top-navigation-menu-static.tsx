@@ -26,6 +26,7 @@ import {classes} from '../utils/class-names.ts';
 import type {TopNavigationMenuPanelProps} from './top-navigation-menu.tsx';
 
 import styles from './top-navigation-menu.module.css';
+import barStyles from './top-navigation.module.css';
 
 interface StaticMenuContextValue {
   readonly popupId: string;
@@ -88,7 +89,7 @@ export function TopNavigationStaticMenuTrigger({
       aria-haspopup="dialog"
       aria-expanded={false}
       popoverTarget={popupId}
-      className={classes(styles.trigger, className)}
+      className={classes(barStyles.actionButton, styles.trigger, className)}
     >
       <MenuIcon className={styles.openIcon} />
       <CloseIcon className={styles.closeIcon} />

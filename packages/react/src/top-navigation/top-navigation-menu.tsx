@@ -29,6 +29,7 @@ import {isPlainClick} from '../utils/events.ts';
 import {useMergedRef} from '../utils/refs.ts';
 
 import styles from './top-navigation-menu.module.css';
+import barStyles from './top-navigation.module.css';
 
 interface MenuActions {
   readonly close: () => void;
@@ -148,7 +149,10 @@ export function TopNavigationMenuTrigger({
     <BaseDialog.Trigger
       {...props}
       ref={ref}
-      className={mergeClassName<BaseDialog.Trigger.State>(styles.trigger, className)}
+      className={mergeClassName<BaseDialog.Trigger.State>(
+        classes(barStyles.actionButton, styles.trigger),
+        className,
+      )}
     >
       <MenuIcon className={styles.openIcon} />
       <CloseIcon className={styles.closeIcon} />

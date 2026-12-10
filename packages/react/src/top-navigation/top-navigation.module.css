@@ -47,7 +47,7 @@
     outline-offset: 0;
   }
 
-  /* Action buttons match the menu's trigger. */
+  /* The React and static menu triggers use this class too. */
   .actionButton {
     display: grid;
     flex: none;
@@ -72,7 +72,7 @@
       color: var(--semantic-color-text-primary);
     }
 
-    .actionButton:hover:not([data-disabled]) {
+    .actionButton:hover:not([data-disabled], :disabled) {
       background: var(--semantic-color-background-fill-ghost-neutral-hover);
       color: var(--semantic-color-icon-primary);
     }
@@ -84,7 +84,8 @@
     outline-offset: calc(-1 * var(--semantic-dimension-border-width-focus-halo));
   }
 
-  .actionButton[data-disabled] {
+  /* `:disabled` for the static menu trigger, a native button without `data-disabled`. */
+  .actionButton:is([data-disabled], :disabled) {
     cursor: default;
     opacity: var(--semantic-number-opacity-disabled);
   }
