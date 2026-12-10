@@ -99,6 +99,11 @@ test.each([
   ],
   ['Text $x^', '<main><p>Text<span data-reveal="hold"></span></p></main>'],
   ['```js\nlet a;\nlet', '<main><pre data-language="js" data-open="true">let a;\nlet</pre></main>'],
+  ['```js\n', '<main></main>'],
+  [
+    '- a\n  ```js\n',
+    '<main><ul data-loose="false"><li>a<span data-reveal="hold"></span></li></ul></main>',
+  ],
 ])('while writing: %j', (text, expected) => {
   expect(render(text, true)).toBe(expected);
 });

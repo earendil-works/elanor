@@ -108,23 +108,42 @@ test.each([
 );
 
 test.each([
+  ['```', shows('', '```')],
   ['```ty', shows('', '```ty')],
+  ['```typescript', shows('', '```typescript')],
+  // Only blank lines after the opening line would show an empty block: held until code comes.
+  ['```typescript\n', shows('', '```typescript\n')],
+  ['```ts\n\n', shows('', '```ts\n\n')],
+  ['```ts\n  ', shows('', '```ts\n  ')],
+  ['```ts\n`', shows('', '```ts\n`')],
+  ['```typescript\n/', shows('```typescript\n/')],
+  ['```ts\n\nx', shows('```ts\n\nx')],
+  ['```\n```', shows('```\n```')],
+  ['~~~', shows('', '~~~')],
+  ['~~~py\n', shows('', '~~~py\n')],
+  ['~~~py\nx', shows('~~~py\nx')],
+  ['- a\n  ```ts\n', shows('- a\n', '  ```ts\n')],
+  ['- a\n  ```ts\n\n', shows('- a\n', '  ```ts\n\n')],
+  ['> ```ts\n> \n', shows('', '> ```ts\n> \n')],
+  ['> ```ts\n> x', shows('> ```ts\n> x')],
   ['```ts\nconst a', shows('```ts\nconst a')],
   ['```ts\nconst a = 1;\n`', shows('```ts\nconst a = 1;\n', '`')],
   ['```ts\nconst a = 1;\n``', shows('```ts\nconst a = 1;\n', '``')],
   ['```ts\na\n```', shows('```ts\na\n```')],
   ['```mermaid\ngraph TD\n', shows('', '```mermaid\ngraph TD\n')],
+  ['```mermaid\ngraph TD\n\n', shows('', '```mermaid\ngraph TD\n\n')],
   ['```math\nx', shows('', '```math\nx')],
   // Only `mermaid` and `math` as written draw: in another case, it's code, and streams as code.
   ['```Mermaid\ngraph TD\n', shows('```Mermaid\ngraph TD\n')],
   ['```MATH\nx', shows('```MATH\nx')],
+  ['1. Install:\n\n   ```sh\n', shows('1. Install:\n\n', '   ```sh\n')],
   ['1. Install:\n\n   ```sh\n   pnpm i', shows('1. Install:\n\n   ```sh\n   pnpm i')],
   [
     '1. Install:\n\n   ```sh\n   pnpm i\n   `',
     shows('1. Install:\n\n   ```sh\n   pnpm i\n', '   `'),
   ],
 ])(
-  'holds a fence until its opening line, and a mermaid or math block until it closes: %j',
+  'holds a fence until code comes after its opening line, and a mermaid or math block until it closes: %j',
   (source, expected) => {
     expect(repairOpenEnd(source)).toEqual(expected);
   },

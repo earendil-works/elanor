@@ -26,15 +26,19 @@ export interface RepairedEnd {
  */
 const maxHeldLinkText = 200;
 
-/** The block being written: where it starts, and what it is (an indented code block is `indentedCode`). */
+/**
+ * The block being written: where it starts, what it is (an indented code block is `indentedCode`),
+ * and whether a blank line follows it, which completes it unless it ends in an open fence.
+ */
 interface WrittenBlock {
   readonly start: number;
   readonly kind: string;
+  readonly blankAfter: boolean;
 }
 
 function lastBlock(source: string): WrittenBlock | null {
   let offset = 0;
-  let last: WrittenBlock | null = null;
+  let last: {start: number; kind: string} | null = null;
   for (const token of lexBlocks(source).map(known)) {
     if (token.type !== 'space') {
       const indented = token.type === 'code' && token.codeBlockStyle === 'indented';
@@ -42,9 +46,9 @@ function lastBlock(source: string): WrittenBlock | null {
     }
     offset += token.raw.length;
   }
-  // A block followed by a blank line is complete.
-  const block = source.slice(last?.start ?? 0);
-  return last === null || /\n[ \t]*\n/.test(block.slice(block.trimEnd().length)) ? null : last;
+  if (last === null) return null;
+  const block = source.slice(last.start);
+  return {...last, blankAfter: /\n[ \t]*\n/.test(block.slice(block.trimEnd().length))};
 }
 
 const lineStartAt = (source: string, index: number) => source.lastIndexOf('\n', index - 1) + 1;
@@ -53,19 +57,21 @@ const containerMarkers = /^[ \t>]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)?/;
 
 /**
  * Where a fenced code block the block being written ends in, at any depth in quotes and lists, is
- * held from: its opening line until it's complete, a ```mermaid or ```math block until it closes, a
- * closing fence half typed. `undefined`: the block doesn't end in an open fence; `null`: it does, and
- * nothing is held.
+ * held from: its opening line until code comes after it, a ```mermaid or ```math block until it
+ * closes, a closing fence half typed. `undefined`: the block doesn't end in an open fence; `null`:
+ * it does, and nothing is held.
  */
 function fenceHold(source: string, start: number): number | null | undefined {
-  let fence: {marker: string; line: number; language: string} | undefined;
+  let fence: {marker: string; line: number; language: string; quoted: boolean} | undefined;
   let lineStart = start;
   for (const line of source.slice(start).split('\n')) {
     const content = line.replace(containerMarkers, '');
     if (fence === undefined) {
       const opening = /^(`{3,}|~{3,})[ \t]*([^\s`]*)[^`]*$/.exec(content);
-      if (opening !== null)
-        fence = {marker: opening[1] ?? '', line: lineStart, language: opening[2] ?? ''};
+      if (opening !== null) {
+        const quoted = line.slice(0, line.length - content.length).includes('>');
+        fence = {marker: opening[1] ?? '', line: lineStart, language: opening[2] ?? '', quoted};
+      }
     } else {
       const closing = /^(`+|~+)[ \t]*$/.exec(content)?.[1];
       if (
@@ -80,12 +86,16 @@ function fenceHold(source: string, start: number): number | null | undefined {
   }
   if (fence === undefined) return undefined;
   // Only `mermaid` and `math` as written draw a diagram or a formula, as parse.ts reads them.
-  if (!source.includes('\n', fence.line) || /^(?:mermaid|math)$/.test(fence.language))
-    return fence.line;
+  const codeStart = source.indexOf('\n', fence.line) + 1;
+  if (codeStart === 0 || /^(?:mermaid|math)$/.test(fence.language)) return fence.line;
   // `` ` `` or ``` `` ``` on a line of its own, at the end, may be the closing fence being typed.
   const lastLine = source.slice(source.lastIndexOf('\n') + 1);
   const partial = /^(`+|~+)[ \t]*$/.exec(lastLine.replace(containerMarkers, ''))?.[1];
-  return partial?.[0] === fence.marker[0] ? source.length - lastLine.length : null;
+  const codeEnd = partial?.[0] === fence.marker[0] ? source.length - lastLine.length : undefined;
+  // Blank lines alone would show an empty block, which grows a line once code comes.
+  const code = source.slice(codeStart, codeEnd ?? source.length);
+  if ((fence.quoted ? /^[\s>]*$/ : /^\s*$/).test(code)) return fence.line;
+  return codeEnd ?? null;
 }
 
 const quoteMarkers = /^[ \t>]*/;
@@ -400,11 +410,13 @@ function delimiter(
 function repairOnce(source: string): RepairedEnd {
   const block = lastBlock(source);
   if (block === null) return {text: source, held: ''};
+  const fence = block.kind === 'indentedCode' ? undefined : fenceHold(source, block.start);
+  // A block followed by a blank line is complete, unless an open fence goes on past it.
+  if (block.blankAfter && fence === undefined) return {text: source, held: ''};
   let cut = source.length;
   let code: Opener | undefined;
   let openers: readonly Opener[] = [];
   let plainFrom = block.start;
-  const fence = block.kind === 'indentedCode' ? undefined : fenceHold(source, block.start);
   if (fence !== undefined) {
     cut = fence ?? cut;
   } else if (!['code', 'indentedCode', 'blockMath'].includes(block.kind)) {
@@ -498,12 +510,12 @@ const maxPasses = 4;
  * The block where a text being written grows (the last of `MarkdownBlocks`' `open`), repaired so
  * its syntax never shows. Held back: half a link or file chip (`[text](…`), a mention or file
  * reference being typed (`@devb`), a table's header until the row of dashes below it is complete
- * and each row until its line is, a fence's opening line, a closing fence half typed, a formula
- * opening without its closing delimiter (`$$`, `\(`, `\[`, `$` before a backslash or a letter), an
- * open ```mermaid or ```math block, an unfinished tag (`<kb`), a line of only block markers (`- `,
- * `> `), a link reference definition until its line ends, and a line under text that may become a
- * setext underline. Closed: code, emphasis and strikethrough opened in the block, emphasis in the
- * list item, being written; one opened right at the end is held instead.
+ * and each row until its line is, a fence until code comes after its opening line, a closing fence
+ * half typed, a formula opening without its closing delimiter (`$$`, `\(`, `\[`, `$` before a
+ * backslash or a letter), an open ```mermaid or ```math block, an unfinished tag (`<kb`), a line of
+ * only block markers (`- `, `> `), a link reference definition until its line ends, and a line under
+ * text that may become a setext underline. Closed: code, emphasis and strikethrough opened in the
+ * block, emphasis in the list item, being written; one opened right at the end is held instead.
  */
 export function repairOpenEnd(source: string): RepairedEnd {
   // What a pass keeps may end in something to hold too (the `~` of `~[docs`): passes go on while
