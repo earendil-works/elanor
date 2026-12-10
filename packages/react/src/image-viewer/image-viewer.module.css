@@ -334,14 +334,11 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* Read by screen readers, not shown: the readout beside it shows every frame. */
+  /* Read by screen readers, not shown: out of the flow and clipped away, as the readout beside it
+     shows every frame. */
   .status {
     position: absolute;
-    inline-size: var(--semantic-dimension-border-width-small);
-    block-size: var(--semantic-dimension-border-width-small);
-    overflow: hidden;
     clip-path: inset(50%);
-    white-space: nowrap;
   }
 
   .popup[data-dragging] :is(.control, .count, .group) {

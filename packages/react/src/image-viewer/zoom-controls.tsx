@@ -107,7 +107,10 @@ export interface ImageViewerZoomLevelProps extends Omit<
   useRender.ComponentProps<'span'>,
   'children'
 > {
-  /** Formats the zoom, a percentage of the fitted size. Defaults to "150%". */
+  /**
+   * Formats the zoom, a percentage of the fitted size. Defaults to "150%". Returns a string, not
+   * elements: the viewer writes it as text in every frame of a zoom, outside React.
+   */
   readonly children?: ((percent: number) => string) | undefined;
 }
 
