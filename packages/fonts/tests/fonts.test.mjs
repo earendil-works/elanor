@@ -30,6 +30,7 @@ const families = [
     entry: 'niphra-sans',
     families: {'Niphra Sans': {weight: '100 900'}},
     files: [...split('NiphraSans'), 'NiphraSansArabic.woff2'],
+    licenses: ['niphra-arabic'],
   },
   {
     entry: 'niphra-mono',
