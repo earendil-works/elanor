@@ -79,7 +79,7 @@ The others make an engine from a function of yours:
 - `mathEngine(load)` takes a function that loads a renderer. It keeps the renderer, so formulas draw at once after it has loaded, and draws each formula again: that takes KaTeX about 10 to 50 microseconds.
 - `diagramEngine(draw, {size})` takes a function that draws a diagram's source as SVG.
 
-Each engine keeps what it made, not the module: make one for each app, or one for each request on a server. A highlighter or diagram engine keeps the last 256 finished blocks or drawings, or as many as its `size` option says. What an engine has shows at once on mount. Otherwise the source shows until it answers, and for what it can't draw. A failed engine keeps the source and reports the error.
+Each engine keeps what it made, not the module: make one for each app, or one for each request on a server. A highlighter or diagram engine keeps the last 256 finished blocks or drawings, or as many as its `size` option says. A drawing of Pele's takes about 4 KB, so 256 take about 1 MB. A code block's colors take more: with Shiki, about 67 KB for 30 lines, so 256 such blocks take about 17 MB. For a page that stays open long, with much code, give the highlighter engine a smaller `size`. What an engine has shows at once on mount. Otherwise the source shows until it answers, and for what it can't draw. A failed engine keeps the source and reports the error.
 
 ### Safety of drawings
 

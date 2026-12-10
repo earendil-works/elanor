@@ -33,6 +33,8 @@ export function kept<Result>({size = defaultSize}: EngineOptions = {}): Kept<Res
     }
   };
 
+  // A part peeks as it renders, also in a render React repeats or discards: a peek only moves a
+  // result it has to the most recent, never adds or drops one, and nothing renders by the order.
   const peek = (key: string) => {
     const result = made.get(key);
     // Using a result makes it the most recent.

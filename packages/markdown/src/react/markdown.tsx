@@ -195,7 +195,9 @@ export function useMarkdownBlocks(text: string): MarkdownBlocksUpdate {
     return {text, blocks, update: blocks.update(text)};
   });
   if (state.text === text) return state.update;
-  // From a fork of the committed blocks: a render React discards leaves them as they were.
+  // From a fork of the committed blocks: a render React discards leaves them as they were. React's
+  // way to go on from the last render: it runs the component again at once, before its children,
+  // which render once. The second run finds the blocks made.
   const blocks = state.blocks.fork();
   const next = {text, blocks, update: blocks.update(text)};
   setState(next);
