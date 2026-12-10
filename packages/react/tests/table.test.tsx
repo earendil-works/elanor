@@ -9,7 +9,7 @@ const sentence = 'Rebuild the marketing pages on the new design system with upda
 
 /**
  * A typeface whose bold `0` is wider than its regular one on every system, from two of Elanor's
- * own fonts: Mallos Serif for the regular weight, Commit Mono for the bold.
+ * own fonts: Niphra Mono for the regular weight, Niphra Serif for the bold.
  */
 const typeface = 'Measure Test';
 
@@ -17,12 +17,12 @@ beforeAll(async () => {
   const faces = [
     new FontFace(
       typeface,
-      `url(${new URL('../../fonts/files/MallosSerif-Variable.woff2', import.meta.url).href})`,
+      `url(${new URL('../../fonts/files/NiphraMono-latin.woff2', import.meta.url).href})`,
       {weight: '400'},
     ),
     new FontFace(
       typeface,
-      `url(${new URL('../../fonts/files/CommitMono-700-Regular.woff2', import.meta.url).href})`,
+      `url(${new URL('../../fonts/files/NiphraSerif.woff2', import.meta.url).href})`,
       {weight: '700'},
     ),
   ];
