@@ -423,7 +423,7 @@ describe('ImageViewer actions', () => {
 
   test("Download announces a picture its server doesn't have, and opens no tab", async () => {
     const opened = vi.spyOn(window, 'open').mockReturnValue(null);
-    vi.spyOn(window, 'fetch').mockResolvedValue(new Response('', {status: 404}));
+    vi.spyOn(window, 'fetch').mockImplementation(async () => new Response('', {status: 404}));
     await open([ridge], {actions: <ImageViewer.Download />});
     await userEvent.click(button('Download'));
     await expect.element(page.getByText('Could not download. Try again.')).toBeInTheDocument();
@@ -456,8 +456,9 @@ describe('ImageViewer actions', () => {
   test('Download shows for a picture whose URL has a malformed escape, named by its path as is', async () => {
     const saved = catchDownloads();
     const src = `${location.origin}/photos/a%E0.svg`;
-    vi.spyOn(window, 'fetch').mockResolvedValue(
-      new Response(drawing('#4f6a78'), {headers: {'Content-Type': 'image/svg+xml'}}),
+    // A new response for each fetch: the test reads the saved file through `fetch` too.
+    vi.spyOn(window, 'fetch').mockImplementation(
+      async () => new Response(drawing('#4f6a78'), {headers: {'Content-Type': 'image/svg+xml'}}),
     );
     await open([{src, alt: 'A photo', width: 800, height: 500}], {
       actions: <ImageViewer.Download />,
