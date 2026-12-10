@@ -108,26 +108,26 @@ interface FaceRule {
 
 /** The stylesheet's web font faces; faces of device fonts (`local()`, such as a metric-matched fallback) are skipped. */
 function faceRules(css: string, stylesheet: string): FaceRule[] {
-  const blocks = [...css.matchAll(/@font-face\s*\{([^}]*)\}/g)].map(([, block = '']) => block);
-  return blocks.flatMap((block) => {
+  const rules: FaceRule[] = [];
+  for (const [, block = ''] of css.matchAll(/@font-face\s*\{([^}]*)\}/g)) {
     const read = (property: string) => {
       const value = new RegExp(`${property}:\\s*([^;]+);`).exec(block)?.[1]?.trim();
       if (!value) throw new Error(`${stylesheet}: @font-face without ${property}`);
       return value;
     };
-    if (read('src').startsWith('local(')) return [];
-    const src = /url\('\.\/files\/([^']+)'\)\s*format\('([^']+)'\)/.exec(read('src'));
-    if (!src?.[1] || !src[2]) throw new Error(`${stylesheet}: unexpected src ${read('src')}`);
-    return [
-      {
-        family: read('font-family').replaceAll(/['"]/g, ''),
-        weight: read('font-weight'),
-        style: read('font-style'),
-        file: src[1],
-        format: src[2],
-      },
-    ];
-  });
+    const src = read('src');
+    if (src.startsWith('local(')) continue;
+    const url = /url\('\.\/files\/([^']+)'\)\s*format\('([^']+)'\)/.exec(src);
+    if (!url?.[1] || !url[2]) throw new Error(`${stylesheet}: unexpected src ${src}`);
+    rules.push({
+      family: read('font-family').replaceAll(/['"]/g, ''),
+      weight: read('font-weight'),
+      style: read('font-style'),
+      file: url[1],
+      format: url[2],
+    });
+  }
+  return rules;
 }
 
 /** `400` → `['400']`; a variable range `400 700` → `['400', '700']`. */
