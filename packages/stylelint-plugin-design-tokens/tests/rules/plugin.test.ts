@@ -205,8 +205,8 @@ describe(noHardcodedTokenValuesName, () => {
       padding-inline: calc(var(--semantic-dimension-space-padding-small) + 0.5ex);
     }
     .b {
-      font-size: calc(var(--semantic-number-font-scale-inline-code) * 1em);
       inline-size: calc(1em * var(--semantic-number-scale-popup));
+      min-inline-size: calc(var(--semantic-number-scale-popup) * 1em);
       block-size: 1lh;
     }`,
       noHardcodedTokenValuesName,
