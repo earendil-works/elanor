@@ -26,7 +26,7 @@ export function FontWeightPreview({
   const [slanted, setSlanted] = useState(false);
 
   return (
-    <Stack gap="small">
+    <Stack gap="small" align="stretch">
       <Stack direction="row" gap="large" align="center" wrap="wrap">
         <SegmentedControl.Root
           aria-label={`${family} weight`}
