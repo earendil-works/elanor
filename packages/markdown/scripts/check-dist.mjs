@@ -52,12 +52,12 @@ const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.
 const declared = Object.keys({...manifest.dependencies, ...manifest.peerDependencies});
 const comments = /^\s*\/\*[\s\S]*?\*\/|^\s*\/\/(?!\/\s*<reference\b).*$/gm;
 const specifier =
-  /(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*|\bdeclare\s+module\s+|<reference\s+types\s*=\s*)['"]([^'"]+)['"]/g;
+  /(?:\bfrom\s*|\bimport\s*\(?\s*|\brequire\s*\(\s*|\bdeclare\s+module\s+|<reference\s+types\s*=\s*)(['"`])([^'"`]+)\1/g;
 const dist = new URL('../dist/', import.meta.url);
 for (const file of readdirSync(dist, {recursive: true})) {
   if (!/\.(?:js|d\.ts)$/.test(file)) continue;
   const code = readFileSync(new URL(file, dist), 'utf8').replaceAll(comments, '');
-  for (const [, module] of code.matchAll(specifier)) {
+  for (const [, , module] of code.matchAll(specifier)) {
     const known =
       module.startsWith('.') ||
       declared.some((name) => module === name || module.startsWith(`${name}/`));
