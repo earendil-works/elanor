@@ -166,7 +166,6 @@ export class Revealer {
     else if (!this.#settled(now)) this.#frame = requestAnimationFrame(this.#tick);
   };
 
-  /** `fade`, or `instant` when the person prefers reduced motion. */
   #motion(): 'fade' | 'instant' {
     return this.#reduced.matches ? 'instant' : 'fade';
   }
@@ -296,7 +295,6 @@ export class Revealer {
     return Math.max(this.#cursor, Math.min(this.#wholeEnd, this.#total));
   }
 
-  /** The time the reveal point last moved. */
   #lastMoved(): number {
     return this.#history.at(-1)?.time ?? Number.NEGATIVE_INFINITY;
   }
@@ -322,7 +320,6 @@ export class Revealer {
     this.#tint(fading);
   }
 
-  /** Sets `range` from text offset `from` to `to`. */
   #set(range: Range, from: number, to: number): void {
     if (from >= this.#total) {
       range.setStart(this.#root, this.#root.childNodes.length);
@@ -369,7 +366,6 @@ export class Revealer {
     return point;
   }
 
-  /** The index of the text node that holds text offset `offset`. */
   #nodeAt(offset: number): number {
     let low = 0;
     let high = this.#texts.length - 1;
