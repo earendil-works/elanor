@@ -101,6 +101,7 @@ export default defineConfig({
             'tests/browser/formula-scroll.test.ts',
             'tests/browser/diagram-scroll.test.ts',
             'tests/browser/diagram-width.test.ts',
+            'tests/browser/styles-aside.test.ts',
           ],
           sequence: {groupOrder: 0},
           testTimeout: browserTestTimeout,

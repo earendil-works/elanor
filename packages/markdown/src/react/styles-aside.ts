@@ -12,20 +12,33 @@ export interface StylesAside {
   readonly styles: readonly string[];
 }
 
-// What HTML reads from a `<`, in turn: a comment; an element whose content is text, whole; or a start
-// tag, its attributes to its `>`, outside quotes. Anything else is text, which keeps its characters.
+// HTML's white space: a no-break space or a vertical tab is none.
+const space = '[\\t\\n\\f\\r ]';
+// What follows a tag's name to its `>`: a quote opens a value only right after `=` (and spaces), and
+// a value so opened ends only at its closing quote.
+const tagRest = `(?:=${space}*"[^"]*"|=${space}*'[^']*'|=(?!${space}*["'])|[^>=])*`;
+// What HTML reads from a `<`, in turn: a comment, to `-->` or `--!>` (`<!-->` is one); a comment of
+// `<!` or `<?` to its `>`; an end tag; an element whose content is text, whole; a start tag, with
+// what follows its name; or a tag that never ends, as with a quote never closed, which takes the
+// rest of the markup and makes nothing. Anything else is text, which keeps its characters.
 const rawText = 'script|style|textarea|title|xmp|iframe|noembed|noframes|noscript|plaintext';
 const markup = new RegExp(
   [
-    '<!--[\\s\\S]*?(?:-->|$)',
-    `<(${rawText})\\b[^>]*>[\\s\\S]*?(?:</\\1\\s*>|$)`,
-    '<([A-Za-z][^\\s/>]*)((?:[^>"\']|"[^"]*"|\'[^\']*\')*)>',
+    '<!--(?:-?>|[\\s\\S]*?--!?>|[\\s\\S]*$)',
+    '<[!?][^>]*(?:>|$)',
+    `</[A-Za-z][^\\t\\n\\f\\r />]*${tagRest}>`,
+    `<(${rawText})(?=[\\t\\n\\f\\r />])${tagRest}>[\\s\\S]*?(?:</\\1(?=[\\t\\n\\f\\r />])${tagRest}>|$)`,
+    `<([A-Za-z][^\\t\\n\\f\\r />]*)(${tagRest})>`,
+    '</?[A-Za-z][\\s\\S]*$',
   ].join('|'),
   'gi',
 );
 // An attribute as HTML reads one: after spaces or slashes, or none after a quoted value, a name to
 // a space, a slash, `=` or the tag's end, and its value, quoted or to a space.
-const attribute = /[\s/]*([^\s/>][^\s/>=]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]*)))?/y;
+const attribute = new RegExp(
+  `[\\t\\n\\f\\r /]*([^\\t\\n\\f\\r />][^\\t\\n\\f\\r />=]*)(?:${space}*=${space}*(?:"([^"]*)"|'([^']*)'|([^\\t\\n\\f\\r >]*)))?`,
+  'y',
+);
 
 /**
  * `html` with each start tag's `style` attribute in its own place as a mark, and the styles, as the
@@ -57,7 +70,10 @@ export function stylesAside(html: string): StylesAside {
         if (attributeName.toLowerCase() === 'style') {
           // The first, as the page keeps the first of an attribute.
           style ??= decodeReferences(double ?? single ?? bare ?? '');
-        } else kept += written;
+        } else {
+          // Its own separator, also where it followed a quoted value that's gone.
+          kept += /^[\t\n\f\r /]/.test(written) ? written : ` ${written}`;
+        }
       }
       // What's left: spaces and a slash before the `>`, which stays its last.
       const rest = attributes.slice(end);

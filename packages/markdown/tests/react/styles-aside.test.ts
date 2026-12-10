@@ -47,6 +47,36 @@ test.each([
     '<b title="t" data-markdown-style="0">x</b>',
     ['color:red'],
   ],
+  [
+    'after a no-break space, which is no space in HTML: a tag of a longer name',
+    '<b\u00a0style="color:red">x</b>',
+    '<b\u00a0style="color:red">x</b>',
+    [],
+  ],
+  [
+    'after a quote in a name, which opens no value',
+    '<b a"b style="color:red">x</b>',
+    '<b a"b data-markdown-style="0">x</b>',
+    ['color:red'],
+  ],
+  [
+    'after a comment of no text, `<!-->`',
+    '<!--><b style="color:red">x</b>',
+    '<!--><b data-markdown-style="0">x</b>',
+    ['color:red'],
+  ],
+  [
+    'after a comment that ends with `--!>`',
+    '<!-- a --!><b style="color:red">x</b>',
+    '<!-- a --!><b data-markdown-style="0">x</b>',
+    ['color:red'],
+  ],
+  [
+    'in an end tag or a comment of `<!` or `<?`, which make no element',
+    '<b>x</b style="color:red"><!x style="a"><?x style="b">',
+    '<b>x</b style="color:red"><!x style="a"><?x style="b">',
+    [],
+  ],
 ])('%s', (_, html, markup, styles) => {
   expect(stylesAside(html)).toEqual({markup, styles});
 });
