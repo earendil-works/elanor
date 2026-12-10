@@ -2,8 +2,7 @@ Niphra Mono is a Modified Version of Commit Mono (Eigil Nikolajsen, version 1.14
 github.com/eigilnikolajsen/commit-mono, src/fonts/fontlab/CommitMonoV143-VF.ttf; original file in
 https://github.com/earendil-works/niphra, sources/NiphraMono): drawn at Niphra Serif's x-height (94%), its regular
 weight (400) drawn at Commit Mono's 450 (200 and 700 unchanged), with Niphra Serif's line metrics (ascent 1035,
-descent 265: natural line height 1.3), renamed, and split into Latin, Latin Extended, Vietnamese, Greek and Cyrillic
-files.
+descent 265: natural line height 1.3), renamed, and split into Latin, Latin Extended, Vietnamese and Greek files.
 
 Copyright 2023 Commit Mono authors (https://github.com/eigilnikolajsen/commit-mono)
 

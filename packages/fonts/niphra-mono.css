@@ -25,7 +25,7 @@
   unicode-range:
     U+0100-0101, U+0104-010F, U+0112-0127, U+012A-0130, U+0132-0151, U+0154-0167, U+016A-017F,
     U+0192, U+01FA-01FF, U+0218-021B, U+0237, U+02C7, U+02C9, U+02DD, U+030A, U+0326, U+1E80-1E85,
-    U+20A3-20A4, U+20A7, U+2113;
+    U+20A3-20A4, U+20A7, U+2113, U+2116;
 }
 
 @font-face {
@@ -44,15 +44,6 @@
   font-style: normal;
   font-display: swap;
   unicode-range: U+0384-0386, U+0388-038A, U+038C, U+038E-03A1, U+03A3-03CE, U+03D5;
-}
-
-@font-face {
-  font-family: 'Niphra Mono';
-  src: url('./files/NiphraMono-cyrillic.woff2') format('woff2');
-  font-weight: 200 700;
-  font-style: normal;
-  font-display: swap;
-  unicode-range: U+2116;
 }
 
 @font-face {
@@ -76,7 +67,7 @@
   unicode-range:
     U+0100-0101, U+0104-010F, U+0112-0127, U+012A-0130, U+0132-0151, U+0154-0167, U+016A-017F,
     U+0192, U+01FA-01FF, U+0218-021B, U+0237, U+02C7, U+02C9, U+02DD, U+030A, U+0326, U+1E80-1E85,
-    U+20A3-20A4, U+20A7, U+2113;
+    U+20A3-20A4, U+20A7, U+2113, U+2116;
 }
 
 @font-face {
@@ -95,13 +86,4 @@
   font-style: italic;
   font-display: swap;
   unicode-range: U+0384-0386, U+0388-038A, U+038C, U+038E-03A1, U+03A3-03CE, U+03D5;
-}
-
-@font-face {
-  font-family: 'Niphra Mono';
-  src: url('./files/NiphraMono-Italic-cyrillic.woff2') format('woff2');
-  font-weight: 200 700;
-  font-style: italic;
-  font-display: swap;
-  unicode-range: U+2116;
 }

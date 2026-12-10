@@ -27,7 +27,7 @@ All Niphra fonts have the same line metrics: their natural line height is 1.3, w
 
 Niphra Sans sets lining figures by default. Use `font-variant-numeric: tabular-nums` for figures in columns and `oldstyle-nums` for old-style figures in prose.
 
-All three Niphra families cover Greek, Cyrillic, and Vietnamese. Niphra Serif and Niphra Sans also cover Arabic. Characters a font lacks come from open source fonts made to match it: EB Garamond and Noto Naskh Arabic for Niphra Serif, Noto Sans Arabic for Niphra Sans. Every family ships one file per script with its own `unicode-range`, so the browser downloads a file only when a page uses its characters. An English page loads the Latin files only.
+Niphra Serif and Niphra Sans cover Greek, Cyrillic, Vietnamese, and Arabic. Niphra Mono covers Greek and Vietnamese. Characters a font lacks come from open source fonts made to match it: EB Garamond and Noto Naskh Arabic for Niphra Serif, Noto Sans Arabic for Niphra Sans. Every family ships one file per script with its own `unicode-range`, so the browser downloads a file only when a page uses its characters. An English page loads the Latin files only.
 
 `niphra-serif.css` also defines `Niphra Serif Fallback`: Georgia from the device, resized to Niphra Serif's line length and line height, so text doesn't move when Niphra Serif arrives. Put it right after `Niphra Serif` in a font stack, as the design tokens do.
 

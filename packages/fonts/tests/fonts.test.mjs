@@ -5,9 +5,9 @@ import test from 'node:test';
 const root = new URL('../', import.meta.url);
 const manifest = JSON.parse(await readFile(new URL('package.json', root), 'utf8'));
 
-const pieces = ['latin', 'latin-ext', 'vietnamese', 'greek', 'cyrillic'];
-const split = (name, styles = ['', '-Italic']) =>
-  styles.flatMap((style) => pieces.map((piece) => `${name}${style}-${piece}.woff2`));
+const scripts = ['latin', 'latin-ext', 'vietnamese', 'greek', 'cyrillic'];
+const split = (name, pieces = scripts) =>
+  ['', '-Italic'].flatMap((style) => pieces.map((piece) => `${name}${style}-${piece}.woff2`));
 
 // Each entry: its families with their weight descriptor, and the files its faces use. A family can consist of
 // several files, each limited to its own characters by unicode-range; `local` families come from the device.
@@ -35,7 +35,7 @@ const families = [
   {
     entry: 'niphra-mono',
     families: {'Niphra Mono': {weight: '200 700'}},
-    files: split('NiphraMono'),
+    files: split('NiphraMono', ['latin', 'latin-ext', 'vietnamese', 'greek']),
   },
   {
     entry: 'departure-mono',
