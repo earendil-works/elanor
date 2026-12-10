@@ -33,14 +33,8 @@ const diagram: ImageViewerItem = {
   source: {text: 'flowchart LR\n  a --> b', filename: 'diagram.mmd'},
 };
 
-test('the page refuses a fetch of a data: URL', async () => {
-  await expect(fetch(diagram.src)).rejects.toThrow();
-  await expect.poll(() => violations).toEqual([`connect-src: data`]);
-});
-
-test('Download saves the SVG, a PNG and the source of a picture in a data: URL', async () => {
-  violations.length = 0;
-  // The files saved, caught where the viewer makes their URLs, as the page may not fetch those.
+/** The files Download saves, caught where it makes their URLs, as the page may not fetch those. */
+function catchDownloads() {
   const files = new Map<string, Blob>();
   const createObjectURL = URL.createObjectURL.bind(URL);
   vi.spyOn(URL, 'createObjectURL').mockImplementation((blob) => {
@@ -54,8 +48,11 @@ test('Download saves the SVG, a PNG and the source of a picture in a data: URL',
   ) {
     saved.push({name: this.download, blob: files.get(this.href)});
   });
-  const opened = vi.spyOn(window, 'open').mockReturnValue(null);
+  return saved;
+}
 
+/** Opens a viewer on `picture` with Download, and saves each of `filenames` from its menu. */
+async function save(picture: ImageViewerItem, filenames: readonly string[]) {
   const handle = ImageViewer.createHandle();
   render(
     <ImageViewer.Root handle={handle}>
@@ -68,14 +65,25 @@ test('Download saves the SVG, a PNG and the source of a picture in a data: URL',
     </ImageViewer.Root>,
   );
   await vi.waitUntil(() => {
-    handle.open({pictures: [diagram], index: 0});
+    handle.open({pictures: [picture], index: 0});
     return handle.isOpen;
   });
   const download = page.getByRole('button', {name: 'Download'});
-  for (const file of ['diagram.svg', 'diagram.png', 'diagram.mmd']) {
+  for (const filename of filenames) {
     await userEvent.click(download);
-    await userEvent.click(page.getByRole('menuitem', {name: file}));
+    await userEvent.click(page.getByRole('menuitem', {name: filename}));
   }
+}
+
+test('Download saves the SVG, a PNG and the source of a picture in a data: URL', async () => {
+  // The page this file sets up: it refuses a fetch of a data: URL.
+  await expect(fetch(diagram.src)).rejects.toThrow();
+  await expect.poll(() => violations).toEqual(['connect-src: data']);
+  violations.length = 0;
+  const saved = catchDownloads();
+  const opened = vi.spyOn(window, 'open').mockReturnValue(null);
+
+  await save(diagram, ['diagram.svg', 'diagram.png', 'diagram.mmd']);
   await expect.poll(() => saved.length).toBe(3);
 
   expect(saved.map(({name, blob}) => [name, blob?.type])).toEqual([
