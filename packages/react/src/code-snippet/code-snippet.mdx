@@ -32,6 +32,8 @@ Pass the name of the code's language to `languageName`, such as `TypeScript`. Th
 
 Elanor doesn't detect or name languages. Pass the name people read, not the ID or alias a highlighter takes: `TypeScript`, not `ts`. Shiki's `bundledLanguagesInfo` has a name for each ID and alias. Pass `Unknown` for a language you can't name. Screen readers read the header as text before the code: the name, then the actions. The header stays in place while the code scrolls, and it follows the page's direction.
 
+The name is plain text, not a [Chip](/components/chip/): a chip is an item to open or remove.
+
 <Demo example="./examples/language.tsx" />
 
 ## Multiple lines

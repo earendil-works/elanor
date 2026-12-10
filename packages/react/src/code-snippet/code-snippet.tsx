@@ -21,7 +21,7 @@ export interface CodeSnippetProps extends Omit<HTMLAttributes<HTMLDivElement>, '
    * highlighter takes, such as `ts`, and `Unknown` for a language you can't name. Without it, the
    * snippet has no header.
    */
-  readonly languageName?: ReactNode;
+  readonly languageName?: string | undefined;
   /**
    * Fades the code out at each side with more of a long line to scroll to, as `ScrollArea.Viewport`'s
    * `fade` does. Off by default.
