@@ -72,12 +72,12 @@ For anything else that opens a picture, such as a menu's Open or a [pressable ch
 ```tsx from="./examples/hero/picture-message.tsx"
 <PictureChip
   picture={picture}
-  // No picture to grow from: the viewer fades in from the chip.
+  // The picture grows from the chip, and shrinks back into it.
   onOpen={(chip) => viewer.open({pictures: message.pictures, index}, chip)}
 />
 ```
 
-The picture grows from an element that shows it. From one that doesn't, such as a chip, it fades in from a little smaller. Focus goes back to the thumbnail of the picture showing, if it's in the page, else to the element.
+The picture grows from the element, whatever it shows, such as a chip or a button with a diagram, and shrinks back into it. Without an element, or with one off screen, it fades in from a little smaller. Focus goes back to the thumbnail of the picture showing, if it's in the page, else to the element.
 
 ### Controlled
 
@@ -244,7 +244,7 @@ A long conversation may render only the rows near the screen. The viewer works t
 - Put Root once, outside the list. A Root inside a row would unmount with it.
 - The viewer steps through the `pictures` it opened with, also those whose rows have unmounted.
 - A Trigger registers its element by picture object, and unregisters when its row unmounts. Keep your picture objects the same between renders, so the viewer finds the current thumbnail.
-- When the viewer closes, the picture shrinks into the current picture's thumbnail if it's in the page, on screen and loaded, else into the opener under the same terms, else it fades.
+- When the viewer closes, the picture shrinks into the current picture's thumbnail if it's in the page and on screen, else into the opener under the same terms, else it fades.
 - The focus goes back to the current picture's thumbnail if it's in the page, else to the opener. Pass Root's `finalFocus` for where the focus goes when neither is, such as the list.
 - The viewer keeps no element of a row once it has closed.
 
@@ -256,6 +256,6 @@ A long conversation may render only the rows near the screen. The viewer works t
 - Previous and Next stay for screen readers on touch screens, where a screen reader's swipes move its focus rather than the picture. They show while they have the keyboard's focus.
 - Focus goes back to the current picture's thumbnail, else to what opened the viewer, else to Root's `finalFocus`.
 - Give each picture an `alt`. Without one, the viewer names a picture by its place.
-- With reduced motion, the viewer only fades: the picture doesn't grow from its thumbnail or shrink back.
+- With reduced motion, the viewer only fades: the picture doesn't grow from what opened it or shrink back.
 - In forced colors mode, the buttons get an edge, the count is in the text color, and the focus ring is in the system's highlight color.
 - The picture's menu has no keyboard way to open it: offer its items elsewhere too, such as in the message's menu.

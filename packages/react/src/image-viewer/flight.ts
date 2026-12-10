@@ -1,16 +1,15 @@
-// The grow from a thumbnail and the shrink back into one. JS only computes the far end: the box
-// transformed to cover the thumbnail, as `object-fit: cover` does, and clipped to its rect. CSS
-// runs the flight with Base UI's starting and ending styles.
+// The grow from the element that opened the viewer, such as a thumbnail, and the shrink back into
+// it. JS only computes the far end: the box transformed to cover the element, as `object-fit:
+// cover` does, and clipped to its rect. CSS runs the flight with Base UI's starting and ending
+// styles.
 
 function imageOf(element: Element): HTMLImageElement | null {
   return element instanceof HTMLImageElement ? element : element.querySelector('img');
 }
 
-/** The element if a picture can fly from or into it: in the page, on screen, its `img` loaded. */
+/** The element, whatever it shows, if a picture can fly from or into it: in the page, on screen. */
 export function landing(element: Element | null | undefined): Element | null {
   if (!element?.isConnected) return null;
-  const image = imageOf(element);
-  if (!image?.complete || image.naturalWidth === 0) return null;
   const rect = element.getBoundingClientRect();
   const view = element.ownerDocument.documentElement;
   const onScreen =
@@ -27,7 +26,7 @@ export function placeholderOf(element: Element | null): string | undefined {
   return image?.complete && image.naturalWidth > 0 ? image.currentSrc : undefined;
 }
 
-/** Without a thumbnail, removes the far end, so the stylesheet's "a little smaller" applies. */
+/** Without an element, removes the far end, so the stylesheet's "a little smaller" applies. */
 export function aim(slot: HTMLElement, flight: HTMLElement, thumbnail: Element | null): void {
   if (!thumbnail) {
     flight.style.removeProperty('--image-viewer-from-transform');

@@ -39,9 +39,9 @@ export interface ImageViewerPayload<Item extends ImageViewerItem = ImageViewerIt
 export interface ImageViewerHandle<Item extends ImageViewerItem = ImageViewerItem> {
   /**
    * Opens the viewer on `payload.index`, clamped to the pictures; does nothing with no pictures
-   * or no mounted Root. `origin` is the element that opened it: the picture grows from it if it
-   * shows the picture, and focus returns to it unless the current picture's Trigger is in the
-   * page.
+   * or no mounted Root. `origin` is the element that opened it: the picture grows from it if
+   * it's on screen, whatever it shows, and focus returns to it unless the current picture's
+   * Trigger is in the page.
    */
   readonly open: (payload: ImageViewerPayload<Item>, origin?: Element | null) => void;
   /** Closes the viewer. */

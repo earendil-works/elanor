@@ -625,3 +625,81 @@ describe('ImageViewer renderItem', () => {
     expect(shown().tagName).toBe('IMG');
   });
 });
+
+describe('ImageViewer flight', () => {
+  /** Opens the viewer from a Trigger that shows `children`, 160 × 100 px, and lets it run. */
+  async function openFrom(children: ReactNode) {
+    const handle = ImageViewer.createHandle();
+    render(
+      <>
+        <ImageViewer.Trigger
+          handle={handle}
+          pictures={[ridge]}
+          index={0}
+          aria-label="Open the ridge"
+          style={{display: 'block', inlineSize: 160, blockSize: 100, padding: 0, border: 0}}
+        >
+          {children}
+        </ImageViewer.Trigger>
+        {viewer(handle, {})}
+      </>,
+    );
+    // Taken before it opens: the modal viewer hides the rest of the page from locators.
+    const locator = page.getByRole('button', {name: 'Open the ridge'});
+    await expect.element(locator).toBeVisible();
+    const trigger = locator.element();
+    await userEvent.click(trigger);
+    return trigger.getBoundingClientRect();
+  }
+
+  /** The picture's box at the start of its opening flight, or `undefined` without a flight. */
+  async function start() {
+    await expect.element(page.getByRole('dialog')).toBeInTheDocument();
+    const flight = shown().parentElement;
+    if (!flight) throw new Error('No flight.');
+    await nextFrames();
+    const moves = flight
+      .getAnimations()
+      .filter(
+        (animation) =>
+          animation instanceof CSSTransition && animation.transitionProperty === 'transform',
+      );
+    if (moves.length === 0) return undefined;
+    for (const move of moves) {
+      move.pause();
+      move.currentTime = 0;
+    }
+    return flight.getBoundingClientRect();
+  }
+
+  test('grows from a Trigger that shows no img, such as a diagram button with an SVG', async () => {
+    await cdp().send('Emulation.setEmulatedMedia', {
+      features: [{name: 'prefers-reduced-motion', value: 'no-preference'}],
+    });
+    try {
+      const from = await openFrom(
+        <svg viewBox="0 0 160 100" aria-hidden="true">
+          <rect width="160" height="100" />
+        </svg>,
+      );
+      const box = await start();
+      expect(box?.left).toBeCloseTo(from.left, 0);
+      expect(box?.top).toBeCloseTo(from.top, 0);
+      expect(box?.width).toBeCloseTo(from.width, 0);
+      expect(box?.height).toBeCloseTo(from.height, 0);
+    } finally {
+      await cdp().send('Emulation.setEmulatedMedia', {
+        features: [{name: 'prefers-reduced-motion', value: 'reduce'}],
+      });
+    }
+  });
+
+  test('only fades with reduced motion', async () => {
+    await openFrom(
+      <svg viewBox="0 0 160 100" aria-hidden="true">
+        <rect width="160" height="100" />
+      </svg>,
+    );
+    expect(await start()).toBeUndefined();
+  });
+});
