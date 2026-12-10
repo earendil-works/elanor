@@ -242,7 +242,8 @@ describe('ImageViewer zoom', () => {
   test('ZoomLevel shows the zoom in every frame of a wheel, and its status says it once it settles', async () => {
     await open([ridge], {zoom: {}});
     const shownLevel = () =>
-      document.querySelector('[role="group"][aria-label="Zoom"] span[aria-hidden="true"]')?.textContent;
+      document.querySelector('[role="group"][aria-label="Zoom"] span[aria-hidden="true"]')
+        ?.textContent;
     expect(shownLevel()).toBe('100%');
     wheel(innerWidth / 2, innerHeight / 2, {deltaY: -30, ctrlKey: true});
     await nextFrames();
@@ -456,6 +457,46 @@ describe('ImageViewer actions', () => {
     await userEvent.keyboard('{Escape}');
     await expect.element(page.getByRole('menu')).not.toBeInTheDocument();
     await expect.element(page.getByRole('dialog')).toBeVisible();
+  });
+
+  /** The size of the PNG the menu's `.png` file saves for `picture`. */
+  async function pngOf(picture: ImageViewerItem) {
+    const saved = catchDownloads();
+    await open([picture], {actions: <ImageViewer.Download formats={['image', 'png']} />});
+    await userEvent.click(button('Download'));
+    await userEvent.click(page.getByRole('menuitem', {name: /\.png$/u}));
+    await expect.poll(() => saved.length, {timeout: 20_000}).toBe(1);
+    const blob = await saved[0]?.blob;
+    if (!blob) throw new Error('No PNG.');
+    expect(blob.type).toBe('image/png');
+    const {width: pngWidth, height: pngHeight} = await createImageBitmap(blob);
+    return {width: pngWidth, height: pngHeight};
+  }
+
+  test('a PNG of a photo has its own pixels', async () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 300;
+    canvas.height = 200;
+    const photo = {...ridge, filename: 'photo.jpg', src: canvas.toDataURL('image/jpeg')};
+    expect(await pngOf(photo)).toEqual({width: 300, height: 200});
+  });
+
+  test('a PNG of an SVG is twice its size', async () => {
+    expect(await pngOf(ridge)).toEqual({width: 1600, height: 1000});
+  });
+
+  test('a PNG stays within 16,384 px a side and 16.7 megapixels', async () => {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="12000" height="6000"><rect width="12000" height="6000"/></svg>`;
+    const wide = {
+      ...ridge,
+      src: `data:image/svg+xml,${encodeURIComponent(svg)}`,
+      width: 12_000,
+      height: 6000,
+    };
+    const size = await pngOf(wide);
+    expect(Math.max(size.width, size.height)).toBeLessThanOrEqual(16_384);
+    expect(size.width * size.height).toBeLessThanOrEqual(16_777_216);
+    expect(size.width / size.height).toBeCloseTo(2, 2);
   });
 
   test('Download leaves out the source of a picture without one', async () => {

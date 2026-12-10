@@ -171,7 +171,8 @@ Put the picture's buttons in an `Actions` group, beside Close. **Download** save
 </ImageViewer.Actions>
 ```
 
-- Download's `formats` lists what the reader can save: `image` is the file at `src`, `png` the picture drawn as a PNG, and `source` the picture's `source`. One format shows a button, and more show a menu of their filenames.
+- Download's `formats` lists what the reader can save: `image` is the file at `src`, `png` the picture drawn as a PNG, and `source` the picture's `source`.
+- A PNG of a photo has the photo's own pixels, and a PNG of an SVG is twice the picture's `width` and `height`, so a diagram stays sharp. Either stays within 16,384 px a side and 16.7 megapixels, which every browser can draw. One format shows a button, and more show a menu of their filenames.
 - Download saves the picture as its `filename`, which defaults to the end of the URL's path, else `image`, with the extension of the file's type where it has another or none.
 - A picture from another origin needs its server to allow CORS. Without it, `image` opens the picture in a new tab, where the reader can save it, and `png` fails, which the viewer announces.
 - CopySource and a `source` download show only for a picture with a `source`.

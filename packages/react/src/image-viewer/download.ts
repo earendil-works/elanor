@@ -1,8 +1,9 @@
 import type {ImageViewerItem} from './handle.ts';
 
 /**
- * `image` is the file at the picture's `src`; `png`, the picture drawn as a PNG at its own size
- * times the screen's pixel ratio; `source`, its `source`.
+ * `image` is the file at the picture's `src`; `png`, the picture drawn as a PNG: a photo at its
+ * own pixels, an SVG at twice the picture's size, within 16,384 px a side and 16.7 megapixels;
+ * `source`, its `source`.
  */
 export type ImageViewerDownloadFormat = 'image' | 'png' | 'source';
 
@@ -64,20 +65,54 @@ async function fetchImage(src: string, filename: string): Promise<File | null> {
   return new File([blob], matchType(filename, blob.type), {type: blob.type});
 }
 
+/** A canvas larger than this, a side or in all, fails in some browsers. */
+const MAX_SIDE = 16_384;
+const MAX_PIXELS = 16_777_216;
+
+/** `width` × `height` scaled down, its aspect ratio kept, to a canvas every browser draws. */
+function canvasSize(width: number, height: number) {
+  const scale = Math.min(
+    1,
+    MAX_SIDE / width,
+    MAX_SIDE / height,
+    Math.sqrt(MAX_PIXELS / (width * height)),
+  );
+  return {
+    width: Math.max(1, Math.floor(width * scale)),
+    height: Math.max(1, Math.floor(height * scale)),
+  };
+}
+
+/**
+ * A photo at its own pixels; a drawing, which has none, at twice the picture's size, sharp on
+ * most screens. Read through `fetch`, so a picture from another origin needs CORS, as a canvas
+ * does.
+ */
 async function drawPng(picture: ImageViewerItem, filename: string): Promise<File> {
+  const response = await fetch(picture.src);
+  if (!response.ok) throw new Error(`Could not fetch ${picture.src}: ${response.status}.`);
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
   const image = new Image();
-  // Else a picture from another origin taints the canvas; its server must allow CORS.
-  image.crossOrigin = 'anonymous';
-  image.src = picture.src;
-  await image.decode();
+  image.src = url;
+  try {
+    await image.decode();
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+  const vector = blob.type === 'image/svg+xml';
+  const {width, height} = canvasSize(
+    vector ? picture.width * 2 : image.naturalWidth,
+    vector ? picture.height * 2 : image.naturalHeight,
+  );
   const canvas = document.createElement('canvas');
-  canvas.width = Math.round(picture.width * devicePixelRatio);
-  canvas.height = Math.round(picture.height * devicePixelRatio);
-  canvas.getContext('2d')?.drawImage(image, 0, 0, canvas.width, canvas.height);
+  canvas.width = width;
+  canvas.height = height;
+  canvas.getContext('2d')?.drawImage(image, 0, 0, width, height);
   return new Promise((resolve, reject) => {
-    canvas.toBlob((blob) =>
-      blob
-        ? resolve(new File([blob], filename, {type: blob.type}))
+    canvas.toBlob((png) =>
+      png
+        ? resolve(new File([png], filename, {type: png.type}))
         : reject(new Error('Could not draw a PNG.')),
     );
   });
