@@ -1,4 +1,5 @@
-import {describe, expect, test, vi} from 'vitest';
+import type {ReactNode} from 'react';
+import {afterEach, describe, expect, test, vi} from 'vitest';
 import {page, userEvent} from 'vitest/browser';
 
 import type {ImageViewerItem} from '../src/image-viewer/handle.ts';
@@ -14,14 +15,25 @@ function drawing(fill: string): string {
 const ridge: ImageViewerItem = {
   src: `data:image/svg+xml,${encodeURIComponent(drawing('#4f6a78'))}`,
   alt: 'The ridge',
+  name: 'ridge.svg',
   width: 800,
   height: 500,
 };
 
 const lake: ImageViewerItem = {...ridge, alt: 'The lake'};
 
+const flowSource = 'flowchart LR\n  a --> b';
+
+const flow: ImageViewerItem = {
+  ...ridge,
+  alt: 'A flow from a to b',
+  name: 'flow.svg',
+  source: {text: flowSource, name: 'flow.mmd'},
+};
+
 interface ViewerProps {
   readonly zoom?: ImageViewerZoom;
+  readonly actions?: ReactNode;
 }
 
 /** Opens a viewer with every part on `pictures`, the first one shown. */
@@ -31,6 +43,7 @@ async function open(pictures: readonly ImageViewerItem[], props: ViewerProps = {
     <ImageViewer.Root handle={handle}>
       <ImageViewer.Popup zoom={props.zoom}>
         <ImageViewer.Picture />
+        <ImageViewer.Actions>{props.actions}</ImageViewer.Actions>
         <ImageViewer.Close />
         <ImageViewer.Previous />
         <ImageViewer.Next />
@@ -71,6 +84,10 @@ function wheel(x: number, y: number, init: WheelEventInit) {
     new WheelEvent('wheel', {clientX: x, clientY: y, bubbles: true, cancelable: true, ...init}),
   );
 }
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe('ImageViewer zoom', () => {
   test('is off by default: no zoom parts, and the mouse, the wheel and the keys leave the picture at fit', async () => {
@@ -219,5 +236,84 @@ describe('ImageViewer zoom', () => {
     await expect.element(page.getByRole('dialog', {name: 'The lake'})).toBeVisible();
     await expect.element(level()).toHaveTextContent('100%');
     expect(width()).toBe(800);
+  });
+});
+
+describe('ImageViewer actions', () => {
+  /** Catches the file a download saves, instead of saving it. */
+  function catchDownloads() {
+    const saved: {name: string; blob: Promise<Blob>}[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      saved.push({name: this.download, blob: fetch(this.href).then((file) => file.blob())});
+    });
+    return saved;
+  }
+
+  test('Download saves the picture under its name', async () => {
+    const saved = catchDownloads();
+    await open([ridge], {actions: <ImageViewer.Download />});
+    await userEvent.click(button('Download'));
+    await expect.poll(() => saved.length).toBe(1);
+    expect(saved[0]?.name).toBe('ridge.svg');
+    expect(await (await saved[0]?.blob)?.text()).toBe(drawing('#4f6a78'));
+  });
+
+  test('Download with several formats offers each file by name', async () => {
+    const saved = catchDownloads();
+    await open([flow], {
+      actions: <ImageViewer.Download formats={['image', 'png', 'source']} />,
+    });
+    await userEvent.click(button('Download'));
+    const names = page
+      .getByRole('menuitem')
+      .elements()
+      .map((item) => item.textContent);
+    expect(names).toEqual(['flow.svg', 'flow.png', 'flow.mmd']);
+
+    await userEvent.click(page.getByRole('menuitem', {name: 'flow.mmd'}));
+    await expect.poll(() => saved.length).toBe(1);
+    expect(await (await saved[0]?.blob)?.text()).toBe(flowSource);
+
+    await userEvent.click(button('Download'));
+    await userEvent.click(page.getByRole('menuitem', {name: 'flow.png'}));
+    await expect.poll(() => saved.length).toBe(2);
+    expect(saved[1]?.name).toBe('flow.png');
+    expect((await saved[1]?.blob)?.type).toBe('image/png');
+  });
+
+  test('Escape closes the Download menu, not the viewer', async () => {
+    await open([flow], {actions: <ImageViewer.Download formats={['image', 'source']} />});
+    await userEvent.click(button('Download'));
+    await expect.element(page.getByRole('menu')).toBeVisible();
+    await userEvent.keyboard('{Escape}');
+    await expect.element(page.getByRole('menu')).not.toBeInTheDocument();
+    await expect.element(page.getByRole('dialog')).toBeVisible();
+  });
+
+  test('Download leaves out the source of a picture without one', async () => {
+    await open([ridge], {actions: <ImageViewer.Download formats={['image', 'source']} />});
+    await userEvent.click(button('Download'));
+    // One format left: a button, no menu.
+    await expect.element(page.getByRole('menu')).not.toBeInTheDocument();
+  });
+
+  test('CopySource copies the source, and shows only with one', async () => {
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+    await open([flow, ridge], {actions: <ImageViewer.CopySource />});
+    await userEvent.click(button('Copy source'));
+    expect(writeText).toHaveBeenCalledWith(flowSource);
+
+    await userEvent.click(button('Next image'));
+    await expect.element(page.getByRole('dialog', {name: 'The ridge'})).toBeVisible();
+    await expect.element(button('Copy source')).not.toBeInTheDocument();
+  });
+
+  test('buttons of your own in Actions are in its group', async () => {
+    await open([ridge], {actions: <button type="button">Share</button>});
+    await expect
+      .element(page.getByRole('group', {name: 'Actions'}).getByRole('button', {name: 'Share'}))
+      .toBeVisible();
   });
 });

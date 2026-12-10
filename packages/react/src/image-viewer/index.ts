@@ -1,3 +1,8 @@
+export {
+  ImageViewerActions as Actions,
+  ImageViewerCopySource as CopySource,
+  ImageViewerDownload as Download,
+} from './actions.tsx';
 export {createHandle} from './handle.ts';
 export {
   ImageViewerClose as Close,

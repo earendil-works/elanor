@@ -257,6 +257,15 @@
     transition: opacity var(--semantic-transition-fade);
   }
 
+  /* Beside Close. */
+  .actions {
+    inset-block-start: var(--image-viewer-edge-block);
+    inset-inline-end: calc(
+      var(--image-viewer-edge-inline) + var(--semantic-dimension-size-large) +
+        var(--semantic-dimension-space-gap-x-small)
+    );
+  }
+
   .zoomBar {
     inset-block-end: var(--image-viewer-edge-block-end);
     inset-inline: 0;
@@ -324,11 +333,15 @@
       block-size: var(--semantic-dimension-size-x-large);
     }
 
-    .close {
+    .close,
+    .actions {
       inset-block-start: calc(
         var(--image-viewer-edge-block) -
           (var(--semantic-dimension-size-x-large) - var(--semantic-dimension-size-large)) / 2
       );
+    }
+
+    .close {
       inset-inline-end: calc(
         var(--image-viewer-edge-inline) -
           (var(--semantic-dimension-size-x-large) - var(--semantic-dimension-size-large)) / 2
@@ -338,6 +351,13 @@
     /* The 48px targets touch; their fills keep 8px apart. */
     .group {
       gap: 0;
+    }
+
+    .actions {
+      inset-inline-end: calc(
+        var(--image-viewer-edge-inline) + var(--semantic-dimension-size-large) +
+          (var(--semantic-dimension-size-x-large) - var(--semantic-dimension-size-large)) / 2
+      );
     }
 
     .zoomBar {

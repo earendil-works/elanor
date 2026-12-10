@@ -12,6 +12,20 @@ export interface ImageViewerItem {
   readonly width: number;
   /** Its height in px. */
   readonly height: number;
+  /**
+   * The filename `Download` saves it as, such as `ridge.jpg`. Defaults to the end of an `http`
+   * or `https` `src`'s path, else `image`.
+   */
+  readonly name?: string | undefined;
+  /** The text it's drawn from, such as a diagram's Mermaid code: for CopySource and Download. */
+  readonly source?: ImageViewerSource | undefined;
+}
+
+/** The text a picture is drawn from. */
+export interface ImageViewerSource {
+  readonly text: string;
+  /** The filename `Download` saves it as, such as `flow.mmd`. */
+  readonly name: string;
 }
 
 /** All the pictures to step through, and the index of the first one shown. */

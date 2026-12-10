@@ -536,7 +536,14 @@ export type {
   ImageViewerHandle,
   ImageViewerPayload,
   ImageViewerItem,
+  ImageViewerSource,
 } from './image-viewer/handle.ts';
+export type {
+  ImageViewerActionsProps,
+  ImageViewerCopySourceProps,
+  ImageViewerDownloadProps,
+} from './image-viewer/actions.tsx';
+export type {ImageViewerDownloadFormat} from './image-viewer/download.ts';
 export type {ImageViewerZoom} from './image-viewer/zoom.ts';
 export type {
   ImageViewerZoomButtonProps,
