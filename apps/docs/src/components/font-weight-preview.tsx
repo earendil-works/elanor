@@ -6,29 +6,23 @@ import {
 } from '@earendil-works/elanor-react';
 import {useState} from 'react';
 
+import type {VariableFontSpecimen} from '../lib/fonts.ts';
 import {FontSpecimen} from './font-specimen.tsx';
 
 interface FontWeightPreviewProps {
   /** The CSS `font-family` name. */
   readonly family: string;
   readonly sample: string;
-  /** The weights to choose from. */
-  readonly stops: readonly number[];
-  /** The weight selected first, one of `stops`. */
-  readonly regular: number;
-  /** Whether the family has italic faces. */
-  readonly italic: boolean;
+  readonly specimen: VariableFontSpecimen;
 }
 
-/** A variable font's specimen at the weight, and style, the reader picks. The fonts page hydrates it. */
+/** A variable font's specimen at the weight and style the reader picks; the fonts page hydrates it in view. */
 export function FontWeightPreview({
   family,
   sample,
-  stops,
-  regular,
-  italic,
+  specimen,
 }: FontWeightPreviewProps): React.JSX.Element {
-  const [weight, setWeight] = useState([String(regular)]);
+  const [weight, setWeight] = useState([String(specimen.regular)]);
   const [slanted, setSlanted] = useState(false);
 
   return (
@@ -41,13 +35,13 @@ export function FontWeightPreview({
             if (next.length > 0) setWeight(next);
           }}
         >
-          {stops.map((stop) => (
+          {specimen.stops.map((stop) => (
             <SegmentedControl.Item key={stop} value={String(stop)}>
               {stop}
             </SegmentedControl.Item>
           ))}
         </SegmentedControl.Root>
-        {italic ? (
+        {specimen.italic ? (
           <SelectionControlAndLabel
             control={
               <Switch.Root checked={slanted} onCheckedChange={setSlanted}>

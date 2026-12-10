@@ -58,20 +58,22 @@ export interface FontFace {
   readonly synthesized: boolean;
 }
 
+/** A variable font: the sample at one of `stops`, `regular` first, upright or, with `italic`, slanted. */
+export interface VariableFontSpecimen {
+  readonly kind: 'variable';
+  readonly stops: readonly number[];
+  readonly regular: number;
+  readonly italic: boolean;
+}
+
+/** Static fonts: the sample once per face. */
+export interface StaticFontSpecimen {
+  readonly kind: 'static';
+  readonly faces: readonly FontFace[];
+}
+
 /** How the page shows a family's weights. */
-export type FontSpecimen =
-  | {
-      /** A variable font: the sample at one of `stops`, `regular` first, upright or, with `italic`, slanted. */
-      readonly kind: 'variable';
-      readonly stops: readonly number[];
-      readonly regular: number;
-      readonly italic: boolean;
-    }
-  | {
-      /** Static fonts: the sample once per face. */
-      readonly kind: 'static';
-      readonly faces: readonly FontFace[];
-    };
+export type FontSpecimen = VariableFontSpecimen | StaticFontSpecimen;
 
 /** The text styles and family tokens that use a family in one brand. */
 export interface FontUsage {

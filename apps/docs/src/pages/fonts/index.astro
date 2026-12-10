@@ -31,10 +31,8 @@ const usageLines = await highlight(fontsUsage, 'css');
             <FontWeightPreview
               family={family.name}
               sample={family.sample}
-              stops={family.specimen.stops}
-              regular={family.specimen.regular}
-              italic={family.specimen.italic}
-              client:load
+              specimen={family.specimen}
+              client:visible
             />
           ) : (
             <FontFaces family={family} faces={family.specimen.faces} />
