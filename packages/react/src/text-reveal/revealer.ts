@@ -305,12 +305,14 @@ export class Revealer {
     this.#painted = this.#visible;
     this.#set(this.#hidden, this.#visible, this.#total);
     const step = this.#pace.fade / FADES.length;
+    const fading: [from: number, to: number][] = [];
     for (const [index, range] of this.#fades.entries()) {
       const from = this.#pointAt(now - (index + 1) * step);
       const to = this.#pointAt(now - index * step);
       this.#set(range, from, to);
-      if (to > from) this.#tint(from, to);
+      if (to > from) fading.push([from, to]);
     }
+    this.#tint(fading);
   }
 
   /** Sets `range` from text offset `from` to `to`. */
@@ -331,17 +333,23 @@ export class Revealer {
   }
 
   /**
-   * Gives the elements whose letters between `from` and `to` fade their own color, which the
-   * fade's steps mix with transparency: in Chromium, `currentColor` in a highlight is the
-   * highlight's own color, not the text's.
+   * Gives the elements whose letters fade their own color, which the fade's steps mix with
+   * transparency: in Chromium, `currentColor` in a highlight is the highlight's own color, not
+   * the text's. Reads every color before it writes one.
    */
-  #tint(from: number, to: number): void {
-    for (let index = this.#nodeAt(from); index < this.#texts.length; index++) {
-      if (this.#starts[index]! >= to) break;
-      const element = this.#texts[index]!.parentElement;
-      if (!element || this.#tinted.has(element)) continue;
+  #tint(fading: readonly (readonly [from: number, to: number])[]): void {
+    const elements = new Set<HTMLElement>();
+    for (const [from, to] of fading) {
+      for (let index = this.#nodeAt(from); index < this.#texts.length; index++) {
+        if (this.#starts[index]! >= to) break;
+        const element = this.#texts[index]!.parentElement;
+        if (element && !this.#tinted.has(element)) elements.add(element);
+      }
+    }
+    const colors = [...elements].map((element) => getComputedStyle(element).color);
+    for (const [index, element] of [...elements].entries()) {
       this.#tinted.add(element);
-      element.style.setProperty('--text-reveal-color', getComputedStyle(element).color);
+      element.style.setProperty('--text-reveal-color', colors[index]!);
     }
   }
 
