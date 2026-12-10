@@ -54,7 +54,7 @@ interface Sample extends Point {
   readonly time: number;
 }
 
-/** The picture's zoom: its scale, and its offset (px) from the centre of the stage. */
+/** The picture's zoom: its scale, and its offset (px) from its place at rest. */
 interface View {
   readonly scale: number;
   readonly x: number;
@@ -115,7 +115,7 @@ export interface ZoomLevel {
 export interface Gestures {
   /** Call when another picture became current: track at rest, unzoomed. */
   readonly reset: () => void;
-  /** One step of the zoom ladder in or out, or back to fit, around the stage's center. */
+  /** One step of the zoom ladder in or out, or back to fit, around the picture's center at rest. */
   readonly zoom: (to: 'in' | 'out' | 'fit') => void;
   /** Pans a zoomed picture an arrow key's distance; false, doing nothing, when not zoomed. */
   readonly pan: (x: -1 | 0 | 1, y: -1 | 0 | 1) => boolean;
@@ -140,6 +140,9 @@ export function attachGestures(picture: HTMLElement, host: GestureHost): Gesture
   /** The stage's rect and the picture's rest size, read as a gesture starts. */
   let stage = new DOMRect();
   let box: Size = {width: 0, height: 0};
+  /** The picture's center at rest, which the zoom scales around: off the stage's center where the
+   * room kept for the controls above differs from the room below. */
+  let origin: Point = {x: 0, y: 0};
   let limits: ZoomLimits = zoomLimits('off', 1);
   /** Mouse, trackpad and keyboard zoom: on with a zoom option other than `"off"`. */
   const desktop = () => host.zoomOption() !== 'off';
@@ -237,6 +240,13 @@ export function attachGestures(picture: HTMLElement, host: GestureHost): Gesture
     stage = picture.getBoundingClientRect();
     const current = host.box();
     box = {width: current?.offsetWidth ?? 0, height: current?.offsetHeight ?? 0};
+    // The zoom layer's center by its layout, which its transform doesn't change: its origin.
+    const layer = host.zoom();
+    const slot = layer?.offsetParent?.getBoundingClientRect() ?? stage;
+    origin = {
+      x: slot.left + (layer?.offsetLeft ?? 0) + (layer?.offsetWidth ?? 0) / 2,
+      y: slot.top + (layer?.offsetTop ?? 0) + (layer?.offsetHeight ?? 0) / 2,
+    };
     limits = zoomLimits(host.zoomOption(), box.width / host.ownWidth() || 1);
   };
   const report = () => {
@@ -244,25 +254,28 @@ export function attachGestures(picture: HTMLElement, host: GestureHost): Gesture
   };
   const within = (scale: number) => Math.min(limits.max, Math.max(limits.min, scale));
 
-  /** Keeps a zoomed picture's edges outside the stage's where it's larger than the stage. */
+  /**
+   * Keeps a zoomed picture's edges outside the stage's where it's larger than the stage, and at
+   * its place at rest where it isn't.
+   */
   const clamp = (next: View): View => {
-    const maxX = Math.max(0, (box.width * next.scale - stage.width) / 2);
-    const maxY = Math.max(0, (box.height * next.scale - stage.height) / 2);
+    const edges = (offset: number, size: number, start: number, end: number, center: number) => {
+      const half = (size * next.scale) / 2;
+      if (half * 2 <= end - start) return 0;
+      return Math.min(start - center + half, Math.max(end - center - half, offset));
+    };
     return {
       scale: next.scale,
-      x: Math.min(maxX, Math.max(-maxX, next.x)),
-      y: Math.min(maxY, Math.max(-maxY, next.y)),
+      x: edges(next.x, box.width, stage.left, stage.right, origin.x),
+      y: edges(next.y, box.height, stage.top, stage.bottom, origin.y),
     };
   };
-  /** Zooms to `scale` keeping `at` (from the stage's centre) where it is on screen. */
+  /** Zooms to `scale` keeping `at` (from the picture's center at rest) where it is on screen. */
   const zoomAround = (from: View, scale: number, at: Point): View => {
     const ratio = scale / from.scale;
     return {scale, x: at.x - (at.x - from.x) * ratio, y: at.y - (at.y - from.y) * ratio};
   };
-  const centred = (point: Point): Point => ({
-    x: point.x - stage.left - stage.width / 2,
-    y: point.y - stage.top - stage.height / 2,
-  });
+  const centred = (point: Point): Point => ({x: point.x - origin.x, y: point.y - origin.y});
   /**
    * Speed (px/ms) from the oldest sample within SAMPLE_AGE of the release to the last move: 0 if
    * the finger had stopped. Measured to the last move, not the release, so a late release
@@ -587,8 +600,8 @@ export function attachGestures(picture: HTMLElement, host: GestureHost): Gesture
     const factor = event.scale / trackpadScale;
     trackpadScale = event.scale;
     const at = centred({
-      x: event.clientX ?? stage.left + stage.width / 2,
-      y: event.clientY ?? stage.top + stage.height / 2,
+      x: event.clientX ?? origin.x,
+      y: event.clientY ?? origin.y,
     });
     hold(host.zoom());
     view = clamp(zoomAround(view, within(view.scale * factor), at));

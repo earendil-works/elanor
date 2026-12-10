@@ -87,15 +87,29 @@
     container-type: size;
   }
 
-  /* At rest the picture keeps clear of the controls above and below it, with the same room on
-     both sides so it stays centered; zoomed in, it may go under them. */
-  .popup:has(.close, .count, .group) .slot {
-    /* stylelint-disable design-tokens/token-property-compatibility -- The controls' height and edge. */
-    padding-block: calc(
-      max(var(--image-viewer-edge-block), var(--image-viewer-edge-block-end)) +
-        var(--semantic-dimension-size-large) + var(--semantic-dimension-space-padding-small)
+  /* At rest the picture keeps clear of the controls at the top and of the zoom bar; zoomed in, it
+     may go under them. */
+  /* stylelint-disable design-tokens/token-property-compatibility -- The controls' height and edge. */
+  .popup:has(.close, .count, .actions) .slot {
+    padding-block-start: calc(
+      var(--image-viewer-edge-block) + var(--semantic-dimension-size-large) +
+        var(--semantic-dimension-space-padding-small)
     );
-    /* stylelint-enable design-tokens/token-property-compatibility */
+  }
+
+  .popup:has(.zoomBar) .slot {
+    padding-block-end: calc(
+      var(--image-viewer-edge-block-end) + var(--semantic-dimension-size-large) +
+        var(--semantic-dimension-space-padding-small)
+    );
+  }
+  /* stylelint-enable design-tokens/token-property-compatibility */
+
+  /* Too short to spare the zoom bar's room, as a phone on its side: the bar may cover the foot. */
+  @media (max-height: 30rem) {
+    .popup:has(.zoomBar) .slot {
+      padding-block-end: var(--semantic-dimension-space-padding-x-large);
+    }
   }
 
   /* Keep the picture clear of Previous and Next where they show. */

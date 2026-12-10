@@ -32,7 +32,9 @@ const flow: ImageViewerItem = {
 };
 
 interface ViewerProps {
-  readonly zoom?: ImageViewerZoomOption;
+  readonly zoom?: ImageViewerZoomOption | undefined;
+  /** Leaves out the Zoom group. */
+  readonly zoomBar?: false | undefined;
   readonly renderItem?: (item: ImageViewerItem) => ReactNode;
   readonly actions?: ReactNode;
   /** ZoomLevel's formatter. */
@@ -49,12 +51,14 @@ function viewer(handle: ImageViewerHandle, props: ViewerProps) {
         <ImageViewer.Close />
         <ImageViewer.Previous />
         <ImageViewer.Next />
-        <ImageViewer.Zoom>
-          <ImageViewer.ZoomOut />
-          <ImageViewer.ZoomLevel>{props.level}</ImageViewer.ZoomLevel>
-          <ImageViewer.ZoomIn />
-          <ImageViewer.ZoomReset />
-        </ImageViewer.Zoom>
+        {props.zoomBar === false ? null : (
+          <ImageViewer.Zoom>
+            <ImageViewer.ZoomOut />
+            <ImageViewer.ZoomLevel>{props.level}</ImageViewer.ZoomLevel>
+            <ImageViewer.ZoomIn />
+            <ImageViewer.ZoomReset />
+          </ImageViewer.Zoom>
+        )}
       </ImageViewer.Popup>
     </ImageViewer.Root>
   );
@@ -232,22 +236,34 @@ describe('ImageViewer zoom', () => {
     expect(width()).toBe(800);
   });
 
-  test('Ctrl with the wheel zooms at the pointer, keeping the point under it', async () => {
-    await open([ridge], {zoom: {}});
-    // Zoomed in first, so the picture's edges stay outside the stage's and don't hold it back.
-    await userEvent.keyboard('++');
-    await expect.element(level()).toHaveTextContent('200%');
-    const before = shown().getBoundingClientRect();
-    const x = innerWidth / 2 + 100;
-    const y = innerHeight / 2 + 50;
-    for (let turn = 0; turn < 3; turn++) wheel(x, y, {deltaY: -10, ctrlKey: true});
-    await expect.poll(width).toBeGreaterThan(1600);
+  test.each([
+    {controls: 'above and below', zoomBar: undefined},
+    // So the picture's place at rest is off the stage's center.
+    {controls: 'only above', zoomBar: false},
+  ] as const)(
+    'Ctrl with the wheel zooms at the pointer, keeping the point under it, with controls $controls',
+    async ({zoomBar}) => {
+      await open([ridge], {zoom: {}, zoomBar});
+      // Zoomed in first, so the picture's edges stay outside the stage's and don't hold it back.
+      await userEvent.keyboard('++');
+      await expect.poll(width).toBe(1600);
+      const before = shown().getBoundingClientRect();
+      const x = innerWidth / 2 + 100;
+      const y = innerHeight / 2 + 50;
+      for (let turn = 0; turn < 3; turn++) wheel(x, y, {deltaY: -10, ctrlKey: true});
+      await expect.poll(width).toBeGreaterThan(1600);
 
-    const after = shown().getBoundingClientRect();
-    expect((x - after.left) / after.width).toBeCloseTo((x - before.left) / before.width, 3);
-    expect((y - after.top) / after.height).toBeCloseTo((y - before.top) / before.height, 3);
-    // Shown once the wheel has settled.
-    await expect.element(level()).toHaveTextContent(`${Math.round(after.width / 8)}%`);
+      const after = shown().getBoundingClientRect();
+      expect((x - after.left) / after.width).toBeCloseTo((x - before.left) / before.width, 3);
+      expect((y - after.top) / after.height).toBeCloseTo((y - before.top) / before.height, 3);
+    },
+  );
+
+  test('ZoomLevel says the zoom once the wheel has settled', async () => {
+    await open([ridge], {zoom: {}});
+    wheel(innerWidth / 2, innerHeight / 2, {deltaY: -30, ctrlKey: true});
+    await expect.poll(width).toBeGreaterThan(800);
+    await expect.element(level()).toHaveTextContent(`${Math.round(width() / 8)}%`);
   });
 
   test('ZoomLevel shows the zoom in every frame of a wheel, and its status says it once it settles', async () => {
@@ -710,39 +726,77 @@ describe('ImageViewer flight', () => {
 });
 
 describe('ImageViewer layout', () => {
-  /** A picture taller than the stage, so it fits by its height. */
-  const tall: ImageViewerItem = {...ridge, alt: 'A tall picture', width: 400, height: 1000};
-
-  /** Whether the picture at rest keeps clear of Close, Download and the zoom buttons. */
-  function clear() {
-    const picture = shown().getBoundingClientRect();
-    const above = ['Close', 'Download'].map((name) =>
-      button(name).element().getBoundingClientRect(),
+  /** Close's and Download's bottom edge. */
+  const controlsAbove = () =>
+    Math.max(
+      ...['Close', 'Download'].map((name) => button(name).element().getBoundingClientRect().bottom),
     );
-    const below = page.getByRole('group', {name: 'Zoom'}).element().getBoundingClientRect();
-    return {
-      above: Math.max(...above.map((control) => control.bottom)) <= picture.top,
-      below: picture.bottom <= below.top,
-    };
-  }
 
-  test('a picture that fits keeps clear of the controls above and below it', async () => {
-    await open([tall], {zoom: {}, actions: <ImageViewer.Download />});
-    expect(clear()).toEqual({above: true, below: true});
-  });
-
-  test('on a phone too', async () => {
-    await page.viewport(390, 812);
-    await cdp().send('Emulation.setTouchEmulationEnabled', {enabled: true, maxTouchPoints: 1});
-    try {
-      await open([{...tall, width: 380, height: 805}], {
-        zoom: {},
-        actions: <ImageViewer.Download />,
-      });
-      expect(clear()).toEqual({above: true, below: true});
-    } finally {
-      await cdp().send('Emulation.setTouchEmulationEnabled', {enabled: false});
-      await page.viewport(1024, 768);
-    }
-  });
+  test.each([
+    {
+      where: 'a desktop',
+      size: [1024, 768],
+      touch: false,
+      zoom: {},
+      label: 'on',
+      below: 'the zoom bar',
+    },
+    {
+      where: 'a desktop',
+      size: [1024, 768],
+      touch: false,
+      zoom: 'off',
+      label: 'off',
+      below: 'a margin',
+    },
+    {
+      where: 'a portrait phone',
+      size: [390, 812],
+      touch: true,
+      zoom: {},
+      label: 'on',
+      below: 'the zoom bar',
+    },
+    {
+      where: 'a portrait phone',
+      size: [390, 812],
+      touch: true,
+      zoom: 'off',
+      label: 'off',
+      below: 'a margin',
+    },
+    // Too short to spare the zoom bar's room.
+    {
+      where: 'a landscape phone',
+      size: [844, 390],
+      touch: true,
+      zoom: {},
+      label: 'on',
+      below: 'a margin',
+    },
+  ] as const)(
+    'on $where with zoom $label, a picture that fits by its height keeps clear of the controls above it and keeps $below below it',
+    async ({size: [width, height], touch, zoom, below}) => {
+      await page.viewport(width, height);
+      await cdp().send('Emulation.setTouchEmulationEnabled', {enabled: touch, maxTouchPoints: 1});
+      try {
+        await open([{...ridge, alt: 'A tall picture', width: 400, height: 1000}], {
+          zoom,
+          actions: <ImageViewer.Download />,
+        });
+        const picture = shown().getBoundingClientRect();
+        expect(picture.top).toBeGreaterThanOrEqual(controlsAbove());
+        if (below === 'the zoom bar') {
+          const bar = page.getByRole('group', {name: 'Zoom'}).element().getBoundingClientRect();
+          expect(picture.bottom).toBeLessThanOrEqual(bar.top);
+        } else {
+          // No room kept for a zoom bar: no more than the margin, less than a control's height.
+          expect(innerHeight - picture.bottom).toBeLessThan(40);
+        }
+      } finally {
+        await cdp().send('Emulation.setTouchEmulationEnabled', {enabled: false});
+        await page.viewport(1024, 768);
+      }
+    },
+  );
 });

@@ -35,13 +35,15 @@ export function aim(slot: HTMLElement, flight: HTMLElement, thumbnail: Element |
     return;
   }
   const to = thumbnail.getBoundingClientRect();
-  // The slot's centre is the box's, and the slot has no transform of its own.
   const width = flight.offsetWidth;
   const height = flight.offsetHeight;
+  // The box's center at rest: its zoom layer's, by its layout, which the zoom's transform doesn't
+  // change. The slot has no transform of its own.
+  const layer = flight.parentElement ?? slot;
   const around = slot.getBoundingClientRect();
   const scale = Math.max(to.width / width, to.height / height);
-  const x = to.left + to.width / 2 - (around.left + around.width / 2);
-  const y = to.top + to.height / 2 - (around.top + around.height / 2);
+  const x = to.left + to.width / 2 - (around.left + layer.offsetLeft + layer.offsetWidth / 2);
+  const y = to.top + to.height / 2 - (around.top + layer.offsetTop + layer.offsetHeight / 2);
   // The clip is in the box's own px, before the scale.
   const insetX = Math.max(0, (width - to.width / scale) / 2);
   const insetY = Math.max(0, (height - to.height / scale) / 2);
