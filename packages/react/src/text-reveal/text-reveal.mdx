@@ -71,6 +71,8 @@ if (revealing) return null;
 
 For a complete text there before, it turns `false` as the Root mounts, before the page paints, so its footer shows with the text. In HTML rendered on the server, it's `true`.
 
+While the page is in the background, the browser runs no animation frames. The reveal can't end then, so `useRevealing` stays `true` until the page comes back.
+
 ## The reveal contract
 
 The reveal reads attributes from the text's elements. Elanor Markdown's default components set them. Set them on your own elements:
