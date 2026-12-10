@@ -112,6 +112,10 @@ const formulas = katexMath(loadKatex, {trustedTypesPolicy: policy});
 
 Without either policy, formulas and diagrams show their source and report why once, and the rest of the text renders. A part whose policy throws, or gives a string where the page takes none, shows its source too.
 
+### A page's CSP
+
+A page whose CSP allows only its own style sheets, such as `style-src 'self'` without `'unsafe-inline'`, drops the `style` attributes in markup. KaTeX's HTML and Pele's SVG draw with them: a fraction's lines would stack on one another, and a diagram's shapes would fill black. So `Formula` and `Diagram` move each `style` attribute of their markup to the element's `style` once it's in the page, where such a CSP applies it. They're the markup's own styles: `Diagram` checks a drawing's before it goes in. Load `markdown.css` and KaTeX's style sheet from your own origin, as such a CSP requires.
+
 ## Tables
 
 A column whose widest text has up to 24 characters, in the first column, or 16, in the others, stays on one line (`data-fit="line"`). A column with longer text wraps, at least that wide (`data-fit="wrap"`). A wide CJK character or an emoji counts as two.

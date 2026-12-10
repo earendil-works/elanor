@@ -1,4 +1,4 @@
-import {useEffect, useMemo, useRef} from 'react';
+import {useEffect, useLayoutEffect, useMemo, useRef, type RefObject} from 'react';
 
 import type {TrustedMarkup, TrustedTypesPolicy} from '../engines/index.ts';
 
@@ -62,6 +62,27 @@ export function useInserted(
   }, [markup, policy, check, refused]);
   useReportedOnce(inserted?.refusal ?? null);
   return inserted;
+}
+
+/**
+ * A ref for the element a part inserts `markup` into. Once the markup is in, each `style` attribute
+ * in it, and the part's own, is set again through its element's `style`: a page whose CSP allows no
+ * `'unsafe-inline'` styles drops styles written in markup, also in server-rendered HTML, and
+ * applies those set through the CSSOM. They're the markup's own styles, which whatever checked the
+ * markup has checked, and the part's, which keep the markup in its box. Runs again when the markup
+ * changes.
+ */
+export function useStylesApplied<Part extends Element>(markup: unknown): RefObject<Part | null> {
+  const part = useRef<Part>(null);
+  useLayoutEffect(() => {
+    const own = part.current?.hasAttribute('style') === true ? [part.current] : [];
+    for (const element of [...own, ...(part.current?.querySelectorAll('[style]') ?? [])]) {
+      if (!('style' in element) || !(element.style instanceof CSSStyleDeclaration)) continue;
+      // Set through the CSSOM, the declarations write the attribute again, in its place.
+      element.style.cssText = element.getAttribute('style') ?? '';
+    }
+  }, [markup]);
+  return part;
 }
 
 /**

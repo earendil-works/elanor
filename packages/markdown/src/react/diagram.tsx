@@ -4,7 +4,7 @@ import type {DiagramEngine} from '../engines/index.ts';
 import {CodeBlock} from './code-block.tsx';
 import type {MarkdownDiagramProps} from './components.ts';
 import {useDrawing} from './drawing.ts';
-import {useInserted, useReportedOnce} from './inserted.ts';
+import {useInserted, useReportedOnce, useStylesApplied} from './inserted.ts';
 import {checkedSvg, svgRisk} from './svg-check.ts';
 
 import styles from './markdown.module.css';
@@ -72,6 +72,7 @@ export function Diagram({source, engine, label = 'Diagram'}: DiagramProps) {
     checkedAgain,
     'The page refused a diagram’s drawing, so it shows as its source.',
   );
+  const drawn = useStylesApplied<HTMLElement>(inserted?.html ?? null);
   return checked !== null &&
     checked.risk === null &&
     inserted !== null &&
@@ -88,6 +89,7 @@ export function Diagram({source, engine, label = 'Diagram'}: DiagramProps) {
       aria-describedby={checked.describedBy ?? undefined}
       data-state="drawn"
       data-reveal="whole"
+      ref={drawn}
       dangerouslySetInnerHTML={{__html: inserted.html}}
     />
   ) : (

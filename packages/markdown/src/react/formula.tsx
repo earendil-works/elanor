@@ -3,7 +3,7 @@ import {InlineCode} from '@earendil-works/elanor-react';
 import type {MathEngine} from '../engines/index.ts';
 import type {MarkdownMathProps} from './components.ts';
 import {useDrawing} from './drawing.ts';
-import {useInserted} from './inserted.ts';
+import {useInserted, useStylesApplied} from './inserted.ts';
 
 import styles from './markdown.module.css';
 
@@ -40,6 +40,7 @@ export function Formula({tex, layout, engine}: FormulaProps) {
     'The page refused a formula’s HTML, so it shows as its TeX.',
   );
   const shown = inserted !== null && inserted.refusal === null ? inserted.html : null;
+  const drawn = useStylesApplied<HTMLSpanElement>(shown);
   const delimiter = layout === 'inline' ? '$' : '$$';
   const attributes = {
     className: layout === 'display' ? styles.display : undefined,
@@ -49,7 +50,7 @@ export function Formula({tex, layout, engine}: FormulaProps) {
   };
   // A span also for a formula on its own: one in a line of text is inside a paragraph.
   return shown !== null ? (
-    <span {...attributes} dangerouslySetInnerHTML={{__html: shown}} />
+    <span {...attributes} ref={drawn} dangerouslySetInnerHTML={{__html: shown}} />
   ) : (
     <span {...attributes}>
       <InlineCode>{tex}</InlineCode>

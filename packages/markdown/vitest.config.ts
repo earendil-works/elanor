@@ -22,6 +22,9 @@ const inBrowser = (browser: 'chromium' | 'webkit') => ({
   instances: [{browser}],
 });
 
+/** Pele and what it loads for each kind of diagram, and KaTeX, bundled before the tests run. */
+const bundledFirst = {include: ['pele/lazy', 'katex']};
+
 export default defineConfig({
   // Elanor's components from their source, as the docs read them in development: no build first.
   // Tests in Node resolve through the SSR environment, which takes its own conditions.
@@ -45,8 +48,7 @@ export default defineConfig({
       {
         // What needs a browser's parser, layout or CSS.
         extends: true,
-        // Pele and what it loads for each kind of diagram, bundled before the tests run.
-        optimizeDeps: {include: ['pele/lazy']},
+        optimizeDeps: bundledFirst,
         resolve: {conditions: browserConditions},
         test: {
           name: 'browser',
@@ -57,12 +59,14 @@ export default defineConfig({
         },
       },
       {
-        // Where WebKit's HTML parser reads a drawing's markup as the SVG check does, or not.
+        // Where WebKit's HTML parser reads a drawing's markup as the SVG check does, or not, and
+        // where a page's CSP drops styles in markup.
         extends: true,
+        optimizeDeps: bundledFirst,
         resolve: {conditions: browserConditions},
         test: {
           name: 'webkit',
-          include: ['tests/browser/svg-check.test.ts'],
+          include: ['tests/browser/svg-check.test.ts', 'tests/browser/style-csp.test.ts'],
           sequence: {groupOrder: 0},
           testTimeout: browserTestTimeout,
           browser: inBrowser('webkit'),
