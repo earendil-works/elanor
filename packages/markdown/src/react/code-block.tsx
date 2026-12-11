@@ -115,8 +115,11 @@ function draftStore() {
     drafting = true;
     const done = (colors: HighlightedLines | null) => {
       drafting = false;
+      // React isn't told yet: the block's next render reads the new snapshot, so the colors come
+      // with the next text, and the timer tells React only if none does.
       last = {engine, language, code, colors};
       clearTimeout(timer);
+      if (listener === undefined) return;
       timer = setTimeout(() => listener?.(), lateColors);
       next();
     };
