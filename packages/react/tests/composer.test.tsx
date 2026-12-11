@@ -1,7 +1,8 @@
-import {createRef} from 'react';
+import {createRef, type ReactNode} from 'react';
 import {expect, test, vi} from 'vitest';
 import {page, userEvent} from 'vitest/browser';
 
+import * as Chip from '../src/chip/index.ts';
 import * as Composer from '../src/composer/index.ts';
 import type {
   ComposerActions,
@@ -10,6 +11,8 @@ import type {
   ComposerSuggestionTrigger,
   ComposerValue,
 } from '../src/index.ts';
+import {Mention} from '../src/mention/mention.tsx';
+import * as Tooltip from '../src/tooltip/index.ts';
 import {render} from './render.tsx';
 
 const toText = (value: ComposerValue) =>
@@ -247,3 +250,104 @@ test.each<{
   await expect.poll(() => draftIn(container).text).toBe(`Ask @${picks} `);
   await expect.element(page.getByRole('listbox', {name: 'People'})).not.toBeInTheDocument();
 });
+
+const longName =
+  'Maximiliane-Theodora-von-Wolkenstein-Rodeneck-Habsburg-Lothringen-Saxe-Coburg-Gotha';
+
+/** What `renderChip` returns around a mention of `name`. */
+const chips = {
+  'in a span': (name: string) => (
+    <span>
+      <Mention>{`@${name}`}</Mention>
+    </span>
+  ),
+  'in a tooltip trigger’s button': (name: string) => (
+    <Tooltip.Root>
+      <Tooltip.Trigger>
+        <Mention>{`@${name}`}</Mention>
+      </Tooltip.Trigger>
+    </Tooltip.Root>
+  ),
+  'after a short place': (name: string) => (
+    <Chip.Root variant="soft" density="compact">
+      <Chip.Label>to</Chip.Label>
+      <Mention>{`@${name}`}</Mention>
+    </Chip.Root>
+  ),
+  'after a medium place': (name: string) => (
+    <Chip.Root variant="soft" density="compact">
+      <Chip.Label>Weekly planning with the design and research teams</Chip.Label>
+      <Mention>{`@${name}`}</Mention>
+    </Chip.Root>
+  ),
+} satisfies Record<string, (name: string) => ReactNode>;
+
+/** Whether `part`'s text (a Mention's or a Chip.Label's) shows cut with an ellipsis. */
+const isCut = (part: Element | null) =>
+  !!part?.firstElementChild &&
+  part.firstElementChild.scrollWidth > part.firstElementChild.clientWidth;
+
+const isInside = (inner: DOMRect, outer: DOMRect) =>
+  inner.left >= outer.left - 0.5 && inner.right <= outer.right + 0.5;
+
+interface MentionLayout {
+  readonly chip: keyof typeof chips;
+  readonly name: string;
+  readonly width: number;
+  readonly dir: 'ltr' | 'rtl';
+  /** The parts that show cut with an ellipsis. */
+  readonly cut: readonly ('place' | 'name')[];
+}
+
+test.each<MentionLayout>([
+  ...(['in a span', 'in a tooltip trigger’s button'] as const).flatMap((chip) =>
+    ([568, 280] as const).flatMap((width) =>
+      (['ltr', 'rtl'] as const).flatMap((dir): MentionLayout[] => [
+        {chip, width, dir, name: 'pi', cut: []},
+        {chip, width, dir, name: 'mitsuhiko', cut: []},
+      ]),
+    ),
+  ),
+  // Not in a span: there, a long name stayed within its chip before the fix too.
+  ...([568, 280] as const).flatMap((width) =>
+    (['ltr', 'rtl'] as const).map((dir): MentionLayout => ({
+      chip: 'in a tooltip trigger’s button',
+      width,
+      dir,
+      name: longName,
+      cut: ['name'],
+    })),
+  ),
+  {chip: 'after a medium place', width: 568, dir: 'ltr', name: 'pi', cut: []},
+  {chip: 'after a medium place', width: 568, dir: 'rtl', name: 'pi', cut: []},
+  {chip: 'after a short place', width: 568, dir: 'ltr', name: longName, cut: ['name']},
+])(
+  'keeps a mention $chip within its chip, in a $width px $dir prompt: @$name',
+  async ({chip, name, width, dir, cut}) => {
+    const {container} = render(
+      <div dir={dir}>
+        <Composer.Root
+          toText={toText}
+          defaultValue={[{id: name, label: name}]}
+          renderChip={({label}) => chips[chip](label)}
+        >
+          <Composer.Prompt aria-label="Message" style={{inlineSize: width}} />
+        </Composer.Root>
+      </div>,
+    );
+    await expect.poll(() => container.querySelector('[data-mention]')).not.toBeNull();
+    await document.fonts.ready;
+    const prompt = page.getByRole('textbox', {name: 'Message'}).element();
+    const host = container.querySelector('[data-chip-content]');
+    const mention = container.querySelector('[data-mention]');
+    const box = mention?.getBoundingClientRect() ?? new DOMRect();
+    expect({
+      inChip: isInside(box, host?.getBoundingClientRect() ?? new DOMRect()),
+      inPrompt: isInside(box, prompt.getBoundingClientRect()),
+      cut: [
+        ...(isCut(mention?.previousElementSibling ?? null) ? ['place'] : []),
+        ...(isCut(mention) ? ['name'] : []),
+      ],
+    }).toEqual({inChip: true, inPrompt: true, cut});
+  },
+);
