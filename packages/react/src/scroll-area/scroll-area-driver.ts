@@ -366,6 +366,24 @@ export function createScrollArea(root: HTMLElement): Behavior {
     scrollTo(drag.axis, drag.scroll + (pointer - drag.pointer) * scrollPerPixel(drag.axis));
   }
 
+  // A wheel over a scrollbar scrolls the viewport along it, as Base UI's scrollbar does; at an edge,
+  // or across it, the page scrolls.
+  function onWheel(event: WheelEvent): void {
+    const axis = axisOf(event);
+    if (!axis || event.ctrlKey) return;
+    const along = vertical(axis.orientation);
+    const delta = along ? event.deltaY : event.deltaX;
+    if (delta === 0) return;
+    const max = maxScroll(axis.orientation);
+    // In right-to-left, `scrollLeft` runs from 0 down to `-max`.
+    const [low, high] = !along && rightToLeft() ? [-max, 0] : [0, max];
+    const position = along ? viewport.scrollTop : viewport.scrollLeft;
+    if ((delta < 0 && position <= low) || (delta > 0 && position >= high)) return;
+    event.preventDefault();
+    readerScrolling = true;
+    scrollTo(axis, Math.min(high, Math.max(low, position + delta)));
+  }
+
   function onPointerUp(event: PointerEvent): void {
     drag = null;
     const axis = axisOf(event);
@@ -423,6 +441,7 @@ export function createScrollArea(root: HTMLElement): Behavior {
   viewport.addEventListener('scroll', onScroll, {passive: true});
   for (const axis of axes) {
     axis.scrollbar.addEventListener('pointerdown', onPointerDown);
+    axis.scrollbar.addEventListener('wheel', onWheel, {passive: false});
     axis.scrollbar.addEventListener('pointermove', onPointerMove);
     axis.scrollbar.addEventListener('pointerup', onPointerUp);
     axis.scrollbar.addEventListener('pointercancel', onPointerUp);
@@ -454,6 +473,7 @@ export function createScrollArea(root: HTMLElement): Behavior {
       for (const axis of axes) {
         unobserveSize(axis.scrollbar);
         axis.scrollbar.removeEventListener('pointerdown', onPointerDown);
+        axis.scrollbar.removeEventListener('wheel', onWheel);
         axis.scrollbar.removeEventListener('pointermove', onPointerMove);
         axis.scrollbar.removeEventListener('pointerup', onPointerUp);
         axis.scrollbar.removeEventListener('pointercancel', onPointerUp);

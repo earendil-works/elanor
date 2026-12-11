@@ -172,6 +172,25 @@ describe('createScrollArea', () => {
     expect(viewport.hasAttribute('data-native-scrollbar-hidden')).toBe(false);
   });
 
+  test.each([
+    {at: 'start', from: 0, deltaX: 120, scrolled: 120, passedOn: false},
+    {at: 'end', from: 200, deltaX: 40, scrolled: 200, passedOn: true},
+  ])(
+    'a wheel over the horizontal scrollbar scrolls the viewport, and at an edge passes on to the page (from the $at)',
+    async ({from, deltaX, scrolled, passedOn}) => {
+      const {root, viewport, room, scrollTo} = mountStatic();
+      createScrollArea(root);
+      expect(room().x).toBe(200);
+      await scrollTo(from, 0);
+      const scrollbar = root.querySelector('[data-orientation="horizontal"]');
+      if (!scrollbar) throw new Error('No horizontal scrollbar.');
+      await expect.poll(() => getComputedStyle(scrollbar).display).not.toBe('none');
+      const wheel = new WheelEvent('wheel', {deltaX, bubbles: true, cancelable: true});
+      expect(scrollbar.dispatchEvent(wheel)).toBe(passedOn);
+      expect(viewport.scrollLeft).toBe(scrolled);
+    },
+  );
+
   test('carries on when Base UI registered the overflow distances first', async () => {
     for (const name of overflowVariables) {
       try {
