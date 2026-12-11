@@ -5,7 +5,7 @@ import {
   type CodeToken,
   type HighlightedLines,
 } from '@earendil-works/elanor-react';
-import {memo, use, useEffect, useRef, useState, type ReactNode} from 'react';
+import {memo, use, useEffect, useState, useSyncExternalStore, type ReactNode} from 'react';
 
 import type {HighlighterEngine} from '../engines/index.ts';
 import type {MarkdownCodeBlockProps} from './components.ts';
@@ -86,35 +86,99 @@ interface Draft {
 }
 
 /**
+ * How long (ms) a draft's colors wait for the next text to show with it, so a line that colors
+ * takes no render of its own while text streams in: about the longest delay that still reads as
+ * at once.
+ */
+const lateColors = 100;
+
+/**
+ * An open block's drafts. At most one is on its way: when it's back, the next colors the code as
+ * it is then, so lines that came meanwhile color together, and code in between never does. The
+ * last draft back shows with the block's next render, or `lateColors` after the first draft back
+ * that no render has shown.
+ */
+function draftStore() {
+  let wanted: Omit<Draft, 'colors'> | undefined;
+  let last: Draft | undefined;
+  let drafting = false;
+  let listener: (() => void) | undefined;
+  // Set while a draft back hasn't shown.
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  function stopTimer() {
+    clearTimeout(timer);
+    timer = undefined;
+  }
+
+  function next() {
+    if (drafting || listener === undefined || wanted === undefined) return;
+    const {engine, language, code} = wanted;
+    // No complete line yet: nothing to color.
+    if (code === '') return;
+    const same = last?.engine === engine && last.language === language;
+    // A language the highlighter doesn't color stays plain: no other line colors it either.
+    if (same && (last?.code === code || last?.colors === null)) return;
+    drafting = true;
+    const done = (colors: HighlightedLines | null) => {
+      drafting = false;
+      last = {engine, language, code, colors};
+      timer ??= setTimeout(() => {
+        timer = undefined;
+        listener?.();
+      }, lateColors);
+      next();
+    };
+    engine.draft(code, language).then(done, (error) => {
+      reportError(error);
+      done(null);
+    });
+  }
+
+  return {
+    subscribe(onChange: () => void) {
+      listener = onChange;
+      next();
+      return () => {
+        listener = undefined;
+        stopTimer();
+      };
+    },
+    snapshot: (): Draft | undefined => last,
+    /**
+     * After a render: the code to color now, `null` for a block that isn't open, and the draft the
+     * render showed.
+     */
+    rendered(
+      engine: HighlighterEngine<HighlightedLines>,
+      language: string,
+      code: string | null,
+      shown: Draft | undefined,
+    ) {
+      wanted = code === null ? undefined : {engine, language, code};
+      if (shown === last) stopTimer();
+      next();
+    },
+  };
+}
+
+const noDraft = () => undefined;
+
+/**
  * The colors of an open block's complete lines, `code`, or of fewer lines while they highlight; or
- * `undefined` before any. At most one draft is on its way: when it's back, the next colors the code
- * as it is then, so lines that came meanwhile color together, and code in between never does.
- * `code` is `null` for a block that isn't open.
+ * `undefined` before any. `code` is `null` for a block that isn't open.
  */
 function useDraft(
   engine: HighlighterEngine<HighlightedLines>,
   language: string,
   code: string | null,
 ): Draft | undefined {
-  const [draft, setDraft] = useState<Draft>();
-  const drafting = useRef(false);
-  useEffect(() => {
-    // No complete line yet: nothing to color.
-    if (code === null || code === '' || drafting.current) return;
-    const same = draft?.engine === engine && draft.language === language;
-    // A language the highlighter doesn't color stays plain: no other line colors it either.
-    if (same && (draft.code === code || draft.colors === null)) return;
-    drafting.current = true;
-    const done = (colors: HighlightedLines | null) => {
-      drafting.current = false;
-      // After an unmount, React ignores the update.
-      setDraft({engine, language, code, colors});
-    };
-    engine.draft(code, language).then(done, (error) => {
-      reportError(error);
-      done(null);
-    });
-  }, [engine, language, code, draft]);
+  const [drafts] = useState(draftStore);
+  const draft = useSyncExternalStore(drafts.subscribe, drafts.snapshot, noDraft);
+  useEffect(
+    () => drafts.rendered(engine, language, code, draft),
+    [drafts, engine, language, code, draft],
+  );
   return draft;
 }
 
