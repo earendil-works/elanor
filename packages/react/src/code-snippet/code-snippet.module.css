@@ -1,6 +1,7 @@
 @layer elanor.components {
   /* Code and actions align to the top, so a multi-line block keeps its action on the first line. */
   .root {
+    position: relative;
     box-sizing: border-box;
     display: flex;
     align-items: flex-start;
@@ -32,6 +33,18 @@
     margin: 0;
   }
 
+  /* A line has a control's paddings. The code line is as high as a button's text line, so the snippet
+     is as high as a button beside it (32px) without a set height. */
+  .root[data-variant='line'] .content {
+    padding-block: var(--semantic-dimension-space-control-padding-block-small);
+    padding-inline: var(--semantic-dimension-space-control-padding-inline-small);
+  }
+
+  .root[data-variant='line'] .actions {
+    margin-block: var(--semantic-dimension-space-control-padding-block-small);
+    margin-inline-end: var(--semantic-dimension-space-control-padding-inline-small);
+  }
+
   .code {
     display: block;
     font: var(--semantic-typography-code-primary);
@@ -39,7 +52,7 @@
   }
 
   /* The action slot is one code line tall, so an action centers on the first line, and a single
-     line stays centered in the block. A 24px button overhangs the 20px line into the padding. */
+     line stays centered in the block. A 24px button fills the 24px line. */
   .actions {
     display: inline-flex;
     flex: none;
@@ -51,12 +64,61 @@
     transition: opacity var(--semantic-transition-fade);
   }
 
-  /* With a mouse, actions show on hover, on keyboard focus, and while a copy button reports a copy
-     or a failure; touch screens always show them. */
+  /* With a mouse, actions show on hover and on keyboard focus, and fade out when the pointer leaves,
+     even while a copy button reports a copy. They reserve no room: they cover the end of the first
+     line on the snippet's fill, which starts with a fade, so the code runs the full width. The button
+     keeps the same distance to the end edge as to the top. Touch screens always show them, beside
+     the code. */
   @media (hover: hover) {
-    .root:not(:hover, :focus-within)
-      .actions:not(:has([data-copy-state]:not([data-copy-state='idle']))) {
+    .root:not(:hover, :has(:focus-visible)) .actions {
       opacity: var(--semantic-number-opacity-hidden);
+    }
+
+    .actions {
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline-end: 0;
+      /* Border-box and sized here, so an app's unlayered box-sizing reset changes nothing: one line
+         and its padding. */
+      box-sizing: border-box;
+      block-size: calc(1lh + 2 * var(--semantic-dimension-space-padding-medium));
+      margin: 0;
+      /* The button fills the line, so it keeps the block padding to the top and the end. */
+      padding: var(--semantic-dimension-space-padding-medium);
+      border-start-end-radius: inherit;
+      border-end-end-radius: inherit;
+      background: var(--semantic-color-background-fill-secondary);
+    }
+
+    .actions::before {
+      position: absolute;
+      inset-block: 0;
+      inset-inline-end: 100%;
+      inline-size: var(--semantic-dimension-size-x-small);
+      background: linear-gradient(
+        to right,
+        transparent,
+        var(--semantic-color-background-fill-secondary)
+      );
+      content: '';
+      pointer-events: none;
+    }
+
+    /* In a line, the overlay is as high as the snippet: the line and a control's small block
+       padding. The button keeps 4px to the top, the bottom and the end. */
+    .root[data-variant='line'] .actions {
+      block-size: calc(1lh + 2 * var(--semantic-dimension-space-control-padding-block-small));
+      margin: 0;
+      padding-block: var(--semantic-dimension-space-control-padding-block-small);
+      padding-inline-end: var(--semantic-dimension-space-control-padding-inline-x-small);
+    }
+
+    .actions:dir(rtl)::before {
+      background: linear-gradient(
+        to left,
+        transparent,
+        var(--semantic-color-background-fill-secondary)
+      );
     }
   }
 }

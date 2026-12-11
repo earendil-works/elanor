@@ -6,6 +6,8 @@ import {classes} from '../utils/class-names.ts';
 
 import styles from './code-snippet.module.css';
 
+export type CodeSnippetVariant = 'block' | 'line';
+
 export interface CodeSnippetProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
   readonly ref?: Ref<HTMLDivElement> | undefined;
   /** The code, rendered inside `<pre><code>`. */
@@ -17,6 +19,11 @@ export interface CodeSnippetProps extends Omit<HTMLAttributes<HTMLDivElement>, '
    * `fade` does. Off by default.
    */
   readonly fade?: boolean | undefined;
+  /**
+   * `line` holds one line, such as a command, with a control's paddings, so it is as high as a
+   * button beside it. `block` takes any number of lines.
+   */
+  readonly variant?: CodeSnippetVariant;
 }
 
 /**
@@ -24,10 +31,24 @@ export interface CodeSnippetProps extends Omit<HTMLAttributes<HTMLDivElement>, '
  * sideways in a [ScrollArea](/components/scroll-area/), left to right on every page. Renders
  * `data-code-snippet`, through which containers such as Prose space it.
  */
-export function CodeSnippet({ref, children, actions, fade, className, ...props}: CodeSnippetProps) {
+export function CodeSnippet({
+  ref,
+  children,
+  actions,
+  fade,
+  variant = 'block',
+  className,
+  ...props
+}: CodeSnippetProps) {
   const ScrollArea = useScrollAreaParts();
   return (
-    <div {...props} ref={ref} data-code-snippet="" className={classes(styles.root, className)}>
+    <div
+      {...props}
+      ref={ref}
+      data-code-snippet=""
+      data-variant={variant}
+      className={classes(styles.root, className)}
+    >
       {/* Code reads left to right, also on a right-to-left page, and so does its scrolling. */}
       <DirectionProvider direction="ltr">
         <ScrollArea.Root dir="ltr" className={styles.scrollArea}>

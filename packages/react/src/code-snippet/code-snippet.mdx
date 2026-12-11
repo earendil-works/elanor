@@ -18,13 +18,19 @@ import {CodeSnippet} from '@earendil-works/elanor-react';
 
 The snippet is a `div` that takes its props and `ref`. It holds the code, in `pre` and `code`, and the actions beside it.
 
-Code uses `semantic.typography.code.primary` in `semantic.color.text.code` on the `semantic.color.background.fill.secondary` fill, aligned to the left.
+Code uses `semantic.typography.code.primary`, the size and line height of `semantic.typography.ui.primary`, in `semantic.color.text.code` on the `semantic.color.background.fill.secondary` fill, aligned to the left.
 
 ## Copy action
 
-Pass a [Copy button](/components/copy-button/) to `actions`. With a mouse, the action shows on hover, on keyboard focus, and while it reports a copy. On touch screens it always shows.
+Pass a [Copy button](/components/copy-button/) to `actions`. With a mouse, the action shows on hover and on keyboard focus, over the end of the first line, so the code takes the snippet's full width. It fades out when the pointer leaves, even right after a copy. On touch screens it always shows, beside the code.
 
 <Demo example="./examples/copy.tsx" />
+
+## Line
+
+With `variant="line"`, a snippet holds one line, such as a command, with a control's paddings. Code is as big as UI text, so the snippet is as high as a button and lines up with one beside it.
+
+<Demo example="./examples/line.tsx" />
 
 ## Multiple lines
 

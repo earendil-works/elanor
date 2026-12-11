@@ -221,20 +221,20 @@
         "primary": {
           "$value": {
             "fontFamily": "{semantic.fontFamily.code}",
-            "fontSize": "{primitive.dimension.fontSize.300}",
+            "fontSize": "{primitive.dimension.fontSize.400}",
             "fontWeight": "{primitive.fontWeight.400}",
             "letterSpacing": "{primitive.dimension.letterSpacing.normal}",
-            "lineHeight": "{primitive.number.lineHeight.300}"
+            "lineHeight": "{primitive.number.lineHeight.400}"
           },
           "$description": "Use for primary code content, including source code, commands, and structured machine-readable text."
         },
         "secondary": {
           "$value": {
             "fontFamily": "{semantic.fontFamily.code}",
-            "fontSize": "{primitive.dimension.fontSize.200}",
+            "fontSize": "{primitive.dimension.fontSize.300}",
             "fontWeight": "{primitive.fontWeight.400}",
             "letterSpacing": "{primitive.dimension.letterSpacing.normal}",
-            "lineHeight": "{primitive.number.lineHeight.200}"
+            "lineHeight": "{primitive.number.lineHeight.300}"
           },
           "$description": "Use for supporting code content, such as annotations or ancillary technical metadata. Use the primary code style for the main code content."
         }
