@@ -191,6 +191,20 @@ describe('createScrollArea', () => {
     },
   );
 
+  test('a second binding to a root shares the first, so the area works until both are destroyed', async () => {
+    const {root, viewport, read} = mountStatic();
+    const first = createScrollArea(root);
+    const second = createScrollArea(root);
+    first.destroy();
+    const line = viewport.firstElementChild?.firstElementChild;
+    if (!(line instanceof HTMLElement)) throw new Error('No content.');
+    line.style.inlineSize = '400px';
+    await expect.poll(() => read().distances[1]).toBe('300px');
+    expect(viewport.hasAttribute('data-native-scrollbar-hidden')).toBe(true);
+    second.destroy();
+    expect(read()).toEqual({edges: [], distances: ['', '', '', '']});
+  });
+
   test('carries on when Base UI registered the overflow distances first', async () => {
     for (const name of overflowVariables) {
       try {

@@ -139,16 +139,7 @@ function overflowAttributes(orientation: Orientation): [string, string, string] 
   ];
 }
 
-/**
- * Drives a server-rendered `ScrollArea.StaticRoot`'s scrollbars without React. Sets the React
- * parts' overflow attributes and, on the viewport, their `--scroll-area-overflow-*` distances, for
- * both axes whether or not they have a scrollbar, so `fade` works the same. Makes the viewport a
- * tab stop while it overflows, unless the markup sets its `tabindex`, which it keeps. It reads no
- * layout: sizes come from a resize observer every scroll area shares, once the browser has laid
- * it out, and every scroll area's changes are written in one frame, only where they changed. Its
- * first drawing comes a frame after it attaches; while the content fits, it draws nothing.
- */
-export function createScrollArea(root: HTMLElement): Behavior {
+function drive(root: HTMLElement): Behavior {
   // Without layout, as in a test's DOM, there's nothing to measure: the viewport scrolls natively.
   if (!('ResizeObserver' in globalThis)) return {destroy() {}};
   const {viewport, content, axes, corner} = partsOf(root);
@@ -504,6 +495,36 @@ export function createScrollArea(root: HTMLElement): Behavior {
         axis.scrollbar.style.removeProperty('--scroll-area-thumb-width');
         axis.thumb.style.removeProperty('transform');
       }
+    },
+  };
+}
+
+const bindings = new WeakMap<HTMLElement, {readonly behavior: Behavior; count: number}>();
+
+/**
+ * Drives a server-rendered `ScrollArea.StaticRoot`'s scrollbars without React. Sets the React
+ * parts' overflow attributes and, on the viewport, their `--scroll-area-overflow-*` distances, for
+ * both axes whether or not they have a scrollbar, so `fade` works the same. Makes the viewport a
+ * tab stop while it overflows, unless the markup sets its `tabindex`, which it keeps. It reads no
+ * layout: sizes come from a resize observer every scroll area shares, once the browser has laid
+ * it out, and every scroll area's changes are written in one frame, only where they changed. Its
+ * first drawing comes a frame after it attaches; while the content fits, it draws nothing. A root
+ * bound twice, such as by `enhance` before React hydrates it, shares one binding, which stops once
+ * each is destroyed.
+ */
+export function createScrollArea(root: HTMLElement): Behavior {
+  const binding = bindings.get(root) ?? {behavior: drive(root), count: 0};
+  bindings.set(root, binding);
+  binding.count++;
+  let bound = true;
+  return {
+    destroy() {
+      if (!bound) return;
+      bound = false;
+      binding.count--;
+      if (binding.count > 0) return;
+      bindings.delete(root);
+      binding.behavior.destroy();
     },
   };
 }
