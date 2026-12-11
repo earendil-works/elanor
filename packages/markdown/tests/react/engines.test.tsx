@@ -5,8 +5,8 @@
 import type {HighlightedLines} from '@earendil-works/elanor-react';
 import katex from 'katex';
 import * as pele from 'pele/lazy';
-import type {ReactElement} from 'react';
-import {afterEach, expect, test, vi} from 'vitest';
+import {act, type ReactElement} from 'react';
+import {afterEach, beforeEach, expect, test, vi} from 'vitest';
 
 import {
   diagramEngine,
@@ -35,8 +35,13 @@ import {
 import {mount, settle} from './client.tsx';
 import {html} from './support.tsx';
 
+beforeEach(() => {
+  vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
+});
+
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 const stateOf = (container: HTMLElement) =>
@@ -255,6 +260,9 @@ test('a drawing that arrives after its source changed is dropped', async () => {
   await mounted.unmount();
 });
 
+/** What shows once 100 ms pass, as a draft's colors do when no text comes after it. */
+const lateColors = () => act(async () => vi.advanceTimersByTime(100));
+
 const colorsOf = (code: string): HighlightedLines =>
   code.split('\n').map((line) => [{content: line, color: 'red'}]);
 
@@ -265,6 +273,7 @@ test('a finished code block keeps its colors in the engine, an open one doesn’
 
   const open = await mount(<CodeBlock code={'a\nb'} language="js" open highlighter={engine} />);
   await settle();
+  await lateColors();
   // Only the complete line is colored, and the engine doesn't keep it.
   expect(colored(open.container)).toBe(1);
   expect(engine.peek('a', 'js')).toBeUndefined();
@@ -282,7 +291,7 @@ test('a finished code block keeps its colors in the engine, an open one doesn’
   expect(highlighter).toHaveBeenCalledTimes(2);
 });
 
-test('an open block has one draft on its way, and the next colors the lines that came meanwhile', async () => {
+test('an open block has one draft on its way, whose colors come with the next text or 100 ms later', async () => {
   const drafts: {code: string; resolve: (lines: HighlightedLines | null) => void}[] = [];
   const engine = highlighterEngine<HighlightedLines>((code) => {
     const draft = later<HighlightedLines | null>();
@@ -303,10 +312,16 @@ test('an open block has one draft on its way, and the next colors the lines that
   await settle();
   // `a\nb` never colors on its own: the next draft is the code as it is now.
   expect(drafts.map((draft) => draft.code)).toEqual(['a', 'a\nb\nc']);
+  // The colors wait for the text that comes next, and show with it.
+  expect(colored(mounted.container)).toBe(0);
+  await mounted.render(block('a\nb\nc\nde'));
   expect(colored(mounted.container)).toBe(1);
 
   drafts[1]?.resolve(colorsOf('a\nb\nc'));
   await settle();
+  expect(colored(mounted.container)).toBe(1);
+  // No text comes: they show on their own.
+  await lateColors();
   expect(colored(mounted.container)).toBe(3);
   expect(drafts).toHaveLength(2);
   await mounted.unmount();
