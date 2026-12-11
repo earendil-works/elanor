@@ -2,9 +2,10 @@ import {
   CodeSnippet,
   CopyButton,
   type CodeSnippetProps,
+  type CodeToken,
   type HighlightedLines,
 } from '@earendil-works/elanor-react';
-import {use, useEffect, useRef, useState, type ReactNode} from 'react';
+import {memo, use, useEffect, useRef, useState, type ReactNode} from 'react';
 
 import type {HighlighterEngine} from '../engines/index.ts';
 import type {MarkdownCodeBlockProps} from './components.ts';
@@ -23,6 +24,30 @@ export interface CodeBlockProps
   readonly highlighter?: HighlighterEngine<HighlightedLines> | undefined;
 }
 
+interface CodeLineProps {
+  readonly line: string;
+  readonly tokens: readonly CodeToken[] | undefined;
+  /** In an open block, a line the next one follows: it renders `data-line-complete`. */
+  readonly complete: boolean;
+  readonly last: boolean;
+}
+
+/** A line of code, rendered again only when it changes: a block being written adds lines. */
+const CodeLine = memo(function CodeLine({line, tokens, complete, last}: CodeLineProps) {
+  return (
+    <span data-line-complete={complete ? '' : undefined}>
+      {tokens === undefined
+        ? line
+        : tokens.map((token, tokenIndex) => (
+            <span key={tokenIndex} style={{color: token.color}}>
+              {token.content}
+            </span>
+          ))}
+      {last ? null : '\n'}
+    </span>
+  );
+});
+
 /**
  * The code's lines. While the block is open, each complete line renders `data-line-complete`, and
  * the line being written comes last. `colors`: the tokens of the first lines.
@@ -33,22 +58,16 @@ function codeLines(
   colors: HighlightedLines | undefined,
 ): ReactNode {
   const complete = open ? lines.length - 1 : lines.length;
-  return lines.map((line, index) => {
-    const tokens = index < complete ? colors?.[index] : undefined;
-    return (
-      // Lines never reorder, so their position is a stable key.
-      <span key={index} data-line-complete={open && index < complete ? '' : undefined}>
-        {tokens === undefined
-          ? line
-          : tokens.map((token, tokenIndex) => (
-              <span key={tokenIndex} style={{color: token.color}}>
-                {token.content}
-              </span>
-            ))}
-        {index < lines.length - 1 ? '\n' : null}
-      </span>
-    );
-  });
+  return lines.map((line, index) => (
+    // Lines never reorder, so their position is a stable key.
+    <CodeLine
+      key={index}
+      line={line}
+      tokens={index < complete ? colors?.[index] : undefined}
+      complete={open && index < complete}
+      last={index === lines.length - 1}
+    />
+  ));
 }
 
 interface HighlightedLinesProps {
