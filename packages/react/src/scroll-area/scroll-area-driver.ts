@@ -139,6 +139,48 @@ function overflowAttributes(orientation: Orientation): [string, string, string] 
   ];
 }
 
+interface ViewportAttributes {
+  readonly role: string | null;
+  readonly 'aria-label': string | null;
+  readonly 'aria-labelledby': string | null;
+  readonly tabindex: string | null;
+}
+
+/** No measurement yet (or no driver): leave the native viewport's attributes as supplied. */
+function writeViewportAttributes(
+  viewport: HTMLElement,
+  attributes: ViewportAttributes,
+  overflowing: boolean | null,
+): void {
+  const hideRegion =
+    overflowing === false &&
+    attributes.role === 'region' &&
+    Boolean(attributes['aria-label'] || attributes['aria-labelledby']);
+  for (const name of ['role', 'aria-label', 'aria-labelledby', 'tabindex'] as const) {
+    const value =
+      name === 'tabindex'
+        ? (attributes.tabindex ?? (overflowing ? '0' : null))
+        : hideRegion
+          ? null
+          : attributes[name];
+    if (viewport.getAttribute(name) === value) continue;
+    if (value === null) viewport.removeAttribute(name);
+    else viewport.setAttribute(name, value);
+  }
+}
+
+const viewportUpdates = new WeakMap<HTMLElement, (attributes: ViewportAttributes) => void>();
+
+/** Changes the caller's attributes without measuring the viewport or restarting its driver. */
+export function updateScrollAreaViewport(
+  viewport: HTMLElement,
+  attributes: ViewportAttributes,
+): void {
+  const update = viewportUpdates.get(viewport);
+  if (update) update(attributes);
+  else writeViewportAttributes(viewport, attributes, null);
+}
+
 function drive(root: HTMLElement): Behavior {
   // Without layout, as in a test's DOM, there's nothing to measure: the viewport scrolls natively.
   if (!('ResizeObserver' in globalThis)) return {destroy() {}};
@@ -242,12 +284,10 @@ function drive(root: HTMLElement): Behavior {
       writeThumb(axis, max[axis.orientation], fromStart[axis.orientation]);
     }
     const overflowing = max.vertical > 0 || max.horizontal > 0;
-    // A tabindex you set stays; otherwise the viewport is a tab stop only while it overflows.
-    if (staticTabIndex === null && overflowing !== viewport.hasAttribute('tabindex')) {
-      if (overflowing) viewport.setAttribute('tabindex', '0');
-      else viewport.removeAttribute('tabindex');
+    if (overflowing !== lastOverflow) {
+      lastOverflow = overflowing;
+      writeViewportAttributes(viewport, attributes, overflowing);
     }
-    if (region && overflowing !== isRegion) setRegion(region, overflowing);
     toggle('data-scrolling', showScrolling, [
       root,
       ...axes.flatMap((axis) => [axis.scrollbar, axis.thumb]),
@@ -278,18 +318,6 @@ function drive(root: HTMLElement): Behavior {
       scrolledTo.top = viewport.scrollTop;
     }
     scheduleFrame(work);
-  }
-
-  // A named region is one only while its content overflows, as the React viewport. A name React
-  // rendered since is the newest.
-  function setRegion(attributes: Record<string, string | null>, on: boolean): void {
-    isRegion = on;
-    for (const [name, kept] of Object.entries(attributes)) {
-      const value = viewport.getAttribute(name) ?? kept;
-      attributes[name] = value;
-      if (on && value !== null) viewport.setAttribute(name, value);
-      else viewport.removeAttribute(name);
-    }
   }
 
   function onReaderInput(): void {
@@ -439,17 +467,17 @@ function drive(root: HTMLElement): Behavior {
   }
   root.addEventListener('pointerenter', onPointerEnter);
   root.addEventListener('pointerleave', onPointerLeave);
-  const staticTabIndex = viewport.getAttribute('tabindex');
-  const region =
-    viewport.getAttribute('role') === 'region' &&
-    (viewport.getAttribute('aria-label') || viewport.getAttribute('aria-labelledby'))
-      ? {
-          role: 'region',
-          'aria-label': viewport.getAttribute('aria-label'),
-          'aria-labelledby': viewport.getAttribute('aria-labelledby'),
-        }
-      : null;
-  let isRegion = region !== null;
+  let attributes: ViewportAttributes = {
+    role: viewport.getAttribute('role'),
+    'aria-label': viewport.getAttribute('aria-label'),
+    'aria-labelledby': viewport.getAttribute('aria-labelledby'),
+    tabindex: viewport.getAttribute('tabindex'),
+  };
+  let lastOverflow: boolean | null = null;
+  viewportUpdates.set(viewport, (next) => {
+    attributes = next;
+    writeViewportAttributes(viewport, attributes, lastOverflow);
+  });
   viewport.toggleAttribute('data-native-scrollbar-hidden', true);
 
   return {
@@ -474,9 +502,8 @@ function drive(root: HTMLElement): Behavior {
       // Back to the server-rendered markup, so the native scrollbars show alone and the behavior can
       // attach again.
       viewport.removeAttribute('data-native-scrollbar-hidden');
-      if (staticTabIndex === null) viewport.removeAttribute('tabindex');
-      else viewport.setAttribute('tabindex', staticTabIndex);
-      if (region) setRegion(region, true);
+      viewportUpdates.delete(viewport);
+      writeViewportAttributes(viewport, attributes, null);
       root.style.setProperty('--scroll-area-corner-width', '0px');
       root.style.setProperty('--scroll-area-corner-height', '0px');
       if (corner) corner.style.display = 'none';

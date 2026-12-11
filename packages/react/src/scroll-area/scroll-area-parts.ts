@@ -4,7 +4,7 @@ import {
   ScrollAreaStaticCorner,
   ScrollAreaStaticScrollbar,
   ScrollAreaStaticThumb,
-  ScrollAreaStaticViewport,
+  ScrollAreaDrivenViewport,
 } from './scroll-area-static.tsx';
 
 /**
@@ -16,7 +16,7 @@ import {
  */
 export const scrollAreaParts = {
   Root: ScrollAreaDrivenRoot,
-  Viewport: ScrollAreaStaticViewport,
+  Viewport: ScrollAreaDrivenViewport,
   Content: ScrollAreaStaticContent,
   Scrollbar: ScrollAreaStaticScrollbar,
   Thumb: ScrollAreaStaticThumb,

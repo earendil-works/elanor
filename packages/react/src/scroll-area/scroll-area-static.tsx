@@ -1,10 +1,19 @@
 import type {ScrollArea as BaseScrollArea} from '@base-ui/react/scroll-area';
-import {createContext, useContext, type CSSProperties, type HTMLAttributes, type Ref} from 'react';
+import {
+  createContext,
+  useContext,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type HTMLAttributes,
+  type Ref,
+} from 'react';
 
 import {classes} from '../utils/class-names.ts';
 import {useMergedRef, useStableRef} from '../utils/refs.ts';
 import {useHydrating} from '../utils/use-hydrating.ts';
-import {createScrollArea} from './scroll-area-driver.ts';
+import {createScrollArea, updateScrollAreaViewport} from './scroll-area-driver.ts';
 
 import styles from './scroll-area.module.css';
 
@@ -101,6 +110,36 @@ export function ScrollAreaStaticViewport({
       style={{overflow: 'auto', ...style}}
     />
   );
+}
+
+/** React renders the native fallback once. From then on the driver combines prop changes with
+ * the last measured overflow, so React never diffs against attributes the driver removed. */
+export function ScrollAreaDrivenViewport({
+  ref,
+  role,
+  'aria-label': label,
+  'aria-labelledby': labelledBy,
+  tabIndex,
+  ...props
+}: ScrollAreaStaticViewportProps) {
+  const viewport = useRef<HTMLDivElement>(null);
+  const mergedRef = useMergedRef(ref, viewport);
+  const [native] = useState(() => ({
+    role,
+    'aria-label': label,
+    'aria-labelledby': labelledBy,
+    tabIndex,
+  }));
+  useLayoutEffect(() => {
+    if (!viewport.current) return;
+    updateScrollAreaViewport(viewport.current, {
+      role: role ?? (label || labelledBy ? 'region' : null),
+      'aria-label': label ?? null,
+      'aria-labelledby': labelledBy ?? null,
+      tabindex: tabIndex?.toString() ?? null,
+    });
+  }, [role, label, labelledBy, tabIndex]);
+  return <ScrollAreaStaticViewport {...props} {...native} ref={mergedRef} />;
 }
 
 export function ScrollAreaStaticContent({
