@@ -171,7 +171,7 @@ function writeViewportAttributes(
 
 const viewportUpdates = new WeakMap<HTMLElement, (attributes: ViewportAttributes) => void>();
 
-/** Changes the caller's attributes without measuring the viewport or restarting its driver. */
+/** Updates the viewport attributes when props change, without measuring the viewport again. */
 export function updateScrollAreaViewport(
   viewport: HTMLElement,
   attributes: ViewportAttributes,
