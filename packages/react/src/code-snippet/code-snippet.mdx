@@ -16,7 +16,7 @@ import {CodeSnippet} from '@earendil-works/elanor-react';
 <CodeSnippet>pnpm install</CodeSnippet>;
 ```
 
-The snippet is a `div` that takes its props and `ref`. It holds the code, in `pre` and `code`, and the actions beside it.
+The snippet is a `div` that takes its props and `ref`. It holds the code, in `pre` and `code`, and the actions beside it. With a `languageName`, a header above the code holds the name and the actions.
 
 Code uses `semantic.typography.code.primary` in `semantic.color.text.code` on the `semantic.color.background.fill.secondary` fill, aligned to the left.
 
@@ -25,6 +25,16 @@ Code uses `semantic.typography.code.primary` in `semantic.color.text.code` on th
 Pass a [Copy button](/components/copy-button/) to `actions`. With a mouse, the action shows on hover, on keyboard focus, and while it reports a copy. On touch screens it always shows.
 
 <Demo example="./examples/copy.tsx" />
+
+## Language
+
+Pass the name of the code's language to `languageName`, such as `TypeScript`. The snippet shows it at the start of a header above the code, and the actions move to the end of the header, where they always show. Without `languageName`, the snippet has no header.
+
+Elanor doesn't detect or name languages. Pass the name people read, not the ID or alias a highlighter takes: `TypeScript`, not `ts`. Shiki's `bundledLanguagesInfo` has a name for each ID and alias. Pass `Unknown` for a language you can't name. Screen readers read the header as text before the code: the name, then the actions. The header stays in place while the code scrolls, and it follows the page's direction.
+
+The name is plain text, not a [Chip](/components/chip/): a chip is an item to open or remove.
+
+<Demo example="./examples/language.tsx" />
 
 ## Multiple lines
 
