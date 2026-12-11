@@ -219,6 +219,12 @@ export class EditorView<T extends ComposerChip> {
     return host && this.#element.contains(host) ? host : null;
   }
 
+  /** The chip host under a pointer, including a press on its rendered content. */
+  chipHostAt(target: EventTarget | null): Host<T> | undefined {
+    const id = target instanceof Node ? this.#hostOf(target)?.getAttribute(HOST) : null;
+    return id == null ? undefined : this.#hosts.get(id);
+  }
+
   inHost(node: Node | null): boolean {
     return this.#hostOf(node) !== null;
   }

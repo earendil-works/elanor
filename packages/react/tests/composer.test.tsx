@@ -78,6 +78,74 @@ test.each<{
 const readme: ComposerChip = {id: 'readme', label: 'README.md'};
 const notes: ComposerChip = {id: 'notes', label: 'notes.md'};
 
+const exceptReadme = (chip: ComposerChip) => chip.id !== 'readme';
+
+test.each<{
+  readonly from: string;
+  readonly chipDraggable?: ComposerRootProps['chipDraggable'];
+  readonly readOnly?: boolean;
+  readonly dropped: string;
+}>([
+  {from: 'notes.md', dropped: '@notes.md'},
+  {from: 'README.md', chipDraggable: false, dropped: ''},
+  {from: 'notes.md', chipDraggable: exceptReadme, readOnly: true, dropped: '@notes.md'},
+  {from: 'README.md', chipDraggable: exceptReadme, readOnly: true, dropped: ''},
+])(
+  'dragging $from with chipDraggable $chipDraggable drops “$dropped”',
+  async ({from, chipDraggable, readOnly, dropped}) => {
+    render(
+      <>
+        <Composer.Root
+          toText={toText}
+          defaultValue={[readme, ' and ', notes]}
+          chipDraggable={chipDraggable}
+          chipSelectable={false}
+          readOnly={readOnly}
+          renderChip={(chip) =>
+            chip.id === 'readme' ? (
+              <a href="/files/readme">{chip.label}</a>
+            ) : (
+              <span>{chip.label}</span>
+            )
+          }
+        >
+          <Composer.Prompt aria-label="Message" />
+        </Composer.Root>
+        <textarea aria-label="Dropped text" />
+      </>,
+    );
+    const target = page.getByRole('textbox', {name: 'Dropped text'});
+    await page.getByText(from, {exact: true}).dropTo(target);
+    await expect.element(target).toHaveValue(dropped);
+  },
+);
+
+test.each([
+  {from: 'chip', transferred: null},
+  {from: 'text', transferred: 'Read @README.md now'},
+])('dragging a mixed selection from $from transfers $transferred', async ({from, transferred}) => {
+  render(
+    <Composer.Root toText={toText} defaultValue={['Read ', readme, ' now']} chipDraggable={false}>
+      <Composer.Prompt aria-label="Message" />
+    </Composer.Root>,
+  );
+  const prompt = page.getByRole('textbox', {name: 'Message'});
+  await prompt.click();
+  await userEvent.keyboard('{ControlOrMeta>}a{/ControlOrMeta}');
+  // The press hits the chip or prompt, but the browser can fire dragstart on selected text.
+  const origin = from === 'chip' ? page.getByText('README.md', {exact: true}) : prompt;
+  origin
+    .element()
+    .dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, pointerType: 'mouse'}));
+  const text = prompt.element().firstChild;
+  if (!(text instanceof Text)) throw new Error('Expected selected text before the chip');
+  const dataTransfer = new DataTransfer();
+  const started = text.dispatchEvent(
+    new DragEvent('dragstart', {bubbles: true, cancelable: true, dataTransfer}),
+  );
+  expect(started ? dataTransfer.getData('text/plain') : null).toBe(transferred);
+});
+
 test.each<{
   readonly case: string;
   readonly value: ComposerValue;

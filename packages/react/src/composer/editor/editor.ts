@@ -217,6 +217,8 @@ export interface EditorBinding {
   recalling(): boolean;
 }
 
+type ChipPolicy<T> = boolean | ((chip: T) => boolean);
+
 export interface EditorOptions<T extends ComposerChip> {
   /** Chips repeating an earlier chip's id arrive with a new id (see `ComposerChip`). */
   readonly onChange: (value: ComposerValue<T>, details: ComposerChangeDetails<T>) => void;
@@ -226,7 +228,8 @@ export interface EditorOptions<T extends ComposerChip> {
   /**
    * Whether an arrow, a press or a first Backspace or Delete selects the chip. See Root's prop.
    */
-  readonly chipSelectable: boolean | ((chip: T) => boolean);
+  readonly chipSelectable: ChipPolicy<T>;
+  readonly chipDraggable: ChipPolicy<T>;
   /** Read by screen readers after the chip's label, such as "file". */
   readonly getChipDescription: (chip: T) => string;
   /**
@@ -308,6 +311,11 @@ let clips = 0;
 
 const granularity = (type: string): 'word' | 'lineboundary' | 'character' =>
   type.includes('Word') ? 'word' : type.includes('Line') ? 'lineboundary' : 'character';
+
+function allowsChip<T>(policy: ChipPolicy<T>, chip: T): boolean {
+  if (policy === true || policy === false) return policy;
+  return policy(chip);
+}
 
 /** Create one per `Composer.Root`. */
 export class Editor<T extends ComposerChip> implements EditorBinding {
@@ -707,14 +715,10 @@ export class Editor<T extends ComposerChip> implements EditorBinding {
   #deletion(chip: T): ComposerChipDeletion {
     const {chipDeletion} = this.options;
     const deletion = typeof chipDeletion === 'function' ? chipDeletion(chip) : chipDeletion;
-    return deletion === 'select' && (this.#keyHandler || !this.#selectable(chip))
+    return deletion === 'select' &&
+      (this.#keyHandler || !allowsChip(this.options.chipSelectable, chip))
       ? 'whole'
       : deletion;
-  }
-
-  #selectable(chip: T): boolean {
-    const {chipSelectable} = this.options;
-    return typeof chipSelectable === 'function' ? chipSelectable(chip) : chipSelectable;
   }
 
   /**
@@ -836,8 +840,7 @@ export class Editor<T extends ComposerChip> implements EditorBinding {
 
   /** The chip whose host `target` is in. */
   #chipOf(target: EventTarget | null): {readonly chip: T; readonly at: number} | undefined {
-    const host = target instanceof Element ? target.closest<HTMLElement>('[data-chip-id]') : null;
-    return host && this.#element?.contains(host) ? this.#find(host.dataset.chipId) : undefined;
+    return this.#find(this.#view?.chipHostAt(target)?.chip.id);
   }
 
   /**
@@ -845,7 +848,7 @@ export class Editor<T extends ComposerChip> implements EditorBinding {
    * nearer the press.
    */
   #press({chip, at}: {readonly chip: T; readonly at: number}, event: MouseEvent): void {
-    if (this.#selectable(chip)) {
+    if (allowsChip(this.options.chipSelectable, chip)) {
       this.#arm(chip, at + 1, 'Backspace');
       return;
     }
@@ -1159,7 +1162,7 @@ export class Editor<T extends ComposerChip> implements EditorBinding {
       this.options.editable &&
       !this.#keyHandler &&
       this.#armed?.id !== chip.id &&
-      this.#selectable(chip)
+      allowsChip(this.options.chipSelectable, chip)
     ) {
       this.#arm(chip, focus, forward ? 'Delete' : 'Backspace');
       return;
@@ -1434,39 +1437,34 @@ export class Editor<T extends ComposerChip> implements EditorBinding {
     // drag, and on through the press, whatever boundary events come, since Firefox decides only
     // once the pointer has moved, maybe off the chip.
     let draggableHost: HTMLElement | undefined;
-    let held = false;
+    let pressTarget: EventTarget | null = null;
     const releaseHost = () => {
       if (draggableHost) draggableHost.draggable = false;
       draggableHost = undefined;
     };
     const holdHost = (event: PointerEvent) => {
       // Also when a mouse rests on the chip a finger presses: the finger's press takes none.
-      if (event.pointerType === 'touch') {
-        releaseHost();
-        return;
-      }
+      const entry = event.pointerType === 'touch' ? undefined : view()?.chipHostAt(event.target);
       const host =
-        event.target instanceof Element
-          ? event.target.closest<HTMLElement>('[data-chip-id]')
-          : null;
+        entry && allowsChip(this.options.chipDraggable, entry.chip) ? entry.host : undefined;
       if (host === draggableHost) return;
       releaseHost();
-      if (!host || !element.contains(host)) return;
+      if (!host) return;
       host.draggable = true;
       draggableHost = host;
     };
     const onPointerOver = (event: PointerEvent) => {
-      if (!held) holdHost(event);
+      if (!pressTarget) holdHost(event);
     };
     const onPointerOut = (event: PointerEvent) => {
       const to = event.relatedTarget;
-      if (held || (to instanceof Node && draggableHost?.contains(to))) return;
+      if (pressTarget || (to instanceof Node && draggableHost?.contains(to))) return;
       releaseHost();
     };
     // The press may end anywhere; off the chip, it's no longer draggable. Chromium cancels the
     // press when a drag starts, and the drag's end releases the chip.
     const onPointerEnd = (event: PointerEvent) => {
-      held = false;
+      pressTarget = null;
       if (
         event.type === 'pointerup' &&
         !(event.target instanceof Node && draggableHost?.contains(event.target))
@@ -1481,12 +1479,16 @@ export class Editor<T extends ComposerChip> implements EditorBinding {
       this.#pressedChip = undefined;
       const current = view();
       if (!current) return;
-      if (this.#pressedBy === 'touch') {
+      // A native selection drag can target the text instead of the chip under the press.
+      const pressed = this.#chipOf(pressTarget ?? event.target);
+      if (
+        this.#pressedBy === 'touch' ||
+        (pressed && !allowsChip(this.options.chipDraggable, pressed.chip))
+      ) {
         event.preventDefault();
         return;
       }
       const selection = current.selection();
-      const pressed = this.#chipOf(event.target);
       const range =
         pressed && !(selection && selection.start <= pressed.at && pressed.at < selection.end)
           ? {start: pressed.at, end: pressed.at + 1}
@@ -1507,7 +1509,7 @@ export class Editor<T extends ComposerChip> implements EditorBinding {
       this.#dragged = undefined;
       cancelAnimationFrame(faint);
       view()?.mark('data-dragging', new Set());
-      held = false;
+      pressTarget = null;
       releaseHost();
     };
 
@@ -1549,7 +1551,7 @@ export class Editor<T extends ComposerChip> implements EditorBinding {
     // selectable, the press puts the caret beside it instead (`#press`).
     const onPointerDown = (event: PointerEvent) => {
       this.#pressing = true;
-      held = true;
+      pressTarget = event.target;
       holdHost(event);
       this.#pressedBy = event.pointerType;
       this.#pressedChip = undefined;
