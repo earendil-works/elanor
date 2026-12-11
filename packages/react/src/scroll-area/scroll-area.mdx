@@ -10,6 +10,8 @@ A bounded region with native scrolling and custom scrollbars, such as a long lis
 
 ## Usage
 
+For a panel like the release notes above, use `ScrollArea.Root` and its parts. They use Base UI's Scroll Area. Choose these parts when you need to place the scrollbars yourself or [show them only while scrolling](#visibility).
+
 ```tsx
 import {ScrollArea} from '@earendil-works/elanor-react';
 
@@ -29,6 +31,10 @@ import {ScrollArea} from '@earendil-works/elanor-react';
 - **Scrollbar** appears only when content overflows.
 
 For right-to-left layouts, set `dir` on the element and `DirectionProvider` to the same direction.
+
+## Code and tables in a streamed reply
+
+Use [Code snippet](/components/code-snippet/#long-lines) for each code block and [Table.Container](/components/table/#scrolling) for each wide table. Don't wrap either in another `ScrollArea.Root`. The components share one resize observer and update their scrollbars together as blocks grow. A single snippet or table uses the same behavior. There's no prop to switch it on.
 
 ## Region
 
@@ -113,7 +119,7 @@ import {createScrollArea, enhance} from '@earendil-works/elanor-react';
 enhance({'scroll-area': createScrollArea});
 ```
 
-The behavior hides the native scrollbar and draws the custom one with the same states as the React parts. Without it, the viewport keeps its native scrollbar.
+The behavior hides the native scrollbar and draws the custom one with the same states as the React parts. Without it, the viewport keeps its native scrollbar. It reads no layout on mount: every static scroll area on the page shares one resize observer, which reports their sizes once the browser has laid the page out. In the next frame, the behaviors read how far each area they drive has scrolled, then write their changes together. A press on a track reads where it is. Its first drawing comes a frame after it runs.
 
 A named `StaticViewport` renders as a `region` on the server, before the behavior runs. The behavior then keeps it one only while its content overflows, as the React parts do. It makes the viewport a tab stop only while its content overflows, and keeps a `tabIndex` you set, such as `-1`.
 

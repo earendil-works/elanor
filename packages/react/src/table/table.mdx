@@ -47,6 +47,8 @@ For right-to-left tables, set `DirectionProvider` to the same direction as `dir`
 
 <Demo example="./examples/scrolling.tsx" />
 
+Use the same `Table.Container` for a single report or for each table in a streamed reply. It already draws its scrollbars and [uses the same resize observer as other tables and code snippets](/components/scroll-area/#code-and-tables-in-a-streamed-reply).
+
 ## Column widths
 
 By default, the browser shares a table's width by how much text each column has, so a column of short names can shrink to its longest word beside a column of sentences. Set `measure` on a column's cells to say how narrow it may get. With `measure="nowrap"`, the text stays on one line. With a number, the text wraps, its lines no shorter than that many `ch`, the width of "0" in the body text, so a bold header cell doesn't widen its column. Give every cell of the column the same measure, the header cell too. A table whose columns don't fit then scrolls sideways.
@@ -81,4 +83,4 @@ enhance({'scroll-area': createScrollArea});
 
 A named Container is a region on the server. The behavior then keeps it one only while the table overflows, as the React parts do.
 
-In an app that hydrates server-rendered HTML, Container renders the static parts until it has hydrated, then the React parts. Switching remounts the table once, right after hydration: its cells lose what a person typed or checked before then, controlled or not, and focus. Apps rendered only in the browser get the React parts at once and never remount.
+In the browser, Container draws its scrollbar itself, as the behavior does, also once React hydrates it, and keeps its cells: what a person typed or checked stays, and so does focus. So bind the behavior only to tables React won't hydrate: pass `enhance` a scope outside them.

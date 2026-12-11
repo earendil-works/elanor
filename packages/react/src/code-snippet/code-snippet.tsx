@@ -1,7 +1,6 @@
-import {DirectionProvider} from '@base-ui/react/direction-provider';
 import type {HTMLAttributes, ReactNode, Ref} from 'react';
 
-import {useScrollAreaParts} from '../scroll-area/scroll-area-parts.ts';
+import {scrollAreaParts as ScrollArea} from '../scroll-area/scroll-area-parts.ts';
 import {classes} from '../utils/class-names.ts';
 
 import styles from './code-snippet.module.css';
@@ -25,29 +24,26 @@ export interface CodeSnippetProps extends Omit<HTMLAttributes<HTMLDivElement>, '
  * `data-code-snippet`, through which containers such as Prose space it.
  */
 export function CodeSnippet({ref, children, actions, fade, className, ...props}: CodeSnippetProps) {
-  const ScrollArea = useScrollAreaParts();
   return (
     <div {...props} ref={ref} data-code-snippet="" className={classes(styles.root, className)}>
       {/* Code reads left to right, also on a right-to-left page, and so does its scrolling. */}
-      <DirectionProvider direction="ltr">
-        <ScrollArea.Root dir="ltr" className={styles.scrollArea}>
-          <ScrollArea.Viewport fade={fade}>
-            <ScrollArea.Content className={styles.content}>
-              <pre className={styles.pre}>
-                <code className={styles.code}>{children}</code>
-              </pre>
-            </ScrollArea.Content>
-          </ScrollArea.Viewport>
-          <ScrollArea.Scrollbar orientation="horizontal">
-            <ScrollArea.Thumb />
-          </ScrollArea.Scrollbar>
-          {/* For a capped height, such as `max-block-size`. */}
-          <ScrollArea.Scrollbar orientation="vertical">
-            <ScrollArea.Thumb />
-          </ScrollArea.Scrollbar>
-          <ScrollArea.Corner />
-        </ScrollArea.Root>
-      </DirectionProvider>
+      <ScrollArea.Root dir="ltr" className={styles.scrollArea}>
+        <ScrollArea.Viewport fade={fade}>
+          <ScrollArea.Content className={styles.content}>
+            <pre className={styles.pre}>
+              <code className={styles.code}>{children}</code>
+            </pre>
+          </ScrollArea.Content>
+        </ScrollArea.Viewport>
+        <ScrollArea.Scrollbar orientation="horizontal">
+          <ScrollArea.Thumb />
+        </ScrollArea.Scrollbar>
+        {/* For a capped height, such as `max-block-size`. */}
+        <ScrollArea.Scrollbar orientation="vertical">
+          <ScrollArea.Thumb />
+        </ScrollArea.Scrollbar>
+        <ScrollArea.Corner />
+      </ScrollArea.Root>
       {actions ? <span className={styles.actions}>{actions}</span> : null}
     </div>
   );

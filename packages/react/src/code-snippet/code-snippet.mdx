@@ -40,6 +40,8 @@ Code reads and scrolls left to right, also on a right-to-left page. The snippet'
 
 <Demo example="./examples/long-line.tsx" />
 
+Use `CodeSnippet` on its own for a single command or for each code block in a streamed reply. It already draws its scrollbars and [uses the same resize observer as tables and other snippets](/components/scroll-area/#code-and-tables-in-a-streamed-reply).
+
 ## Fade
 
 Add `fade` to fade the code out at each side with more of a long line to scroll to. It's off by default. It works as the Scroll area's [fade](/components/scroll-area/#fade): it covers the snippet's padding first and shrinks as a person scrolls to that end. It adds to the scrollbar, which doesn't fade. Code that fits doesn't fade, and in forced colors nothing fades.
@@ -95,4 +97,4 @@ import {createScrollArea, enhance} from '@earendil-works/elanor-react';
 enhance({'scroll-area': createScrollArea});
 ```
 
-When React hydrates a server-rendered snippet, it renders the static parts first, then the React parts, which remounts the code once. So bind the behavior only to snippets React won't hydrate: pass `enhance` a scope outside them. An app rendered only in the browser, with `createRoot`, gets the React parts at once.
+In the browser, the snippet draws its scrollbar itself, as the behavior does, also once React hydrates it, and keeps its elements. So bind the behavior only to snippets React won't hydrate: pass `enhance` a scope outside them.

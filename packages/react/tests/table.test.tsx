@@ -129,6 +129,63 @@ test('styles the scroll area that holds the scrollbars, refers to the viewport a
   expect(ref.current?.className).not.toContain('mine');
 });
 
+test.each([
+  {attribute: 'aria-label', before: 'Report A', after: undefined},
+  {attribute: 'aria-labelledby', before: 'report-a', after: undefined},
+  {attribute: 'aria-label', before: undefined, after: 'Report B'},
+  {attribute: 'aria-labelledby', before: undefined, after: 'report-b'},
+])(
+  'updates $attribute from $before to $after while the table fits',
+  async ({attribute, before, after}) => {
+    const ref = createRef<HTMLDivElement>();
+    const view = (width: number, name: string | undefined, text: string, role?: string) => (
+      <Table.Container ref={ref} {...{[attribute]: name}} role={role} style={{width: 100}}>
+        <div style={{width}}>{text}</div>
+      </Table.Container>
+    );
+    const {rerender} = render(view(50, before, 'Draft'));
+    await expect
+      .poll(() => ref.current?.style.getPropertyValue('--scroll-area-overflow-x-end'))
+      .toBe('0px');
+    rerender(view(50, after, 'Final'));
+    await expect.element(page.getByText('Final')).toBeInTheDocument();
+    expect(ref.current?.getAttribute('role')).toBeNull();
+    expect(ref.current?.getAttribute(attribute)).toBeNull();
+    rerender(view(300, after, 'Final'));
+    await expect.poll(() => ref.current?.hasAttribute('data-has-overflow-x')).toBe(true);
+    expect(ref.current?.getAttribute('role')).toBe(after ? 'region' : null);
+    expect(ref.current?.getAttribute(attribute)).toBe(after ?? null);
+    rerender(view(50, 'events', 'Final', 'log'));
+    await expect.poll(() => ref.current?.hasAttribute('data-has-overflow-x')).toBe(false);
+    expect(ref.current?.getAttribute('role')).toBe('log');
+    expect(ref.current?.getAttribute(attribute)).toBe('events');
+  },
+);
+
+test.each([
+  {before: undefined, after: -1, width: 50, tabStop: '-1'},
+  {before: -1, after: undefined, width: 400, tabStop: '0'},
+])(
+  'can focus the viewport after its tabIndex changes from $before to $after',
+  async ({before, after, width, tabStop}) => {
+    const ref = createRef<HTMLDivElement>();
+    const view = (width: number, tabIndex?: number) => (
+      <Table.Container ref={ref} tabIndex={tabIndex} style={{width: 100}}>
+        <div style={{width, height: 10}} />
+      </Table.Container>
+    );
+    const {rerender} = render(view(300, before));
+    await expect.poll(() => ref.current?.hasAttribute('data-has-overflow-x')).toBe(true);
+    rerender(view(width, after));
+    await expect
+      .poll(() => ref.current?.style.getPropertyValue('--scroll-area-overflow-x-end'))
+      .toBe(width === 50 ? '0px' : '300px');
+    ref.current?.focus();
+    expect(document.activeElement).toBe(ref.current);
+    expect(ref.current?.getAttribute('tabindex')).toBe(tabStop);
+  },
+);
+
 test('keeps what a person typed in its cells when it renders again', async () => {
   const view = (
     <Table.Container>

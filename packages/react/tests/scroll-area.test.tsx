@@ -74,7 +74,7 @@ describe('createScrollArea', () => {
       const behavior = createScrollArea(root);
       const {x, y} = room();
       expect(x).toBeGreaterThan(0);
-      expect(read()).toEqual({
+      await expect.poll(read).toEqual({
         edges: ['data-overflow-x-end', 'data-overflow-y-end'],
         distances: ['0px', `${x}px`, '0px', `${y}px`],
       });
@@ -133,7 +133,7 @@ describe('createScrollArea', () => {
         return Math.round(((box.left - left) / (right - left - box.width)) * 100) / 100;
       };
       const [start, end] = dir === 'ltr' ? [0, 1] : [1, 0];
-      expect(position()).toBe(start);
+      await expect.poll(position).toBe(start);
       await scrollTo(dir === 'ltr' ? room().x : -room().x, 0);
       await expect.poll(position).toBe(end);
     },
@@ -170,6 +170,40 @@ describe('createScrollArea', () => {
     await nextFrames();
     expect(read()).toEqual({edges: [], distances: ['', '', '', '']});
     expect(viewport.hasAttribute('data-native-scrollbar-hidden')).toBe(false);
+  });
+
+  test.each([
+    {at: 'start', width: 100, from: 0, deltaX: 120, scrolled: 120, passedOn: false},
+    {at: 'end', width: 100, from: 200, deltaX: 40, scrolled: 200, passedOn: true},
+    {at: 'fractional end', width: 100.5, from: 300, deltaX: 40, scrolled: 199, passedOn: true},
+  ])(
+    'a wheel over the horizontal scrollbar scrolls the viewport, and at an edge passes on to the page (from the $at)',
+    async ({width, from, deltaX, scrolled, passedOn}) => {
+      const {root, viewport, scrollTo} = mountStatic();
+      root.style.inlineSize = `${width}px`;
+      createScrollArea(root);
+      await scrollTo(from, 0);
+      const scrollbar = root.querySelector('[data-orientation="horizontal"]');
+      if (!scrollbar) throw new Error('No horizontal scrollbar.');
+      await expect.poll(() => getComputedStyle(scrollbar).display).not.toBe('none');
+      const wheel = new WheelEvent('wheel', {deltaX, bubbles: true, cancelable: true});
+      expect(scrollbar.dispatchEvent(wheel)).toBe(passedOn);
+      expect(viewport.scrollLeft).toBe(scrolled);
+    },
+  );
+
+  test('a second binding to a root shares the first, so the area works until both are destroyed', async () => {
+    const {root, viewport, read} = mountStatic();
+    const first = createScrollArea(root);
+    const second = createScrollArea(root);
+    first.destroy();
+    const line = viewport.firstElementChild?.firstElementChild;
+    if (!(line instanceof HTMLElement)) throw new Error('No content.');
+    line.style.inlineSize = '400px';
+    await expect.poll(() => read().distances[1]).toBe('300px');
+    expect(viewport.hasAttribute('data-native-scrollbar-hidden')).toBe(true);
+    second.destroy();
+    expect(read()).toEqual({edges: [], distances: ['', '', '', '']});
   });
 
   test('carries on when Base UI registered the overflow distances first', async () => {
