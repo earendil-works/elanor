@@ -126,7 +126,7 @@ const note =
 
 ## Status
 
-A `Message.Status` with a `label` and an icon stands before the time: a button named by the label, which shows it as a hint on hover, keyboard focus and tap. `Message.PendingIcon` is a clock whose hand turns, still with reduced motion, for a message that hasn't left this device yet. An empty `Message.Status` keeps its room, so the time doesn't move when a status comes or goes. Put one on all of the reader's own messages.
+A `Message.Status` with a `label` and an icon stands before the time: a button named by the label, which shows it as a hint on hover, keyboard focus and tap. `Message.PendingIcon` is a clock whose hand turns, still with reduced motion, for a message that hasn't left this device yet. When a status comes, the text's room for it opens and the icon fades in. When it goes, the room closes. The time stays in the corner, and the bubble grows or shrinks with the room. An empty `Message.Status` keeps the room open, for a message whose status comes and goes often.
 
 ```tsx from="./examples/demo.tsx"
 <Message.Info>
@@ -134,8 +134,6 @@ A `Message.Status` with a `label` and an icon stands before the time: a button n
     <Message.Status label="Not sent yet: waiting for the connection">
       <Message.PendingIcon />
     </Message.Status>
-  ) : own ? (
-    <Message.Status />
   ) : null}
   <Message.Time dateTime={message.sent} />
 </Message.Info>
