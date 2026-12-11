@@ -173,14 +173,15 @@ describe('createScrollArea', () => {
   });
 
   test.each([
-    {at: 'start', from: 0, deltaX: 120, scrolled: 120, passedOn: false},
-    {at: 'end', from: 200, deltaX: 40, scrolled: 200, passedOn: true},
+    {at: 'start', width: 100, from: 0, deltaX: 120, scrolled: 120, passedOn: false},
+    {at: 'end', width: 100, from: 200, deltaX: 40, scrolled: 200, passedOn: true},
+    {at: 'fractional end', width: 100.5, from: 300, deltaX: 40, scrolled: 199, passedOn: true},
   ])(
     'a wheel over the horizontal scrollbar scrolls the viewport, and at an edge passes on to the page (from the $at)',
-    async ({from, deltaX, scrolled, passedOn}) => {
-      const {root, viewport, room, scrollTo} = mountStatic();
+    async ({width, from, deltaX, scrolled, passedOn}) => {
+      const {root, viewport, scrollTo} = mountStatic();
+      root.style.inlineSize = `${width}px`;
       createScrollArea(root);
-      expect(room().x).toBe(200);
       await scrollTo(from, 0);
       const scrollbar = root.querySelector('[data-orientation="horizontal"]');
       if (!scrollbar) throw new Error('No horizontal scrollbar.');

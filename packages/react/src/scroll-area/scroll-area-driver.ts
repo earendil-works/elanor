@@ -393,14 +393,13 @@ function drive(root: HTMLElement): Behavior {
     const along = vertical(axis.orientation);
     const delta = along ? event.deltaY : event.deltaX;
     if (delta === 0) return;
-    const max = maxScroll(axis.orientation);
-    // In right-to-left, `scrollLeft` runs from 0 down to `-max`.
-    const [low, high] = !along && rightToLeft() ? [-max, 0] : [0, max];
-    const position = along ? viewport.scrollTop : viewport.scrollLeft;
-    if ((delta < 0 && position <= low) || (delta > 0 && position >= high)) return;
+    const offset = along ? 'scrollTop' : 'scrollLeft';
+    const before = viewport[offset];
+    // Let the browser clamp to the real edge, including fractional sizes and negative RTL offsets.
+    viewport.scrollBy({[along ? 'top' : 'left']: delta, behavior: 'instant'});
+    if (viewport[offset] === before) return;
     event.preventDefault();
     readerScrolling = true;
-    scrollTo(axis, Math.min(high, Math.max(low, position + delta)));
   }
 
   function onPointerUp(event: PointerEvent): void {
@@ -533,8 +532,8 @@ const bindings = new WeakMap<HTMLElement, {readonly behavior: Behavior; count: n
  * parts' overflow attributes and, on the viewport, their `--scroll-area-overflow-*` distances, for
  * both axes whether or not they have a scrollbar, so `fade` works the same. Makes the viewport a
  * tab stop while it overflows, unless the markup sets its `tabindex`, which it keeps. It reads no
- * layout: sizes come from a resize observer every scroll area shares, once the browser has laid
- * it out, and every scroll area's changes are written in one frame, only where they changed. Its
+ * layout on mount: sizes come from a resize observer every scroll area shares, once the browser
+ * has laid it out. Each frame writes only what changed across the scroll areas. Its
  * first drawing comes a frame after it attaches; while the content fits, it draws nothing. A root
  * bound twice, such as by `enhance` before React hydrates it, shares one binding, which stops once
  * each is destroyed.
