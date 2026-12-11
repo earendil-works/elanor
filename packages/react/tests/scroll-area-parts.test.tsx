@@ -2,12 +2,11 @@ import type {HydrationOptions} from 'react-dom/client';
 import {renderToString} from 'react-dom/server';
 import {expect, test, vi} from 'vitest';
 
-import {useScrollAreaParts} from '../src/scroll-area/scroll-area-parts.ts';
+import {scrollAreaParts as ScrollArea} from '../src/scroll-area/scroll-area-parts.ts';
 import {hydrate, renderHtml} from './render.tsx';
 
 /** A line wider than its 100 pixels, with both scrollbars and the corner. */
 function Line() {
-  const ScrollArea = useScrollAreaParts();
   return (
     <ScrollArea.Root style={{inlineSize: 100}}>
       <ScrollArea.Viewport fade>
@@ -35,13 +34,12 @@ test('renders the static parts on the server, which scroll natively', () => {
   expect(viewport?.hasAttribute('data-fade')).toBe(true);
 });
 
-test('hydrates the static parts without a mismatch, then remounts them once as the React parts', async () => {
+test('hydrates the static parts without a mismatch and keeps them, drawing their scrollbars', async () => {
   const onRecoverableError = vi.fn<NonNullable<HydrationOptions['onRecoverableError']>>();
   const {container} = hydrate(<Line />, {onRecoverableError});
-  const serverRoot = container.firstElementChild;
-  await expect.poll(() => serverRoot?.isConnected).toBe(false);
   const root = container.firstElementChild;
-  expect(root?.hasAttribute('data-elanor')).toBe(false);
+  await expect.poll(() => root?.hasAttribute('data-elanor')).toBe(false);
+  expect(container.firstElementChild).toBe(root);
   await expect.poll(() => root?.firstElementChild?.hasAttribute('data-has-overflow-x')).toBe(true);
   expect(onRecoverableError).not.toHaveBeenCalled();
 });

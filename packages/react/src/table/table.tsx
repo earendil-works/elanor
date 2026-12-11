@@ -7,7 +7,7 @@ import type {
   Ref,
 } from 'react';
 
-import {useScrollAreaParts} from '../scroll-area/scroll-area-parts.ts';
+import {scrollAreaParts as ScrollArea} from '../scroll-area/scroll-area-parts.ts';
 import {classes} from '../utils/class-names.ts';
 
 import styles from './table.module.css';
@@ -34,7 +34,6 @@ export function TableContainer({
   children,
   ...props
 }: TableContainerProps) {
-  const ScrollArea = useScrollAreaParts();
   return (
     <ScrollArea.Root className={classes(styles.container, className)} style={style} dir={dir}>
       <ScrollArea.Viewport {...props} ref={ref} fade={fade}>

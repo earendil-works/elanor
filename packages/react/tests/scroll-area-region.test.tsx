@@ -214,7 +214,7 @@ describe('createScrollArea', () => {
     const server = ['region', null, 'notes-heading'];
     expect(regionOf(viewport)).toEqual(server);
     const behavior = createScrollArea(root);
-    expect(regionOf(viewport)).toEqual([null, null, null]);
+    await expect.poll(() => regionOf(viewport)).toEqual([null, null, null]);
     resize(overflows);
     await expect.poll(() => regionOf(viewport)).toEqual(server);
     resize(fits);

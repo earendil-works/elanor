@@ -74,7 +74,7 @@ describe('createScrollArea', () => {
       const behavior = createScrollArea(root);
       const {x, y} = room();
       expect(x).toBeGreaterThan(0);
-      expect(read()).toEqual({
+      await expect.poll(read).toEqual({
         edges: ['data-overflow-x-end', 'data-overflow-y-end'],
         distances: ['0px', `${x}px`, '0px', `${y}px`],
       });
@@ -133,7 +133,7 @@ describe('createScrollArea', () => {
         return Math.round(((box.left - left) / (right - left - box.width)) * 100) / 100;
       };
       const [start, end] = dir === 'ltr' ? [0, 1] : [1, 0];
-      expect(position()).toBe(start);
+      await expect.poll(position).toBe(start);
       await scrollTo(dir === 'ltr' ? room().x : -room().x, 0);
       await expect.poll(position).toBe(end);
     },

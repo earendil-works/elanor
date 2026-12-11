@@ -113,7 +113,7 @@ import {createScrollArea, enhance} from '@earendil-works/elanor-react';
 enhance({'scroll-area': createScrollArea});
 ```
 
-The behavior hides the native scrollbar and draws the custom one with the same states as the React parts. Without it, the viewport keeps its native scrollbar.
+The behavior hides the native scrollbar and draws the custom one with the same states as the React parts. Without it, the viewport keeps its native scrollbar. It reads no layout itself: every static scroll area on the page shares one resize observer, which reports their sizes once the browser has laid the page out, and the behaviors write their changes together in the next frame. Its first drawing comes a frame after it runs.
 
 A named `StaticViewport` renders as a `region` on the server, before the behavior runs. The behavior then keeps it one only while its content overflows, as the React parts do. It makes the viewport a tab stop only while its content overflows, and keeps a `tabIndex` you set, such as `-1`.
 

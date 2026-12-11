@@ -2,6 +2,9 @@ import type {ScrollArea as BaseScrollArea} from '@base-ui/react/scroll-area';
 import {createContext, useContext, type CSSProperties, type HTMLAttributes, type Ref} from 'react';
 
 import {classes} from '../utils/class-names.ts';
+import {useMergedRef, useStableRef} from '../utils/refs.ts';
+import {useHydrating} from '../utils/use-hydrating.ts';
+import {createScrollArea} from './scroll-area-driver.ts';
 
 import styles from './scroll-area.module.css';
 
@@ -14,14 +17,12 @@ export interface ScrollAreaStaticRootProps extends ScrollAreaStaticPartProps {
   readonly 'data-elanor'?: string;
 }
 
-/** A scroll area for static pages; `createScrollArea` makes it work. */
-export function ScrollAreaStaticRoot({
-  'data-elanor': pageBehaviors,
-  ref,
-  className,
-  style,
-  ...props
-}: ScrollAreaStaticRootProps) {
+interface RootElementProps extends ScrollAreaStaticPartProps {
+  /** The element's `data-elanor`, if any. */
+  readonly behaviors: string | undefined;
+}
+
+function RootElement({behaviors, ref, className, style, ...props}: RootElementProps) {
   const rootStyle: CSSProperties &
     Record<'--scroll-area-corner-height' | '--scroll-area-corner-width', string> = {
     position: 'relative',
@@ -36,8 +37,39 @@ export function ScrollAreaStaticRoot({
       ref={ref}
       className={classes(styles.root, className)}
       style={rootStyle}
-      data-elanor={pageBehaviors ? `scroll-area ${pageBehaviors}` : 'scroll-area'}
+      data-elanor={behaviors}
     />
+  );
+}
+
+/** A scroll area for static pages; `createScrollArea` makes it work. */
+export function ScrollAreaStaticRoot({
+  'data-elanor': pageBehaviors,
+  ...props
+}: ScrollAreaStaticRootProps) {
+  return (
+    <RootElement
+      {...props}
+      behaviors={pageBehaviors ? `scroll-area ${pageBehaviors}` : 'scroll-area'}
+    />
+  );
+}
+
+const drive = (root: HTMLDivElement) => {
+  const driven = createScrollArea(root);
+  return () => driven.destroy();
+};
+
+/**
+ * The static Root, which drives itself in the browser as `createScrollArea` does, without React
+ * state. It names the behavior only while it hydrates, matching the server's markup, so `enhance`
+ * doesn't bind it a second time.
+ */
+export function ScrollAreaDrivenRoot({ref, ...props}: ScrollAreaStaticPartProps) {
+  const hydrating = useHydrating();
+  const mergedRef = useMergedRef(useStableRef(ref), drive);
+  return (
+    <RootElement {...props} ref={mergedRef} behaviors={hydrating ? 'scroll-area' : undefined} />
   );
 }
 

@@ -95,4 +95,4 @@ import {createScrollArea, enhance} from '@earendil-works/elanor-react';
 enhance({'scroll-area': createScrollArea});
 ```
 
-When React hydrates a server-rendered snippet, it renders the static parts first, then the React parts, which remounts the code once. So bind the behavior only to snippets React won't hydrate: pass `enhance` a scope outside them. An app rendered only in the browser, with `createRoot`, gets the React parts at once.
+In the browser, the snippet draws its scrollbar itself, as the behavior does, also once React hydrates it, and keeps its elements. So bind the behavior only to snippets React won't hydrate: pass `enhance` a scope outside them.
