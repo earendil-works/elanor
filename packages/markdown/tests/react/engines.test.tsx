@@ -5,7 +5,7 @@
 import type {HighlightedLines} from '@earendil-works/elanor-react';
 import katex from 'katex';
 import * as pele from 'pele/lazy';
-import {act, type ReactElement} from 'react';
+import {act, Profiler, type ReactElement} from 'react';
 import {afterEach, beforeEach, expect, test, vi} from 'vitest';
 
 import {
@@ -335,6 +335,37 @@ test('an open block has one draft on its way, whose colors come with the next te
   await settle();
   await act(async () => vi.advanceTimersByTime(10));
   expect(colored(mounted.container)).toBe(6);
+  await mounted.unmount();
+});
+
+test('a draft that comes back once its block is closed takes no render', async () => {
+  const drafts: ((lines: HighlightedLines | null) => void)[] = [];
+  const engine: HighlighterEngine<HighlightedLines> = {
+    highlight: async (code) => colorsOf(code),
+    draft: () => {
+      const draft = later<HighlightedLines | null>();
+      drafts.push(draft.resolve);
+      return draft.promise;
+    },
+    peek: () => undefined,
+  };
+  let commits = 0;
+  const block = (code: string, open: boolean) => (
+    <Profiler id="block" onRender={() => commits++}>
+      <CodeBlock code={code} language="js" open={open} highlighter={engine} />
+    </Profiler>
+  );
+  const mounted = await mount(block('a\n', true));
+  await settle();
+  expect(drafts).toHaveLength(1);
+  await mounted.render(block('a\nb', false));
+  await settle();
+  expect(mounted.container.querySelectorAll('code [style]')).toHaveLength(2);
+  const finished = commits;
+  drafts[0]?.(colorsOf('a'));
+  await settle();
+  await lateColors();
+  expect(commits).toBe(finished);
   await mounted.unmount();
 });
 

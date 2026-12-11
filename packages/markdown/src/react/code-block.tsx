@@ -96,7 +96,8 @@ const lateColors = 100;
  * An open block's drafts. At most one is on its way: when it's back, the next colors the code as
  * it is then, so lines that came meanwhile color together, and code in between never does. The
  * last draft back shows with the block's next render, or `lateColors` after the first draft back
- * that no render has shown.
+ * that no render has shown. A draft back once the block is closed or gone takes no render: its
+ * finished colors replace the drafts.
  */
 function draftStore() {
   let wanted: Omit<Draft, 'colors'> | undefined;
@@ -122,6 +123,9 @@ function draftStore() {
     drafting = true;
     const done = (colors: HighlightedLines | null) => {
       drafting = false;
+      if (listener === undefined || wanted === undefined) return;
+      // React isn't told yet: the block's next render reads the new snapshot, so the colors come
+      // with the next text, and the timer tells React only if none does.
       last = {engine, language, code, colors};
       timer ??= setTimeout(() => {
         timer = undefined;
@@ -156,7 +160,7 @@ function draftStore() {
       shown: Draft | undefined,
     ) {
       wanted = code === null ? undefined : {engine, language, code};
-      if (shown === last) stopTimer();
+      if (code === null || shown === last) stopTimer();
       next();
     },
   };
