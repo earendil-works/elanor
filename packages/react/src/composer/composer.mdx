@@ -216,7 +216,7 @@ A person moves through chips like text:
 - Left or Right beside a chip selects it, and a second press moves past it. Shift and an arrow extend the selection. A press on a chip selects it.
 - Left or Right moves past a chip whose `chipSelectable` is `false` in one press, and a press on it puts the caret on its side nearer the press.
 - Backspace and Delete remove a selected chip, or the chip beside the caret as `chipDeletion` says.
-- A mouse or a pen drags a chip within the text. A finger doesn't, so cut and paste move it.
+- By default a mouse or pen can start a drag on any chip. Set `chipDraggable={false}` to turn this off for all chips, or pass a function that returns `false` for individual chips. A drag that starts on selected text can still carry those chips. To move a chip with a finger, use cut and paste.
 - Copying gives the `toText` text. Pasting it back into the same prompt brings the chips back.
 
 ### Chip tooltips
