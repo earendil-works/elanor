@@ -33,17 +33,8 @@
     margin: 0;
   }
 
-  /* A line is as high as a control (32px) and has its paddings, so a command lines up with a button
-     beside it. Its code stays in the code type, centered in that height. */
-  .root[data-variant='line'] {
-    align-items: center;
-    min-block-size: var(--semantic-dimension-size-medium);
-  }
-
-  .root[data-variant='line'] .scrollArea {
-    align-self: center;
-  }
-
+  /* A line has a control's paddings. The code line is as high as a button's text line, so the snippet
+     is as high as a button beside it (32px) without a set height. */
   .root[data-variant='line'] .content {
     padding-block: var(--semantic-dimension-space-control-padding-block-small);
     padding-inline: var(--semantic-dimension-space-control-padding-inline-small);
@@ -61,7 +52,7 @@
   }
 
   /* The action slot is one code line tall, so an action centers on the first line, and a single
-     line stays centered in the block. A 24px button overhangs the 20px line into the padding. */
+     line stays centered in the block. A 24px button fills the 24px line. */
   .actions {
     display: inline-flex;
     flex: none;
@@ -92,8 +83,8 @@
       box-sizing: border-box;
       block-size: calc(1lh + 2 * var(--semantic-dimension-space-padding-medium));
       margin: 0;
-      padding-block: var(--semantic-dimension-space-padding-medium);
-      padding-inline: var(--semantic-dimension-space-padding-small);
+      /* The button fills the line, so it keeps the block padding to the top and the end. */
+      padding: var(--semantic-dimension-space-padding-medium);
       border-start-end-radius: inherit;
       border-end-end-radius: inherit;
       background: var(--semantic-color-background-fill-secondary);
@@ -113,12 +104,12 @@
       pointer-events: none;
     }
 
-    /* In a line, the overlay is as high as the snippet: the line and a control's medium block
+    /* In a line, the overlay is as high as the snippet: the line and a control's small block
        padding. The button keeps 4px to the top, the bottom and the end. */
     .root[data-variant='line'] .actions {
-      block-size: calc(1lh + 2 * var(--semantic-dimension-space-control-padding-block-medium));
+      block-size: calc(1lh + 2 * var(--semantic-dimension-space-control-padding-block-small));
       margin: 0;
-      padding-block: var(--semantic-dimension-space-control-padding-block-medium);
+      padding-block: var(--semantic-dimension-space-control-padding-block-small);
       padding-inline-end: var(--semantic-dimension-space-control-padding-inline-x-small);
     }
 
