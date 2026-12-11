@@ -47,6 +47,8 @@ For right-to-left tables, set `DirectionProvider` to the same direction as `dir`
 
 <Demo example="./examples/scrolling.tsx" />
 
+Use the same `Table.Container` for a single report or for each table in a streamed reply. It already draws its scrollbars and [uses the same resize observer as other tables and code snippets](/components/scroll-area/#code-and-tables-in-a-streamed-reply).
+
 ## Column widths
 
 By default, the browser shares a table's width by how much text each column has, so a column of short names can shrink to its longest word beside a column of sentences. Set `measure` on a column's cells to say how narrow it may get. With `measure="nowrap"`, the text stays on one line. With a number, the text wraps, its lines no shorter than that many `ch`, the width of "0" in the body text, so a bold header cell doesn't widen its column. Give every cell of the column the same measure, the header cell too. A table whose columns don't fit then scrolls sideways.

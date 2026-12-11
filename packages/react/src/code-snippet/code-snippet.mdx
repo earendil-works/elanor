@@ -40,6 +40,8 @@ Code reads and scrolls left to right, also on a right-to-left page. The snippet'
 
 <Demo example="./examples/long-line.tsx" />
 
+Use `CodeSnippet` on its own for a single command or for each code block in a streamed reply. It already draws its scrollbars and [uses the same resize observer as tables and other snippets](/components/scroll-area/#code-and-tables-in-a-streamed-reply).
+
 ## Fade
 
 Add `fade` to fade the code out at each side with more of a long line to scroll to. It's off by default. It works as the Scroll area's [fade](/components/scroll-area/#fade): it covers the snippet's padding first and shrinks as a person scrolls to that end. It adds to the scrollbar, which doesn't fade. Code that fits doesn't fade, and in forced colors nothing fades.
