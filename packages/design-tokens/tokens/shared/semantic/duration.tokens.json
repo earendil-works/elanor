@@ -32,6 +32,18 @@
           "$value": "{primitive.duration.1200}",
           "$description": "Use for the pause between two passes of `transition.sweep`."
         }
+      },
+      "pace": {
+        "scroll": {
+          "$value": "{primitive.duration.450}",
+          "$description": "Use for the time that content which scrolls on its own takes to move 1rem, such as a banner wider than its container. Do not use for a scroll that a person starts."
+        }
+      },
+      "scroll": {
+        "rest": {
+          "$value": "{primitive.duration.2000}",
+          "$description": "Use for how long content that scrolls on its own rests at each end, and after a person scrolls it or the pointer leaves it."
+        }
       }
     }
   }
