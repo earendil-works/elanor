@@ -12,7 +12,9 @@
     min-inline-size: 0;
   }
 
+  /* The Clear's divider is the line between them: the trigger draws no end border of its own. */
   .control:has(> .clear) > :not(.clear) {
+    border-inline-end-color: transparent;
     border-start-end-radius: 0;
     border-end-end-radius: 0;
   }
@@ -56,7 +58,8 @@
     align-items: center;
     justify-content: center;
     padding-block: 0;
-    padding-inline: var(--semantic-dimension-space-control-padding-inline-x-small)
+    /* The icon centered: the divider lies inside the start as the border does inside the end. */
+    padding-inline: var(--semantic-dimension-space-control-padding-inline-small)
       calc(
         var(--semantic-dimension-space-control-padding-inline-small) -
           var(--semantic-dimension-border-width-default)
