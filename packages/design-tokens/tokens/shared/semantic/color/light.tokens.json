@@ -241,6 +241,20 @@
               }
             }
           },
+          "inverse": {
+            "$root": {
+              "$value": "{primitive.color.graphite.900}",
+              "$description": "Use for a high-prominence fill in the opposite tone of the page, dark on a light page and light on a dark page, such as a strong neutral banner. Do not use for a neutral button. Use `fill.primary.neutral` for it."
+            },
+            "hover": {
+              "$value": "{primitive.color.graphite.860}",
+              "$description": "Use when the pointer is over an interactive element with the inverse fill."
+            },
+            "active": {
+              "$value": "{primitive.color.graphite.820}",
+              "$description": "Use while a person presses an interactive element with the inverse fill."
+            }
+          },
           "ghost": {
             "$root": {
               "$value": "{primitive.color.transparent}",
@@ -891,6 +905,10 @@
             "$description": "Use for text placed on secondary fills that communicate success, a favorable outcome, or positive confirmation."
           }
         },
+        "onInverseFill": {
+          "$value": "{primitive.color.graphite.25}",
+          "$description": "Use for text on the inverse fill."
+        },
         "onMedia": {
           "$value": "{primitive.color.white}",
           "$description": "Use for text and icons on a picture, a `scrim`, or the `media` stage, light in both color schemes."
@@ -1024,6 +1042,10 @@
             "$value": "{semantic.color.text.onSecondaryFill.positive}",
             "$description": "Use for icons placed on secondary fills that communicate success, a favorable outcome, or positive confirmation."
           }
+        },
+        "onInverseFill": {
+          "$value": "{semantic.color.text.onInverseFill}",
+          "$description": "Use for icons on the inverse fill."
         },
         "checkbox": {
           "indicator": {
