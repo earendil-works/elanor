@@ -128,6 +128,20 @@
                 "$description": "Use while an informational high-prominence filled interactive element is actively pressed."
               }
             },
+            "warning": {
+              "$root": {
+                "$value": "{primitive.color.creamYellow.600}",
+                "$description": "Use for high-prominence filled elements that communicate a warning."
+              },
+              "hover": {
+                "$value": "{primitive.color.creamYellow.560}",
+                "$description": "Use when a warning high-prominence filled interactive element is hovered."
+              },
+              "active": {
+                "$value": "{primitive.color.creamYellow.520}",
+                "$description": "Use while a warning high-prominence filled interactive element is actively pressed."
+              }
+            },
             "negative": {
               "$root": {
                 "$value": "{primitive.color.coralRed.600}",
