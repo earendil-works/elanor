@@ -3,7 +3,12 @@
 import {expect, test} from 'vitest';
 
 import {githubTags} from '../../src/core/index.ts';
-import {Markdown, MarkdownElement, type MarkdownComponents} from '../../src/react/index.ts';
+import {
+  Markdown,
+  MarkdownElement,
+  useMarkdownBlockOpen,
+  type MarkdownComponents,
+} from '../../src/react/index.ts';
 import {html, plainComponents} from './support.tsx';
 
 const render = (text: string, writing = false) =>
@@ -105,6 +110,11 @@ test.each([
     '- a\n  ```js\n',
     '<main><ul data-loose="false"><li>a<span data-reveal="hold"></span></li></ul></main>',
   ],
+  // A component reads whether its block grows, on the server too: only in the last.
+  [
+    'Hi @ann now\n\nAsk @bob now',
+    '<main><p>Hi <span data-mention="ann"></span> now</p><p>Ask <span data-mention="bob" data-block-open="true"></span> now</p></main>',
+  ],
 ])('while writing: %j', (text, expected) => {
   expect(render(text, true)).toBe(expected);
 });
@@ -181,6 +191,18 @@ test.each([
       <Markdown text={text} writing={writing} allowedTags={citations} components={withCitations} />,
     ),
   ).toBe(expected);
+});
+
+test('outside a block, such as in `root`, nothing grows', () => {
+  const components: MarkdownComponents = {
+    ...plainComponents,
+    root: function Root({children}) {
+      return <main data-block-open={useMarkdownBlockOpen()}>{children}</main>;
+    },
+  };
+  expect(html(<Markdown text="Hi there" writing components={components} />)).toBe(
+    '<main data-block-open="false"><p>Hi there</p></main>',
+  );
 });
 
 test('a finished text is never repaired', () => {
