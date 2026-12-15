@@ -3,7 +3,7 @@ import {beforeAll, expect, test} from 'vitest';
 import {page} from 'vitest/browser';
 
 import * as Table from '../src/table/index.ts';
-import {render} from './render.tsx';
+import {nextFrames, render} from './render.tsx';
 
 const sentence = 'Rebuild the marketing pages on the new design system with updated copy';
 
@@ -99,7 +99,7 @@ test('keeps a nowrap column on one line', async () => {
   expect(lines(name)).toBe(1);
 });
 
-test('styles the scroll area that holds the scrollbars, refers to the viewport and names it while the table overflows', async () => {
+test('is one element that scrolls, with its ref, class, style, direction and name, a region while the table overflows', async () => {
   const ref = createRef<HTMLDivElement>();
   const {container} = render(
     <Table.Container
@@ -120,14 +120,70 @@ test('styles the scroll area that holds the scrollbars, refers to the viewport a
   );
   const region = page.getByRole('region', {name: 'Releases'});
   await expect.element(region).toBeInTheDocument();
-  const area = container.firstElementChild;
+  expect(container.firstElementChild).toBe(region.element());
   expect(ref.current).toBe(region.element());
-  expect(area?.className).toContain('mine');
-  expect(area?.getAttribute('dir')).toBe('rtl');
-  expect(area?.getBoundingClientRect().width).toBe(100);
-  expect(area?.querySelector(':scope > [data-orientation="horizontal"]')).not.toBeNull();
-  expect(ref.current?.className).not.toContain('mine');
+  expect(ref.current?.className).toContain('mine');
+  expect(ref.current?.getAttribute('dir')).toBe('rtl');
+  expect(ref.current?.getBoundingClientRect().width).toBe(100);
+  expect(ref.current?.firstElementChild?.tagName).toBe('TABLE');
 });
+
+test.each([
+  {attribute: 'aria-label', before: 'Report A', after: undefined},
+  {attribute: 'aria-labelledby', before: 'report-a', after: undefined},
+  {attribute: 'aria-label', before: undefined, after: 'Report B'},
+  {attribute: 'aria-labelledby', before: undefined, after: 'report-b'},
+])(
+  'updates $attribute from $before to $after while the table fits',
+  async ({attribute, before, after}) => {
+    const ref = createRef<HTMLDivElement>();
+    const view = (width: number, name: string | undefined, text: string, role?: string) => (
+      <Table.Container ref={ref} {...{[attribute]: name}} role={role} style={{width: 100}}>
+        <div style={{width}}>{text}</div>
+      </Table.Container>
+    );
+    const {rerender} = render(view(50, before, 'Draft'));
+    // Measured: it fits, so it isn't a tab stop.
+    await expect.poll(() => ref.current?.getAttribute('tabindex')).toBe('-1');
+    rerender(view(50, after, 'Final'));
+    await expect.element(page.getByText('Final')).toBeInTheDocument();
+    expect(ref.current?.getAttribute('role')).toBeNull();
+    expect(ref.current?.getAttribute(attribute)).toBeNull();
+    rerender(view(300, after, 'Final'));
+    await expect.poll(() => ref.current?.hasAttribute('data-has-overflow-x')).toBe(true);
+    expect(ref.current?.getAttribute('role')).toBe(after ? 'region' : null);
+    expect(ref.current?.getAttribute(attribute)).toBe(after ?? null);
+    rerender(view(50, 'events', 'Final', 'log'));
+    await expect.poll(() => ref.current?.hasAttribute('data-has-overflow-x')).toBe(false);
+    expect(ref.current?.getAttribute('role')).toBe('log');
+    expect(ref.current?.getAttribute(attribute)).toBe('events');
+  },
+);
+
+test.each([
+  {before: undefined, after: -1, width: 50, tabStop: '-1'},
+  {before: -1, after: undefined, width: 400, tabStop: '0'},
+  {before: undefined, after: undefined, width: 50, tabStop: '-1'},
+])(
+  'stays focused as its tabIndex changes from $before to $after and its content to $width pixels',
+  async ({before, after, width, tabStop}) => {
+    const ref = createRef<HTMLDivElement>();
+    const view = (width: number, tabIndex?: number) => (
+      <Table.Container ref={ref} tabIndex={tabIndex} style={{width: 100}}>
+        <div style={{width, height: 10}} />
+      </Table.Container>
+    );
+    const {rerender} = render(view(300, before));
+    await expect.poll(() => ref.current?.hasAttribute('data-has-overflow-x')).toBe(true);
+    ref.current?.focus();
+    rerender(view(width, after));
+    await expect.poll(() => ref.current?.hasAttribute('data-has-overflow-x')).toBe(width > 100);
+    // The browser moves focus off an element that can't take it in its next rendering.
+    await nextFrames();
+    expect(document.activeElement).toBe(ref.current);
+    expect(ref.current?.getAttribute('tabindex')).toBe(tabStop);
+  },
+);
 
 test('keeps what a person typed in its cells when it renders again', async () => {
   const view = (

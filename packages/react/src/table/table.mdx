@@ -29,21 +29,21 @@ import {Table} from '@earendil-works/elanor-react';
 </Table.Container>;
 ```
 
-The parts render native table elements, inside Container's [scroll area](/components/scroll-area/). Name the table with `aria-label` or a caption, and set `scope` on header cells. Align numbers with `align="end"` on both the header cell and the column's cells, so the header lines up with its values.
+The parts render native table elements, inside Container, a `div` that scrolls. Name the table with `aria-label` or a caption, and set `scope` on header cells. Align numbers with `align="end"` on both the header cell and the column's cells, so the header lines up with its values.
 
 Cells align to the top, so short cells line up with the first line of taller ones. Table text uses `semantic.typography.primary`, the UI style by default and the prose style inside long-form content (`data-text-context="prose"`), like [Text](/components/text/).
 
 ## Scrolling
 
-A table wider than its room scrolls sideways in Container, a scroll area with its own scrollbar. Container's `className`, `style` and `dir` go to the scroll area's Root, which also holds the scrollbars, so a size, margin, border or maximum height applies to the whole area. `ref` and the other props go to the Viewport, the element that scrolls. While the table overflows, the Viewport is focusable, so people can scroll it with the keyboard.
+A table wider than its room scrolls sideways in Container. Container scrolls natively, with the browser's thin scrollbar in `semantic.color.border.primary`. On macOS and iOS, the scrollbar shows only while a person scrolls. Elsewhere, it takes its own room below the table. Container is one element. It takes `className`, `style`, `dir`, `ref` and every other prop, so a size, margin, border or maximum height applies to the element that scrolls. While the table overflows, Container is a tab stop, so people can scroll it with the keyboard.
 
-Name Container with `aria-label` or `aria-labelledby` when the table is a part of the page that people look for, such as a report. While the table overflows, Container is then a [region](/components/scroll-area/#region) with that name. While the table fits, it has no role or name. Leave it unnamed for a table in running text, such as one in a reply: it's still focusable while it overflows.
+Name Container with `aria-label` or `aria-labelledby` when the table is a part of the page that people look for, such as a report. While the table overflows, Container is then a [region](/components/scroll-area/#region) with that name. While the table fits, it has no role or name. Leave it unnamed for a table in running text, such as one in a reply. It's still a tab stop while it overflows.
 
 When Container and the table take their name from the same heading, a screen reader announces the name twice as focus enters: once for the region, once for the table. Name Container only where finding the table as a landmark is worth that.
 
-Add `fade` to fade the table out at each edge with more to scroll to, as [scroll area's fade](/components/scroll-area/#fade) does.
+Add `fade` to fade the table out at each edge with more to scroll to, as [scroll area's fade](/components/scroll-area/#fade) does. The fade is a scroll-driven animation, so browsers without scroll-driven animations show only the scrollbar. A right-to-left table scrolls and fades from the right.
 
-For right-to-left tables, set `DirectionProvider` to the same direction as `dir`. Without it, the scroll area measures its scroll position and fades as if left to right.
+To restyle the scrollbar, set `scrollbar-width` and `scrollbar-color` in your own CSS outside a cascade layer, such as on `*`. That CSS overrides Elanor's. Container doesn't draw [Scroll area](/components/scroll-area/)'s scrollbar. For that scrollbar, leave out Container and put `Table.Root` in a Scroll area yourself, as [its table example](/components/scroll-area/#tables-and-code) does.
 
 <Demo example="./examples/scrolling.tsx" />
 
@@ -71,14 +71,12 @@ Cells with `rowSpan` fill the same column in the rows below them. The first and 
 
 ## Static pages
 
-On [static pages](/application-setup/#static-pages), Container renders the scroll area's static parts, and the table scrolls with the browser's scrollbar. Bind the scroll area's behavior to draw its own:
+On [static pages](/application-setup/#static-pages), Container scrolls with its scrollbar without JavaScript. Bind its behavior once the page has loaded, so Container fades and is a tab stop, and a named one a region, only while the table overflows:
 
 ```ts
-import {createScrollArea, enhance} from '@earendil-works/elanor-react';
+import {createScroller, enhance} from '@earendil-works/elanor-react';
 
-enhance({'scroll-area': createScrollArea});
+enhance({scroller: createScroller});
 ```
 
-A named Container is a region on the server. The behavior then keeps it one only while the table overflows, as the React parts do.
-
-In an app that hydrates server-rendered HTML, Container renders the static parts until it has hydrated, then the React parts. Switching remounts the table once, right after hydration: its cells lose what a person typed or checked before then, controlled or not, and focus. Apps rendered only in the browser get the React parts at once and never remount.
+Without it, a named Container stays a region while the table fits.

@@ -36,7 +36,7 @@ Name the Viewport with `aria-label` or `aria-labelledby` when it holds a distinc
 
 On the server, a named `ScrollArea.Viewport` renders without role or name: it becomes a region once React hydrates it and measures the content. For pages that render on the server first, the [static parts](#static-pages) render the region in the server markup.
 
-Don't name every scroll area. Each named one adds a landmark, and a page with many landmarks is harder to move around in. Leave the Viewport unnamed when its content speaks for itself, such as a [code snippet](/components/code-snippet/), or when it sits inside a named container, such as a dialog.
+Don't name every scroll area. Each named one adds a landmark, and a page with many landmarks is harder to move around in. Leave the Viewport unnamed when its content speaks for itself, such as a long line of code, or when it sits inside a named container, such as a dialog.
 
 ## Both axes
 
@@ -55,6 +55,18 @@ The fade only adds to the scrollbar, which still shows that the area scrolls. Ke
 With `fade`, the Root's `::after` draws the focus ring, so don't style an `::after` on the Root yourself. `overflowEdgeThreshold` on the Root (React only) turns the whole fade on or off, not one edge: each edge fades by its distance to the end of the content.
 
 <Demo example="./examples/fade.tsx" />
+
+## Tables and code
+
+[Code snippet](/components/code-snippet/) and [Table](/components/table/)'s Container scroll natively, with the browser's thin scrollbar, not in a scroll area. For this scroll area's scrollbar, put the table or the snippet in one yourself. Set Content's `padding` to `0`, because the table's cells and the snippet pad themselves.
+
+A table goes in without Container:
+
+<Demo example="./examples/table.tsx" />
+
+A snippet goes in whole. The Content grows to its longest line, so the Scroll area scrolls instead of the snippet:
+
+<Demo example="./examples/code.tsx" />
 
 ## Scrolling from code
 

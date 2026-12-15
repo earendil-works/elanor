@@ -6,6 +6,7 @@ import {
   createLinkedHeading,
   createModal,
   createPopover,
+  createScroller,
   createSearchDialog,
   createTableOfContents,
   createTableOfContentsMenu,
@@ -24,6 +25,7 @@ enhancePages({
   'table-of-contents-menu': createTableOfContentsMenu,
   'table-of-contents': createTableOfContents,
   'copy-button': createCopyButton,
+  scroller: createScroller,
   'linked-heading': createLinkedHeading,
   'copy-page': createCopyPage,
   // The dialog names its search index.
