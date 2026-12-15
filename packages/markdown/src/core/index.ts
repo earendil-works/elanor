@@ -3,6 +3,7 @@ export type {
   MarkdownBlock,
   MarkdownBlockPart,
   MarkdownBlockParts,
+  MarkdownBlocksOptions,
   MarkdownBlocksUpdate,
 } from './blocks.ts';
 export {githubTags} from './html.ts';

@@ -2,7 +2,15 @@
 // nodes. marked's types end here.
 import type {Token, Tokens} from 'marked';
 
-import {flow, type FlowPart, htmlText} from './flow.ts';
+import {
+  type BlockContext,
+  flow,
+  type FlowBlock,
+  type FlowPart,
+  htmlText,
+  ParsedBlocks,
+  topLevel,
+} from './flow.ts';
 import {
   blockAlign,
   codeEnds,
@@ -60,6 +68,8 @@ export interface ParseOptions {
 }
 
 interface Reading {
+  readonly breaks: boolean;
+  readonly allowedTags: AllowedTags | undefined;
   readonly urlTransform: UrlTransform | undefined;
   readonly rules: HtmlRules;
   readonly tasks: {next: number};
@@ -553,6 +563,17 @@ function listItem(item: Tokens.ListItem, reading: Reading, depth: number): ListI
   return {type: 'listItem', task, children: blocks(item.tokens, reading, depth, 'li')};
 }
 
+const taskCount = (nodes: readonly (BlockNode | PhrasingNode)[]): number =>
+  nodes.reduce((count, node) => {
+    if (node.type === 'blockquote' || node.type === 'element')
+      return count + taskCount(node.children);
+    if (node.type !== 'list') return count;
+    return node.children.reduce(
+      (items, item) => items + (item.task === null ? 0 : 1) + taskCount(item.children),
+      count,
+    );
+  }, 0);
+
 function blockNodes(token: ElanorToken, reading: Reading, depth: number): BlockNode[] {
   switch (token.type) {
     // `def`: a link reference definition, whose links marked has resolved. `checkbox`: a task item's
@@ -681,6 +702,11 @@ function partNodes(
   switch (part.kind) {
     case 'block':
       return blockNodes(known(part.token), reading, depth);
+    case 'parsed': {
+      const nodes = part.blocks.nodes(reading.breaks, reading.urlTransform, reading.allowedTags);
+      reading.tasks.next += taskCount(nodes);
+      return [...nodes];
+    }
     case 'paragraph':
       return nonEmptyParagraph(paragraph(part.tokens, reading, depth));
     case 'literal':
@@ -771,7 +797,7 @@ function markdownBlock(
 }
 
 function blocks(
-  tokens: readonly Token[],
+  tokens: readonly FlowBlock[],
   reading: Reading,
   depth: number,
   container?: string,
@@ -783,6 +809,59 @@ function blocks(
         ? nonEmptyParagraph(paragraph(part.tokens, reading, depth))
         : partNodes(part, reading, depth),
     );
+}
+
+function reading(options: ParseOptions, context: BlockContext): Reading {
+  const {breaks = false, taskOffset = 0, urlTransform, allowedTags} = options;
+  return {
+    breaks,
+    allowedTags,
+    urlTransform,
+    rules: htmlRules(allowedTags),
+    tasks: {next: taskOffset},
+    preformatted: context.preformatted,
+  };
+}
+
+/**
+ * The nodes of an element's blocks (`MarkdownBlocks`' held parts): `pieces`, each a source read
+ * with the others or blocks parsed on their own, in order. `undefined` should the sources not cut
+ * into tokens where the parsed blocks go, or hold a link reference definition, which blocks parsed
+ * on their own don't reach: then the whole parses.
+ */
+export function parseWithParts(
+  pieces: readonly (string | ParsedBlocks)[],
+  options: ParseOptions,
+): readonly BlockNode[] | undefined {
+  const sources = pieces.map((piece) => (piece instanceof ParsedBlocks ? '' : piece));
+  const tokens = lex(readable(sources.join(''), options), options.breaks ?? false);
+  if (tokens.some((token) => token.type === 'def')) return undefined;
+  const placed: FlowBlock[] = [];
+  let next = 0;
+  for (const piece of pieces) {
+    if (piece instanceof ParsedBlocks) {
+      placed.push(piece);
+      continue;
+    }
+    let length = 0;
+    while (length < piece.length) {
+      const token = tokens[next++];
+      if (token === undefined) return undefined;
+      placed.push(token);
+      length += token.raw.length;
+    }
+    if (length !== piece.length) return undefined;
+  }
+  return blocks(placed, reading(options, topLevel), 0);
+}
+
+export function parseIn(
+  context: BlockContext,
+  text: string,
+  options: ParseOptions,
+): readonly BlockNode[] {
+  const tokens = lex(readable(normalizeLineBreaks(text), options), options.breaks ?? false);
+  return blocks(tokens, reading(options, context), context.depth);
 }
 
 /**
@@ -799,12 +878,5 @@ const readable = (text: string, {allowedTags}: ParseOptions) =>
  * the page's own site a `urlTransform` gives.
  */
 export function parse(text: string, options: ParseOptions = {}): readonly BlockNode[] {
-  const {breaks = false, taskOffset = 0, urlTransform, allowedTags} = options;
-  const reading = {
-    urlTransform,
-    rules: htmlRules(allowedTags),
-    tasks: {next: taskOffset},
-    preformatted: false,
-  };
-  return blocks(lex(readable(normalizeLineBreaks(text), options), breaks), reading, 0);
+  return parseIn(topLevel, text, options);
 }

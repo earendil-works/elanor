@@ -26,6 +26,7 @@ import {
   heldEnd,
   holdsTableParts,
   htmlBlockTokens,
+  type AllowedTags,
   type HtmlRules,
   inlineAsWritten,
   isBlockTag,
@@ -39,6 +40,24 @@ import {
   tokenTag,
 } from './html.ts';
 import {known, lexInline} from './lexer.ts';
+import type {BlockNode} from './nodes.ts';
+import type {UrlTransform} from './safety.ts';
+
+/**
+ * Blocks parsed on their own, which a list of blocks lays out as one block of Markdown's: a run of
+ * an element's blocks that `MarkdownBlocks` cut, or a long list in its parts.
+ */
+export abstract class ParsedBlocks {
+  abstract readonly source: string;
+
+  abstract nodes(
+    breaks: boolean,
+    urlTransform: UrlTransform | undefined,
+    allowedTags: AllowedTags | undefined,
+  ): readonly BlockNode[];
+}
+
+export type FlowBlock = Token | ParsedBlocks;
 
 /**
  * A part of a list of blocks: a block of Markdown's; a paragraph a closing tag cut; source shown as
@@ -47,6 +66,7 @@ import {known, lexInline} from './lexer.ts';
  */
 export type FlowPart =
   | {readonly kind: 'block'; readonly token: Token}
+  | {readonly kind: 'parsed'; readonly blocks: ParsedBlocks}
   | {readonly kind: 'paragraph'; readonly tokens: readonly Token[]}
   | {readonly kind: 'literal'; readonly text: string}
   | {readonly kind: 'run'; readonly tokens: readonly Token[]}
@@ -57,15 +77,23 @@ export type FlowPart =
       readonly parts: readonly FlowPart[];
     };
 
+export interface BlockContext {
+  readonly depth: number;
+  readonly preformatted: boolean;
+}
+
+export const topLevel: BlockContext = {depth: 0, preformatted: false};
+
 /**
  * Where a block of the list is. `raw`: in what raw HTML a block before it left open, an element
- * shown as written (`<script>`) or a comment; the block is held. `end`: where that ends in the
- * block's source, the rest reading as an HTML block's. Else, `held`: inside what a block before it
- * opened, an element or a table a browser moves.
+ * shown as written (`<script>`) or a comment; the block is held, and doesn't parse alone. `end`:
+ * where that ends in the block's source, the rest reading as an HTML block's. Else, `held`: inside
+ * what a block before it opened, an element or a table a browser moves; `alone`: the context it
+ * parses in on its own as it parses here, unless it opens or closes elements.
  */
 export type BlockPlace =
   | {readonly kind: 'raw'; readonly end: number | undefined}
-  | {readonly kind: 'laidOut'; readonly held: boolean};
+  | {readonly kind: 'laidOut'; readonly held: boolean; readonly alone: BlockContext | undefined};
 
 export interface Flow {
   /** The parts, built when asked for: a caller that only needs the places builds none. */
@@ -127,14 +155,16 @@ const blank = (tokens: readonly Token[], rules: HtmlRules) =>
   );
 
 /** A block's source as written, without the line breaks that end it. */
-const literalText = (token: Token): string => {
-  const block = known(token);
-  if (block.type === 'space') return '';
-  return block.type === 'html' ? htmlText(block) : withoutEndingBreaks(block.raw);
+const literalText = (item: FlowBlock): string => {
+  const block = item instanceof ParsedBlocks ? undefined : known(item);
+  if (block?.type === 'space') return '';
+  return block?.type === 'html' ? htmlText(block) : withoutEndingBreaks(source(item));
 };
 
 const literalSteps = (text: string): Step[] =>
   text === '' ? [] : [{kind: 'part', part: {kind: 'literal', text}}];
+
+const source = (item: FlowBlock) => (item instanceof ParsedBlocks ? item.source : item.raw);
 
 function htmlSteps(tokens: readonly Token[], rules: HtmlRules): Step[] {
   const code = codeEnds(tokens, rules);
@@ -201,12 +231,14 @@ function rawSteps(raw: string, rules: HtmlRules): Pick<BlockSteps, 'steps' | 'op
   return {steps: htmlSteps(read, rules), opens: open};
 }
 
-function blockSteps(token: Token, rules: HtmlRules): BlockSteps {
+function blockSteps(token: FlowBlock, rules: HtmlRules): BlockSteps {
   const steps = (steps: readonly Step[], opens?: OpenRaw): BlockSteps => ({
     steps,
     literal: literalText(token),
     opens,
   });
+  if (token instanceof ParsedBlocks)
+    return steps([{kind: 'part', part: {kind: 'parsed', blocks: token}}]);
   const block = known(token);
   if (block.type === 'space' || block.type === 'def') return steps([]);
   if (block.type === 'html' && !isBreak(htmlText(block), rules)) {
@@ -553,7 +585,7 @@ type RawBlockSteps = BlockSteps & {readonly end: number | undefined};
  * and the layout starts again once for each table at most.
  */
 export function flow(
-  tokens: readonly Token[],
+  tokens: readonly FlowBlock[],
   rules: HtmlRules,
   depth: number,
   container?: string,
@@ -600,13 +632,16 @@ export function flow(
   }
   return {
     parts: () => partsOf(changes),
-    places: blocks.map((_, index): BlockPlace => {
+    places: blocks.map((block, index): BlockPlace => {
       const rawBlock = inRaw[index];
       if (rawBlock !== undefined) return {kind: 'raw', end: rawBlock.end};
       const {stack, deeper} = cursors[index] ?? start;
       return {
         kind: 'laidOut',
         held: stack.length > 0 || deeper > 0 || inMovedTable[index] === true,
+        alone: readsAsOneBlock(block)
+          ? {depth: depth + tagsIn(stack), preformatted: stack.some(({tag}) => tag.name === 'pre')}
+          : undefined,
       };
     }),
   };
@@ -617,8 +652,8 @@ export function flow(
  * an element shown as written shows as written, a comment not at all; the rest reads as an HTML
  * block's.
  */
-function rawBlockSteps(token: Token, open: OpenRaw, rules: HtmlRules): RawBlockSteps {
-  const raw = withoutEndingBreaks(token.raw);
+function rawBlockSteps(token: FlowBlock, open: OpenRaw, rules: HtmlRules): RawBlockSteps {
+  const raw = withoutEndingBreaks(source(token));
   const held = heldEnd(raw, 0, open, rules);
   const inElement = open.kind === 'asWritten' || open.in !== undefined;
   if (held.kind !== 'ended') {
@@ -632,3 +667,13 @@ function rawBlockSteps(token: Token, open: OpenRaw, rules: HtmlRules): RawBlockS
   for (const step of rest.steps) steps.push(step);
   return {steps, literal: written + raw.slice(end), opens: rest.opens, end};
 }
+
+const readsAsOneBlock = (block: BlockSteps | undefined) => {
+  const [step, ...more] = block?.steps ?? [];
+  return (
+    more.length === 0 &&
+    step?.kind === 'part' &&
+    (step.part.kind === 'block' || step.part.kind === 'parsed') &&
+    block?.opens === undefined
+  );
+};

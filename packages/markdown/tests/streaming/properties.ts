@@ -3,11 +3,13 @@
 // prefix that breaks it.
 import {MarkdownBlocks, parse, parseBlock, repairOpenEnd} from '../../src/core/index.ts';
 import type {
+  AllowedTags,
   BlockNode,
   InlineNode,
   MarkdownBlock,
   MarkdownBlocksUpdate,
   ParseOptions,
+  PhrasingNode,
   RepairedEnd,
 } from '../../src/core/index.ts';
 import {toHtml} from '../support/to-html.ts';
@@ -20,12 +22,15 @@ export interface Streaming {
   readonly parseBlock: (block: MarkdownBlock, growing: boolean) => readonly BlockNode[];
 }
 
-export const core: Streaming = {
-  createBlocks: () => new MarkdownBlocks(),
-  parse,
-  repairOpenEnd,
-  parseBlock: (block, growing) => parseBlock(block, {open: growing}).nodes,
-};
+/** `./core`, drawing the raw HTML tags `allowedTags` draws. */
+export const coreWith = (allowedTags?: AllowedTags): Streaming => ({
+  createBlocks: () => new MarkdownBlocks({allowedTags}),
+  parse: (text, options) => parse(text, {...options, allowedTags}),
+  repairOpenEnd: (source) => repairOpenEnd(source, allowedTags),
+  parseBlock: (block, growing) => parseBlock(block, {open: growing, allowedTags}).nodes,
+});
+
+export const core = coreWith();
 
 /** Each prefix of `text` while it's written, then `text` once it's complete. */
 function* stream(text: string): Generator<{text: string; writing: boolean}> {
@@ -105,10 +110,12 @@ export function streamingEndsAsWhole(streaming: Streaming, text: string): void {
   }
 }
 
-function* blockNodes(nodes: readonly BlockNode[]): Generator<BlockNode> {
+function* blockNodes(
+  nodes: readonly (BlockNode | PhrasingNode)[],
+): Generator<BlockNode | PhrasingNode> {
   for (const node of nodes) {
     yield node;
-    if (node.type === 'blockquote') yield* blockNodes(node.children);
+    if (node.type === 'blockquote' || node.type === 'element') yield* blockNodes(node.children);
     if (node.type === 'list') for (const item of node.children) yield* blockNodes(item.children);
   }
 }
@@ -121,7 +128,8 @@ function* inlineNodes(nodes: readonly BlockNode[]): Generator<InlineNode> {
     }
   }
   for (const node of blockNodes(nodes)) {
-    if (node.type === 'paragraph' || node.type === 'heading') yield* inline(node.children);
+    if (node.type === 'paragraph' || node.type === 'heading' || node.type === 'phrasing')
+      yield* inline(node.children);
     if (node.type === 'table') {
       for (const row of [node.head, ...node.body]) {
         for (const cell of row.children) yield* inline(cell.children);
@@ -173,7 +181,7 @@ const lastFenceWord = (text: string) =>
  * An open code block that draws a diagram or a formula once closed: only a ```mermaid or ```math
  * fence as written draws (the node has its language in lower case).
  */
-function halfFormulaOrDiagram(node: BlockNode, written: string): string | null {
+function halfFormulaOrDiagram(node: BlockNode | PhrasingNode, written: string): string | null {
   const word = node.type === 'codeBlock' && node.open ? lastFenceWord(written) : undefined;
   if (word !== undefined && /^(?:math|mermaid)$/.test(word)) return `an open \`\`\`${word} block`;
   return null;
@@ -280,7 +288,10 @@ function plainText(nodes: readonly InlineNode[]): string {
     .join('');
 }
 
-/** What a text shows that must not change once shown: headings, references, code blocks, list items. */
+/**
+ * What a text shows that must not change once shown: headings, references and pictures, code
+ * blocks, list items.
+ */
 interface Shown {
   readonly headings: readonly string[];
   readonly references: readonly string[];
@@ -305,15 +316,18 @@ function shownParts(nodes: readonly BlockNode[]): Shown & {readonly emptyItems: 
         ? [`@${node.place}:${node.path}`]
         : node.type === 'link' && node.target.kind === 'web'
           ? [node.target.href]
-          : [],
+          : node.type === 'image'
+            ? [node.src]
+            : [],
   );
   return {headings, references, code, emptyItems};
 }
 
 /**
  * No prefix shows what the whole text won't have: a heading that turns out to be text (`Title`,
- * then a `-` that starts a list), a mention, file reference or link's address half typed, a code block's language
- * half typed or a closing fence half typed in its code, or a list item without its first letter.
+ * then a `-` that starts a list), a mention, file reference or link's address half typed, a picture
+ * in a comment, a code block's language half typed or a closing fence half typed in its code, or a
+ * list item without its first letter.
  * Headings and code grow as they're written: what shows is the start of what the whole text has.
  */
 export function noPrefixShowsWhatTheEndHasNot(streaming: Streaming, text: string): void {
