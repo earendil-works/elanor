@@ -191,6 +191,18 @@
     color: var(--semantic-color-text-secondary);
   }
 
+  /*
+   * A place and the mention after it share the chip: each keeps its text up to half the chip, and
+   * gives the other what it doesn't need. From a basis of 0 they grow evenly, and `max-content`
+   * stops the shorter one at its text. A percentage cap would resolve against the chip's
+   * shrink-wrapped width and cut a place that fits.
+   */
+  .label:has(~ [data-mention]),
+  .root > .label ~ [data-mention] {
+    flex: 1 1 0%;
+    max-inline-size: max-content;
+  }
+
   /* An item on its way: its name is quieter until it is there. */
   .root:has(> .progress) > .label {
     color: var(--semantic-color-text-secondary);
