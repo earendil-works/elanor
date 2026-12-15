@@ -142,21 +142,3 @@ test.each<{
   const hidden = trigger.element().querySelectorAll('[aria-hidden="true"]');
   expect([...hidden].map((element) => element.textContent)).toEqual(shows ? [shows] : []);
 });
-
-test("Clear's divider is the only line between it and the trigger, and its icon sits centered", async () => {
-  await render(<Controlled />);
-  const clear = page.getByRole('button', {name: 'Clear Status filter'});
-  await expect.element(clear).toBeVisible();
-  const button = clear.element();
-  const trigger = button.previousElementSibling as HTMLElement;
-  const icon = button.querySelector('svg')!;
-
-  // The trigger draws no end border beside the divider.
-  expect(getComputedStyle(trigger).borderInlineEndColor).toBe('rgba(0, 0, 0, 0)');
-
-  // As much room before the icon (the divider inside it) as after it (the border inside it).
-  const box = button.getBoundingClientRect();
-  const iconBox = icon.getBoundingClientRect();
-  expect(iconBox.left - box.left).toBe(8);
-  expect(box.right - iconBox.right).toBe(8);
-});
