@@ -291,7 +291,7 @@
           },
           "xxLarge": {
             "$value": "{primitive.dimension.1200}",
-            "$description": "Use for separation between large blocks that need a lot of air, such as the rows of a grid of features or a row of logos and its label."
+            "$description": "Use for separation between large blocks that need a lot of air, such as the rows of a grid of features."
           },
           "xxxLarge": {
             "$value": "{primitive.dimension.2400}",
