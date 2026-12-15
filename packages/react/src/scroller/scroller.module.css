@@ -27,7 +27,11 @@
 }
 
 @layer elanor.components {
-  /* Your unlayered `scrollbar-width` and `scrollbar-color`, such as on `*`, restyle it. */
+  /*
+   * Your unlayered `scrollbar-width` and `scrollbar-color`, such as on `*`, restyle it. Its content
+   * may be wider than the screen, which iPhone Safari would set in larger text: `100%` keeps the
+   * text its size and still lets a person zoom and change the text size.
+   */
   .scroller {
     box-sizing: border-box;
     min-inline-size: 0;
@@ -35,6 +39,7 @@
     overflow: auto;
     scrollbar-width: thin;
     scrollbar-color: var(--semantic-color-border-primary) transparent;
+    text-size-adjust: 100%;
   }
 
   .scroller:focus-visible {

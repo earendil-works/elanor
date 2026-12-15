@@ -15,6 +15,8 @@ import '@earendil-works/elanor-react/elanor.min.css';
 
 `elanor.min.css` contains all component styles. Component JavaScript does not load CSS. Fonts and tokens remain separate.
 
+Safari on iPhone sets text in larger type in a block wider than the screen. Elanor's code snippets and tables keep their text size. For your own wide content, set `-webkit-text-size-adjust: 100%` and `text-size-adjust: 100%` on `html`. Use `100%`, not `none`, which stops people from zooming in some browsers.
+
 ### Cascade layers
 
 Component styles live in the `elanor` cascade layer: `elanor.components`, then `elanor.prose`, so long-form spacing wins over the components' own resets. Unlayered CSS always wins over layered CSS, so your unlayered styles override Elanor's regardless of selector specificity or load order, and a `className` on a component needs no extra specificity.
