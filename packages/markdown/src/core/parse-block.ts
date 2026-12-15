@@ -3,8 +3,11 @@ import type {BlockNode, ListNode, TableNode} from './nodes.ts';
 import {parse, type ParseOptions} from './parse.ts';
 import {repairOpenEnd} from './repair.ts';
 
-/** `parse`'s options, but `taskOffset`, which the block has. */
-export interface ParseBlockOptions extends Omit<ParseOptions, 'taskOffset'> {
+/**
+ * `parse`'s options, but `taskOffset`, which the block has, and `allowedTags`: a block draws the
+ * default tags.
+ */
+export interface ParseBlockOptions extends Omit<ParseOptions, 'taskOffset' | 'allowedTags'> {
   /**
    * The block is where a text being written grows: the last open block, while it's written. Its end
    * is repaired, as `repairOpenEnd` repairs it: a long list's or table's last part.

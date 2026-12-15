@@ -119,6 +119,8 @@ test.each([
   ['a setext underline after a heading', 'Title\n# Heading\nText\n---\nMore text.\n\nEnd.\n'],
   ['a table before a heading', '| a |\n|---|\n| 1 |\n# Heading\nText.\n\nEnd.\n'],
   ['numbered items around a heading', '1. a\n# Heading\n2. b\n\n3. c\n\nEnd.\n'],
+  // marked left a raw `<a>` open into the blocks after its own, where it made no autolink.
+  ['a raw link left open', 'Click <a href="https://e.com">\n\nsee https://e.com/b\n\nEnd.\n'],
 ])('blocks without blank lines between them stream as the whole text: %s', (_, text) => {
   expect(() => settledBlocksNeverChange(core, text)).not.toThrow();
   expect(() => streamingEndsAsWhole(core, text)).not.toThrow();

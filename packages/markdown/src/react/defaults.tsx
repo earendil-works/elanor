@@ -3,6 +3,7 @@ import {
   Checkbox,
   Emphasis,
   Heading,
+  Image,
   ImageGrid,
   InlineCode,
   KeyboardKey,
@@ -16,13 +17,15 @@ import {
   type ImageGridItemState,
   type ImageGridStatus,
 } from '@earendil-works/elanor-react';
-import {Children, useId, type ComponentPropsWithRef} from 'react';
+import {Children, createElement, useId, type ComponentPropsWithRef, type ReactElement} from 'react';
 
-import type {ListItemTask} from '../core/index.ts';
+import type {ImageSource, ListItemTask} from '../core/index.ts';
 import {CodeBlock} from './code-block.tsx';
 import type {
   MarkdownComponents,
   MarkdownContentProps,
+  MarkdownDetailsProps,
+  MarkdownElementProps,
   MarkdownFileReferenceProps,
   MarkdownHeadingProps,
   MarkdownImageProps,
@@ -31,6 +34,7 @@ import type {
   MarkdownListItemProps,
   MarkdownListProps,
   MarkdownMentionProps,
+  MarkdownParagraphProps,
   MarkdownRootComponentProps,
   MarkdownTableCellProps,
   MarkdownTableProps,
@@ -59,10 +63,13 @@ function MarkdownLink({target, title, children}: MarkdownLinkProps) {
   );
 }
 
-function ImageLink({src, alt, title}: MarkdownImageProps) {
+/** A link to the picture, named by its description; inside a link, its description alone. */
+function ImageLink({src, alt, title, inLink}: MarkdownImageProps) {
+  const name = alt === '' ? src : alt;
+  if (inLink) return name;
   return (
     <Link href={src} title={title ?? undefined} data-reveal="whole" {...newTab}>
-      {alt === '' ? src : alt}
+      {name}
     </Link>
   );
 }
@@ -73,9 +80,9 @@ function ImageLinkRun({children}: MarkdownContentProps) {
 }
 
 /**
- * Pictures as links to them, each named by its description, or by its address without one: for a
- * text whose pictures you don't load, such as those from other sites. Spread it into your
- * `components`, such as `{...imageLinks, heading: ChatHeading}`.
+ * Pictures as links to them, each named by its description, or by its address without one, and
+ * inside a link its description alone: for a text whose pictures you don't load, such as those
+ * from other sites. Spread it into your `components`, such as `{...imageLinks, heading: ChatHeading}`.
  */
 export const imageLinks: Pick<MarkdownComponents, 'image' | 'images'> = {
   image: ImageLink,
@@ -93,8 +100,27 @@ function renderPictureItem(props: ComponentPropsWithRef<'button'>, state: ImageG
   return <button {...props} type="button" data-state={pictureStates[state.status ?? 'loading']} />;
 }
 
-/** A picture: a press opens it in the viewer, with the text's other pictures. */
-function MarkdownPicture({src, alt, title}: MarkdownImageProps) {
+function withSources(image: ReactElement, sources: readonly ImageSource[]): ReactElement {
+  if (sources.length === 0) return image;
+  return (
+    <picture>
+      {sources.map(({srcset, media, type}, index) => (
+        <source key={index} srcSet={srcset} media={media ?? undefined} type={type ?? undefined} />
+      ))}
+      {image}
+    </picture>
+  );
+}
+
+/**
+ * A picture: a press opens it in the viewer, with the text's other pictures. Inside a link, such as
+ * a badge, Image in the line, which the link makes pressable.
+ */
+function MarkdownPicture(props: MarkdownImageProps) {
+  return props.inLink ? <LinkedPicture {...props} /> : <PressablePicture {...props} />;
+}
+
+function PressablePicture({src, alt, title, width, height, sources = []}: MarkdownImageProps) {
   const {register, open} = useMarkdownPictures('The image component');
   return (
     <ImageGrid.Item
@@ -105,8 +131,33 @@ function MarkdownPicture({src, alt, title}: MarkdownImageProps) {
       data-reveal="whole"
       onClick={(event) => open(event.currentTarget)}
     >
-      <ImageGrid.Image ref={register} src={src} alt={alt} loading="lazy" />
+      {withSources(
+        <ImageGrid.Image
+          ref={register}
+          src={src}
+          alt={alt}
+          width={width}
+          height={height}
+          loading="lazy"
+        />,
+        sources,
+      )}
     </ImageGrid.Item>
+  );
+}
+
+function LinkedPicture({src, alt, title, width, height, sources = []}: MarkdownImageProps) {
+  return withSources(
+    <Image
+      className={styles.linkedPicture}
+      src={src}
+      alt={alt}
+      title={title ?? undefined}
+      width={width}
+      height={height}
+      loading="lazy"
+    />,
+    sources,
   );
 }
 
@@ -176,19 +227,24 @@ function MarkdownList(props: MarkdownListProps) {
 }
 
 /** Sideways scrolling in Table's container when it's wider than the text, fading at an edge with more. */
-function MarkdownTable({head, body}: MarkdownTableProps) {
+function MarkdownTable({head, body, caption}: MarkdownTableProps) {
   return (
     <Table.Container fade>
       <Table.Root data-reveal="with-next">
-        <Table.Head>{head}</Table.Head>
+        {caption == null ? null : <caption>{caption}</caption>}
+        {head === null ? null : <Table.Head>{head}</Table.Head>}
         <Table.Body>{body}</Table.Body>
       </Table.Root>
     </Table.Container>
   );
 }
 
-function MarkdownTableRow({children}: MarkdownTableRowProps) {
-  return <Table.Row data-reveal="whole">{children}</Table.Row>;
+function MarkdownTableRow({spannedEdges, children}: MarkdownTableRowProps) {
+  return (
+    <Table.Row spannedEdges={spannedEdges} data-reveal="whole">
+      {children}
+    </Table.Row>
+  );
 }
 
 /** How many characters of text the first column, which names the rows, fits on one line. */
@@ -197,15 +253,103 @@ const firstColumnLine = 24;
 const otherColumnLine = 16;
 
 /** A column that fits its line stays on one; a wider one wraps, its lines no shorter than that. */
-function MarkdownTableCell({head, align, column, columnWidth, children}: MarkdownTableCellProps) {
+function MarkdownTableCell({
+  head,
+  align,
+  column,
+  columnWidth,
+  colSpan,
+  rowSpan,
+  children,
+}: MarkdownTableCellProps) {
   const line = column === 0 ? firstColumnLine : otherColumnLine;
   const cell = {
     align: align ?? 'start',
     measure: columnWidth <= line ? 'nowrap' : line,
+    colSpan,
+    rowSpan,
     children,
   } as const;
   return head ? <Table.HeaderCell scope="col" {...cell} /> : <Table.Cell {...cell} />;
 }
+
+/** HTML's attributes that React spells its own way: it warns at HTML's spelling. */
+const reactNames: ReadonlyMap<string, string> = new Map([
+  ['accept-charset', 'acceptCharset'],
+  ['accesskey', 'accessKey'],
+  ['allowfullscreen', 'allowFullScreen'],
+  ['autofocus', 'autoFocus'],
+  ['cellpadding', 'cellPadding'],
+  ['cellspacing', 'cellSpacing'],
+  ['charset', 'charSet'],
+  ['class', 'className'],
+  ['colspan', 'colSpan'],
+  ['contenteditable', 'contentEditable'],
+  ['crossorigin', 'crossOrigin'],
+  ['datetime', 'dateTime'],
+  ['enctype', 'encType'],
+  ['enterkeyhint', 'enterKeyHint'],
+  ['fetchpriority', 'fetchPriority'],
+  ['for', 'htmlFor'],
+  ['formnovalidate', 'formNoValidate'],
+  ['hreflang', 'hrefLang'],
+  ['inputmode', 'inputMode'],
+  ['itemid', 'itemID'],
+  ['itemprop', 'itemProp'],
+  ['itemref', 'itemRef'],
+  ['itemscope', 'itemScope'],
+  ['itemtype', 'itemType'],
+  ['maxlength', 'maxLength'],
+  ['minlength', 'minLength'],
+  ['nomodule', 'noModule'],
+  ['playsinline', 'playsInline'],
+  ['readonly', 'readOnly'],
+  ['referrerpolicy', 'referrerPolicy'],
+  ['rowspan', 'rowSpan'],
+  ['spellcheck', 'spellCheck'],
+  ['srclang', 'srcLang'],
+  ['srcset', 'srcSet'],
+  ['tabindex', 'tabIndex'],
+  ['usemap', 'useMap'],
+]);
+
+/**
+ * The attributes of the elements Elanor draws that React takes as on or off: written, with any
+ * value, they're on, as in HTML. React reads an empty value as off.
+ */
+const onOff: ReadonlySet<string> = new Set(['autofocus', 'hidden', 'inert', 'itemscope']);
+
+const reactsOwn: ReadonlySet<string> = new Set(['key', 'ref', 'children']);
+
+/** A raw HTML tag as itself, with the attributes the allowlist keeps, as React spells them. */
+export function MarkdownElement({name, attributes, children}: MarkdownElementProps) {
+  const props = Object.fromEntries(
+    Object.entries(attributes)
+      .filter(([attribute]) => !reactsOwn.has(attribute))
+      .map(([attribute, value]) => [
+        reactNames.get(attribute) ?? attribute,
+        onOff.has(attribute) || value,
+      ]),
+  );
+  return createElement(name, props, children);
+}
+
+/**
+ * A raw `<details>` as the browser's, as on GitHub: open as written, then as the reader toggles it,
+ * which React leaves alone, as it never sets `open` to false. Its blocks are spaced as Prose spaces
+ * blocks. Without a summary, the browser shows its own label, in the reader's language.
+ */
+function MarkdownDetails({open, summary, children}: MarkdownDetailsProps) {
+  return (
+    <details open={open || undefined}>
+      {summary === null ? null : <summary>{summary}</summary>}
+      <Prose className={styles.detailsContent}>{children}</Prose>
+    </details>
+  );
+}
+
+/** A raw `<p align>`'s or heading's alignment, as the attribute a browser honours. */
+const aligned = (align: MarkdownParagraphProps['align']) => (align === undefined ? {} : {align});
 
 /**
  * Markdown's constructs as Elanor's components, inside `Prose`: `Markdown`'s defaults. Wrap one to
@@ -217,9 +361,13 @@ export const markdownComponents: MarkdownComponents = {
       {children}
     </Prose>
   ),
-  paragraph: ({children}) => <Text dir="auto">{children}</Text>,
-  heading: ({depth, children}: MarkdownHeadingProps) => (
-    <Heading level={depth} size={depth} dir="auto">
+  paragraph: ({align, children}: MarkdownParagraphProps) => (
+    <Text dir="auto" {...aligned(align)}>
+      {children}
+    </Text>
+  ),
+  heading: ({depth, align, children}: MarkdownHeadingProps) => (
+    <Heading level={depth} size={depth} dir="auto" {...aligned(align)}>
       {children}
     </Heading>
   ),
@@ -251,4 +399,6 @@ export const markdownComponents: MarkdownComponents = {
   small: ({children}) => <small>{children}</small>,
   mention: ({name}: MarkdownMentionProps) => `@${name}`,
   fileReference: ({place, path}: MarkdownFileReferenceProps) => `@${place}:${path}`,
+  details: MarkdownDetails,
+  elements: {},
 };

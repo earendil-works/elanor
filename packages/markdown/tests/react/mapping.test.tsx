@@ -76,10 +76,10 @@ test.each([
     'text ![a](https://e.com/a.png) more',
     '<main><p>text <span data-images=""><img src="https://e.com/a.png" alt="a" loading="lazy"/></span> more</p></main>',
   ],
-  // Inside a link, a picture is its description: nothing pressable nests.
+  // Inside a link, a picture renders with `inLink`, as a badge: nothing pressable nests.
   [
     '[![a](https://e.com/a.png)](https://e.com)',
-    '<main><p><a href="https://e.com">a</a></p></main>',
+    '<main><p><a href="https://e.com"><img src="https://e.com/a.png" alt="a" loading="lazy" data-in-link="true"/></a></p></main>',
   ],
 ])('pictures: %j', (text, expected) => {
   expect(render(text)).toBe(expected);

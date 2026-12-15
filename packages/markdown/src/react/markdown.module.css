@@ -107,6 +107,23 @@
     max-block-size: var(--semantic-dimension-size-max-height-markdown-image);
   }
 
+  /* A picture in a link, such as a badge: Image in the line, at most the text's width, its corners
+     small, so badges stay side by side. */
+  .linkedPicture {
+    display: inline;
+    max-inline-size: 100%;
+    margin-inline: 0;
+    border-radius: var(--semantic-dimension-radius-small);
+    vertical-align: middle;
+  }
+
+  /* A raw `<details>`' blocks, which Prose spaces, in the text's own color and type, where Prose
+     sets its own. */
+  .detailsContent {
+    color: inherit;
+    font: inherit;
+  }
+
   /* A drawn formula at 1.15 times the text's size, where KaTeX's own is 1.21: its letters as tall as
      the text's (the Math spec). KaTeX's style sheet sizes `.katex` in it, outside any layer. */
   .formula[data-state='drawn'] {

@@ -141,7 +141,12 @@ class BoundedLexer extends Lexer {
       tokens.push(textAsWritten(src));
       return tokens;
     }
-    if (this.#inlineNesting === 0) this.searchBudget.start(src.length);
+    if (this.#inlineNesting === 0) {
+      this.searchBudget.start(src.length);
+      // marked keeps an `<a>` left open in one block open in the next, where it makes no autolink:
+      // each block reads alone, as it does while the text streams in.
+      this.state.inLink = false;
+    }
     this.#inlineNesting++;
     try {
       return super.inlineTokens(src, tokens);
