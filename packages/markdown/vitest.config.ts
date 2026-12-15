@@ -123,6 +123,8 @@ export default defineConfig({
           // A growth past the limit is measured up to three times: on a machine under load, a test
           // may take several times as long as it does alone.
           testTimeout: 30_000,
+          // To measure the heap a text keeps.
+          execArgv: ['--expose-gc'],
         },
       },
     ],

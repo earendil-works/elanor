@@ -8,6 +8,7 @@ import type {
   InlineNode,
   MarkdownBlock,
   MarkdownBlocksUpdate,
+  MarkdownBlocksUpdateOptions,
   ParseOptions,
   PhrasingNode,
   RepairedEnd,
@@ -15,7 +16,9 @@ import type {
 import {toHtml} from '../support/to-html.ts';
 
 export interface Streaming {
-  readonly createBlocks: () => {update(text: string): MarkdownBlocksUpdate};
+  readonly createBlocks: () => {
+    update(text: string, options?: MarkdownBlocksUpdateOptions): MarkdownBlocksUpdate;
+  };
   readonly parse: (text: string, options?: ParseOptions) => readonly BlockNode[];
   readonly repairOpenEnd: (source: string) => RepairedEnd;
   /** A block as it shows, repaired when it's where the text grows. */
@@ -46,28 +49,41 @@ const shown = (streaming: Streaming, {settled, open}: MarkdownBlocksUpdate, writ
   return [...settled, ...open].flatMap((block) => streaming.parseBlock(block, block === growing));
 };
 
+/** What a settled block shows, as JSON. */
+const showing = (streaming: Streaming, block: MarkdownBlock) =>
+  JSON.stringify(streaming.parseBlock(block, false));
+
+/** How a settled block changed from `was` to `now`, or `null` if it didn't, or only as it may. */
+function settledChange(
+  streaming: Streaming,
+  was: MarkdownBlock,
+  now: MarkdownBlock | undefined,
+): string | null {
+  if (now === was) return null;
+  if (now === undefined) return 'is open again';
+  if (now.source !== was.source) return `became ${JSON.stringify(now.source)}`;
+  if (now.start !== was.start || now.taskOffset !== was.taskOffset) return 'moved';
+  // A definition it uses arrived or changed: it shows what it didn't.
+  return showing(streaming, now) === showing(streaming, was) ? 'is a new object' : null;
+}
+
 /**
- * A block, once settled, stays the same object; the blocks add up to the text, each starting where
- * the ones before it end.
+ * A block, once settled, keeps its source and its place, and stays the same object unless what it
+ * shows changes: a link reference definition it uses arrived or changed. The blocks add up to the
+ * text, each starting where the ones before it end.
  */
 export function settledBlocksNeverChange(streaming: Streaming, text: string): void {
   const blocks = streaming.createBlocks();
   let settled: readonly MarkdownBlock[] = [];
   for (const prefix of stream(text)) {
-    const update = blocks.update(prefix.text);
-    const changed = settled.findIndex((block, index) => update.settled[index] !== block);
-    if (changed !== -1) {
-      const was = settled[changed]?.source;
-      const now = update.settled[changed]?.source;
-      const change =
-        now === undefined
-          ? 'is open again'
-          : now === was
-            ? 'is a new object'
-            : `became ${JSON.stringify(now)}`;
-      throw new Error(
-        `Settled block ${changed} changed ${at(prefix.text)}: ${JSON.stringify(was)} ${change}`,
-      );
+    const update = blocks.update(prefix.text, {writing: prefix.writing});
+    for (const [index, was] of settled.entries()) {
+      const change = settledChange(streaming, was, update.settled[index]);
+      if (change !== null) {
+        throw new Error(
+          `Settled block ${index} changed ${at(prefix.text)}: ${JSON.stringify(was.source)} ${change}`,
+        );
+      }
     }
     const all = [...update.settled, ...update.open];
     if (all.map((block) => block.source).join('') !== prefix.text.replaceAll(/\r\n?/g, '\n')) {
@@ -84,22 +100,23 @@ export function settledBlocksNeverChange(streaming: Streaming, text: string): vo
 }
 
 /**
- * Parsing each block once, as it settles, ends with the nodes parsing the whole text once gives,
- * task numbers included.
+ * Parsing each settled block once for each object it is, as a renderer that keeps what it made of
+ * one does, ends with the nodes parsing the whole text once gives, task numbers included.
  */
 export function streamingEndsAsWhole(streaming: Streaming, text: string): void {
   const blocks = streaming.createBlocks();
-  const parsed: BlockNode[][] = [];
+  const parsed: {readonly block: MarkdownBlock; readonly nodes: readonly BlockNode[]}[] = [];
   let open: readonly MarkdownBlock[] = [];
   for (const prefix of stream(text)) {
-    const update = blocks.update(prefix.text);
-    // Blocks parsed once stay as they were parsed, even if they changed after settling.
-    for (const block of update.settled.slice(parsed.length))
-      parsed.push([...streaming.parseBlock(block, false)]);
+    const update = blocks.update(prefix.text, {writing: prefix.writing});
+    for (const [index, block] of update.settled.entries()) {
+      if (parsed[index]?.block !== block)
+        parsed[index] = {block, nodes: streaming.parseBlock(block, false)};
+    }
     open = update.open;
   }
   const streamed = [
-    ...parsed.flat(),
+    ...parsed.flatMap(({nodes}) => nodes),
     ...open.flatMap((block) => streaming.parseBlock(block, false)),
   ];
   const whole = streaming.parse(text);
@@ -158,7 +175,7 @@ function shownSyntax(node: InlineNode): string | null {
 export function noPrefixShowsSyntax(streaming: Streaming, text: string): void {
   const blocks = streaming.createBlocks();
   for (const prefix of stream(text)) {
-    const update = blocks.update(prefix.text);
+    const update = blocks.update(prefix.text, {writing: prefix.writing});
     for (const node of inlineNodes(shown(streaming, update, prefix.writing))) {
       const shows = shownSyntax(node);
       if (shows !== null) throw new Error(`Shows ${shows} ${at(prefix.text)}`);
@@ -195,7 +212,7 @@ function halfFormulaOrDiagram(node: BlockNode | PhrasingNode, written: string): 
 export function noPrefixShowsHalfFormulaOrDiagram(streaming: Streaming, text: string): void {
   const blocks = streaming.createBlocks();
   for (const prefix of stream(text)) {
-    const growing = blocks.update(prefix.text).open.at(-1);
+    const growing = blocks.update(prefix.text, {writing: prefix.writing}).open.at(-1);
     if (!prefix.writing || growing === undefined) continue;
     const nodes = streaming.parseBlock(growing, true);
     for (const node of blockNodes(nodes)) {
@@ -216,7 +233,7 @@ export function noPrefixShowsHalfFormulaOrDiagram(streaming: Streaming, text: st
 function* openRests(streaming: Streaming, text: string): Generator<{source: string; at: string}> {
   const blocks = streaming.createBlocks();
   for (const prefix of stream(text)) {
-    const growing = blocks.update(prefix.text).open.at(-1);
+    const growing = blocks.update(prefix.text, {writing: prefix.writing}).open.at(-1);
     if (prefix.writing && growing !== undefined)
       yield {source: growing.source, at: at(prefix.text)};
   }
@@ -266,7 +283,9 @@ export function repairIsIdempotent(streaming: Streaming, text: string): void {
  */
 export function wholeTextShowsAsWritten(streaming: Streaming, text: string): void {
   const whole = toHtml(streaming.parse(text));
-  const writing = toHtml(shown(streaming, streaming.createBlocks().update(text), true));
+  const writing = toHtml(
+    shown(streaming, streaming.createBlocks().update(text, {writing: true}), true),
+  );
   if (writing !== whole) {
     throw new Error(`Written to its end, shows:\n${writing}\nnot the whole text:\n${whole}`);
   }
@@ -334,7 +353,9 @@ export function noPrefixShowsWhatTheEndHasNot(streaming: Streaming, text: string
   const end = shownParts(streaming.parse(text));
   const blocks = streaming.createBlocks();
   for (const prefix of stream(text)) {
-    const now = shownParts(shown(streaming, blocks.update(prefix.text), prefix.writing));
+    const now = shownParts(
+      shown(streaming, blocks.update(prefix.text, {writing: prefix.writing}), prefix.writing),
+    );
     const missing =
       now.headings.find((heading) => !end.headings.some((last) => last.startsWith(heading))) ??
       now.references.find((reference) => !end.references.includes(reference)) ??
@@ -360,7 +381,7 @@ export function flickeringWritingEndsAsWhole(streaming: Streaming, text: string)
     step++;
     // Off every seventh character, and at the end.
     const writing = prefix.writing && step % 7 !== 0;
-    const update = blocks.update(prefix.text);
+    const update = blocks.update(prefix.text, {writing});
     if (writing) continue;
     const showing = toHtml(shown(streaming, update, false));
     const whole = toHtml(streaming.parse(prefix.text));

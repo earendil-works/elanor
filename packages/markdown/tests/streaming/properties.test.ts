@@ -57,7 +57,7 @@ function settlingAll(cut: (text: string) => string[]): Streaming['createBlocks']
           start += source.length;
           return block;
         });
-        return {settled, open: [{source: open, start, taskOffset: 0}]};
+        return {settled, open: [{source: open, start, taskOffset: 0}], growing: undefined};
       },
     };
   };
@@ -97,8 +97,8 @@ describe('settled blocks never change', () => {
       ...standIn,
       createBlocks: () => ({
         update(text) {
-          const {settled, open} = settlingAll(atBlankLines)().update(text);
-          return {settled: settled.map((block) => ({...block})), open};
+          const update = settlingAll(atBlankLines)().update(text);
+          return {...update, settled: update.settled.map((block) => ({...block}))};
         },
       }),
     };

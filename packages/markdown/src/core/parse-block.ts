@@ -4,9 +4,10 @@ import {
   type MarkdownBlockParts,
   type MarkdownHeldParts,
 } from './blocks.ts';
+import type {LinkDefinitions} from './definitions.ts';
 import {type BlockContext, ParsedBlocks, topLevel} from './flow.ts';
 import type {BlockNode, ListNode, TableNode} from './nodes.ts';
-import {parse, parseIn, type ParseOptions, parseWithParts} from './parse.ts';
+import {parseIn, type ParseOptions, parseWithParts} from './parse.ts';
 import {repairOpenEnd} from './repair.ts';
 
 /**
@@ -92,33 +93,33 @@ function parseWhole(block: MarkdownBlock, options: ParseBlockOptions): ParsedBlo
   const {text, held} = open
     ? repairOpenEnd(block.source, allowedTags)
     : {text: block.source, held: ''};
-  return {
-    nodes: parse(text, {breaks, taskOffset: block.taskOffset, urlTransform, allowedTags}),
-    held,
-  };
+  const read = {breaks, taskOffset: block.taskOffset, urlTransform, allowedTags};
+  return {nodes: parseIn(topLevel, text, read, block.definitions), held};
 }
 
 /**
- * A long list's or table's parts, in `context`: each complete part parsed once, and the last again,
- * repaired when open. `undefined` should they not make one list or table.
+ * A long list's or table's parts, in `context`, with the text's `definitions`: each complete part
+ * parsed once, and the last again, repaired when open. `undefined` should they not make one list or
+ * table.
  */
 function parseParts(
   {head, complete, last}: MarkdownBlockParts,
   options: ParseBlockOptions,
   context: BlockContext,
+  definitions: LinkDefinitions | undefined,
 ): ParsedBlock | undefined {
   const {breaks = false, open = false, urlTransform, allowedTags} = options;
   const nodes = complete.flatMap(
-    (part) => onlyPartNode(part.nodes(breaks, urlTransform, allowedTags)) ?? [],
+    (part) => onlyPartNode(part.nodes(breaks, urlTransform, allowedTags, definitions)) ?? [],
   );
   const lastRead = head + last.source;
   const repaired = open ? repairOpenEnd(lastRead, allowedTags) : {text: lastRead, held: ''};
-  const lastNodes = parseIn(context, repaired.text, {
-    breaks,
-    taskOffset: last.taskOffset,
-    urlTransform,
-    allowedTags,
-  });
+  const lastNodes = parseIn(
+    context,
+    repaired.text,
+    {breaks, taskOffset: last.taskOffset, urlTransform, allowedTags},
+    definitions,
+  );
   const lastNode = onlyPartNode(lastNodes);
   if (nodes.length < complete.length || (lastNode === undefined && lastNodes.length > 0))
     return undefined;
@@ -148,6 +149,7 @@ class ListInParts extends ParsedBlocks {
 function growingEnd(
   last: MarkdownHeldParts['last'],
   options: ParseBlockOptions,
+  definitions: LinkDefinitions | undefined,
 ): {readonly pieces: readonly (string | ParsedBlocks)[]; readonly held: string} | undefined {
   const {open = false, allowedTags} = options;
   if (last.list === undefined) {
@@ -157,35 +159,36 @@ function growingEnd(
     return {pieces: [text], held};
   }
   const {start, parts, context} = last.list;
-  const parsed = parseParts(parts, options, context);
+  const parsed = parseParts(parts, options, context, definitions);
   if (parsed === undefined) return undefined;
   const list = new ListInParts(last.source.slice(start), parsed.nodes);
   return {pieces: [last.source.slice(0, start), list], held: parsed.held};
 }
 
 function parseHeld(
-  {taskOffset}: MarkdownBlock,
+  {taskOffset, definitions}: MarkdownBlock,
   {complete, last}: MarkdownHeldParts,
   options: ParseBlockOptions,
 ): ParsedBlock | undefined {
   const {breaks = false, urlTransform, allowedTags} = options;
-  const end = growingEnd(last, options);
+  const end = growingEnd(last, options, definitions);
   if (end === undefined) return undefined;
-  const nodes = parseWithParts([...complete, ...end.pieces], {
-    breaks,
-    taskOffset,
-    urlTransform,
-    allowedTags,
-  });
+  const nodes = parseWithParts(
+    [...complete, ...end.pieces],
+    {breaks, taskOffset, urlTransform, allowedTags},
+    definitions,
+  );
   return nodes === undefined ? undefined : {nodes, held: end.held};
 }
 
 /**
  * A block from `MarkdownBlocks`: what `parse` makes of its source, repaired when it's `open` as
- * `repairOpenEnd` repairs it. A long list or table, or an element that holds the blocks after it,
- * which `MarkdownBlocks` reads in parts (the block's `parts` or `held`), is parsed in them: each
- * complete part once, and only its last part again, so a block that grows as it's written takes time
- * in proportion to its length. A block without parts parses whole.
+ * `repairOpenEnd` repairs it, its reference links finding the text's definitions (the block's
+ * `definitions`), its own among them once their lines end. A long list or table, or an element
+ * that holds the blocks after it, which `MarkdownBlocks` reads in parts (the block's `parts` or
+ * `held`), is parsed in them: each complete part once, and only its last part again, so a block
+ * that grows as it's written takes time in proportion to its length. A block without parts parses
+ * whole.
  */
 export function parseBlock(block: MarkdownBlock, options: ParseBlockOptions = {}): ParsedBlock {
   const inParts =
@@ -193,6 +196,6 @@ export function parseBlock(block: MarkdownBlock, options: ParseBlockOptions = {}
       ? parseHeld(block, block.held, options)
       : block.parts === undefined
         ? undefined
-        : parseParts(block.parts, options, topLevel);
+        : parseParts(block.parts, options, topLevel, block.definitions);
   return inParts ?? parseWhole(block, options);
 }

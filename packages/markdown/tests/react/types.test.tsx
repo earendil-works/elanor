@@ -9,7 +9,10 @@ import {
   type HeadingDepth,
   type AllowedTags,
   type ImageNode,
+  type LinkDefinitions,
   type LinkTarget,
+  type MarkdownBlock,
+  type MarkdownBlocksUpdate,
 } from '../../src/core/index.ts';
 import {highlighterEngine, mathEngine} from '../../src/engines/index.ts';
 import {
@@ -131,4 +134,7 @@ test('props are Elanor’s own', () => {
   );
   ({image: ownImage}) satisfies Partial<MarkdownComponents>;
   expectTypeOf<Pick<ImageNode, 'type' | 'src' | 'alt' | 'title'>>().toExtend<ImageNode>();
+  // A block's definitions are opaque: only `MarkdownBlocks` makes and reads them.
+  expectTypeOf<keyof LinkDefinitions>().toBeSymbol();
+  expectTypeOf<MarkdownBlocksUpdate['growing']>().toEqualTypeOf<MarkdownBlock | undefined>();
 });

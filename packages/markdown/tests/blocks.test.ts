@@ -5,9 +5,9 @@ import {expect, test} from 'vitest';
 import {
   githubTags,
   MarkdownBlocks,
-  parse,
   parseBlock,
   type AllowedTags,
+  type MarkdownBlock,
 } from '../src/core/index.ts';
 import {seeded, texts} from './support/random.ts';
 import {streamedInTime} from './support/time-limit.ts';
@@ -22,6 +22,11 @@ test('a block settles once it ends in a blank line and two blocks follow it', ()
   expect(sources('One.\n\nTwo.')).toEqual({settled: [], open: ['One.\n\n', 'Two.']});
   expect(sources('One.\n\nTwo.\n\nThr')).toEqual({
     settled: ['One.\n\n'],
+    open: ['Two.\n\n', 'Thr'],
+  });
+  // A label without a tag waits for no definition, a closing tag after it neither.
+  expect(sources('See [1].</details>\n\nTwo.\n\nThr', githubTags)).toEqual({
+    settled: ['See [1].</details>\n\n'],
     open: ['Two.\n\n', 'Thr'],
   });
 });
@@ -116,7 +121,7 @@ test('the end of a text settles nothing: a fence closed after it is one code blo
 test('a text that does not continue the last one starts over', () => {
   const blocks = new MarkdownBlocks();
   blocks.update('One.\n\nTwo.\n\nThree');
-  expect(blocks.update('Other.\n\nText')).toEqual({
+  expect(blocks.update('Other.\n\nText')).toMatchObject({
     settled: [],
     open: [
       {source: 'Other.\n\n', start: 0, taskOffset: 0},
@@ -265,6 +270,36 @@ test.each<[string, string, typeof githubTags?]>([
     '> <div><!--\n>\n> - [ ] hidden\n>\n> -->\n\ntext\n\n- [ ] visible',
     githubTags,
   ],
+  // A definition is what marked keeps of it, wherever its lines go on.
+  ['a definition whose title goes on in a list', '[a]\n\n[a]: https://x.org "a\n- b"'],
+  [
+    'a definition in a list item in a quote, a title on its next line',
+    '[a]\n\n> - [a]: https://x.org\n  "title"',
+  ],
+  // An element ends where `parse` ends it, with the definitions after it.
+  [
+    'a closing tag in a reference link, its label defined after it',
+    '<details>\n\n[label][</details>]\n\nmore\n\n[</details>]: https://x.org',
+    githubTags,
+  ],
+  [
+    'an element after an opening tag in a reference link, its label defined after it',
+    '[x][<style>]\n\n<details>\n\n</style>\n\nbody\n\n</details>\n\n[<STYLE>]: h',
+    githubTags,
+  ],
+  // Task items number as `parse` numbers them, with the definitions after them.
+  [
+    'a task after an opening tag in a reference link, its label defined after it',
+    '[X][<style>]\n\n- [ ] inner\n\n</style>\n\n- [ ] outer\n\ny\n\n[<STYLE>]: h',
+    githubTags,
+  ],
+  // A settled block that shows the same with a new definition stays the same object.
+  ['a label in a code span, defined after it', '`[a]`\n\nx\n\ny\n\n[a]: https://x.org'],
+  ['a label in a `<code>`, defined after it', '<code>[a]</code>\n\nx\n\ny\n\n[a]: https://x.org'],
+  [
+    'a label a paragraph no longer looks up once another is defined',
+    'Uses [a][a][b][a].\n\nX.\n\nY.\n\n[a]: /a\n\nZ.\n\nW.\n\n[b]: /b\n\nV.\n',
+  ],
 ])('%s streams as the whole text', async (_, text, allowedTags) => {
   expect(await streamedInTime(text, allowedTags !== undefined)).toBeNull();
 });
@@ -297,14 +332,162 @@ test(
   },
 );
 
-test('a reference link whose definition is in another block stays text', () => {
-  const blocks = new MarkdownBlocks();
-  const text = 'See [the docs][docs].\n\nMore.\n\nEnd.\n\n[docs]: https://example.com\n';
-  const {settled, open} = blocks.update(text);
-  const html = [...settled, ...open]
-    .map((block) => toHtml(parse(block.source, {breaks: false, taskOffset: block.taskOffset})))
+/** What `blocks` show for `text`, the block that grows repaired while `writing`. */
+const shownHtml = (blocks: MarkdownBlocks, text: string, writing: boolean) => {
+  const {settled, open} = blocks.update(text, {writing});
+  const growing = writing ? open.at(-1) : undefined;
+  return [...settled, ...open]
+    .map((block) => toHtml(parseBlock(block, {open: block === growing}).nodes))
     .join('');
-  expect(html).toBe('<p>See [the docs][docs].</p>\n<p>More.</p>\n<p>End.</p>\n');
+};
+
+/** What `text` shows once complete, streamed in a character at a time. */
+function streamedHtml(text: string): string {
+  const blocks = new MarkdownBlocks();
+  for (let end = 1; end < text.length; end++) blocks.update(text.slice(0, end), {writing: true});
+  return shownHtml(blocks, text, false);
+}
+
+test.each<[string, string, string]>([
+  [
+    'after the link',
+    'See [the docs][d].\n\nMore.\n\n[d]: https://example.com/docs\n',
+    '<p>See <a href="https://example.com/docs">the docs</a>.</p>\n<p>More.</p>\n',
+  ],
+  [
+    'before the link',
+    '[d]: https://example.com/docs\n\nMore.\n\nSee [the docs][d].\n',
+    '<p>More.</p>\n<p>See <a href="https://example.com/docs">the docs</a>.</p>\n',
+  ],
+  [
+    'in a quote',
+    'See [d].\n\n> [d]: https://example.com/docs\n',
+    '<p>See <a href="https://example.com/docs">d</a>.</p>\n<blockquote>\n</blockquote>\n',
+  ],
+  [
+    'in a list item',
+    'See [d].\n\n- [d]: https://example.com/docs\n',
+    '<p>See <a href="https://example.com/docs">d</a>.</p>\n<ul>\n<li></li>\n</ul>\n',
+  ],
+  [
+    'with its label in another case, with other spaces',
+    'See [the guide][ẞ] and [The  RFC].\n\nMore.\n\n[SS]: https://example.com/guide\n[the rfc]: https://example.com/rfc\n',
+    '<p>See <a href="https://example.com/guide">the guide</a> and <a href="https://example.com/rfc">The  RFC</a>.</p>\n<p>More.</p>\n',
+  ],
+  [
+    'twice: the first wins',
+    'See [d].\n\n[d]: https://example.com/first\n\n[d]: https://example.com/second\n',
+    '<p>See <a href="https://example.com/first">d</a>.</p>\n',
+  ],
+])('a reference link finds its definition in another block: %s', (_, text, html) => {
+  expect(streamedHtml(text)).toBe(html);
+});
+
+const linked = '<p>See <a href="https://example.com">docs</a>.</p>\n<p>More.</p>\n';
+
+/** A text whose quote marked cuts at its limit, in the address of its definition. */
+const quoteCut = (link: string) =>
+  `<p>${link}</p>\n<blockquote>\n</blockquote>\n<p>xample.com</p>\n`;
+const unlinked = '<p>See [docs][d].</p>\n<p>More.</p>\n';
+
+test.each<[string, (readonly [text: string, writing: boolean, html: string])[]]>([
+  [
+    'once its line ends',
+    [
+      ['See [docs][d].\n\nMore.\n\n[d]: https://exa', true, unlinked],
+      ['See [docs][d].\n\nMore.\n\n[d]: https://example.com', true, unlinked],
+      ['See [docs][d].\n\nMore.\n\n[d]: https://example.com\n', true, linked],
+    ],
+  ],
+  [
+    'once writing ends',
+    [
+      ['See [docs][d].\n\nMore.\n\n[d]: https://example.com', true, unlinked],
+      ['See [docs][d].\n\nMore.\n\n[d]: https://example.com', false, linked],
+    ],
+  ],
+  [
+    'with its title once the title’s line ends',
+    [
+      ['See [docs][d].\n\nMore.\n\n[d]: https://example.com\n"Docs"', true, linked],
+      [
+        'See [docs][d].\n\nMore.\n\n[d]: https://example.com\n"Docs"\n',
+        true,
+        '<p>See <a href="https://example.com" title="Docs">docs</a>.</p>\n<p>More.</p>\n',
+      ],
+    ],
+  ],
+  [
+    'with its address on the next line once that line ends',
+    [
+      // The block that grows holds the address back, and shows its label as text meanwhile.
+      ['See [docs][d].\n\nMore.\n\n[d]:\nhttps://exa', true, `${unlinked}<p>[d]:</p>\n`],
+      ['See [docs][d].\n\nMore.\n\n[d]:\nhttps://example.com\n', true, linked],
+    ],
+  ],
+  [
+    'in its own block, its address on a list item’s next line, once that line ends',
+    [
+      ['- [a]\n- [a]:\n  /foo', true, '<ul>\n<li>[a]</li>\n<li></li>\n</ul>\n'],
+      [
+        '- [a]\n- [a]:\n  /foo\n',
+        true,
+        '<ul>\n<li><span data-local="/foo">a</span></li>\n<li></li>\n</ul>\n',
+      ],
+    ],
+  ],
+  [
+    'past the quote limit once its line ends, as `parse` cuts it',
+    [
+      [`[d]\n\n> [d]:${' '.repeat(9_985)}https://example.com`, true, quoteCut('[d]')],
+      [
+        `[d]\n\n> [d]:${' '.repeat(9_985)}https://example.com\n`,
+        true,
+        quoteCut('<a href="https://e">d</a>'),
+      ],
+    ],
+  ],
+])('a definition being written reaches the reference links %s', (_, steps) => {
+  const blocks = new MarkdownBlocks();
+  for (const [text, writing, html] of steps) {
+    expect({text, writing, html: shownHtml(blocks, text, writing)}).toEqual({text, writing, html});
+  }
+});
+
+test.each<[string, string, string, boolean[]]>([
+  [
+    '',
+    '',
+    'Uses [d].\n\nUses [e].\n\nUses none.\n\nUses [d] again.\n\n[d]: https://example.com',
+    [false, true, true, false],
+  ],
+  [
+    ', after a fork that read another text, discarded',
+    '[x]\n\na\n\n[b]: /b\n',
+    'Plain.\n\na\n\nb\n\n[x]: /x',
+    [true, true, true],
+  ],
+])(
+  'only the blocks that look up a label whose definition arrives get new objects%s',
+  (_, discarded, text, kept) => {
+    const blocks = new MarkdownBlocks();
+    blocks.fork().update(discarded, {writing: true});
+    const before = blocks.update(text, {writing: true});
+    const after = blocks.update(`${text}\n`, {writing: true});
+    const was = [...before.settled, ...before.open];
+    const blocksBefore = [...after.settled, ...after.open].slice(0, was.length - 1);
+    expect(blocksBefore.map((block, index) => block === was[index])).toEqual(kept);
+  },
+);
+
+test.each<[string, (block: MarkdownBlock) => MarkdownBlock]>([
+  ['structuredClone', (block) => structuredClone(block)],
+  ['JSON', (block) => JSON.parse(JSON.stringify(block))],
+])('a block copied with %s parses as one built by hand', (_, copy) => {
+  const text = 'See [the docs][d].\n\nMore.\n\n[d]: https://example.com\n';
+  const [block] = new MarkdownBlocks().update(text).settled;
+  if (block === undefined) throw new Error('the text has no settled block');
+  expect(toHtml(parseBlock(copy(block)).nodes)).toBe('<p>See [the docs][d].</p>\n');
 });
 
 test('a block in parts keeps its complete parts’ nodes for each `breaks`, as two texts showing it do', () => {

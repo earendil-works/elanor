@@ -1,12 +1,19 @@
 import type {Token} from 'marked';
 
+import {
+  type Defined,
+  defines,
+  type LinkDefinitions,
+  links,
+  TextDefinitions,
+} from './definitions.ts';
 import {delimiterRow} from './delimiter-row.ts';
 import {type BlockContext, flow, type FlowBlock, ParsedBlocks, topLevel} from './flow.ts';
-import {type AllowedTags, type HtmlRules, holdsBlocks, htmlRules} from './html.ts';
-import {known, lexBlocks, normalizeLineBreaks} from './lexer.ts';
+import {type AllowedTags, type HtmlRules, holdsBlocks, htmlRules, isBlockTag} from './html.ts';
+import {known, lexBlocks, lexInline, normalizeLineBreaks} from './lexer.ts';
 import {maxTableCells} from './limits.ts';
 import type {BlockNode} from './nodes.ts';
-import {parseIn} from './parse.ts';
+import {lexedWith, parseIn, readable} from './parse.ts';
 import type {UrlTransform} from './safety.ts';
 
 /**
@@ -34,7 +41,16 @@ export type MarkdownBlock = {
   readonly source: string;
   readonly start: number;
   readonly taskOffset: number;
+  /**
+   * The link reference definitions of the text, which its reference links find wherever they are in
+   * the text, its own among them once their lines end. None for a block built by hand, which finds
+   * only its own, as `parse` does.
+   */
+  readonly definitions?: LinkDefinitions | undefined;
 } & BlockParts;
+
+/** A block `MarkdownBlocks` cut, with the text's definitions. */
+export type CutBlock = MarkdownBlock & {readonly definitions: LinkDefinitions};
 
 /**
  * An element's complete blocks, each a source that `parseBlock` reads again with what follows (the
@@ -60,12 +76,18 @@ export interface MarkdownHeldParts {
 /**
  * A text's top-level blocks, whose sources add up to the text with its line breaks as `\n`.
  * `settled`: those that can't change anymore, the same objects in every later update, so whatever is
- * made of one can be kept by its identity. `open`: the rest, which more text can still change. While
- * the text is written, the last open block is where it grows; the ones before it are complete.
+ * made of one can be kept by its identity; but a block that shows otherwise once a definition its
+ * reference link finds arrives or changes becomes a new object, with the same source and place.
+ * `open`: the rest, which more text can still change.
  */
 export interface MarkdownBlocksUpdate {
   readonly settled: readonly MarkdownBlock[];
   readonly open: readonly MarkdownBlock[];
+  /**
+   * The block the text grows in while it's `writing`: the last open block, which `parseBlock` reads
+   * as `open`. `undefined` once the text is complete.
+   */
+  readonly growing: MarkdownBlock | undefined;
 }
 
 /**
@@ -85,6 +107,7 @@ export class MarkdownBlockPart extends ParsedBlocks {
     {
       readonly urlTransform: UrlTransform | undefined;
       readonly allowedTags: AllowedTags | undefined;
+      readonly definitions: LinkDefinitions | undefined;
       readonly nodes: readonly BlockNode[];
     }
   >();
@@ -98,28 +121,26 @@ export class MarkdownBlockPart extends ParsedBlocks {
   }
 
   /**
-   * The part's nodes, parsed once for each `breaks`, and again for another `urlTransform` or
-   * `allowedTags`.
+   * The part's nodes, parsed once for each `breaks`, and again for another `urlTransform`,
+   * `allowedTags` or `definitions`, its block's.
    */
   nodes(
     breaks: boolean,
     urlTransform: UrlTransform | undefined,
     allowedTags: AllowedTags | undefined,
+    definitions?: LinkDefinitions,
   ): readonly BlockNode[] {
     const parsed = this.#parsed.get(breaks);
     if (
       parsed !== undefined &&
       parsed.urlTransform === urlTransform &&
-      parsed.allowedTags === allowedTags
+      parsed.allowedTags === allowedTags &&
+      parsed.definitions === definitions
     )
       return parsed.nodes;
-    const nodes = parseIn(this.context, this.head + this.source, {
-      breaks,
-      taskOffset: this.taskOffset,
-      urlTransform,
-      allowedTags,
-    });
-    this.#parsed.set(breaks, {urlTransform, allowedTags, nodes});
+    const read = {breaks, taskOffset: this.taskOffset, urlTransform, allowedTags};
+    const nodes = parseIn(this.context, this.head + this.source, read, definitions);
+    this.#parsed.set(breaks, {urlTransform, allowedTags, definitions, nodes});
     return nodes;
   }
 }
@@ -169,11 +190,15 @@ interface Continuation {
 }
 
 /**
- * A top-level block's source, the blank lines after it included, and the task items it draws; and
- * its tokens, one, none for blank lines, or, in an element, the run of complete blocks it is,
- * parsed once as a part, which lays out as one block.
+ * A top-level block's source, the blank lines after it included, the task items it draws and the
+ * link reference definitions marked keeps in it; and its tokens, one, none for blank lines, or, in
+ * an element, the run of complete blocks it is, parsed once as a part, which lays out as one block.
  */
-type LexedBlock = {readonly source: string; readonly tasks: number} & (
+type LexedBlock = {
+  readonly source: string;
+  readonly tasks: number;
+  readonly definitions: readonly Defined[];
+} & (
   | {readonly kind: 'tokens'; readonly tokens: readonly Token[]}
   | {readonly kind: 'part'; readonly part: MarkdownBlockPart}
 );
@@ -211,7 +236,10 @@ function drawnTasks(tokens: readonly Token[], rules: HtmlRules): number {
   );
 }
 
-/** A link reference definition (`[d]: https://…`), whose links may be anywhere in its block. */
+/**
+ * A link reference definition (`[d]: https://…`): `MarkdownBlocks` reads the text's as it lexes
+ * its blocks, never a complete part again.
+ */
 function hasDefinition(tokens: readonly Token[]): boolean {
   return tokens.map(known).some((token) => {
     if (token.type === 'def') return true;
@@ -221,6 +249,16 @@ function hasDefinition(tokens: readonly Token[]): boolean {
   });
 }
 
+/** Whether `text` may hold a link reference definition: its label ends in `]:`. */
+const mayDefine = (text: string) => text.includes(']:');
+
+/** The link reference definitions marked keeps in `text`, in the order of the text. */
+function keptIn(text: string): Defined[] {
+  const kept: Defined[] = [];
+  lexBlocks(text, (defined) => kept.push(defined));
+  return kept;
+}
+
 /**
  * `text`'s top-level blocks as marked's block pass cuts it, each with the blank lines after it (and
  * before it, at the start), so their sources add up to `text`; or `null` should marked's tokens ever
@@ -228,18 +266,37 @@ function hasDefinition(tokens: readonly Token[]): boolean {
  * places it.
  */
 function lexedBlocks(text: string, rules: HtmlRules): LexedBlock[] | null {
-  const blocks: {kind: 'tokens'; source: string; tasks: number; tokens: Token[]}[] = [];
+  const blocks: {
+    kind: 'tokens';
+    source: string;
+    tasks: number;
+    definitions: Defined[];
+    tokens: Token[];
+  }[] = [];
+  const kept: Defined[][] = [];
+  const tokens = lexBlocks(
+    text,
+    mayDefine(text) ? (defined, token) => (kept[token] ??= []).push(defined) : undefined,
+  );
   let blankBefore = '';
-  for (const token of lexBlocks(text)) {
+  for (const [index, token] of tokens.entries()) {
     const last = blocks.at(-1);
     if (token.type !== 'space') {
       const source = blankBefore + token.raw;
-      blocks.push({kind: 'tokens', source, tasks: tasksIn(token, rules), tokens: [token]});
+      const definitions = kept[index] ?? [];
+      blocks.push({
+        kind: 'tokens',
+        source,
+        tasks: tasksIn(token, rules),
+        definitions,
+        tokens: [token],
+      });
       blankBefore = '';
     } else if (last === undefined) blankBefore += token.raw;
     else last.source += token.raw;
   }
-  if (blankBefore !== '') blocks.push({kind: 'tokens', source: blankBefore, tasks: 0, tokens: []});
+  if (blankBefore !== '')
+    blocks.push({kind: 'tokens', source: blankBefore, tasks: 0, definitions: [], tokens: []});
   // marked trims a list's end and gives a space after it back as a line break (`- a ` as `- a\n`):
   // the last block ends as the text does.
   const sources = blocks.map((block) => block.source).join('');
@@ -342,6 +399,7 @@ function partedRest(text: string, parted: Parted, rules: HtmlRules): Continued |
     kind: 'tokens',
     source: text.slice(parted.start, from) + first.source.slice(head.length),
     tasks: parted.tasks + first.tasks,
+    definitions: first.definitions,
     tokens: tokensOf(first),
   };
   return {
@@ -431,12 +489,55 @@ const endsInBlankLine = /\n[ \t]*\n\s*$/;
  * it. Until then, what arrives can still make it part of a list (`1. a`, then `2. b`), a heading
  * (`Title`, then `===`) or a table. The blank line is the safe boundary: without one, marked's lazy
  * continuation lines (a quote's, a list item's) and HTML blocks, which end only at a blank line, can
- * still take in what follows. (No text tried so far fails without it: tests/blocks.test.ts.)
+ * still take in what follows. (No text tried so far fails without it: tests/blocks.test.ts.) A
+ * block that `waits` for a definition doesn't settle either.
  */
-function settledCount(blocks: readonly LexedBlock[]): number {
+function settledCount(
+  blocks: readonly LexedBlock[],
+  waits: (block: LexedBlock) => boolean,
+): number {
   let count = 0;
-  while (count < blocks.length - 2 && endsInBlankLine.test(blocks[count]?.source ?? '')) count++;
+  while (count < blocks.length - 2) {
+    const block = blocks[count];
+    if (block === undefined || !endsInBlankLine.test(block.source) || waits(block)) break;
+    count++;
+  }
   return count;
+}
+
+const tag = /<(\/?)([A-Za-z][\w-]*)|<[!?]/g;
+
+/**
+ * Whether `text` has a tag that changes where `rules` lay out blocks: an element's closing tag, or
+ * an opening tag or a comment that holds the blocks after it.
+ */
+const laysOut = (text: string, rules: HtmlRules) =>
+  [...text.matchAll(tag)].some(([, closing, name]) => {
+    if (name === undefined) return true;
+    const lower = name.toLowerCase();
+    return closing === '/' ? isBlockTag(lower) : rules.asWritten.has(lower);
+  });
+
+/**
+ * Whether a link reference definition still to arrive may change where `block`'s elements end or
+ * what they hold, as `rules` lay them out with `definitions`: a tag in the label of a reference
+ * link (`[x][</details>]`, `[x][<textarea>]`) is the link's once the label is defined.
+ */
+function awaitsDefinition(
+  block: LexedBlock,
+  rules: HtmlRules,
+  definitions: LinkDefinitions,
+  allowedTags: AllowedTags | undefined,
+): boolean {
+  if (!holdsBlocks(rules)) return false;
+  return tokensOf(block).some((token) => {
+    const read = known(token);
+    if (read.type !== 'paragraph' && read.type !== 'heading') return false;
+    if (!laysOut(read.text, rules)) return false;
+    const lookedUp = new Set<string>();
+    lexInline(readable(read.text, {allowedTags}), links(definitions, lookedUp));
+    return [...lookedUp].some((label) => laysOut(label, rules) && !defines(definitions, label));
+  });
 }
 
 const isListOrTable = (block: LexedBlock | undefined) => {
@@ -457,8 +558,15 @@ interface Group {
 const laidOut = (block: LexedBlock): readonly FlowBlock[] =>
   block.kind === 'tokens' ? block.tokens : [block.part];
 
-function grouped(blocks: readonly LexedBlock[], rules: HtmlRules): Group[] {
-  const places = holdsBlocks(rules) ? flow(blocks.flatMap(laidOut), rules, 0).places : [];
+/** `blocks` in groups: an element's blocks one group, laid out with the text's `definitions`. */
+function grouped(
+  blocks: readonly LexedBlock[],
+  rules: HtmlRules,
+  definitions: LinkDefinitions,
+): Group[] {
+  const places = holdsBlocks(rules)
+    ? flow(blocks.flatMap(laidOut), rules, 0, {links: links(definitions)}).places
+    : [];
   const groups: {blocks: Placed[]; raw: boolean}[] = [];
   let first = 0;
   for (const lexed of blocks) {
@@ -498,6 +606,7 @@ const joined = (blocks: readonly LexedBlock[]): LexedBlock => {
     kind: 'tokens',
     source: blocks.map((block) => block.source).join(''),
     tasks: blocks.reduce((tasks, block) => tasks + block.tasks, 0),
+    definitions: blocks.flatMap((block) => block.definitions),
     tokens: blocks.flatMap(tokensOf),
   };
 };
@@ -509,12 +618,16 @@ interface HeldCut {
 }
 
 /**
- * An element's blocks, `group`, read in parts: its complete blocks (as settling has them), each run
- * of them that reads alone a part once it reaches `partLength` or another block ends it.
- * `undefined` for an element whose content shows as written, and for one with a link reference
- * definition, which reaches its other blocks.
+ * An element's blocks, `group`, read in parts: its complete blocks (as settling has them, a block
+ * that `waits` for a definition not), each run of them that reads alone a part once it reaches
+ * `partLength` or another block ends it. `undefined` for an element whose content shows as written,
+ * and for one with a link reference definition.
  */
-function cutHeld(group: Group, taskOffset: number): HeldCut | undefined {
+function cutHeld(
+  group: Group,
+  taskOffset: number,
+  waits: (block: LexedBlock) => boolean,
+): HeldCut | undefined {
   if (group.raw || group.blocks.some(({block}) => hasDefinition(tokensOf(block)))) return undefined;
   const complete: LexedBlock[] = [];
   let count = 0;
@@ -530,11 +643,12 @@ function cutHeld(group: Group, taskOffset: number): HeldCut | undefined {
     if (run === null) return;
     const {source, tasks: runTasks} = joined(run.blocks);
     const part = new MarkdownBlockPart(source, tasks, '', run.context);
-    add({kind: 'part', source, tasks: runTasks, part}, end);
+    add({kind: 'part', source, tasks: runTasks, definitions: [], part}, end);
     run = null;
   };
   const blocks = group.blocks.map(({block}) => block);
-  for (const [index, {block, alone}] of group.blocks.slice(0, settledCount(blocks)).entries()) {
+  const settling = group.blocks.slice(0, settledCount(blocks, waits));
+  for (const [index, {block, alone}] of settling.entries()) {
     if (block.kind === 'tokens' && alone !== undefined) {
       run ??= {blocks: [], context: alone, length: 0};
       run.blocks.push(block);
@@ -586,7 +700,8 @@ interface InParts {
 /**
  * The element that holds the rest of the text, `group` and its `block` from `start` in the text,
  * after `taskOffset` task items and the open blocks `before` it: its complete blocks in parts, and
- * a long list or table it grows in. `undefined` for an element that can't be read in parts.
+ * a long list or table it grows in, once it has a complete part. `undefined` for an element that
+ * can't be read in parts.
  */
 function heldInParts(
   group: Group,
@@ -596,8 +711,9 @@ function heldInParts(
   taskOffset: number,
   resumed: Resumed | undefined,
   rules: HtmlRules,
+  waits: (block: LexedBlock) => boolean,
 ): Omit<InParts, 'index'> | undefined {
-  const cut = cutHeld(group, taskOffset);
+  const cut = cutHeld(group, taskOffset, waits);
   const growing = group.blocks.at(-1);
   if (cut === undefined || growing === undefined) return undefined;
   const at = block.source.length - growing.block.source.length;
@@ -606,7 +722,7 @@ function heldInParts(
     growing.alone === undefined || !isListOrTable(growing.block)
       ? undefined
       : cutParts(growing.block, start + at, growingTasks, growing.alone, resumed, rules);
-  if (listed === undefined)
+  if (listed === undefined || listed.complete.length === 0)
     return {
       parts: heldParts(cut, block.source, taskOffset, undefined),
       continuation: {
@@ -637,7 +753,8 @@ function heldInParts(
 /**
  * Of the open blocks, `groups` and the blocks they make, from `start` in the text and after
  * `taskOffset` task items, the one read in parts: the last, when it's an element that holds the
- * rest of the text; else the last long list or table.
+ * rest of the text; else the last long list or table, read again from where it starts, or, until
+ * it has a complete part, with the blocks before it when the one right before may still change.
  */
 function openInParts(
   groups: readonly Group[],
@@ -646,6 +763,7 @@ function openInParts(
   taskOffset: number,
   resumed: Resumed | undefined,
   rules: HtmlRules,
+  waits: (block: LexedBlock) => boolean,
 ): InParts | undefined {
   const before = (index: number) => blocks.slice(0, index);
   const at = (index: number) => ({
@@ -665,6 +783,7 @@ function openInParts(
       place.taskOffset,
       resumed,
       rules,
+      waits,
     );
     return held === undefined ? undefined : {index: last, ...held};
   }
@@ -676,6 +795,11 @@ function openInParts(
   const parted = cutParts(list, place.start, place.taskOffset, topLevel, resumed, rules);
   if (parted === undefined) return undefined;
   const parts = listParts(parted, list.source, place.taskOffset);
+  // Until it has a complete part, a list read on its own would miss what the block before it may
+  // still change: a definition whose title goes on in it, or a label that holds what follows.
+  const previous = blocks[index - 1];
+  const changing = previous !== undefined && (mayDefine(previous.source) || waits(previous));
+  if (parts === undefined && changing) return undefined;
   return {
     index,
     parts: parts === undefined ? whole : {parts},
@@ -689,6 +813,16 @@ const cutWith = new WeakMap<MarkdownBlock, AllowedTags | undefined>();
 export const cutWithOther = (block: MarkdownBlock, allowedTags: AllowedTags | undefined): boolean =>
   cutWith.has(block) && cutWith.get(block) !== allowedTags;
 
+/** The blocks an update gave as `growing`. */
+const grown = new WeakSet<MarkdownBlock>();
+
+/**
+ * Whether `MarkdownBlocks` cut `block` but no update gave it as `growing`: it was cut as though
+ * the text were complete. Never one built by hand.
+ */
+export const cutWithoutWriting = (block: MarkdownBlock): boolean =>
+  cutWith.has(block) && !grown.has(block);
+
 export interface MarkdownBlocksOptions {
   /**
    * The raw HTML drawn, such as `githubTags`: see `AllowedTags`. Without it, raw HTML shows as
@@ -696,6 +830,16 @@ export interface MarkdownBlocksOptions {
    * Define it outside your component: a new object reads every block again.
    */
   readonly allowedTags?: AllowedTags | undefined;
+}
+
+/** What `MarkdownBlocks.update` reads a text with. */
+export interface MarkdownBlocksUpdateOptions {
+  /**
+   * More text is on its way: the text grows in its last open block, the update's `growing`. A link
+   * reference definition reaches the reference links once its line ends, so a half-typed address
+   * never shows. Without it, the text is complete as it is.
+   */
+  readonly writing?: boolean | undefined;
 }
 
 /**
@@ -716,25 +860,37 @@ export interface MarkdownBlocksOptions {
  * The end of a text settles nothing: should the text go on after all, its open blocks are read
  * again with what follows.
  *
- * Each block is parsed alone: a reference link (`[docs][d]`) whose definition (`[d]: https://…`) is
- * in another block stays text.
+ * Each block is parsed alone, with the link reference definitions (`[d]: https://…`) of the whole
+ * text, settled blocks and open ones, as its `definitions`: a reference link (`[docs][d]`) finds
+ * its definition anywhere in the text. A block that shows otherwise once a definition it looks up
+ * arrives or changes is made anew, a settled one too, with the same source and place: only it
+ * parses again.
  */
 export class MarkdownBlocks {
   readonly #allowedTags: AllowedTags | undefined;
   readonly #rules: HtmlRules;
   #text = '';
-  #settled: readonly MarkdownBlock[] = [];
+  #settled: readonly CutBlock[] = [];
   /** How much of the text the settled blocks hold. */
   #settledLength = 0;
   /** The task items in the settled blocks. */
   #settledTasks = 0;
   /** The last update's open blocks, by where they start. */
-  #open: ReadonlyMap<number, MarkdownBlock> = new Map();
+  #open: ReadonlyMap<number, CutBlock> = new Map();
   #continuation: Continuation | undefined;
+  #definitions: TextDefinitions;
 
   constructor(options: MarkdownBlocksOptions = {}) {
     this.#allowedTags = options.allowedTags;
     this.#rules = htmlRules(options.allowedTags);
+    this.#definitions = this.#textDefinitions();
+  }
+
+  #textDefinitions(): TextDefinitions {
+    const allowedTags = this.#allowedTags;
+    return new TextDefinitions((block, definitions) =>
+      lexedWith(block.source, definitions, allowedTags),
+    );
   }
 
   /** Another `MarkdownBlocks` where this one is, which goes on without changing this one. */
@@ -746,6 +902,7 @@ export class MarkdownBlocks {
     fork.#settledTasks = this.#settledTasks;
     fork.#open = this.#open;
     fork.#continuation = this.#continuation;
+    fork.#definitions = this.#definitions.fork();
     return fork;
   }
 
@@ -753,22 +910,33 @@ export class MarkdownBlocks {
    * `written`'s blocks, `written` being the last update's text and what arrived since. A text that
    * doesn't continue the last one starts over.
    */
-  update(written: string): MarkdownBlocksUpdate {
+  update(
+    written: string,
+    {writing = false}: MarkdownBlocksUpdateOptions = {},
+  ): MarkdownBlocksUpdate {
     const text = normalizeLineBreaks(written);
-    if (!text.startsWith(this.#text)) {
+    // V8 compares equal strings many times faster than `startsWith` goes through a prefix.
+    if (text.slice(0, this.#text.length) !== this.#text) {
       this.#settled = [];
       this.#settledLength = 0;
       this.#settledTasks = 0;
       this.#open = new Map();
       this.#continuation = undefined;
+      this.#definitions = this.#textDefinitions();
     }
     this.#text = text;
-    const {groups, resumed} = this.#grouped(text);
+    const endedLines = writing ? text.lastIndexOf('\n') + 1 : text.length;
+    const {groups, resumed, changed} = this.#grouped(text, endedLines);
     const blocks = groups.map((group) => joined(group.blocks.map(({block}) => block)));
+    const waits = (block: LexedBlock) =>
+      awaitsDefinition(block, this.#rules, this.#definitions.current, this.#allowedTags);
     // Only the rule settles a block, also at the end of a text: it may go on after all.
-    const settling = settledCount(blocks);
-    this.#settle(blocks.slice(0, settling));
+    const settling = settledCount(blocks, waits);
     const open = blocks.slice(settling);
+    this.#definitions.settle(
+      this.#readable(blocks.slice(0, settling).flatMap((block) => block.definitions)),
+    );
+    this.#settle(blocks.slice(0, settling));
     const inParts = openInParts(
       groups.slice(settling),
       open,
@@ -776,9 +944,47 @@ export class MarkdownBlocks {
       this.#settledTasks,
       resumed,
       this.#rules,
+      waits,
     );
     this.#continuation = inParts?.continuation;
-    return {settled: this.#settled, open: this.#opened(open, inParts)};
+    const made = {settled: this.#settled, open: this.#opened(open, inParts)};
+    const {settled, open: opened} =
+      changed.size === 0
+        ? made
+        : this.#definitions.renewed(made, changed, (block) => this.#renewed(block));
+    this.#settled = settled;
+    this.#open = new Map(opened.map((block) => [block.start, block]));
+    const growing = writing ? opened.at(-1) : undefined;
+    if (growing !== undefined) grown.add(growing);
+    return {settled, open: opened, growing};
+  }
+
+  /**
+   * The link reference definitions of `blocks`, the open blocks from where the settled ones end,
+   * as far as they're on the lines that end before `endedLines`.
+   */
+  #written(blocks: readonly LexedBlock[], endedLines: number): readonly Defined[] {
+    const written: Defined[] = [];
+    let start = this.#settledLength;
+    for (const {source, definitions} of blocks) {
+      const end = start + source.length;
+      if (end <= endedLines) written.push(...definitions);
+      else if (start < endedLines && definitions.length > 0)
+        written.push(...keptIn(source.slice(0, endedLines - start)));
+      start = end;
+    }
+    return this.#readable(written);
+  }
+
+  /** `definitions` as `parse` reads them with the blocks' `allowedTags`: see `readable`. */
+  #readable(definitions: readonly Defined[]): readonly Defined[] {
+    const allowedTags = this.#allowedTags;
+    if (allowedTags === undefined) return definitions;
+    const read = (text: string) => readable(text, {allowedTags});
+    return definitions.map(([label, {href, title}]) => [
+      read(label),
+      {href: read(href), title: title === null ? null : read(title)},
+    ]);
   }
 
   #settle(blocks: readonly LexedBlock[]) {
@@ -791,8 +997,8 @@ export class MarkdownBlocks {
     this.#settled = settled;
   }
 
-  #opened(blocks: readonly LexedBlock[], inParts: InParts | undefined): MarkdownBlock[] {
-    const open: MarkdownBlock[] = [];
+  #opened(blocks: readonly LexedBlock[], inParts: InParts | undefined): CutBlock[] {
+    const open: CutBlock[] = [];
     let start = this.#settledLength;
     let taskOffset = this.#settledTasks;
     for (const [index, {source, tasks}] of blocks.entries()) {
@@ -801,32 +1007,57 @@ export class MarkdownBlocks {
       start += source.length;
       taskOffset += tasks;
     }
-    this.#open = new Map(open.map((block) => [block.start, block]));
     return open;
   }
 
-  /** The block at `start`: the same object as in the last update, also as it settles, if it didn't change. */
-  #blockAt(source: string, start: number, taskOffset: number, parts: BlockParts): MarkdownBlock {
+  /**
+   * The block at `start`: the same object as in the last update, also as it settles, if it didn't
+   * change; else a new one, with the text's definitions.
+   */
+  #blockAt(source: string, start: number, taskOffset: number, parts: BlockParts): CutBlock {
     const before = this.#open.get(start);
     if (before?.source === source && before.taskOffset === taskOffset) return before;
-    const block = {source, start, taskOffset, ...parts};
+    const block = {source, start, taskOffset, ...parts, definitions: this.#definitions.current};
     cutWith.set(block, this.#allowedTags);
     return block;
   }
 
+  /** `block` made anew with the text's definitions, with which it shows otherwise. */
+  #renewed(block: CutBlock): CutBlock {
+    const renewed = {...block, definitions: this.#definitions.current};
+    cutWith.set(renewed, this.#allowedTags);
+    return renewed;
+  }
+
   /**
-   * The open blocks in groups: read again from after the complete parts of the last update's
-   * element or long list or table, unless those no longer read as they did; else all again.
+   * The open blocks in groups, laid out with the text's definitions: read again from after the
+   * complete parts of the last update's element or long list or table, unless those no longer read
+   * as they did; else all again. Reads their definitions on the lines that end before `endedLines`
+   * into the text's, and gives the labels whose definition `changed`.
    */
-  #grouped(text: string): Grouped {
+  #grouped(text: string, endedLines: number): Grouped & {readonly changed: ReadonlySet<string>} {
+    const changed = new Set<string>();
+    const read = (blocks: readonly LexedBlock[]) => {
+      for (const label of this.#definitions.read(this.#written(blocks, endedLines)))
+        changed.add(label);
+      return this.#definitions.current;
+    };
     const continued = this.#continued(text);
-    const groups = continued === null ? undefined : grouped(continued.blocks, this.#rules);
-    if (groups !== undefined && partsFit(groups)) return {groups, resumed: continued?.resumed};
+    if (continued !== null) {
+      const groups = grouped(continued.blocks, this.#rules, read(continued.blocks));
+      if (partsFit(groups)) return {groups, resumed: continued.resumed, changed};
+    }
     const rest = text.slice(this.#settledLength);
     const blocks = lexedBlocks(rest, this.#rules) ?? [
-      {kind: 'tokens', source: rest, tasks: drawnTasks(lexBlocks(rest), this.#rules), tokens: []},
+      {
+        kind: 'tokens',
+        source: rest,
+        tasks: drawnTasks(lexBlocks(rest), this.#rules),
+        definitions: keptIn(rest),
+        tokens: [],
+      },
     ];
-    return {groups: grouped(blocks, this.#rules), resumed: undefined};
+    return {groups: grouped(blocks, this.#rules, read(blocks)), resumed: undefined, changed};
   }
 
   /**
