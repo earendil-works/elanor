@@ -287,7 +287,15 @@
           },
           "xLarge": {
             "$value": "{primitive.dimension.800}",
-            "$description": "Use for the strongest separation between major groups of elements."
+            "$description": "Use for strong separation between major groups of elements."
+          },
+          "xxLarge": {
+            "$value": "{primitive.dimension.1200}",
+            "$description": "Use for separation between large blocks that need a lot of air, such as the rows of a grid of features."
+          },
+          "xxxLarge": {
+            "$value": "{primitive.dimension.2400}",
+            "$description": "Use for the widest separation between items in a row with room, such as the logos in a logo cloud. Do not use between groups of content; use `xxLarge`."
           }
         },
         "flow": {
