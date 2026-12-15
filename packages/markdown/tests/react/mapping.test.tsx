@@ -30,6 +30,10 @@ test.each([
   ],
   ['line one  \nline two', '<main><p>line one<br/>line two</p></main>'],
   [
+    '[a *`b`*](https://e.com) [`c`](docs/a.md) [`d`][r] `e`\n\n[r]: https://f.com',
+    '<main><p><a href="https://e.com">a <em><code data-in-link="true">b</code></em></a> <span data-local="docs/a.md"><code data-in-link="true">c</code></span> <a href="https://f.com"><code data-in-link="true">d</code></a> <code>e</code></p></main>',
+  ],
+  [
     '- a\n- b\n\n3. x\n4. y',
     '<main><ul data-loose="false"><li>a</li><li>b</li></ul><ol start="3" data-loose="false"><li>x</li><li>y</li></ol></main>',
   ],
@@ -148,6 +152,14 @@ test.each([
   [
     '<a href="https://e.com">a [b](https://f.com) <img src="https://e.com/c.png" alt="c"> <a name="d">d</a></a>',
     '<main><p><a href="https://e.com">a b <img src="https://e.com/c.png" alt="c" loading="lazy" data-in-link="true"/> </a><a name="user-content-d">d</a></p></main>',
+  ],
+  [
+    '<a href="https://e.com"><code>c</code></a> <a name="d"><code>d</code></a> <code>e</code>',
+    '<main><p><a href="https://e.com"><code data-in-link="true">c</code></a> <a name="user-content-d"><code data-in-link="true">d</code></a> <code>e</code></p></main>',
+  ],
+  [
+    '<details>\n<summary><code>s</code></summary>\n\n`b`\n</details>',
+    '<main><details><summary><code data-in-link="true">s</code></summary><p><code>b</code></p></details></main>',
   ],
   [
     '<details>\n<summary><a href="https://e.com">a</a> <img src="https://e.com/c.png" alt="c"></summary>\n</details>',

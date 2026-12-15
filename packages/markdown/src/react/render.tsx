@@ -22,6 +22,7 @@ import type {
 import {plainText} from '../core/parse.ts';
 import {textWidth} from '../core/text-width.ts';
 import type {MarkdownComponents} from './components.ts';
+import {MarkdownInLinkContext} from './context.ts';
 import {MarkdownElement} from './defaults.tsx';
 
 import styles from './markdown.module.css';
@@ -54,6 +55,14 @@ function child(rendering: Rendering, last: boolean): Rendering {
  * reveal can place what stands for the text still to come.
  */
 const holdMarker = <span key="hold" data-reveal="hold" />;
+
+function renderInLink(rendering: Rendering, render: (inside: Rendering) => ReactNode[]) {
+  return [
+    <MarkdownInLinkContext key="in-link" value>
+      {render({...rendering, inLink: true})}
+    </MarkdownInLinkContext>,
+  ];
+}
 
 const isSpace = (node: InlineNode) =>
   node.type === 'break' || (node.type === 'text' && node.value.trim() === '');
@@ -139,7 +148,7 @@ function renderInlineNode(
       const Link = rendering.components.link;
       return (
         <Link key={key} target={node.target} title={node.title}>
-          {renderInline(node.children, {...rendering, inLink: true})}
+          {renderInLink(rendering, (inside) => renderInline(node.children, inside))}
         </Link>
       );
     }
@@ -154,8 +163,10 @@ function renderInlineNode(
     case 'element': {
       if (node.name === 'a' && rendering.inLink)
         return <Fragment key={key}>{renderInline(node.children, rendering)}</Fragment>;
-      const inLink = rendering.inLink || node.name === 'a';
-      const content = renderInline(node.children, {...rendering, inLink});
+      const content =
+        node.name === 'a'
+          ? renderInLink(rendering, (inside) => renderInline(node.children, inside))
+          : renderInline(node.children, rendering);
       return renderElement(node, content.length === 0 ? undefined : content, rendering, key);
     }
     default: {
@@ -443,10 +454,9 @@ function renderDetails(node: BlockElement, rendering: Rendering, key: number): R
   const label =
     summary === undefined
       ? null
-      : renderParts(summary.children, {
-          ...(rest.length === 0 ? rendering : child(rendering, false)),
-          inLink: true,
-        });
+      : renderInLink(rest.length === 0 ? rendering : child(rendering, false), (inside) =>
+          renderParts(summary.children, inside),
+        );
   return (
     <Details key={key} open={Object.hasOwn(node.attributes, 'open')} summary={label}>
       {renderParts(

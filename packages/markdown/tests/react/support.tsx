@@ -1,12 +1,12 @@
-// Rendering for the react subpath's tests: React's HTML without class names, which the build hashes,
-// and a component map of plain elements that writes out every prop it gets, and for a mention
-// whether its block grows.
 import {createElement, type ReactElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 
 import {
   useMarkdownBlockOpen,
+  useMarkdownInLink,
   type MarkdownComponents,
+  type MarkdownInlineCodeProps,
+  type MarkdownLinkProps,
   type MarkdownMentionProps,
 } from '../../src/react/index.ts';
 
@@ -15,6 +15,23 @@ export const html = (element: ReactElement): string =>
 
 function Mention({name}: MarkdownMentionProps) {
   return <span data-mention={name} data-block-open={useMarkdownBlockOpen() || undefined} />;
+}
+
+function InlineCode({code}: MarkdownInlineCodeProps) {
+  return <code data-in-link={useMarkdownInLink() || undefined}>{code}</code>;
+}
+
+function Link({target, title, children}: MarkdownLinkProps) {
+  const inLink = useMarkdownInLink() || undefined;
+  return target.kind === 'web' ? (
+    <a href={target.href} title={title ?? undefined} data-in-link={inLink}>
+      {children}
+    </a>
+  ) : (
+    <span data-local={target.raw} data-in-link={inLink}>
+      {children}
+    </span>
+  );
 }
 
 /** Each construct as a plain element, its props as attributes. */
@@ -69,15 +86,8 @@ export const plainComponents: MarkdownComponents = {
   strong: ({children}) => <strong>{children}</strong>,
   emphasis: ({children}) => <em>{children}</em>,
   strikethrough: ({children}) => <del>{children}</del>,
-  inlineCode: ({code}) => <code>{code}</code>,
-  link: ({target, title, children}) =>
-    target.kind === 'web' ? (
-      <a href={target.href} title={title ?? undefined}>
-        {children}
-      </a>
-    ) : (
-      <span data-local={target.raw}>{children}</span>
-    ),
+  inlineCode: InlineCode,
+  link: Link,
   image: ({src, alt, title, inLink}) => (
     <img
       src={src}

@@ -20,6 +20,7 @@ import type {MarkdownComponents} from './components.ts';
 import {
   MarkdownBlockOpenContext,
   MarkdownBlocksContext,
+  MarkdownInLinkContext,
   MarkdownPicturesContext,
   MarkdownTasksContext,
   useMarkdownBlocksContext,
@@ -385,6 +386,16 @@ export const MarkdownBlock = memo(function MarkdownBlock({
  */
 export function useMarkdownBlockOpen(): boolean {
   return use(MarkdownBlockOpenContext);
+}
+
+/**
+ * Whether a component renders in a link's content, at any depth: a link of Markdown's, an autolink,
+ * a reference link or a raw `<a>`, whatever `link` component draws it. Also in a `<details>`'
+ * summary, which a press acts on too. `false` in the link component itself, and outside a link.
+ * While it's `true`, render nothing pressable, such as a chip: it would nest in the link.
+ */
+export function useMarkdownInLink(): boolean {
+  return use(MarkdownInLinkContext);
 }
 
 export interface MarkdownProps extends Omit<MarkdownRootProps, 'children'> {

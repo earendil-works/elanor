@@ -36,5 +36,6 @@ export {
   MarkdownRoot,
   useMarkdownBlockOpen,
   useMarkdownBlocks,
+  useMarkdownInLink,
 } from './markdown.tsx';
 export type {MarkdownBlockProps, MarkdownProps, MarkdownRootProps} from './markdown.tsx';

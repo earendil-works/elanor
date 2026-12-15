@@ -51,6 +51,7 @@ export const MarkdownPicturesContext = /* @__PURE__ */ createContext<MarkdownPic
 // No provider is a supported setup: no engines, so each part shows its source.
 export const MarkdownEnginesContext = /* @__PURE__ */ createContext<MarkdownEngines>({});
 export const MarkdownBlockOpenContext = /* @__PURE__ */ createContext(false);
+export const MarkdownInLinkContext = /* @__PURE__ */ createContext(false);
 
 function required<Value>(value: Value | null, part: string): Value {
   if (value === null) throw new Error(`${part} must be inside MarkdownRoot.`);

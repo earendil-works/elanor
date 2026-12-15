@@ -151,7 +151,11 @@ export interface MarkdownComponents {
   readonly emphasis: ComponentType<MarkdownContentProps>;
   readonly strikethrough: ComponentType<MarkdownContentProps>;
   readonly inlineCode: ComponentType<MarkdownInlineCodeProps>;
-  /** A link. A picture inside it renders with `inLink`, and a link inside it as its content. */
+  /**
+   * A link. A picture inside it renders with `inLink`, a link inside it as its content, and the
+   * components inside it read `useMarkdownInLink()` as `true`. Treat its `children` as opaque React
+   * nodes: they're one element around the label, never the label's text.
+   */
   readonly link: ComponentType<MarkdownLinkProps>;
   readonly image: ComponentType<MarkdownImageProps>;
   /**

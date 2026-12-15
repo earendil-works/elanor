@@ -92,6 +92,28 @@ Pass `components` with a component of yours for any construct, by the node's typ
 
 Define the object outside your component. A new object renders every block again, and Markdown warns about it in development.
 
+In a component of yours, `useMarkdownInLink()` is `true` in a link's label, at any depth: a link of Markdown's, an autolink, a reference link or a raw `<a>`, whichever `link` component draws it. It's `true` in a `<details>`' summary too, which a press opens. It's `false` in the link component itself and outside a link. While it's `true`, render nothing pressable, such as a chip: a button or a link inside a link is invalid HTML, and a press on it would go to the wrong one. Mentions and file references stay text in a link already, as on GitHub. An app that draws chips itself, such as for paths in inline code, reads the hook:
+
+```tsx
+import {
+  Markdown,
+  useMarkdownInLink,
+  type MarkdownInlineCodeProps,
+} from '@earendil-works/elanor-markdown/react';
+import {InlineCode} from '@earendil-works/elanor-react';
+
+// A path in a code span is a chip, except in a link's label, where the chip would nest in the
+// link. PathChip and isPath are your app's.
+function Code({code}: MarkdownInlineCodeProps) {
+  const inLink = useMarkdownInLink();
+  return isPath(code) && !inLink ? <PathChip path={code} /> : <InlineCode>{code}</InlineCode>;
+}
+
+const components = {inlineCode: Code};
+
+<Markdown text={answer.text} components={components} />;
+```
+
 ## Code, formulas and diagrams
 
 `CodeBlock`, `Formula` and `Diagram` render code blocks, formulas and diagrams. Without an engine, they show the source as written. Make the engines once, from `@earendil-works/elanor-markdown/engines`, and give them to every text in your app with `MarkdownEnginesProvider`:
