@@ -235,6 +235,39 @@ test('undoes typing a word at a time', async () => {
   }
 });
 
+test('an empty prompt has no children', async () => {
+  render(
+    <Composer.Root toText={toText}>
+      <Composer.Prompt aria-label="Message" />
+    </Composer.Root>,
+  );
+  const prompt = page.getByRole('textbox', {name: 'Message'});
+  await expect.poll(() => prompt.element().hasChildNodes()).toBe(false);
+});
+
+test('an emptied prompt drops the `<br>` the browser left', async () => {
+  render(
+    <Composer.Root toText={toText}>
+      <Composer.Prompt aria-label="Message" />
+    </Composer.Root>,
+  );
+  const prompt = page.getByRole('textbox', {name: 'Message'});
+  await userEvent.type(prompt, 'Hi{Backspace}{Backspace}');
+  await expect.poll(() => prompt.element().hasChildNodes()).toBe(false);
+});
+
+test('Shift+Enter in an emptied prompt inserts a line break', async () => {
+  const {container} = render(
+    <Composer.Root toText={toText}>
+      <Composer.Prompt aria-label="Message" />
+      <Draft />
+    </Composer.Root>,
+  );
+  await userEvent.type(page.getByRole('textbox', {name: 'Message'}), 'Hi{Backspace}{Backspace}');
+  await userEvent.keyboard('{Shift>}{Enter}{/Shift}');
+  await expect.poll(() => draftIn(container).text).toBe('\n');
+});
+
 test.each<{
   readonly shortcut: 'enter' | 'mod-enter';
   readonly keys: string;
