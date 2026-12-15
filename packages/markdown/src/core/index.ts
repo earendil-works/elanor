@@ -5,7 +5,9 @@ export type {
   MarkdownBlockParts,
   MarkdownBlocksOptions,
   MarkdownBlocksUpdate,
+  MarkdownBlocksUpdateOptions,
 } from './blocks.ts';
+export type {LinkDefinitions} from './definitions.ts';
 export {githubTags} from './html.ts';
 export type {AllowedTags, AllowedAttribute} from './html.ts';
 export type {

@@ -176,6 +176,27 @@ test('a settled block renders once for one `urlTransform`, and again with what a
   await mounted.unmount();
 });
 
+test('a block renders again when a definition its reference link finds arrives, and no other block does', async () => {
+  const text = 'See [docs][d].\n\nNo link.\n\nNone here either.\n\n[d]: https://example.com';
+  const shown = (written: string, writing: boolean) => (
+    <Markdown text={written} writing={writing} components={counted} />
+  );
+  paragraphRenders = 0;
+  const mounted = await mount(shown(text, true));
+  const links = () =>
+    [...mounted.container.querySelectorAll('a')].map((a) => a.getAttribute('href'));
+  // The definition's line hasn't ended: its address may be half typed.
+  expect({links: links(), renders: paragraphRenders}).toEqual({links: [], renders: 3});
+  await mounted.render(shown(`${text}\n`, true));
+  expect({links: links(), renders: paragraphRenders}).toEqual({
+    links: ['https://example.com'],
+    renders: 4,
+  });
+  await mounted.render(shown(`${text}\n`, false));
+  expect(paragraphRenders).toBe(4);
+  await mounted.unmount();
+});
+
 let partRenders = 0;
 
 /** Paragraphs, list items and table rows, each render counted. */

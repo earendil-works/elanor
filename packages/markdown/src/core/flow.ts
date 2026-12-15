@@ -19,8 +19,9 @@
 // table's structure, reading starts again before the block that opened the table, which shows as
 // written. Inline tags stay in their run, which parse.ts reads. Without an allowlist, no block tag
 // draws: an HTML block is a run of Markdown and the formatting tags, or shows as written.
-import type {Token} from 'marked';
+import type {Links, Token} from 'marked';
 
+import type {LinkDefinitions} from './definitions.ts';
 import {
   codeEnds,
   heldEnd,
@@ -45,7 +46,8 @@ import type {UrlTransform} from './safety.ts';
 
 /**
  * Blocks parsed on their own, which a list of blocks lays out as one block of Markdown's: a run of
- * an element's blocks that `MarkdownBlocks` cut, or a long list in its parts.
+ * an element's blocks that `MarkdownBlocks` cut, or a long list in its parts. `definitions`: the
+ * text's link reference definitions, which its references find.
  */
 export abstract class ParsedBlocks {
   abstract readonly source: string;
@@ -54,6 +56,7 @@ export abstract class ParsedBlocks {
     breaks: boolean,
     urlTransform: UrlTransform | undefined,
     allowedTags: AllowedTags | undefined,
+    definitions?: LinkDefinitions,
   ): readonly BlockNode[];
 }
 
@@ -217,10 +220,12 @@ function paragraphSteps(token: Token, tokens: readonly Token[], rules: HtmlRules
 
 /**
  * The inline tokens of a paragraph or heading: marked's block pass, which `MarkdownBlocks` runs
- * alone, leaves them to its inline pass.
+ * alone, leaves them to its inline pass, which reads `links`.
  */
-const inlineTokens = (block: {readonly text: string; readonly tokens: readonly Token[]}) =>
-  block.tokens.length > 0 ? block.tokens : lexInline(block.text);
+const inlineTokens = (
+  block: {readonly text: string; readonly tokens: readonly Token[]},
+  links: Links | undefined,
+) => (block.tokens.length > 0 ? block.tokens : lexInline(block.text, links));
 
 /** The steps of raw HTML `raw`, an HTML block's text, as `rules` read it. */
 function rawSteps(raw: string, rules: HtmlRules): Pick<BlockSteps, 'steps' | 'opens'> {
@@ -231,7 +236,7 @@ function rawSteps(raw: string, rules: HtmlRules): Pick<BlockSteps, 'steps' | 'op
   return {steps: htmlSteps(read, rules), opens: open};
 }
 
-function blockSteps(token: FlowBlock, rules: HtmlRules): BlockSteps {
+function blockSteps(token: FlowBlock, rules: HtmlRules, links: Links | undefined): BlockSteps {
   const steps = (steps: readonly Step[], opens?: OpenRaw): BlockSteps => ({
     steps,
     literal: literalText(token),
@@ -248,7 +253,7 @@ function blockSteps(token: FlowBlock, rules: HtmlRules): BlockSteps {
   const part: Step[] = [{kind: 'part', part: {kind: 'block', token}}];
   if ((block.type !== 'paragraph' && block.type !== 'heading') || !block.text.includes('<'))
     return steps(part);
-  const {tokens: read, open} = inlineAsWritten(inlineTokens(block), rules);
+  const {tokens: read, open} = inlineAsWritten(inlineTokens(block, links), rules);
   return steps(block.type === 'paragraph' ? paragraphSteps(token, read, rules) : part, open);
 }
 
@@ -588,7 +593,10 @@ export function flow(
   tokens: readonly FlowBlock[],
   rules: HtmlRules,
   depth: number,
-  container?: string,
+  {
+    container,
+    links,
+  }: {readonly container?: string | undefined; readonly links?: Links | undefined} = {},
 ): Flow {
   const blocks: BlockSteps[] = [];
   // The blocks in what raw HTML before them left open.
@@ -596,7 +604,7 @@ export function flow(
   let raw: OpenRaw | undefined;
   for (const token of tokens) {
     const held = raw === undefined ? undefined : rawBlockSteps(token, raw, rules);
-    const block = held ?? blockSteps(token, rules);
+    const block = held ?? blockSteps(token, rules, links);
     blocks.push(block);
     inRaw.push(held);
     raw = block.opens;

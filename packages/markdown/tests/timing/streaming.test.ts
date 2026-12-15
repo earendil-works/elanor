@@ -1,18 +1,33 @@
 // A text written in chunks, as an answer streams: the time to show every update grows in proportion
-// to the text, not to its square, also while one list or table holds all of it.
-import {expect, test} from 'vitest';
+// to the text, not to its square, also while one list or table holds all of it, and while
+// definitions arrive for the reference links before them.
+import {Lexer} from 'marked';
+import {expect, test, vi} from 'vitest';
 
-import {githubTags, MarkdownBlocks, parseBlock, type AllowedTags} from '../../src/core/index.ts';
+import {
+  githubTags,
+  MarkdownBlocks,
+  parseBlock,
+  type AllowedTags,
+  type MarkdownBlock,
+} from '../../src/core/index.ts';
 import {growth, maxGrowth} from './growth.ts';
 
 /**
- * Shows `text` as it streams in 20 characters at a time: its blocks, and the block where it grows,
- * from a copy, as a renderer that keeps the blocks in its own state may have.
+ * Shows `text` as it streams in 20 characters at a time, as a renderer that keeps what it made of
+ * each block does: its blocks, each it hasn't shown, and the block where it grows, from a copy, as
+ * a renderer that keeps the blocks in its own state may have.
  */
 function streamed(text: string, allowedTags?: AllowedTags): void {
   const blocks = new MarkdownBlocks({allowedTags});
+  const shown = new WeakSet<MarkdownBlock>();
   for (let end = 20; end < text.length + 20; end += 20) {
-    const growing = blocks.update(text.slice(0, end)).open.at(-1);
+    const {settled, open} = blocks.update(text.slice(0, end), {writing: true});
+    const growing = open.at(-1);
+    for (const block of [...settled, ...open]) {
+      if (block !== growing && !shown.has(block)) parseBlock(block, {allowedTags});
+      shown.add(block);
+    }
     if (growing !== undefined) parseBlock({...growing}, {open: true, allowedTags});
   }
 }
@@ -120,6 +135,18 @@ test.each<[string, (size: number) => string, number, AllowedTags?]>([
     githubTags,
   ],
   [
+    'paragraphs with reference links, then their definitions',
+    (count) =>
+      `${lines((i) => `Step ${i} follows [the guide][g${i}] and [the notes][n${i % 7}].\n\n`)(count)}${lines((i) => `[g${i}]: https://example.com/guide/${i}\n\n`)(count)}${lines((i) => `[n${i}]: https://example.com/notes/${i}\n\n`)(7)}`,
+    50,
+  ],
+  [
+    'definitions, then paragraphs with reference links to them',
+    (count) =>
+      `${lines((i) => `[g${i}]: https://example.com/guide/${i}\n\n`)(count)}${lines((i) => `Step ${i} follows [the guide][g${i}].\n\n`)(count)}`,
+    50,
+  ],
+  [
     'a list after a closed <details>, with githubTags',
     (count) =>
       `<details>\n<summary>Log</summary>\n\nIt ran.\n\n</details>\n\n${lines((i) => `- item ${i} with *emphasis*\n`)(count)}`,
@@ -128,4 +155,70 @@ test.each<[string, (size: number) => string, number, AllowedTags?]>([
   ],
 ])('%s streams in time growing with its length', (_, make, size, allowedTags) => {
   expect(growth(make, size, (text) => streamed(text, allowedTags))).toBeLessThan(maxGrowth);
+});
+
+/**
+ * The heap the blocks of `text` keep once it streamed in, 20 characters at a time; with `forks`,
+ * each update from a fork, after another fork's update that's discarded, as React's discarded
+ * renders leave them.
+ */
+function keptHeap(text: string, forks: boolean): number {
+  const collect = globalThis.gc;
+  if (collect === undefined) throw new Error('The timing tests run with --expose-gc.');
+  collect();
+  const before = process.memoryUsage().heapUsed;
+  let blocks = new MarkdownBlocks();
+  for (let end = 20; end < text.length + 20; end += 20) {
+    const written = text.slice(0, end);
+    if (forks) {
+      blocks.fork().update(written, {writing: true});
+      blocks = blocks.fork();
+    }
+    blocks.update(written, {writing: true});
+  }
+  collect();
+  const kept = process.memoryUsage().heapUsed - before;
+  blocks.update(text);
+  return kept;
+}
+
+/** Below this, the heap the smaller text keeps tells nothing: it counts as this much. */
+const smallHeap = 1 << 20;
+
+const definitions = lines((i) => `[${i}]: https://example.com/${i}\n\n`);
+
+test.each<[string, (size: number) => string, boolean?]>([
+  ['definitions, each in a block of its own', definitions],
+  ['definitions, each in a block of its own, after a discarded fork', definitions, true],
+  [
+    'paragraphs with reference links, then their definitions',
+    (count) =>
+      `${lines((i) => `Step ${i} follows [the guide][g${i}].\n\n`)(count)}${lines((i) => `[g${i}]: https://example.com/guide/${i}\n\n`)(count)}`,
+  ],
+])('%s keep memory growing with their length', (_, make, forks = false) => {
+  const small = Math.max(keptHeap(make(600), forks), smallHeap);
+  expect(keptHeap(make(2_400), forks) / small).toBeLessThan(maxGrowth);
+});
+
+/** How many characters marked's block pass reads while `text` streams in, 20 at a time. */
+function lexedWhileStreaming(text: string): number {
+  const read = vi.spyOn(Lexer.prototype, 'blockTokens');
+  const blocks = new MarkdownBlocks();
+  for (let end = 20; end < text.length + 20; end += 20)
+    blocks.update(text.slice(0, end), {writing: true});
+  const lexed = read.mock.calls.reduce((sum, [source]) => sum + source.length, 0);
+  read.mockRestore();
+  return lexed;
+}
+
+test.each<[string, (size: number) => string]>([
+  [
+    'sections whose paragraph runs into a list, as answers often have them',
+    lines(
+      (i) =>
+        `## Step ${i}\n\nHere is what to do next:\n- check the \`config\` file\n- run **the tests** again\n\nThen go on to the next part.\n\n`,
+    ),
+  ],
+])('%s are read in proportion to their length', (_, make) => {
+  expect(lexedWhileStreaming(make(320)) / lexedWhileStreaming(make(80))).toBeLessThan(maxGrowth);
 });

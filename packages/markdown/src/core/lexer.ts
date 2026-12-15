@@ -1,6 +1,7 @@
 // marked's lexer as Elanor reads Markdown: GFM with Elanor's rules, within the limits of limits.ts.
 import {
   Lexer,
+  type Links,
   Marked,
   type MarkedExtension,
   type MarkedToken,
@@ -10,6 +11,7 @@ import {
 } from 'marked';
 
 import {cjkAutolinks, cjkEmphasis} from './cjk.ts';
+import type {Defined} from './definitions.ts';
 import {delimiterRow} from './delimiter-row.ts';
 import {
   maxAddressLength,
@@ -156,14 +158,33 @@ class BoundedLexer extends Lexer {
   }
 }
 
-/** `text`'s tokens. `breaks`: a single line break in a paragraph breaks the line. */
-export function lex(text: string, breaks: boolean): Token[] {
-  return new BoundedLexer({...markdown.defaults, breaks}).lex(text);
+/**
+ * `text`'s tokens. `breaks`: a single line break in a paragraph breaks the line. `links`: the link
+ * reference definitions its references find; without them, its own, as marked adds them.
+ */
+export function lex(text: string, breaks: boolean, links?: Links): Token[] {
+  const lexer = new BoundedLexer({...markdown.defaults, breaks});
+  if (links !== undefined) lexer.tokens.links = links;
+  return lexer.lex(text);
 }
 
-/** `text`'s top-level blocks' tokens, without reading their inline content. */
-export function lexBlocks(text: string): Token[] {
-  return new BoundedLexer(markdown.defaults).blockTokens(text, []);
+/**
+ * `text`'s top-level blocks' tokens, without reading their inline content. `kept` gets each link
+ * reference definition marked keeps, a label's first, with the index of the token that holds it:
+ * marked keeps a nested list item's before it reads the item's later lines, where a title may be.
+ */
+export function lexBlocks(text: string, kept?: (defined: Defined, token: number) => void): Token[] {
+  const lexer = new BoundedLexer(markdown.defaults);
+  const tokens: Token[] = [];
+  if (kept !== undefined) {
+    lexer.tokens.links = new Proxy<Links>(Object.create(null), {
+      set: (links, label: string, {href, title}: Links[string]) => {
+        kept([label, {href, title: title ?? null}], tokens.length);
+        return Reflect.set(links, label, {href, title});
+      },
+    });
+  }
+  return lexer.blockTokens(text, tokens);
 }
 
 /** The tokens `lex` and `lexBlocks` make. */
@@ -184,9 +205,14 @@ export function known(token: Token): ElanorToken {
  * `text` with its line breaks as `\n`: `\r\n` and a lone `\r` too, as marked reads them. Normalised
  * prefixes stay prefixes: a `\r` at the end and the `\n` that follows it make one line break.
  */
-export const normalizeLineBreaks = (text: string): string => text.replace(/\r\n?/g, '\n');
+export const normalizeLineBreaks = (text: string): string =>
+  // `includes` finds no `\r` many times faster than the expression: `MarkdownBlocks` reads the
+  // whole text at each update.
+  text.includes('\r') ? text.replace(/\r\n?/g, '\n') : text;
 
-/** `text`'s inline tokens, as a paragraph's. */
-export function lexInline(text: string): Token[] {
-  return new BoundedLexer(markdown.defaults).inlineTokens(text);
+/** `text`'s inline tokens, as a paragraph's, its references finding `links`. */
+export function lexInline(text: string, links?: Links): Token[] {
+  const lexer = new BoundedLexer(markdown.defaults);
+  if (links !== undefined) lexer.tokens.links = links;
+  return lexer.inlineTokens(text);
 }

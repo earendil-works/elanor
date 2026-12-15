@@ -98,6 +98,10 @@ export const attacks: [string, string][] = [
   ['[x][a]\n\n[a]: javascript:alert(1)', '<p>x</p>\n'],
   ['[a]\n\n[a]: javascript:alert(1) "title"', '<p>a</p>\n'],
   ['![x][a]\n\n[a]: javascript:alert(1)', '<p>x</p>\n'],
+  [
+    'See [x][a] and [y].\n\n- [z][a]\n\n[a]: javascript:alert(1)\n[y]: data:text/html,x',
+    '<p>See x and y.</p>\n<ul>\n<li>z</li>\n</ul>\n',
+  ],
   // Pictures
   ['![x](javascript:alert(1))', '<p>x</p>\n'],
   ['![x](data:image/svg+xml;base64,PHN2ZyBvbmxvYWQ9YWxlcnQoMSk+)', '<p>x</p>\n'],

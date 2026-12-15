@@ -239,4 +239,9 @@ test('a block in parts parses its complete parts once for a transform, and again
   expect(againList.children[0]).toBe(firstList.children[0]);
   expect(links(first.nodes)).toBe(60);
   expect(links(parseBlock(block, {urlTransform: none, open: true}).nodes)).toBe(0);
+  // Its complete part, the 60 items before `- last`, read without `definitions`, the last argument.
+  const complete = (urlTransform: UrlTransform) =>
+    block.parts?.complete.flatMap((part) => part.nodes(false, urlTransform, undefined)) ?? [];
+  expect(links(complete(appPaths))).toBe(60);
+  expect(links(complete(none))).toBe(0);
 });

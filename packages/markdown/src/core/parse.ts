@@ -2,6 +2,7 @@
 // nodes. marked's types end here.
 import type {Token, Tokens} from 'marked';
 
+import {type LinkDefinitions, links} from './definitions.ts';
 import {
   type BlockContext,
   flow,
@@ -71,6 +72,7 @@ interface Reading {
   readonly breaks: boolean;
   readonly allowedTags: AllowedTags | undefined;
   readonly urlTransform: UrlTransform | undefined;
+  readonly definitions: LinkDefinitions | undefined;
   readonly rules: HtmlRules;
   readonly tasks: {next: number};
   readonly preformatted: boolean;
@@ -703,7 +705,8 @@ function partNodes(
     case 'block':
       return blockNodes(known(part.token), reading, depth);
     case 'parsed': {
-      const nodes = part.blocks.nodes(reading.breaks, reading.urlTransform, reading.allowedTags);
+      const {breaks, urlTransform, allowedTags, definitions} = reading;
+      const nodes = part.blocks.nodes(breaks, urlTransform, allowedTags, definitions);
       reading.tasks.next += taskCount(nodes);
       return [...nodes];
     }
@@ -802,7 +805,7 @@ function blocks(
   depth: number,
   container?: string,
 ): BlockNode[] {
-  return flow(tokens, reading.rules, depth, container)
+  return flow(tokens, reading.rules, depth, {container})
     .parts()
     .flatMap((part) =>
       part.kind === 'run'
@@ -811,12 +814,17 @@ function blocks(
     );
 }
 
-function reading(options: ParseOptions, context: BlockContext): Reading {
+function reading(
+  options: ParseOptions,
+  context: BlockContext,
+  definitions: LinkDefinitions | undefined,
+): Reading {
   const {breaks = false, taskOffset = 0, urlTransform, allowedTags} = options;
   return {
     breaks,
     allowedTags,
     urlTransform,
+    definitions,
     rules: htmlRules(allowedTags),
     tasks: {next: taskOffset},
     preformatted: context.preformatted,
@@ -825,16 +833,21 @@ function reading(options: ParseOptions, context: BlockContext): Reading {
 
 /**
  * The nodes of an element's blocks (`MarkdownBlocks`' held parts): `pieces`, each a source read
- * with the others or blocks parsed on their own, in order. `undefined` should the sources not cut
- * into tokens where the parsed blocks go, or hold a link reference definition, which blocks parsed
- * on their own don't reach: then the whole parses.
+ * with the others or blocks parsed on their own, in order, with the text's `definitions`.
+ * `undefined` should the sources not cut into tokens where the parsed blocks go, or hold a link
+ * reference definition, which `MarkdownBlocks` keeps out of parts: then the whole parses.
  */
 export function parseWithParts(
   pieces: readonly (string | ParsedBlocks)[],
   options: ParseOptions,
+  definitions: LinkDefinitions | undefined,
 ): readonly BlockNode[] | undefined {
   const sources = pieces.map((piece) => (piece instanceof ParsedBlocks ? '' : piece));
-  const tokens = lex(readable(sources.join(''), options), options.breaks ?? false);
+  const tokens = lex(
+    readable(sources.join(''), options),
+    options.breaks ?? false,
+    links(definitions),
+  );
   if (tokens.some((token) => token.type === 'def')) return undefined;
   const placed: FlowBlock[] = [];
   let next = 0;
@@ -852,23 +865,59 @@ export function parseWithParts(
     }
     if (length !== piece.length) return undefined;
   }
-  return blocks(placed, reading(options, topLevel), 0);
+  return blocks(placed, reading(options, topLevel, definitions), 0);
 }
 
+/**
+ * `text`'s blocks in `context`. `definitions`: those of the text it's a block of, its own among
+ * them as far as they're written, which its references find; without them, it finds its own, as
+ * `parse` does.
+ */
 export function parseIn(
   context: BlockContext,
   text: string,
   options: ParseOptions,
+  definitions?: LinkDefinitions,
 ): readonly BlockNode[] {
-  const tokens = lex(readable(normalizeLineBreaks(text), options), options.breaks ?? false);
-  return blocks(tokens, reading(options, context), context.depth);
+  const tokens = lex(
+    readable(normalizeLineBreaks(text), options),
+    options.breaks ?? false,
+    links(definitions),
+  );
+  return blocks(tokens, reading(options, context, definitions), context.depth);
+}
+
+/**
+ * How a text reads with some definitions: what it shows, as JSON, each address as written, and the
+ * labels of link reference definitions it looks up, found or not. Lines that break or not, it looks
+ * up the same.
+ */
+export interface Lexed {
+  readonly shown: string;
+  readonly lookedUp: ReadonlySet<string>;
+}
+
+/** A `urlTransform` that keeps each address as written, so that two show otherwise. */
+const addressesAsWritten: UrlTransform = (url) => `/u-${encodeURIComponent(url)}`;
+
+/** How `text` reads with `definitions`. */
+export function lexedWith(
+  text: string,
+  definitions: LinkDefinitions,
+  allowedTags: AllowedTags | undefined,
+): Lexed {
+  const lookedUp = new Set<string>();
+  const options = {allowedTags, urlTransform: addressesAsWritten};
+  const tokens = lex(readable(text, options), false, links(definitions, lookedUp));
+  const shown = blocks(tokens, reading(options, topLevel, definitions), 0);
+  return {shown: JSON.stringify(shown), lookedUp};
 }
 
 /**
  * `text` as `parse` reads it: with an allowlist, a NUL as U+FFFD, as GitHub reads Markdown, where a
  * page's HTML parser would drop it, and with it the text it may be all of.
  */
-const readable = (text: string, {allowedTags}: ParseOptions) =>
+export const readable = (text: string, {allowedTags}: ParseOptions): string =>
   allowedTags === undefined ? text : text.replaceAll('\0', '\uFFFD');
 
 /**

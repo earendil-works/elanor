@@ -127,6 +127,42 @@ test('a block cut outside its `MarkdownRoot`, without its `allowedTags`, is warn
   await mounted.unmount();
 });
 
+const writingWarning =
+  'MarkdownBlock: it grows, but its `useMarkdownBlocks` cut the text as complete, so a link reference definition being typed reaches the other blocks with half its address. Pass `{writing}` to `useMarkdownBlocks`, and `open` to the block it gives as `growing`.';
+
+test.each<[string, boolean, boolean, string[]]>([
+  ['without `writing`, as 0.1.0 cut it, is warned about once', false, false, [writingWarning]],
+  [
+    'without `writing` is warned about once, though its root’s `breaks` changes',
+    false,
+    true,
+    [writingWarning],
+  ],
+  ['with `writing` is not', true, false, []],
+])('a growing block cut %s', async (_, writing, breaks, warnings) => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  function Answer({text}: {readonly text: string}) {
+    const {settled, open, growing} = useMarkdownBlocks(text, writing ? {writing} : {});
+    const grows = writing ? growing : open.at(-1);
+    return [...settled, ...open].map((block) => (
+      <MarkdownBlock key={block.start} block={block} open={block === grows} />
+    ));
+  }
+  const text = 'See [the docs][d].\n\nMore.\n\n[d]: https://exa';
+  const mounted = await mount(
+    <MarkdownRoot>
+      <Answer text={text} />
+    </MarkdownRoot>,
+  );
+  await mounted.render(
+    <MarkdownRoot breaks={breaks}>
+      <Answer text={`${text}mple.com`} />
+    </MarkdownRoot>,
+  );
+  expect(warn.mock.calls.map(([message]) => message)).toEqual(warnings);
+  await mounted.unmount();
+});
+
 test('an allowlist that names tags no allowlist draws is warned about once', async () => {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
   // As an app's JavaScript may write it, past the type's checks.

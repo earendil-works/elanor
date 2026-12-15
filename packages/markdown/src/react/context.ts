@@ -13,6 +13,8 @@ export interface MarkdownBlocksContextValue {
   readonly urlTransform: UrlTransform | undefined;
   /** Reports what `urlTransform` threw since the last call, each error once. */
   readonly reportFailures: () => void;
+  /** The warnings the root's blocks gave, kept as long as the root is mounted. */
+  readonly warned: Set<string>;
 }
 
 /**
