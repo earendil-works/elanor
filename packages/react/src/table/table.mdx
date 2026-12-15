@@ -35,7 +35,7 @@ Cells align to the top, so short cells line up with the first line of taller one
 
 ## Scrolling
 
-A table wider than its room scrolls sideways in Container. Container scrolls natively, with the browser's thin scrollbar in `semantic.color.border.primary`. On macOS and iOS, the scrollbar shows only while a person scrolls. Elsewhere, it takes its own room below the table. Container is one element. It takes `className`, `style`, `dir`, `ref` and every other prop, so a size, margin, border or maximum height applies to the element that scrolls. While the table overflows, Container is a tab stop, so people can scroll it with the keyboard.
+A table wider than its room scrolls sideways in Container. Container scrolls natively. The scrollbar is the browser's own, styled as Elanor's. In Chromium and Safari, it's an 8px track below the table with a round `semantic.color.border.primary` thumb, which takes its room once the table overflows. Firefox draws its thin scrollbar in the same color, and Safari on iPhone and iPad its own. Container is one element. It takes `className`, `style`, `dir`, `ref` and every other prop, so a size, margin, border or maximum height applies to the element that scrolls. While the table overflows, Container is a tab stop, so people can scroll it with the keyboard.
 
 Name Container with `aria-label` or `aria-labelledby` when the table is a part of the page that people look for, such as a report. While the table overflows, Container is then a [region](/components/scroll-area/#region) with that name. While the table fits, it has no role or name. Leave it unnamed for a table in running text, such as one in a reply. It's still a tab stop while it overflows.
 
@@ -43,7 +43,7 @@ When Container and the table take their name from the same heading, a screen rea
 
 Add `fade` to fade the table out at each edge with more to scroll to, as [scroll area's fade](/components/scroll-area/#fade) does. The fade is a scroll-driven animation, so browsers without scroll-driven animations show only the scrollbar. A right-to-left table scrolls and fades from the right.
 
-To restyle the scrollbar, set `scrollbar-width` and `scrollbar-color` in your own CSS outside a cascade layer, such as on `*`. That CSS overrides Elanor's. Container doesn't draw [Scroll area](/components/scroll-area/)'s scrollbar. For that scrollbar, leave out Container and put `Table.Root` in a Scroll area yourself, as [its table example](/components/scroll-area/#tables-and-code) does.
+Your own `scrollbar-width` or `scrollbar-color` outside a cascade layer, such as on `*`, replaces Elanor's style with the browser's scrollbar in yours. Container doesn't draw [Scroll area](/components/scroll-area/)'s scrollbar. For that scrollbar, leave out Container and put `Table.Root` in a Scroll area yourself, as [its table example](/components/scroll-area/#tables-and-code) does.
 
 <Demo example="./examples/scrolling.tsx" />
 

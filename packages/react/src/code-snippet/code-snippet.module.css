@@ -34,6 +34,22 @@
     padding-inline: var(--semantic-dimension-space-padding-x-large);
   }
 
+  /*
+   * Where Elanor's scrollbar shows, with a mouse or a trackpad, its 8px track always takes the
+   * place of the end padding, so the first long line doesn't move the block.
+   */
+  @supports selector(::-webkit-scrollbar) {
+    @media (pointer: fine) {
+      .root > .scroller {
+        overflow-x: scroll;
+      }
+
+      .content {
+        padding-block-end: 0;
+      }
+    }
+  }
+
   .code {
     display: block;
     font: var(--semantic-typography-code-primary);

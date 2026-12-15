@@ -20,8 +20,8 @@ export interface CodeSnippetProps extends Omit<HTMLAttributes<HTMLDivElement>, '
 
 /**
  * A `div` that holds the code, in `<pre><code>`, and the actions beside it. Long lines scroll
- * sideways in a `div` between the two, left to right on every page, with the browser's thin
- * scrollbar. Renders `data-code-snippet`, through which containers such as Prose space it.
+ * sideways in a `div` between the two, left to right on every page, with the browser's scrollbar
+ * styled as Elanor's. Renders `data-code-snippet`, through which containers such as Prose space it.
  */
 export function CodeSnippet({ref, children, actions, fade, className, ...props}: CodeSnippetProps) {
   return (

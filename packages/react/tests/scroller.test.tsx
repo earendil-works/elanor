@@ -146,21 +146,38 @@ test.each([{role: 'group', label: 'Final', tabIndex: '-1'}])(
 );
 
 test.each([
-  // Elanor's thumb color: `semantic.color.border.primary`, graphite 500 in the light scheme.
-  {component: 'table', rule: null, color: 'oklch(0.5688 0 0) rgba(0, 0, 0, 0)'},
-  {component: 'table', rule: 'red', color: 'rgb(255, 0, 0) rgba(0, 0, 0, 0)'},
-  {component: 'snippet', rule: 'red', color: 'rgb(255, 0, 0) rgba(0, 0, 0, 0)'},
+  // Elanor's own: an 8px `::-webkit-scrollbar`, which any standard scrollbar style turns off.
+  {component: 'table', rule: null, width: 'auto', color: 'auto'},
+  {
+    component: 'table',
+    rule: '* { scrollbar-width: thin; scrollbar-color: red transparent; }',
+    width: 'thin',
+    color: 'rgb(255, 0, 0) rgba(0, 0, 0, 0)',
+  },
+  {
+    component: 'snippet',
+    rule: '* { scrollbar-width: thin; scrollbar-color: red transparent; }',
+    width: 'thin',
+    color: 'rgb(255, 0, 0) rgba(0, 0, 0, 0)',
+  },
+  // A page's color, which inherits, isn't aimed at the scroller: Elanor's own stays.
+  {
+    component: 'snippet',
+    rule: 'html { scrollbar-color: red transparent; }',
+    width: 'auto',
+    color: 'auto',
+  },
 ] as const)(
   'takes your unlayered scrollbar style over its own, with one scrollbar ($component, $rule)',
-  async ({component, rule, color}) => {
+  async ({component, rule, width, color}) => {
     if (rule) {
       const style = document.head.appendChild(document.createElement('style'));
-      style.textContent = `* { scrollbar-width: thin; scrollbar-color: ${rule} transparent; }`;
+      style.textContent = rule;
       onTestFinished(() => style.remove());
     }
     const {container} = render(components[component](600));
     const scroller = await scrollerIn(container);
-    expect(getComputedStyle(scroller).scrollbarWidth).toBe('thin');
+    expect(getComputedStyle(scroller).scrollbarWidth).toBe(width);
     expect(getComputedStyle(scroller).scrollbarColor).toBe(color);
     const scrolling = [...container.querySelectorAll('*')].filter(
       (element) =>

@@ -25,7 +25,8 @@ export interface TableContainerProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 /**
- * A `div` that scrolls a table wider than its room sideways, with the browser's thin scrollbar.
+ * A `div` that scrolls a table wider than its room sideways, with the browser's scrollbar
+ * styled as Elanor's.
  * It takes every prop and `ref`. While the table overflows, it's a tab stop and, named with
  * `aria-label` or `aria-labelledby`, a region. Renders `data-elanor="scroller"`.
  */

@@ -28,18 +28,53 @@
 
 @layer elanor.components {
   /*
-   * Your unlayered `scrollbar-width` and `scrollbar-color`, such as on `*`, restyle it. Its content
-   * may be wider than the screen, which iPhone Safari would set in larger text: `100%` keeps the
-   * text its size and still lets a person zoom and change the text size.
+   * Its content may be wider than the screen, which iPhone Safari would set in larger text: `100%`
+   * keeps the text its size and still lets a person zoom and change the text size. A page's
+   * `scrollbar-color`, which inherits, would turn off Elanor's scrollbar below; your rule aimed at
+   * the scroller, such as on `*`, still does.
    */
   .scroller {
     box-sizing: border-box;
     min-inline-size: 0;
     min-block-size: 0;
     overflow: auto;
-    scrollbar-width: thin;
-    scrollbar-color: var(--semantic-color-border-primary) transparent;
+    scrollbar-color: auto;
     text-size-adjust: 100%;
+  }
+
+  /*
+   * Elanor's scrollbar in Chromium and Safari: an 8px transparent track, always shown, with a 4px
+   * round thumb. Your unlayered `scrollbar-width` or `scrollbar-color`, such as on `*`, turns it off
+   * and restyles the browser's own. Safari on iOS and iPadOS keeps its own.
+   */
+  .scroller::-webkit-scrollbar {
+    width: var(--semantic-dimension-size-xx-small);
+    height: var(--semantic-dimension-size-xx-small);
+  }
+
+  .scroller::-webkit-scrollbar-track,
+  .scroller::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  .scroller::-webkit-scrollbar-thumb {
+    border: var(--semantic-dimension-border-width-medium) solid transparent;
+    border-radius: var(--semantic-dimension-radius-full);
+    background: var(--semantic-color-border-primary) padding-box;
+  }
+
+  /* Toward the text color: darker in the light scheme, lighter in the dark one. */
+  .scroller::-webkit-scrollbar-thumb:hover {
+    /* stylelint-disable-next-line design-tokens/no-hardcoded-token-values -- No thumb hover token yet. */
+    background-color: color-mix(in oklch, var(--semantic-color-border-primary), currentcolor 40%);
+  }
+
+  /* Firefox: the thin scrollbar in Elanor's thumb color. */
+  @supports not selector(::-webkit-scrollbar) {
+    .scroller {
+      scrollbar-width: thin;
+      scrollbar-color: var(--semantic-color-border-primary) transparent;
+    }
   }
 
   .scroller:focus-visible {
@@ -128,6 +163,10 @@
   @media (forced-colors: active) {
     .scroller:focus-visible {
       outline-color: Highlight;
+    }
+
+    .scroller::-webkit-scrollbar-thumb {
+      background-color: ButtonText;
     }
   }
 }

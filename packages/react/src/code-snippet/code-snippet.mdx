@@ -34,11 +34,11 @@ Code keeps its line breaks. Actions stay on the first line.
 
 ## Long lines
 
-A long line scrolls sideways. The snippet scrolls natively, with the browser's thin scrollbar along the bottom in `semantic.color.border.primary`. On macOS and iOS, the scrollbar shows only while a person scrolls. Elsewhere, it takes its own room below the code. Code doesn't wrap unless your CSS wraps it, such as with `white-space: pre-wrap`, and the snippet shows every line, with no maximum height. If you cap its height, such as with `max-block-size`, the code also scrolls vertically, with a scrollbar along its end. Actions stay beside the code, so the code never scrolls under them. While a line overflows, people can focus the code and scroll it with the arrow keys.
+A long line scrolls sideways, natively. The scrollbar is the browser's own, styled as Elanor's. In Chromium and Safari with a mouse or a trackpad, it's an 8px track along the bottom with a round `semantic.color.border.primary` thumb, always shown in place of the bottom padding. Firefox draws its thin scrollbar in the same color, and Safari on iPhone and iPad its own. Code doesn't wrap unless your CSS wraps it, such as with `white-space: pre-wrap`, and the snippet shows every line, with no maximum height. If you cap its height, such as with `max-block-size`, the code also scrolls vertically, with a scrollbar along its end. Actions stay beside the code, so the code never scrolls under them. While a line overflows, people can focus the code and scroll it with the arrow keys.
 
 Code reads and scrolls left to right, also on a right-to-left page. The snippet's background and actions follow the page's direction.
 
-To restyle the scrollbar, set `scrollbar-width` and `scrollbar-color` in your own CSS outside a cascade layer, such as on `*`. That CSS overrides Elanor's. The snippet doesn't draw [Scroll area](/components/scroll-area/)'s scrollbar. For that scrollbar, put the snippet in a Scroll area yourself, as [its code example](/components/scroll-area/#tables-and-code) does.
+Your own `scrollbar-width` or `scrollbar-color` outside a cascade layer, such as on `*`, replaces Elanor's style with the browser's scrollbar in yours. Where that scrollbar overlays the code, the snippet has no bottom padding: add it back with your own CSS if you want it. The snippet doesn't draw [Scroll area](/components/scroll-area/)'s scrollbar. For that scrollbar, put the snippet in a Scroll area yourself, as [its code example](/components/scroll-area/#tables-and-code) does.
 
 <Demo example="./examples/long-line.tsx" />
 

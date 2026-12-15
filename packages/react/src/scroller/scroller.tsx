@@ -15,7 +15,7 @@ export interface ScrollerProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 /**
- * The element that scrolls, natively, with a thin scrollbar in Elanor's thumb color and, with
+ * The element that scrolls, natively, with the browser's scrollbar styled as Elanor's and, with
  * `fade`, a fade at each edge with more to scroll to while it overflows. Named with `aria-label` or
  * `aria-labelledby`, it renders as a `region`; in the browser, only while its content overflows.
  * Without a `tabIndex`, it's a tab stop while its content overflows. Renders
