@@ -30,5 +30,11 @@ export {MarkdownEnginesProvider} from './engines-provider.tsx';
 export type {MarkdownEnginesProviderProps} from './engines-provider.tsx';
 export {Formula} from './formula.tsx';
 export type {FormulaProps} from './formula.tsx';
-export {Markdown, MarkdownBlock, MarkdownRoot, useMarkdownBlocks} from './markdown.tsx';
+export {
+  Markdown,
+  MarkdownBlock,
+  MarkdownRoot,
+  useMarkdownBlockOpen,
+  useMarkdownBlocks,
+} from './markdown.tsx';
 export type {MarkdownBlockProps, MarkdownProps, MarkdownRootProps} from './markdown.tsx';

@@ -26,7 +26,7 @@ It reads CommonMark with GitHub's tables, task lists, strikethrough and autolink
 - **useMarkdownBlocks** cuts a text into blocks, settled and open. A block keeps its identity until it changes, and its `start` from open to settled. Inside a `MarkdownRoot`, it cuts with the root's `allowedTags`.
 - **MarkdownBlock** renders one block, a block you build too, with the root's `allowedTags`, and renders it again only when it changes.
 
-Use the three parts yourself to put the blocks in a list of your own, such as a virtualized one. Render the settled and the open blocks in one list keyed by each block's `start`, and pass `open` to the last open block while more text arrives. Pass `allowedTags` to `MarkdownRoot`, and call `useMarkdownBlocks` inside it: outside, it cuts without them, and `MarkdownBlock` warns about it in development.
+Use the three parts yourself to put the blocks in a list of your own, such as a virtualized one. Render the settled and the open blocks in one list keyed by each block's `start`, and pass `open` to the last open block while more text arrives: `useMarkdownBlockOpen` reads it inside the block. Pass `allowedTags` to `MarkdownRoot`, and call `useMarkdownBlocks` inside it: outside, it cuts without them, and `MarkdownBlock` warns about it in development.
 
 ```tsx
 function AnswerBlocks({text, writing}: {text: string; writing: boolean}) {
@@ -53,6 +53,29 @@ The package has three subpaths:
 Pass `writing` while the text arrives. A block renders again only when it changes, and keeps its elements as it settles. Its Markdown markers never show: an open `**` renders as bold, and a link, a formula or a table row waits until it's complete. Text that goes on after `writing` turned off continues the blocks it ended with.
 
 <Demo example="./examples/streaming.tsx" />
+
+In a component of yours, `useMarkdownBlockOpen()` is `true` while the block it renders in still grows: in every part of that block, such as each list item, table cell or what a `<details>` holds. It turns `false` once the next block starts or `writing` turns off. It's `false` in every other block, and outside a block, such as in your `root`, on the server as in the page. While it's `true`, show as written what the next characters may change, such as a mention: `@Anna` may become `@Anna Lee`.
+
+```tsx
+import {
+  Markdown,
+  useMarkdownBlockOpen,
+  type MarkdownMentionProps,
+} from '@earendil-works/elanor-markdown/react';
+
+// A chip once the name is complete; PersonChip is your app's.
+function Mention({name}: MarkdownMentionProps) {
+  const open = useMarkdownBlockOpen();
+  return open ? `@${name}` : <PersonChip name={name} />;
+}
+
+// Outside the component: a new object would render every block again.
+const components = {mention: Mention};
+
+<Markdown text={answer.text} writing={answer.writing} components={components} />;
+```
+
+Reading it renders no block more often than without it: a settled block still renders once.
 
 ## Line breaks
 

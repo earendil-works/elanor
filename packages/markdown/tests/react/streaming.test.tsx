@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // A text that streams in: each block renders again only when it changes, and keeps its elements
-// from open to settled.
+// from open to settled; its components read whether it grows.
 import {expect, test} from 'vitest';
 
 import {
@@ -105,6 +105,48 @@ test.each([
   const fresh = await mount(<Markdown text={more} components={counted} />);
   expect(mounted.container.innerHTML).toBe(fresh.container.innerHTML);
   await fresh.unmount();
+  await mounted.unmount();
+});
+
+const mentions = (container: HTMLElement) =>
+  [...container.querySelectorAll<HTMLElement>('[data-mention]')]
+    .map(({dataset}) => `${dataset.mention}${dataset.blockOpen === undefined ? '' : ' open'}`)
+    .join(', ');
+
+test.each<[string, (readonly [text: string, writing: boolean, shown: string])[]]>([
+  [
+    'a paragraph, until the next block starts or writing ends',
+    [
+      ['Ask @ann now', true, 'ann open'],
+      ['Ask @ann now\n\nThen @bob now', true, 'ann, bob open'],
+      ['Ask @ann now\n\nThen @bob now', false, 'ann, bob'],
+    ],
+  ],
+  [
+    'the blocks a <details> holds, also once it closes, until the next block starts',
+    [
+      ['<details>\n<summary>Log</summary>\n\n- @ann now\n\n@bob now', true, 'ann open, bob open'],
+      [
+        '<details>\n<summary>Log</summary>\n\n- @ann now\n\n@bob now\n\n</details>',
+        true,
+        'ann open, bob open',
+      ],
+      [
+        '<details>\n<summary>Log</summary>\n\n- @ann now\n\n@bob now\n\n</details>\n\nDone',
+        true,
+        'ann, bob',
+      ],
+    ],
+  ],
+])('a component reads whether its block grows: in %s', async (_, steps) => {
+  const shown = (text: string, writing: boolean) => (
+    <Markdown text={text} writing={writing} allowedTags={githubTags} components={plainComponents} />
+  );
+  const mounted = await mount(shown('', true));
+  for (const [text, writing, expected] of steps) {
+    await mounted.render(shown(text, writing));
+    expect(mentions(mounted.container)).toBe(expected);
+  }
   await mounted.unmount();
 });
 

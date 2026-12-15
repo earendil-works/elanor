@@ -17,6 +17,7 @@ import {
 } from '../core/index.ts';
 import type {MarkdownComponents} from './components.ts';
 import {
+  MarkdownBlockOpenContext,
   MarkdownBlocksContext,
   MarkdownPicturesContext,
   MarkdownTasksContext,
@@ -301,6 +302,7 @@ export interface MarkdownBlockProps {
    * The block is where a text being written grows: the last open block, while `writing`. Its end is
    * repaired so Markdown's markers never show, and what can't show yet is held back, after a
    * `data-reveal="hold"` marker. Its last paragraph doesn't keep its last two words together yet.
+   * Its components read it with `useMarkdownBlockOpen`.
    */
   readonly open?: boolean | undefined;
 }
@@ -335,14 +337,30 @@ export const MarkdownBlock = memo(function MarkdownBlock({
   // After every render: each one parses.
   useEffect(reportFailures);
   useCutWarning(block, root);
-  return renderBlocks(nodes, {
-    components,
-    complete: !open,
-    hold: held !== '',
-    tight: false,
-    inLink: false,
-  });
+  // Around a block that doesn't grow too, so a block keeps its elements as it stops growing.
+  return (
+    <MarkdownBlockOpenContext value={open}>
+      {renderBlocks(nodes, {
+        components,
+        complete: !open,
+        hold: held !== '',
+        tight: false,
+        inLink: false,
+      })}
+    </MarkdownBlockOpenContext>
+  );
 });
+
+/**
+ * Whether the block a component renders in still grows: its `MarkdownBlock`'s `open`, in every part
+ * of it, such as a list item or what a `<details>` holds. `false` once the next block starts or the
+ * text is complete, and outside a block, such as in `root`; on the server as in the page. Only the
+ * block given `open` grows: the other blocks in `useMarkdownBlocks().open` read `false`. While it's
+ * `true`, show as written what the next characters may change, such as a mention.
+ */
+export function useMarkdownBlockOpen(): boolean {
+  return use(MarkdownBlockOpenContext);
+}
 
 export interface MarkdownProps extends Omit<MarkdownRootProps, 'children'> {
   /** The Markdown: CommonMark with GitHub's tables, task lists, strikethrough and autolinks. */

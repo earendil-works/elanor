@@ -1,12 +1,21 @@
 // Rendering for the react subpath's tests: React's HTML without class names, which the build hashes,
-// and a component map of plain elements that writes out every prop it gets.
+// and a component map of plain elements that writes out every prop it gets, and for a mention
+// whether its block grows.
 import {createElement, type ReactElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 
-import type {MarkdownComponents} from '../../src/react/index.ts';
+import {
+  useMarkdownBlockOpen,
+  type MarkdownComponents,
+  type MarkdownMentionProps,
+} from '../../src/react/index.ts';
 
 export const html = (element: ReactElement): string =>
   renderToStaticMarkup(element).replaceAll(/ class="[^"]*"/g, '');
+
+function Mention({name}: MarkdownMentionProps) {
+  return <span data-mention={name} data-block-open={useMarkdownBlockOpen() || undefined} />;
+}
 
 /** Each construct as a plain element, its props as attributes. */
 export const plainComponents: MarkdownComponents = {
@@ -85,7 +94,7 @@ export const plainComponents: MarkdownComponents = {
   underline: ({children}) => <u>{children}</u>,
   highlight: ({children}) => <mark>{children}</mark>,
   small: ({children}) => <small>{children}</small>,
-  mention: ({name}) => <span data-mention={name} />,
+  mention: Mention,
   fileReference: ({place, path}) => <span data-place={place} data-path={path} />,
   details: ({open, summary, children}) => (
     <details open={open}>
