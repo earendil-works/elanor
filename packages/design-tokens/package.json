@@ -1,6 +1,6 @@
 {
   "name": "@earendil-works/design-tokens",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "W3C DTCG design tokens powered by Terrazzo.",
   "license": "ISC",
   "repository": {
