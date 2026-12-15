@@ -9,8 +9,9 @@
 // The shape follows what the three browser engines need: text nodes; a host per chip,
 // `span[contenteditable=false]`; a zero-width space on both sides of every host, without which
 // Firefox can't place the caret between two chips or after a final one; and a trailing `<br>` when
-// the text is empty or ends in a new line or a chip, which gives the last line its height. Offsets
-// skip the zero-width spaces.
+// the text ends in a new line or a chip, which gives the last line its height. An empty value
+// renders no children: Chromium on a touch screen shows its caret handle for a tap into an
+// editable with children. Offsets skip the zero-width spaces.
 import {
   isChip,
   type ComposerChip,
@@ -47,7 +48,7 @@ function layout<T extends ComposerChip>(value: ComposerValue<T>): Layout<T> {
     } else appendText(segment);
   }
   const last = value.at(-1);
-  if (last === undefined || isChip(last) || last.endsWith('\n')) nodes.push(END);
+  if (last !== undefined && (isChip(last) || last.endsWith('\n'))) nodes.push(END);
   return nodes;
 }
 
@@ -386,7 +387,11 @@ export class EditorView<T extends ComposerChip> {
     const [startNode, startOffset] = this.#pointAt(start);
     const [endNode, endOffset] = start === end ? [startNode, startOffset] : this.#pointAt(end);
     const current = selection.rangeCount ? selection.getRangeAt(0) : null;
+    // In an empty element the selection is set even where it already is: once a render removed the
+    // node under the caret, WebKit's range reads as the element's start, but a line break fires no
+    // `beforeinput` until the selection is set again.
     if (
+      this.#element.hasChildNodes() &&
       current?.startContainer === startNode &&
       current.startOffset === startOffset &&
       current.endContainer === endNode &&
