@@ -1,7 +1,7 @@
 import type {HighlightedLines} from '@earendil-works/elanor-react';
 import {createContext, use} from 'react';
 
-import type {UrlTransform} from '../core/index.ts';
+import type {AllowedTags, UrlTransform} from '../core/index.ts';
 import type {DiagramEngine, HighlighterEngine, MathEngine} from '../engines/index.ts';
 import type {MarkdownComponents} from './components.ts';
 
@@ -9,6 +9,7 @@ import type {MarkdownComponents} from './components.ts';
 export interface MarkdownBlocksContextValue {
   readonly components: MarkdownComponents;
   readonly breaks: boolean;
+  readonly allowedTags: AllowedTags | undefined;
   readonly urlTransform: UrlTransform | undefined;
   /** Reports what `urlTransform` threw since the last call, each error once. */
   readonly reportFailures: () => void;

@@ -1,11 +1,18 @@
 // @vitest-environment jsdom
-// What a reader does with a text, and what MarkdownRoot warns about in development.
+// What a reader does with a text, and what the parts warn about in development.
 import type {ImageViewerHandle} from '@earendil-works/elanor-react';
 import {act} from 'react';
 import {afterEach, expect, test, vi} from 'vitest';
 
-import type {UrlTransform} from '../../src/core/index.ts';
-import {Markdown, type MarkdownProps, type MarkdownTasks} from '../../src/react/index.ts';
+import {githubTags, type AllowedTags, type UrlTransform} from '../../src/core/index.ts';
+import {
+  Markdown,
+  MarkdownBlock,
+  MarkdownRoot,
+  useMarkdownBlocks,
+  type MarkdownProps,
+  type MarkdownTasks,
+} from '../../src/react/index.ts';
 import {mount} from './client.tsx';
 import {plainComponents} from './support.tsx';
 
@@ -88,6 +95,7 @@ test.each<[string, MarkdownProps, MarkdownProps]>([
     {text: 'a', urlTransform: (url, kind, defaultUrl) => keepAddress(url, kind, defaultUrl)},
     {text: 'a', urlTransform: keepAddress},
   ],
+  ['allowedTags', {text: 'a', allowedTags: {...githubTags}}, {text: 'a', allowedTags: githubTags}],
 ])('a new `%s` each render is warned about', async (prop, first, stable) => {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
   const mounted = await mount(<Markdown {...first} />);
@@ -95,6 +103,43 @@ test.each<[string, MarkdownProps, MarkdownProps]>([
   await mounted.render(<Markdown {...stable} text="b" />);
   expect(warn).toHaveBeenCalledTimes(1);
   expect(warn.mock.calls[0]?.[0]).toMatch(new RegExp(`\`${prop}\` changed`));
+  await mounted.unmount();
+});
+
+test('a block cut outside its `MarkdownRoot`, without its `allowedTags`, is warned about once', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  function Answer({text}: {readonly text: string}) {
+    const {settled, open} = useMarkdownBlocks(text);
+    return (
+      <MarkdownRoot allowedTags={githubTags}>
+        {[...settled, ...open].map((block) => (
+          <MarkdownBlock key={block.start} block={block} />
+        ))}
+      </MarkdownRoot>
+    );
+  }
+  const mounted = await mount(
+    <Answer text={'<details><summary>S</summary></details>\n\nInside'} />,
+  );
+  await mounted.render(<Answer text={'<details><summary>S</summary></details>\n\nInside.'} />);
+  expect(warn).toHaveBeenCalledTimes(1);
+  expect(warn.mock.calls[0]?.[0]).toMatch(/cut with another `allowedTags`/);
+  await mounted.unmount();
+});
+
+test('an allowlist that names tags no allowlist draws is warned about once', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  // As an app's JavaScript may write it, past the type's checks.
+  const allowedTags: AllowedTags = {
+    ...githubTags,
+    ...Object.fromEntries(['section', 'Video'].map((tag) => [tag, ['id']])),
+  };
+  const mounted = await mount(<Markdown text="<section>a</section>" allowedTags={allowedTags} />);
+  await mounted.render(<Markdown text="<section>b</section>" allowedTags={allowedTags} />);
+  expect(warn.mock.calls.map(([message]) => message)).toEqual([
+    'MarkdownRoot: `allowedTags` names `section`, `Video`, which no allowlist draws: such a tag is removed, and what it holds shows.',
+  ]);
+  expect(mounted.container.textContent).toBe('b');
   await mounted.unmount();
 });
 

@@ -4,7 +4,13 @@ import type {CodeHighlighter} from '@earendil-works/elanor-react';
 import type {ComponentType, ReactNode} from 'react';
 import {expectTypeOf, test} from 'vitest';
 
-import type {HeadingDepth, LinkTarget} from '../../src/core/index.ts';
+import {
+  githubTags,
+  type HeadingDepth,
+  type AllowedTags,
+  type ImageNode,
+  type LinkTarget,
+} from '../../src/core/index.ts';
 import {highlighterEngine, mathEngine} from '../../src/engines/index.ts';
 import {
   CodeBlock,
@@ -13,7 +19,9 @@ import {
   markdownComponents,
   type MarkdownCodeBlockProps,
   type MarkdownComponents,
+  type MarkdownElementProps,
   type MarkdownHeadingProps,
+  type MarkdownImageProps,
   type MarkdownLinkProps,
   type MarkdownListProps,
   type MarkdownMathProps,
@@ -60,6 +68,11 @@ function HighlightedCodeBlock(props: MarkdownCodeBlockProps) {
   return <CodeBlock {...props} highlighter={highlighter} />;
 }
 
+/** A tag of the app's, `<citation id>`. */
+function Citation(props: MarkdownElementProps) {
+  return <sup data-citation={props.attributes.id}>{props.children}</sup>;
+}
+
 function LevelledHeading({level, children}: {level: number; children: ReactNode}) {
   return <h2 aria-level={level}>{children}</h2>;
 }
@@ -69,6 +82,7 @@ test('overrides type-check against Elanor’s props', () => {
     heading: ChatHeading,
     math: DrawnFormula,
     codeBlock: HighlightedCodeBlock,
+    elements: {citation: Citation},
   }).toExtend<Partial<MarkdownComponents>>();
   // A preset switches both of the pictures' constructs, and spreads among other overrides.
   expectTypeOf(imageLinks).toEqualTypeOf<Pick<MarkdownComponents, 'image' | 'images'>>();
@@ -87,10 +101,34 @@ test('wrong overrides don’t', () => {
   void (<CodeBlock code="" language="js" open={false} highlighter={codeHighlighter} />);
 });
 
+test('an allowlist keeps only what a tag’s construct has', () => {
+  expectTypeOf(githubTags).toExtend<AllowedTags>();
+  ({...githubTags, div: [...githubTags.div, 'class']}) satisfies AllowedTags;
+  ({a: ['href', 'title', 'id', 'name'], citation: ['id']}) satisfies AllowedTags;
+  ({span: [['class', 'note', /^badge-/]]}) satisfies AllowedTags;
+  ({img: ['src', ['width', '15']]}) satisfies AllowedTags;
+  // @ts-expect-error: tags are named in lower case, as an allowlist reads them.
+  ({KBD: []}) satisfies AllowedTags;
+  // @ts-expect-error: a formatting tag becomes one of Markdown's constructs, which keep no attribute.
+  ({kbd: ['title']}) satisfies AllowedTags;
+  // @ts-expect-error: `<code>` becomes inline code, which keeps none either.
+  ({code: [['class', /^language-./]]}) satisfies AllowedTags;
+  // @ts-expect-error: a link keeps its address and title, or as an anchor its `id` and `name`.
+  ({a: ['href', 'lang']}) satisfies AllowedTags;
+  // @ts-expect-error: no allowlist draws an HTML element that isn't GitHub's.
+  ({section: []}) satisfies AllowedTags;
+});
+
 test('props are Elanor’s own', () => {
   expectTypeOf<keyof MarkdownLinkProps>().toEqualTypeOf<'target' | 'title' | 'children'>();
   expectTypeOf<MarkdownLinkProps['target']>().toEqualTypeOf<LinkTarget>();
   // Only a numbered list has a start.
   expectTypeOf<Extract<MarkdownListProps, {ordered: false}>>().not.toHaveProperty('start');
   expectTypeOf<Extract<MarkdownListProps, {ordered: true}>['start']>().toEqualTypeOf<number>();
+  // A picture component and node as 0.1.0 had them: it gets `inLink` too, which it may leave.
+  const ownImage = ({src, alt}: Pick<MarkdownImageProps, 'src' | 'alt' | 'title'>) => (
+    <img src={src} alt={alt} />
+  );
+  ({image: ownImage}) satisfies Partial<MarkdownComponents>;
+  expectTypeOf<Pick<ImageNode, 'type' | 'src' | 'alt' | 'title'>>().toExtend<ImageNode>();
 });

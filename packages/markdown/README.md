@@ -1,6 +1,6 @@
 # `@earendil-works/elanor-markdown`
 
-Markdown for Elanor: text an agent or a person writes, shown with Elanor's components while it streams in and once it's complete. It reads CommonMark with GitHub's tables, task lists, strikethrough and autolinks, plus formulas and Mermaid diagrams. Raw HTML shows as text and only web and mail addresses become links, so the text may come from anyone.
+Markdown for Elanor: text an agent or a person writes, shown with Elanor's components while it streams in and once it's complete. It reads CommonMark with GitHub's tables, task lists, strikethrough and autolinks, plus formulas and Mermaid diagrams. By default, raw HTML shows as text and only web and mail addresses become links, so the text may come from anyone. Pass `allowedTags={githubTags}` to draw the HTML tags of GitHub's allowlist, such as `<details>`, `<picture>` and tables: as Elanor's components and React elements, the way a browser lays them out.
 
 The package is in development and not published yet.
 

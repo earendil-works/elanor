@@ -2,13 +2,16 @@
 // their examples compare as they are. Elanor's own nodes, which the specs don't have, are written as:
 // local links `<span data-local>`, mentions `<span data-mention>`, file references
 // `<span data-place data-path>`, formulas `<span data-math="inline">` or `<div data-math="display">`
-// (a display formula in a line is a span), diagrams `<div data-diagram>`, and code blocks without
-// their closing fence `<pre data-open>`.
+// (a display formula in a line is a span), diagrams `<div data-diagram>`, code blocks without
+// their closing fence `<pre data-open>`, and raw HTML elements as written, a void one as `<hr />`.
 import type {
   BlockNode,
+  ElementNode,
+  ImageNode,
   InlineNode,
   ListItemNode,
   ListNode,
+  PhrasingNode,
   TableAlign,
   TableRowNode,
 } from '../../src/core/index.ts';
@@ -68,7 +71,7 @@ function inline(nodes: readonly InlineNode[]): string {
             ? `<a href="${escapeHtml(node.target.href)}"${titleAttribute(node.title)}>${inline(node.children)}</a>`
             : `<span data-local="${escapeHtml(node.target.raw)}">${inline(node.children)}</span>`;
         case 'image':
-          return `<img src="${escapeHtml(node.src)}" alt="${escapeHtml(node.alt)}"${titleAttribute(node.title)} />`;
+          return image(node);
         case 'break':
           return '<br />\n';
         case 'mention':
@@ -77,6 +80,8 @@ function inline(nodes: readonly InlineNode[]): string {
           return `<span data-place="${escapeHtml(node.place)}" data-path="${escapeHtml(node.path)}">@${escapeHtml(node.place)}:${escapeHtml(node.path)}</span>`;
         case 'math':
           return `<span data-math="${node.layout}">${escapeHtml(node.tex)}</span>`;
+        case 'element':
+          return inlineElement(node);
         default: {
           const tag = inlineTags[node.type];
           return `<${tag}>${inline(node.children)}</${tag}>`;
@@ -84,6 +89,48 @@ function inline(nodes: readonly InlineNode[]): string {
       }
     })
     .join('');
+}
+
+const attribute = (name: string, value: string | null): string =>
+  value === null ? '' : ` ${name}="${escapeHtml(value)}"`;
+
+/** A picture, in a `<picture>` with its sources when it has any. */
+function image(node: ImageNode): string {
+  const img = `<img src="${escapeHtml(node.src)}" alt="${escapeHtml(node.alt)}"${titleAttribute(node.title)}${attribute('width', node.width ?? null)}${attribute('height', node.height ?? null)} />`;
+  if (node.sources === undefined) return img;
+  const sources = node.sources.map(
+    ({srcset, media, type}) =>
+      `<source srcset="${escapeHtml(srcset)}"${attribute('media', media)}${attribute('type', type)} />`,
+  );
+  return `<picture>${sources.join('')}${img}</picture>`;
+}
+
+const voidElements: ReadonlySet<string> = new Set(
+  'area br col embed hr img input source track wbr'.split(' '),
+);
+
+const opening = (node: Pick<ElementNode, 'name' | 'attributes'>): string =>
+  `<${node.name}${Object.entries(node.attributes)
+    .map(([name, value]) => attribute(name, value))
+    .join('')}${voidElements.has(node.name) ? ' /' : ''}>`;
+
+const inlineElement = (node: ElementNode): string =>
+  voidElements.has(node.name)
+    ? opening(node)
+    : `${opening(node)}${inline(node.children)}</${node.name}>`;
+
+/** An element among blocks: each block on a line of its own, as the specs write blocks. */
+function blockElement(node: ElementNode<BlockNode | PhrasingNode>): string {
+  if (voidElements.has(node.name)) return `${opening(node)}\n`;
+  const content = node.children
+    .map((child, index) =>
+      child.type !== 'phrasing'
+        ? block(child)
+        : `${inline(child.children)}${index < node.children.length - 1 ? '\n' : ''}`,
+    )
+    .join('');
+  const first = node.children[0]?.type === 'phrasing' || node.children.length === 0 ? '' : '\n';
+  return `${opening(node)}${first}${content}</${node.name}>\n`;
 }
 
 const row = (node: TableRowNode, cell: 'th' | 'td'): string =>
@@ -117,9 +164,9 @@ function list(node: ListNode): string {
 function block(node: BlockNode): string {
   switch (node.type) {
     case 'paragraph':
-      return `<p>${inline(node.children)}</p>\n`;
+      return `<p${attribute('align', node.align ?? null)}>${inline(node.children)}</p>\n`;
     case 'heading':
-      return `<h${node.depth}>${inline(node.children)}</h${node.depth}>\n`;
+      return `<h${node.depth}${attribute('align', node.align ?? null)}>${inline(node.children)}</h${node.depth}>\n`;
     case 'thematicBreak':
       return '<hr />\n';
     case 'blockquote':
@@ -143,6 +190,8 @@ function block(node: BlockNode): string {
       return '<br />\n';
     case 'diagram':
       return `<div data-diagram>${escapeHtml(node.source)}</div>\n`;
+    case 'element':
+      return blockElement(node);
   }
 }
 

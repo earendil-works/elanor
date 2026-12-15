@@ -2,12 +2,19 @@
 // (streaming/properties.ts) check the rest over the corpus.
 import {expect, test} from 'vitest';
 
-import {MarkdownBlocks, parse, parseBlock} from '../src/core/index.ts';
-import {core, settledBlocksNeverChange, streamingEndsAsWhole} from './streaming/properties.ts';
+import {
+  githubTags,
+  MarkdownBlocks,
+  parse,
+  parseBlock,
+  type AllowedTags,
+} from '../src/core/index.ts';
+import {seeded, texts} from './support/random.ts';
+import {streamedInTime} from './support/time-limit.ts';
 import {toHtml} from './support/to-html.ts';
 
-const sources = (text: string) => {
-  const {settled, open} = new MarkdownBlocks().update(text);
+const sources = (text: string, allowedTags?: AllowedTags) => {
+  const {settled, open} = new MarkdownBlocks({allowedTags}).update(text);
   return {settled: settled.map((block) => block.source), open: open.map((block) => block.source)};
 };
 
@@ -33,6 +40,39 @@ test('a block without a blank line after it does not settle', () => {
     settled: [],
     open: ['# Title\n', 'Text\n\n', 'More\n\n', 'End'],
   });
+});
+
+test('an element an HTML block opens is one block with what it holds, until it closes', () => {
+  expect(sources('<details>\n\nBody.\n\nMore', githubTags)).toEqual({
+    settled: [],
+    open: ['<details>\n\nBody.\n\nMore'],
+  });
+  expect(sources('<details>\n\nBody.\n\n</details>\n\nA.\n\nB', githubTags)).toEqual({
+    settled: ['<details>\n\nBody.\n\n</details>\n\n'],
+    open: ['A.\n\n', 'B'],
+  });
+  // A table a later block moves holds that block: it decides how the table shows.
+  expect(sources('<table>\n\n<b>x\n\nAfter.\n\nEnd', githubTags)).toEqual({
+    settled: ['<table>\n\n<b>x\n\n'],
+    open: ['After.\n\n', 'End'],
+  });
+  // A tag the allowlist doesn't draw holds nothing.
+  expect(sources('<details>\n\nBody.\n\nMore')).toEqual({
+    settled: ['<details>\n\n'],
+    open: ['Body.\n\n', 'More'],
+  });
+});
+
+test('a long list after a closed element stays a block of its own as it grows', () => {
+  const blocks = new MarkdownBlocks({allowedTags: githubTags});
+  const starts = (text: string) => {
+    const {settled, open} = blocks.update(text);
+    return [...settled, ...open].map((block) => block.start);
+  };
+  const text = `<details>\n\nBody.\n\n</details>\n\n${'- an item of the list\n'.repeat(100)}`;
+  expect(starts(text)).toEqual([0, 30]);
+  expect(starts(`${text}- one more`)).toEqual([0, 30]);
+  expect(starts(`${text}- one more\n- and more`)).toEqual([0, 30]);
 });
 
 test('a list that ends in a space keeps the blocks before it', () => {
@@ -103,9 +143,10 @@ test('a text with \\r\\n or \\r line breaks settles as one with \\n', () => {
   expect(blocks.update('One.\r\n\r\nTwo.\r\n\r\nThree').settled[0]?.source).toBe('One.\n\n');
 });
 
-// Without the blank-line half of the settle rule, none of these fails either: the blank line is the
-// boundary marked's lazy continuation and HTML blocks make safe, kept though no text tried shows it.
-test.each([
+// Without the blank-line half of the settle rule, none of the texts without blank lines fails
+// either: the blank line is the boundary marked's lazy continuation and HTML blocks make safe, kept
+// though no text tried shows it. Each streams under a time limit: a layout that never ends fails.
+test.each<[string, string, typeof githubTags?]>([
   [
     'a quote continued lazily',
     '> quoted line\nlazy continuation\n# Heading\nText after.\n\nMore.\n',
@@ -119,10 +160,142 @@ test.each([
   ['a setext underline after a heading', 'Title\n# Heading\nText\n---\nMore text.\n\nEnd.\n'],
   ['a table before a heading', '| a |\n|---|\n| 1 |\n# Heading\nText.\n\nEnd.\n'],
   ['numbered items around a heading', '1. a\n# Heading\n2. b\n\n3. c\n\nEnd.\n'],
-])('blocks without blank lines between them stream as the whole text: %s', (_, text) => {
-  expect(() => settledBlocksNeverChange(core, text)).not.toThrow();
-  expect(() => streamingEndsAsWhole(core, text)).not.toThrow();
+  // marked left a raw `<a>` open into the blocks after its own, where it made no autolink.
+  ['a raw link left open', 'Click <a href="https://e.com">\n\nsee https://e.com/b\n\nEnd.\n'],
+  // An element's Markdown read in a part still lays out the table it moves.
+  [
+    'a table a paragraph moves, after an element closed',
+    '<div align="center">\n\n# Title\n\n</div>\n<table>\n\nSome text\n\n</table>\n\nAfter the table.\n\nMore.\n\nEnd.\n',
+    githubTags,
+  ],
+  // A part read where a table holds it reads again where it is once the table moves.
+  [
+    'a table that moves after its cell was read in parts',
+    `<div><pre><table><tr><td>\n\n${'Step ran \n  with spaces.\n\n'.repeat(80)}</td></tr>\n\nstray\n\n</table>\n\nAfter.\n\nEnd.\n`,
+    githubTags,
+  ],
+  // The tags past the nesting limit hold the blocks after them, whose closing tags they take.
+  [
+    'tags past the nesting limit, left open where those around them closed',
+    `${'<h1><pre>'.repeat(16)}<div>\n\n</div>\n\nAfter.\n\nMore.\n`,
+    githubTags,
+  ],
+  // A table after the end of a comment that holds blocks: its tags held while they're written, and
+  // one that a browser moves shown as written, the layout starting again once.
+  [
+    'a table written after a comment',
+    '<div><!--\n\n--><table><tr><td>z</td></tr></table></div>',
+    githubTags,
+  ],
+  ['a table a browser moves after a comment', '<div><!--\n\n--><table>x</table></div>', githubTags],
+  // A `<!--` in a paragraph without its `-->` there is text: its tail waits for the paragraph's end,
+  // or for `-->`; one at a line's start holds the rest up to its `-->`.
+  [
+    'a picture after a `<!--` in a paragraph',
+    'abc <!-- <img src="https://e.test/p.png">\n\n-->',
+    githubTags,
+  ],
+  [
+    'paragraphs after a `<!--` in a paragraph',
+    'Type <!-- to start an HTML comment.\n\nNext paragraph.\n\nLast one.',
+    githubTags,
+  ],
+  [
+    'a paragraph after a `<!--` left open at a line start',
+    '<!-- unclosed at line start\n\nNext paragraph.',
+    githubTags,
+  ],
+  [
+    'a comment that hides a template’s closing tag',
+    '<div><template><!--\n\n</template>\n\n-->\n\n<img src="https://e.test/p.png">\n\n</template></div>',
+    githubTags,
+  ],
+  // A code span's `<!--`, `<template>` or `-->` is code: it neither opens a comment nor ends one.
+  [
+    'a picture in a comment after a `<!--` in a code span',
+    'Type `<!--` here. <!-- <img src="https://e.test/p.png"> -->',
+    githubTags,
+  ],
+  [
+    'a picture in a comment after a `<!--` in a code span, without an allowlist',
+    'Type `<!--` here. <!-- <img src="https://e.test/p.png"> -->',
+  ],
+  [
+    'a picture in a comment after a `<template>` in a code span',
+    'Type `<template>` here. <!-- <img src="https://e.test/p.png"> -->',
+    githubTags,
+  ],
+  [
+    'a picture in a comment after a `-->` in a code span',
+    'Type `-->` here. <!-- <img src="https://e.test/p.png"> -->',
+    githubTags,
+  ],
+  [
+    'a task in a comment after a `<!--` in a code span',
+    'Type `<!--` here.\n\n<div><!--\n\n- [ ] hidden\n\n--></div>\n\n- [ ] visible',
+    githubTags,
+  ],
+  [
+    'a task in a comment after a `<!--` in a code span, without an allowlist',
+    'Type `<!--` here.\n\n<div><!--\n\n- [ ] hidden\n\n--></div>\n\n- [ ] visible',
+  ],
+  [
+    'a task in a comment ended by a `-->` in a code span',
+    '<div><!--\n\n- [ ] hidden `-->` x\n\n</div>\n\n- [ ] visible',
+    githubTags,
+  ],
+  // What raw HTML holds draws no task item: the task items after it number from 0.
+  [
+    'a task in a comment after a `</template>`',
+    '<template>\n\n</template><!--\n\n- [ ] hidden\n\n-->\n\n- [ ] visible',
+    githubTags,
+  ],
+  [
+    'a task in a `<template>`',
+    '<template>\n\n- [ ] hidden\n\n</template>\n\n- [ ] visible',
+    githubTags,
+  ],
+  [
+    'a task in a comment in a list item',
+    '- [ ] a\n\n  <div><!--\n\n  - [ ] hidden\n\n  -->\n\ntext\n\n- [ ] visible',
+    githubTags,
+  ],
+  [
+    'a task in a comment in a quote',
+    '> <div><!--\n>\n> - [ ] hidden\n>\n> -->\n\ntext\n\n- [ ] visible',
+    githubTags,
+  ],
+])('%s streams as the whole text', async (_, text, allowedTags) => {
+  expect(await streamedInTime(text, allowedTags !== undefined)).toBeNull();
 });
+
+/** Pieces of a text whose layout starts again: comments that hold blocks, tables, templates. */
+const restarting = [
+  '<div><!--',
+  '\n\n-->',
+  'a <!--',
+  '-->',
+  '<table>',
+  'x',
+  '<',
+  '<tr><td>',
+  '</td>',
+  '</table>',
+  '<template>',
+  '</template>',
+  '</div>',
+  '\n\n',
+];
+
+test(
+  '1,000 texts of comments, tables, <div>s and <template>s stream as the whole text, each within a time limit',
+  {timeout: 60_000},
+  async () => {
+    for (const text of texts(seeded(5), restarting, 1_000, 12)) {
+      expect({text, broken: await streamedInTime(text, true)}).toEqual({text, broken: null});
+    }
+  },
+);
 
 test('a reference link whose definition is in another block stays text', () => {
   const blocks = new MarkdownBlocks();
