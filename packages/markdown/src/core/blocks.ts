@@ -683,6 +683,12 @@ function openInParts(
   };
 }
 
+const cutWith = new WeakMap<MarkdownBlock, AllowedTags | undefined>();
+
+/** Whether `MarkdownBlocks` cut `block` with another allowlist than `allowedTags`: never one built by hand. */
+export const cutWithOther = (block: MarkdownBlock, allowedTags: AllowedTags | undefined): boolean =>
+  cutWith.has(block) && cutWith.get(block) !== allowedTags;
+
 export interface MarkdownBlocksOptions {
   /**
    * The raw HTML drawn, such as `githubTags`: see `AllowedTags`. Without it, raw HTML shows as
@@ -803,7 +809,9 @@ export class MarkdownBlocks {
   #blockAt(source: string, start: number, taskOffset: number, parts: BlockParts): MarkdownBlock {
     const before = this.#open.get(start);
     if (before?.source === source && before.taskOffset === taskOffset) return before;
-    return {source, start, taskOffset, ...parts};
+    const block = {source, start, taskOffset, ...parts};
+    cutWith.set(block, this.#allowedTags);
+    return block;
   }
 
   /**

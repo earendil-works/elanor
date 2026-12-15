@@ -2,10 +2,11 @@
 // components: inert, and every link to a page opens in a new tab that gets neither this page nor its
 // address.
 import {renderToStaticMarkup} from 'react-dom/server';
-import {expect, test} from 'vitest';
+import {describe, expect, test} from 'vitest';
 
+import {githubTags, type AllowedTags} from '../../src/core/index.ts';
 import {Markdown} from '../../src/react/index.ts';
-import {attacks, notInert, type InertMarkup} from '../support/attacks.ts';
+import {attacks, notInert, type InertMarkup, withGithubMarkup} from '../support/attacks.ts';
 
 // What the default components render, and nothing else.
 const markup: InertMarkup = {
@@ -22,20 +23,27 @@ const markup: InertMarkup = {
       .includes(name),
 };
 
-test.each(attacks)('%s', (text) => {
-  const output = renderToStaticMarkup(<Markdown text={text} />);
-  expect(notInert(output, markup)).toBeNull();
-  for (const [link] of output.matchAll(/<a [^>]*>/g)) {
-    if (/ href="mailto:/i.test(link)) expect(link).not.toMatch(/ target=/);
-    else expect(link).toMatch(/ target="_blank" rel="noreferrer noopener"/);
-  }
-});
-
-test.each(attacks)('every prefix of %s, while it is written', (text) => {
-  for (let end = 1; end <= text.length; end++) {
-    const output = renderToStaticMarkup(<Markdown text={text.slice(0, end)} writing />);
+describe.each<[string, AllowedTags | undefined, InertMarkup]>([
+  ['by default', undefined, markup],
+  ['with githubTags', githubTags, withGithubMarkup(markup)],
+])('%s', (_, allowedTags, markup) => {
+  test.each(attacks)('%s', (text) => {
+    const output = renderToStaticMarkup(<Markdown text={text} allowedTags={allowedTags} />);
     expect(notInert(output, markup)).toBeNull();
-  }
+    for (const [link] of output.matchAll(/<a [^>]*>/g)) {
+      if (/ href="mailto:/i.test(link)) expect(link).not.toMatch(/ target=/);
+      else expect(link).toMatch(/ target="_blank" rel="noreferrer noopener"/);
+    }
+  });
+
+  test.each(attacks)('every prefix of %s, while it is written', (text) => {
+    for (let end = 1; end <= text.length; end++) {
+      const output = renderToStaticMarkup(
+        <Markdown text={text.slice(0, end)} writing allowedTags={allowedTags} />,
+      );
+      expect(notInert(output, markup)).toBeNull();
+    }
+  });
 });
 
 test.each([

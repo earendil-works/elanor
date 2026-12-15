@@ -1,5 +1,5 @@
 // Nodes to React elements, each construct as the component `MarkdownComponents` names for it.
-import {Fragment, type ReactNode} from 'react';
+import {Fragment, memo, type ReactNode} from 'react';
 
 import {blockAlign, headingDepths, isHeading, tableAlign} from '../core/html.ts';
 import type {
@@ -250,6 +250,18 @@ function renderRow(
   );
 }
 
+/**
+ * A table's body row, rendered again only when it or how it renders changes: a long table's
+ * complete rows keep their nodes, and its column widths, from update to update.
+ */
+const BodyRow = memo(function BodyRow({
+  row,
+  widths,
+  ...rendering
+}: {readonly row: TableRowNode; readonly widths: readonly number[]} & Rendering) {
+  return renderRow(row, {head: false, widths}, rendering, 0);
+});
+
 function renderTable(node: TableNode, rendering: Rendering, key: number): ReactNode {
   const Table = rendering.components.table;
   const last = node.body.length - 1;
@@ -258,9 +270,9 @@ function renderTable(node: TableNode, rendering: Rendering, key: number): ReactN
     <Table
       key={key}
       head={renderRow(node.head, {head: true, widths}, child(rendering, last < 0), 0)}
-      body={node.body.map((row, index) =>
-        renderRow(row, {head: false, widths}, child(rendering, index === last), index),
-      )}
+      body={node.body.map((row, index) => (
+        <BodyRow key={index} row={row} widths={widths} {...child(rendering, index === last)} />
+      ))}
     />
   );
 }
@@ -279,12 +291,16 @@ function renderListItem(item: ListItemNode, rendering: Rendering, key: number): 
   );
 }
 
+const Item = memo(function Item({item, ...rendering}: {readonly item: ListItemNode} & Rendering) {
+  return renderListItem(item, rendering, 0);
+});
+
 function renderList(node: ListNode, rendering: Rendering, key: number): ReactNode {
   const List = rendering.components.list;
   const last = node.children.length - 1;
-  const items = node.children.map((item, index) =>
-    renderListItem(item, {...child(rendering, index === last), tight: !node.loose}, index),
-  );
+  const items = node.children.map((item, index) => (
+    <Item key={index} item={item} {...child(rendering, index === last)} tight={!node.loose} />
+  ));
   return node.ordered ? (
     <List key={key} ordered loose={node.loose} start={node.start}>
       {items}
@@ -389,7 +405,7 @@ function renderParts(parts: readonly Part[], rendering: Rendering): ReactNode[] 
   const last = parts.length - 1;
   const content = parts.map((part, index) => {
     const partRendering = child(inside, index === last);
-    if (part.type !== 'phrasing') return renderBlock(part, partRendering, index);
+    if (part.type !== 'phrasing') return <Block key={index} node={part} {...partRendering} />;
     return (
       <Fragment key={index}>
         {renderInline(part.children, partRendering)}
@@ -586,6 +602,10 @@ function renderRawTable(node: BlockElement, rendering: Rendering, key: number): 
   const markerInCell = (rows.at(-1)?.cells.length ?? 0) > 0;
   return rendering.hold && !markerInCell ? [table, holdMarker] : table;
 }
+
+const Block = memo(function Block({node, ...rendering}: {readonly node: BlockNode} & Rendering) {
+  return renderBlock(node, rendering, 0);
+});
 
 export function renderBlocks(nodes: readonly BlockNode[], rendering: Rendering): ReactNode[] {
   const last = nodes.length - 1;

@@ -42,6 +42,23 @@ const endsInBlankLine = /\n[ \t]*\n[ \t]*$/;
 const blankLineAtEnd = (source: string) =>
   endsInBlankLine.test(source.slice(source.trimEnd().length));
 
+/**
+ * The column widths each long table last had, by its first complete part: a table keeps the same
+ * array while its widths stay the same, so its complete rows, which keep their nodes, keep their
+ * props.
+ */
+const lastWidths = new WeakMap<MarkdownBlockPart, readonly number[]>();
+
+function stableWidths(parts: readonly MarkdownBlockPart[], widths: readonly number[]) {
+  const [first] = parts;
+  if (first === undefined) return widths;
+  const last = lastWidths.get(first);
+  if (last?.length === widths.length && last.every((width, column) => width === widths[column]))
+    return last;
+  lastWidths.set(first, widths);
+  return widths;
+}
+
 /** The list or table that `nodes`, its parts' in order, make together. */
 function joined(
   nodes: readonly PartNode[],
@@ -54,7 +71,8 @@ function joined(
     const columnWidths = first.columnWidths.map((_, column) =>
       Math.max(...tables.map((table) => table.columnWidths[column] ?? 0)),
     );
-    return {...first, body: tables.flatMap((table) => table.body), columnWidths};
+    const body = tables.flatMap((table) => table.body);
+    return {...first, body, columnWidths: stableWidths(parts, columnWidths)};
   }
   const lists = nodes.filter((node) => node.type === 'list');
   if (first === undefined || lists.length < nodes.length) return undefined;

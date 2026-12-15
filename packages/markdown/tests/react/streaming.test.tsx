@@ -4,6 +4,7 @@
 import {expect, test} from 'vitest';
 
 import {
+  githubTags,
   MarkdownBlocks,
   parse,
   repairOpenEnd,
@@ -12,6 +13,9 @@ import {
 } from '../../src/core/index.ts';
 import {
   Markdown,
+  MarkdownBlock,
+  MarkdownRoot,
+  useMarkdownBlocks,
   type MarkdownComponents,
   type MarkdownContentProps,
 } from '../../src/react/index.ts';
@@ -127,5 +131,81 @@ test('a settled block renders once for one `urlTransform`, and again with what a
     <Markdown text={`${before} and four.`} urlTransform={linkTo('archive')} components={counted} />,
   );
   expect(links()).toEqual(['/archive/42']);
+  await mounted.unmount();
+});
+
+let partRenders = 0;
+
+/** Paragraphs, list items and table rows, each render counted. */
+const countedParts: MarkdownComponents = {
+  ...plainComponents,
+  paragraph: ({children}) => {
+    partRenders++;
+    return <p>{children}</p>;
+  },
+  listItem: ({children}) => {
+    partRenders++;
+    return <li>{children}</li>;
+  },
+  tableRow: ({children}) => {
+    partRenders++;
+    return <tr>{children}</tr>;
+  },
+};
+
+/** How many paragraphs, list items and table rows render while `text` streams in, 20 characters at a time. */
+async function partRendersWhileStreamed(text: string): Promise<number> {
+  const shown = (end: number) => (
+    <Markdown
+      text={text.slice(0, end)}
+      writing={end < text.length}
+      allowedTags={githubTags}
+      components={countedParts}
+    />
+  );
+  partRenders = 0;
+  const mounted = await mount(shown(0));
+  for (let end = 20; end < text.length + 20; end += 20) await mounted.render(shown(end));
+  await mounted.unmount();
+  return partRenders;
+}
+
+const lines = (line: (index: number) => string) => (count: number) =>
+  Array.from({length: count}, (_, index) => line(index)).join('');
+
+test.each<[string, (count: number) => string]>([
+  [
+    'paragraphs in an open <details>',
+    (count) =>
+      `<details>\n<summary>Log</summary>\n\n${lines((i) => `Step ${i} ran with *emphasis* and \`code\`.\n\n`)(count)}`,
+  ],
+  [
+    "a table's rows in an open <details>",
+    (count) =>
+      `<details>\n\n| name | notes |\n| --- | --- |\n${lines((i) => `| test ${i} | passed in 12 ms<br>no retries |\n`)(count)}`,
+  ],
+  ["a long list's items", lines((i) => `- item ${i} with *emphasis* and \`code\`\n`)],
+])('%s render a number of times growing with their count', async (_, make) => {
+  const few = await partRendersWhileStreamed(make(25));
+  const many = await partRendersWhileStreamed(make(100));
+  // Four times as many render about four times as often; in their square, sixteen times.
+  expect(many / few).toBeLessThan(8);
+});
+
+function Blocks({text}: {readonly text: string}) {
+  const {settled, open} = useMarkdownBlocks(text);
+  return [...settled, ...open].map((block) => <MarkdownBlock key={block.start} block={block} />);
+}
+
+test('the parts draw the raw HTML their `MarkdownRoot` takes, in a block built by hand too', async () => {
+  const text = '<details>\n<summary>Log</summary>\n\nIt *ran*.\n\n</details>';
+  const mounted = await mount(
+    <MarkdownRoot allowedTags={githubTags} components={plainComponents}>
+      <Blocks text={text} />
+      <MarkdownBlock block={{source: text, start: 0, taskOffset: 0}} />
+    </MarkdownRoot>,
+  );
+  const shown = '<details><summary>Log</summary><p>It <em>ran</em>.</p></details>';
+  expect(mounted.container.innerHTML).toBe(`<main>${shown}${shown}</main>`);
   await mounted.unmount();
 });

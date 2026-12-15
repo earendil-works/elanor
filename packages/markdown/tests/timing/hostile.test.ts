@@ -2,9 +2,12 @@
 // to its length, not to its square. Each case runs at a size and at four times it, up to about 100 KB,
 // under `maxInlineLength` where it's one paragraph. The limits in src/core/limits.ts keep the growth
 // linear: removing one makes its case fail. Vitest runs these alone, after the other tests.
+import {createElement} from 'react';
+import {renderToString} from 'react-dom/server';
 import {expect, test} from 'vitest';
 
 import {githubTags, parse, repairOpenEnd, type AllowedTags} from '../../src/core/index.ts';
+import {Markdown} from '../../src/react/index.ts';
 import {growth, maxGrowth, maxGrowthAt8} from './growth.ts';
 
 const parsed = (markdown: string, allowedTags?: AllowedTags) => {
@@ -201,4 +204,18 @@ test.each<[string, (size: number) => string, number, AllowedTags?]>([
   expect(growth(make, size, (source) => repairOpenEnd(source, allowedTags))).toBeLessThan(
     maxGrowth,
   );
+});
+
+test.each<[string, (size: number) => string, number]>([
+  [
+    'a table, a row of cells 1,000 columns wide over rows of one cell',
+    (count) =>
+      `<table><tr>${'<td colspan="1000">A</td>'.repeat(count)}</tr>${'<tr><td>B</td></tr>'.repeat(count)}</table>`,
+    32,
+  ],
+])('raw HTML renders in time growing with its length: %s', (_, make, size) => {
+  const rendered = (text: string) => {
+    renderToString(createElement(Markdown, {text, allowedTags: githubTags}));
+  };
+  expect(growth(make, size, rendered)).toBeLessThan(maxGrowth);
 });
