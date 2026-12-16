@@ -19,7 +19,7 @@
       0;
     /* stylelint-enable design-tokens/token-property-compatibility */
     overflow: clip;
-    border-radius: var(--semantic-dimension-radius-large);
+    border-radius: var(--semantic-dimension-radius-small);
     font: var(--semantic-typography-ui-secondary);
     /* stylelint-disable design-tokens/transition-type-compatibility -- A new kind takes the old one's place: its colors cross-fade with the sign. */
     transition:
