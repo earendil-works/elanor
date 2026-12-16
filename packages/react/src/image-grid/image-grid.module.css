@@ -7,7 +7,7 @@
     inline-size: var(--semantic-dimension-size-max-width-image-grid);
     max-inline-size: 100%;
     overflow: clip;
-    border-radius: var(--semantic-dimension-radius-default);
+    border-radius: var(--semantic-dimension-radius-small);
     /* For `cqi`: one picture's height limit follows the grid's width. */
     container-type: inline-size;
   }

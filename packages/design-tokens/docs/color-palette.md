@@ -6,7 +6,7 @@ The shared palette uses four logo colors, a compatible positive green, a violet 
 
 The build emits each OKLCH key unchanged as `primitive.color.<family>` (`$root` for scaled families). Scales keep its hue, decrease OKHSL lightness linearly, and use bell-curve saturation for quieter extremes. The output is DTCG OKLCH, rounded, with matching hex fallbacks. See [generation details](token-generation.md#color-scale).
 
-Resting colors use core steps `100`–`900` by hundreds, plus structural `25` (light canvas) and `50`. Other intermediate steps are for hover/active only.
+Resting colors use core steps `100`–`900` by hundreds, plus `10`, `20` and `880` for structural backgrounds, `60` for the light secondary fills, and `25` for the inverse fill. Other intermediate steps are for hover/active only.
 
 | Family           | Key       |     Hue | Saturation min–max | Purpose                                                   |
 | ---------------- | --------- | ------: | -----------------: | --------------------------------------------------------- |
@@ -22,7 +22,7 @@ Logo key hex fallbacks match the logo artwork exactly.
 
 ## Standalone colors
 
-Brand black and white are key-only `primitive.color.<name>` tokens for logos and UI, not pure endpoints. Scales calculate between pure white (`0`) and black (`1000`), so `graphite.25` is lighter than `white`.
+Brand black and white are key-only `primitive.color.<name>` tokens for logos and UI, not pure endpoints. Scales calculate between pure white (`0`) and black (`1000`), so `graphite.25` and lighter steps are lighter than `white`.
 
 | Token   | Key (OKLCH L C H) | Hex       |
 | ------- | ----------------- | --------- |
@@ -63,17 +63,22 @@ Use `semantic.color.logo.*` only for logo artwork: `symbol.1`–`4` use the four
 
 Structural backgrounds are neutral Graphite in both themes:
 
-| Theme | Canvas                     | Surface                   |
-| ----- | -------------------------- | ------------------------- |
-| Light | `graphite.25` (`#F8F8F8`)  | `graphite.50` (`#F1F1F1`) |
-| Dark  | `graphite.900` (`#161616`) | `black` (`#111111`)       |
+| Theme | Canvas                     | Surface                    |
+| ----- | -------------------------- | -------------------------- |
+| Light | `graphite.10` (`#FCFCFC`)  | `graphite.20` (`#F9F9F9`)  |
+| Dark  | `graphite.880` (`#1B1B1B`) | `graphite.900` (`#161616`) |
 
-Primary and ghost fills each have default, neutral, information, negative, and positive variants. Default and information intentionally use the same Cerulian Blue steps. Every variant uses these steps of its family:
+The surface is a step darker than the canvas in both themes, and close to it, so fills keep nearly the same contrast on either.
 
-| Fill    | Light rest / hover / active | Dark rest / hover / active |
-| ------- | --------------------------- | -------------------------- |
-| Primary | `600` / `640` / `680`       | `600` / `560` / `520`      |
-| Ghost   | transparent / 8% / 14%      | transparent / 8% / 14%     |
+Primary, secondary and ghost fills each have neutral, information, negative, and positive variants (primary and ghost also a default one). Default and information intentionally use the same Cerulian Blue steps. Every variant uses these steps of its family:
+
+| Fill      | Light rest / hover / active | Dark rest / hover / active |
+| --------- | --------------------------- | -------------------------- |
+| Primary   | `600` / `640` / `680`       | `600` / `560` / `520`      |
+| Secondary | `60` / `80` / `100`         | `800` / `770` / `740`      |
+| Ghost     | transparent / 8% / 14%      | transparent / 8% / 14%     |
+
+A secondary fill sits a fixed distance from the canvas: 50 steps in light, 80 in dark. Its hover and active steps come from that distance (see [interaction steps near a canvas](token-generation.md#color-scale)): people see a step on a faint fill close to its background much more than the same step on a fill far from it, so faint fills take smaller steps. Primary fills, far from the canvas, keep the full distance of `40`.
 
 Ghost hover and active are translucent layers over whatever is behind them, so they show the same step on the canvas, a surface or a fill: the neutral ones black (light) or white (dark), the others their family's `600` (light) or `400` (dark), at `primitive.number.opacity.80` and `.140`.
 
@@ -88,6 +93,6 @@ Required WCAG 2.1 resting-state pairs:
 - borders that carry meaning, focus rings, selected fills, indicators, and switch knobs at **3:1**
 - a primary fill's outline, the edge drawn inside it (`border.edge` over the fill), against canvas and surface at **3:1**.
 
-All 202 pairs pass. The smallest margin is the dark edge on a primary fill against the canvas: **3.07:1** against **3:1** required. Run `pnpm tokens:check:contrast` to recheck.
+All 256 pairs pass. The smallest margin is the dark edge on the negative primary fill against the canvas: **3.04:1** against **3:1** required. The dark edge is white at 12% (`primitive.number.opacity.120`), the light one black at 10%. Run `pnpm tokens:check:contrast` to recheck.
 
 Project policy excludes hover/active states from conformance checks. Secondary borders, secondary fills against their surroundings, and transparent ghost fills may fall below 3:1 only when decorative or lower-prominence and not the sole cue for a control or state.

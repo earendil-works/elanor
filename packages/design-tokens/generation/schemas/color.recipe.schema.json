@@ -2,6 +2,23 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Color scale recipe",
   "type": "object",
+  "definitions": {
+    "canvasSources": {
+      "description": "Core steps of fills on the canvas step canvas, and that canvas step.",
+      "type": "object",
+      "required": ["canvas", "steps"],
+      "additionalProperties": false,
+      "properties": {
+        "canvas": {"type": "integer", "minimum": 0, "maximum": 1000},
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {"type": "integer", "minimum": 0, "maximum": 1000}
+        }
+      }
+    }
+  },
   "required": ["path", "steps", "colors"],
   "additionalProperties": false,
   "properties": {
@@ -23,7 +40,7 @@
         "type": "integer",
         "minimum": 0,
         "maximum": 1000,
-        "anyOf": [{"enum": [25, 50]}, {"multipleOf": 100}]
+        "anyOf": [{"enum": [25]}, {"multipleOf": 10}]
       }
     },
     "interactiveSteps": {
@@ -62,6 +79,18 @@
             "minimum": 0,
             "maximum": 1000,
             "multipleOf": 100
+          }
+        },
+        "fromCanvas": {
+          "description": "Interaction steps for fills near a canvas: their distance is ratio times the source's distance from the canvas step, rounded to rounding, and at most distance.",
+          "type": "object",
+          "required": ["ratio", "rounding"],
+          "additionalProperties": false,
+          "properties": {
+            "ratio": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
+            "rounding": {"type": "integer", "minimum": 1, "maximum": 100},
+            "lighterFrom": {"$ref": "#/definitions/canvasSources"},
+            "darkerFrom": {"$ref": "#/definitions/canvasSources"}
           }
         }
       }
