@@ -125,7 +125,6 @@ export function PictureMessage({message, viewer}: PictureMessageProps) {
           </p>
         </Message.Text>
         <Message.Info>
-          {own ? <Message.Status /> : null}
           <Message.Time dateTime={message.sent} />
         </Message.Info>
       </Message.Bubble>

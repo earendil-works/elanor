@@ -173,8 +173,6 @@ function ChatRow({message, note, onAction}: ChatRowProps) {
               <Message.Status label="Not sent yet: waiting for the connection">
                 <Message.PendingIcon />
               </Message.Status>
-            ) : own ? (
-              <Message.Status />
             ) : null}
             <Message.Time dateTime={message.sent} />
           </Message.Info>

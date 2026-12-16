@@ -98,7 +98,6 @@ export function PictureMessage({message, viewer, onAction}: PictureMessageProps)
             <p>{message.text}</p>
           </Message.Text>
           <Message.Info>
-            {own ? <Message.Status /> : null}
             <Message.Time dateTime={message.sent} />
           </Message.Info>
         </ContextMenu.Trigger>

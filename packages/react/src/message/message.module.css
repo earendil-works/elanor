@@ -235,7 +235,8 @@
    * Info's room: Root's time, invisible, in the time's type, after a break opportunity, so it wraps
    * when the line is full. At the end of the last paragraph, heading or list item (also one wrapper
    * deep, such as Prose) or plain text; after anything else, on its own line. Also on the Show
-   * more line. None while expanded, or when Info isn't in the corner.
+   * more line. None while expanded, or when Info isn't in the corner. A status's room opens and
+   * closes as it comes and goes, so the bubble grows and shrinks rather than jumping.
    */
   .bubble:has(> :is(.text, .toggle) + .info):not(
       :has(> .info > :not(.status, .time), > .info > .time[data-children])
@@ -260,6 +261,7 @@
     margin-inline-start: var(--semantic-dimension-space-gap-small);
     padding-inline-start: var(--message-status-room, 0);
     font: var(--semantic-typography-ui-tertiary);
+    transition: padding-inline-start var(--semantic-transition-movement-disclosure);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
     visibility: hidden;
@@ -352,6 +354,12 @@
     align-self: baseline;
     inline-size: var(--semantic-dimension-size-icon-small);
     block-size: var(--semantic-dimension-size-icon-small);
+    transition: opacity var(--semantic-transition-fade-content);
+
+    /* Fades in while its room opens, rather than over the text's last line. */
+    @starting-style {
+      opacity: var(--semantic-number-opacity-hidden);
+    }
   }
 
   /* Centered on the time's capitals: down by half the icon's excess over them. */
