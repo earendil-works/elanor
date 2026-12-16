@@ -29,16 +29,13 @@ const families = [
   {
     entry: 'niphra-sans',
     families: {'Niphra Sans': {weight: '200 800'}},
-    files: [
-      ...split('NiphraSans', ['latin', 'latin-ext', 'vietnamese', 'greek']),
-      'NiphraSansArabic.woff2',
-    ],
+    files: [...split('NiphraSans', ['latin', 'latin-ext']), 'NiphraSansArabic.woff2'],
     licenses: ['niphra-arabic'],
   },
   {
     entry: 'niphra-mono',
     families: {'Niphra Mono': {weight: '200 700'}},
-    files: split('NiphraMono', ['latin', 'latin-ext', 'vietnamese', 'greek']),
+    files: split('NiphraMono', ['latin', 'latin-ext', 'greek']),
   },
   {
     entry: 'departure-mono',

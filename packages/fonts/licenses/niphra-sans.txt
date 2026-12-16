@@ -3,8 +3,8 @@ Scott, Megan Eiswerth, Letters From Sweden; version 2.001, the Glyphs sources fr
 hyperlegible-next, converted to UFO and renamed; in https://github.com/earendil-works/niphra, sources/NiphraSans).
 Changes: one variable font per style from its four masters (weights 200-800), drawn 1.02 times larger (a smaller em:
 Niphra Serif's x-height), line metrics (ascent 1035, descent 265: natural line height 1.3), nonspacing marks drawn
-left of their origin, renamed, and split into Latin, Latin Extended, Vietnamese, Greek and Cyrillic files. Outlines,
-spacing, kerning and features are Atkinson Hyperlegible Next's.
+left of their origin, renamed, and split into Latin and Latin Extended files. Outlines, spacing, kerning and
+features are Atkinson Hyperlegible Next's.
 
 Copyright 2020-2024 The Atkinson Hyperlegible Next Project Authors (https://github.com/googlefonts/atkinson-hyperlegible-next)
 
