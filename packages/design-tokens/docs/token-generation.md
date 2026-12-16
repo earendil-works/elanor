@@ -251,7 +251,7 @@ saturation = min + (max - min) * bellCurve(step / 1000)
 
 OKHSL lightness falls linearly from pure white (`0`) to pure black (`1000`). These endpoints are not emitted. Omit them from `steps`. Brand `black` and `white` are separate key colors. The reserved name `transparent` is always emitted with black components and zero alpha.
 
-Core steps are multiples of `100`, plus optional near-white `25` and `50` for structural backgrounds. The generator makes other intermediate steps for interactions only. Resting semantic colors must not reference them.
+Core steps are multiples of `100`, plus steps near the ends for structural backgrounds and quiet fills (multiples of `10`, and `25`). The generator makes other intermediate steps for interactions only. Resting semantic colors must not reference them.
 
 The normalized Gaussian saturation curve reaches `max` at `500` and `min` at both endpoints, keeping extremes quieter than mid-tones.
 
@@ -286,6 +286,25 @@ Each recipe color has a `name` and:
 ```
 
 For each color family, `lighterFrom` subtracts distance and `darkerFrom` adds it: once for hover, twice for active. Distance `40` from `400` yields `360` and `320` toward lighter values. Sources may include `0` and `1000`, but derived steps must remain strictly between them. Output names stay numeric. Semantic aliases assign interaction intent.
+
+### Interaction steps near a canvas
+
+People see a step on a faint fill close to its background much more than the same step on a fill far from it. For fills that lie on a canvas, `interactiveSteps.fromCanvas` makes the distance follow the source's distance from that canvas step:
+
+```text
+distance = min(interactiveSteps.distance, round(ratio × |source - canvas| / rounding) × rounding)
+```
+
+```json
+"fromCanvas": {
+  "ratio": 0.4,
+  "rounding": 5,
+  "lighterFrom": {"canvas": 880, "steps": [800]},
+  "darkerFrom": {"canvas": 10, "steps": [60]}
+}
+```
+
+The light secondary fill `60` is 50 steps from the light canvas `10`: distance `20`, so hover `80` and active `100`. The dark one, `800`, is 80 steps from the dark canvas `880`: distance `30`, so `770` and `740`. A fill far from its canvas gets the full `distance`. Sources and canvases must be core steps.
 
 colorjs.io calculates OKHSL and emits DTCG `oklch`, rounding lightness/chroma to four decimals and hue to two. Achromatic colors retain numeric input hue because Terrazzo 2.4's Color.js adapter cannot convert DTCG `none`. Hue has no effect at zero chroma. Six-digit `hex` fallbacks derive from rounded components. OKHSL stays within sRGB, so it needs no gamut mapping.
 

@@ -135,11 +135,29 @@ export interface ColorRecipeKey {
 
 export type ColorInteractiveState = 'hover' | 'active';
 
+/** Source steps whose interaction distance follows their distance from a canvas step. */
+export interface ColorCanvasSources {
+  canvas: number;
+  steps: number[];
+}
+
+/**
+ * Interaction steps for fills near a canvas: the distance is `ratio` times the source's distance
+ * from the canvas, rounded to `rounding`, and at most the recipe's `distance`.
+ */
+export interface ColorCanvasInteractiveSteps {
+  ratio: number;
+  rounding: number;
+  lighterFrom?: ColorCanvasSources;
+  darkerFrom?: ColorCanvasSources;
+}
+
 export interface ColorInteractiveSteps {
   distance: number;
   states: ColorInteractiveState[];
   lighterFrom: number[];
   darkerFrom: number[];
+  fromCanvas?: ColorCanvasInteractiveSteps;
 }
 
 export interface ColorRecipe {

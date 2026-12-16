@@ -2,6 +2,8 @@ import Color from 'colorjs.io';
 
 import {round, token} from '../dtcg';
 import type {
+  ColorCanvasInteractiveSteps,
+  ColorCanvasSources,
   ColorInteractiveState,
   ColorRecipe,
   ColorRecipeColor,
@@ -100,6 +102,38 @@ function validateSteps(steps: number[]): void {
 }
 
 /**
+ * The interaction distance of a source near a canvas: a share of its distance from the canvas,
+ * rounded, and at most the recipe's distance. People see a step on a faint fill close to its
+ * background much more than the same step on a fill far from it, so fills near the canvas take
+ * smaller steps; fills far from it keep the full distance.
+ *
+ * @param source The source step.
+ * @param canvas The canvas step the source's fill lies on.
+ * @param fromCanvas The ratio and rounding.
+ * @param maximum The recipe's distance.
+ * @returns The distance in steps.
+ * @throws When the distance rounds to nothing.
+ */
+function canvasDistance(
+  source: number,
+  canvas: number,
+  fromCanvas: ColorCanvasInteractiveSteps,
+  maximum: number,
+): number {
+  const {ratio, rounding} = fromCanvas;
+  const distance = Math.min(
+    maximum,
+    Math.round((ratio * Math.abs(source - canvas)) / rounding) * rounding,
+  );
+  if (distance <= 0) {
+    throw new Error(
+      `Interactive color source step ${source} is too close to canvas step ${canvas} for a distance`,
+    );
+  }
+  return distance;
+}
+
+/**
  * Expands interaction source steps into raw numeric palette positions.
  *
  * Interaction state names remain recipe-only metadata. Generated tokens are
@@ -118,7 +152,11 @@ function expandedSteps(recipe: ColorRecipe): number[] {
   validateSteps(interactive.darkerFrom);
 
   const coreSteps = new Set(recipe.steps);
-  const addGeneratedSteps = (sourceSteps: number[], direction: -1 | 1): void => {
+  const addGeneratedSteps = (
+    sourceSteps: number[],
+    direction: -1 | 1,
+    distanceFor: (sourceStep: number) => number = () => interactive.distance,
+  ): void => {
     for (const sourceStep of sourceSteps) {
       if (sourceStep !== 0 && sourceStep !== LAST_SCALE_STEP && !coreSteps.has(sourceStep)) {
         throw new Error(
@@ -128,7 +166,7 @@ function expandedSteps(recipe: ColorRecipe): number[] {
 
       for (const state of interactive.states) {
         const generatedStep =
-          sourceStep + direction * interactive.distance * INTERACTIVE_STATE_MULTIPLIERS[state];
+          sourceStep + direction * distanceFor(sourceStep) * INTERACTIVE_STATE_MULTIPLIERS[state];
 
         if (generatedStep <= 0 || generatedStep >= LAST_SCALE_STEP) {
           throw new Error(
@@ -142,6 +180,22 @@ function expandedSteps(recipe: ColorRecipe): number[] {
 
   addGeneratedSteps(interactive.lighterFrom, -1);
   addGeneratedSteps(interactive.darkerFrom, 1);
+
+  const {fromCanvas} = interactive;
+  if (fromCanvas) {
+    const addCanvasSteps = (sources: ColorCanvasSources | undefined, direction: -1 | 1): void => {
+      if (!sources) return;
+      if (!coreSteps.has(sources.canvas)) {
+        throw new Error(`Canvas step ${sources.canvas} must be a core step`);
+      }
+      validateSteps(sources.steps);
+      addGeneratedSteps(sources.steps, direction, (sourceStep) =>
+        canvasDistance(sourceStep, sources.canvas, fromCanvas, interactive.distance),
+      );
+    };
+    addCanvasSteps(fromCanvas.lighterFrom, -1);
+    addCanvasSteps(fromCanvas.darkerFrom, 1);
+  }
   return [...selected].sort((first, second) => first - second);
 }
 
