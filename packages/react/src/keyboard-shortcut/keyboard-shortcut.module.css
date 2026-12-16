@@ -29,6 +29,20 @@
     cursor: pointer;
   }
 
+  /*
+   * Optically centred: the text's line is cut to the capitals and the baseline (`text-box`), and
+   * padding gives the line its height back, so the capitals sit in the middle of the key, whatever
+   * the font's ascent and descent. Same size as without: `1cap` plus the padding is `1lh`. Where
+   * `text-box` isn't supported (Firefox), the font's metrics place the text, as before.
+   */
+  @supports (text-box: trim-both cap alphabetic) {
+    .key {
+      /* stylelint-disable-next-line design-tokens/no-hardcoded-token-values -- What the line has beyond the capitals, half above and half below. */
+      padding-block: calc((1lh - 1cap) / 2);
+      text-box: trim-both cap alphabetic;
+    }
+  }
+
   /* Pressing a key pushes the cap in by its bottom edge; keys in a combination press individually. */
   .key:active {
     border-block-end-width: var(--semantic-dimension-border-width-small);
