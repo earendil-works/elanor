@@ -300,8 +300,32 @@ test.each<[string, string, typeof githubTags?]>([
     'a label a paragraph no longer looks up once another is defined',
     'Uses [a][a][b][a].\n\nX.\n\nY.\n\n[a]: /a\n\nZ.\n\nW.\n\n[b]: /b\n\nV.\n',
   ],
-])('%s streams as the whole text', async (_, text, allowedTags) => {
+])('%s streams as the whole text', {timeout: 30_000}, async (_, text, allowedTags) => {
   expect(await streamedInTime(text, allowedTags !== undefined)).toBeNull();
+});
+
+/** The fastest of a few runs of `work`, in milliseconds. */
+const bestTime = (work: () => void) => {
+  let best = Infinity;
+  for (let run = 0; run < 3; run++) {
+    const start = performance.now();
+    work();
+    best = Math.min(best, performance.now() - start);
+  }
+  return best;
+};
+
+test('streaming a table cell by cell costs about as much per character at any length', () => {
+  const streamTable = (cells: number) => {
+    const text = `<table><tr><td>\n\n${'Step ran \n  with spaces.\n\n'.repeat(cells)}</td></tr></table>\n\nEnd.\n`;
+    return bestTime(() => {
+      const blocks = new MarkdownBlocks({allowedTags: githubTags});
+      for (let end = 1; end <= text.length; end++) shownHtml(blocks, text.slice(0, end), true);
+    });
+  };
+  // Four times the text costs about four times as much when each character costs the same, and
+  // about sixteen times as much when each one costs in proportion to the text before it.
+  expect(streamTable(160) / streamTable(40)).toBeLessThan(10);
 });
 
 /** Pieces of a text whose layout starts again: comments that hold blocks, tables, templates. */

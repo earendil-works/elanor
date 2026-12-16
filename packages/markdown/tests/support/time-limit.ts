@@ -2,8 +2,12 @@
 // that found it, instead of hanging the run.
 import {Worker} from 'node:worker_threads';
 
-/** How long a case may take: a text of a few hundred characters streams in milliseconds. */
-const timeLimit = 5_000;
+/**
+ * How long a case may take. A case streams in a second on a quiet machine and several times that on
+ * a loaded one, so this only stops a layout that never ends. Keep it below the test's own timeout,
+ * or that fires first and leaves the worker busy for the next case.
+ */
+const timeLimit = 20_000;
 
 let running: Worker | undefined;
 
