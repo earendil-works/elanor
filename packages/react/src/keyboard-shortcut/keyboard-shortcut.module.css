@@ -32,8 +32,8 @@
   /*
    * Optically centred: the text's line is cut to the capitals and the baseline (`text-box`), and
    * padding gives the line its height back, so the capitals sit in the middle of the key, whatever
-   * the font's ascent and descent. Same size as without: `1cap` plus the padding is `1lh`. Where
-   * `text-box` isn't supported (Firefox), the font's metrics place the text, as before.
+   * the font's ascent and descent. Same size as without: `1cap` plus the padding is `1lh`.
+   * Without `text-box`, the font's metrics place the text, as before.
    */
   @supports (text-box: trim-both cap alphabetic) {
     .key {

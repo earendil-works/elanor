@@ -50,6 +50,13 @@ test.each<[string, () => ReactNode, number]>([
   ],
   ['a mention', () => <Mention>Hx{capital}</Mention>, 20],
   ['a key', () => <KeyboardKey>H{capital}</KeyboardKey>, 19],
+  // In their default fonts these can already be centred without trimming.
+  ['a sans mention', () => <Mention style={{fontFamily: 'Niphra Sans'}}>Hx{capital}</Mention>, 20],
+  [
+    'a serif key',
+    () => <KeyboardKey style={{fontFamily: 'Niphra Serif'}}>H{capital}</KeyboardKey>,
+    19,
+  ],
 ])('%s keeps its height and centres its capitals', async (_, element, height) => {
   const {container} = render(<Text>Text {element()} text</Text>);
   await expect.poll(() => container.querySelector('[data-capital]')).toBeTruthy();
@@ -59,8 +66,8 @@ test.each<[string, () => ReactNode, number]>([
   expect(Math.abs(above - below)).toBeLessThan(0.5);
 });
 
-/** Rows containing ink, independent of how the browser encodes the PNG. */
-async function inkRows(element: HTMLElement) {
+/** Where the text paints, independent of how the browser encodes the PNG. */
+async function ink(element: HTMLElement) {
   const image = new Image();
   image.src = `data:image/png;base64,${await page.screenshot({element, save: false})}`;
   await image.decode();
@@ -71,34 +78,57 @@ async function inkRows(element: HTMLElement) {
   if (!context) throw new Error('No canvas.');
   context.drawImage(image, 0, 0);
   const {data} = context.getImageData(0, 0, canvas.width, canvas.height);
-  const stride = canvas.width * 4;
-  const rows: number[] = [];
-  for (let y = 0; y < canvas.height; y++) {
-    // Ignore near-white antialiasing at the edge of a mark (less than 10% ink).
-    const pixels = data.subarray(y * stride, (y + 1) * stride);
-    if (pixels.some((value) => value / 255 < 0.9)) rows.push(y);
+  const rows = new Set<number>();
+  const columns = new Set<number>();
+  for (let i = 0; i < data.length; i += 4) {
+    // Black on white: ignore near-white antialiasing at the edge of a mark (less than 10% ink).
+    if ((data[i] ?? 255) / 255 >= 0.9) continue;
+    rows.add(Math.floor(i / 4 / canvas.width));
+    columns.add((i / 4) % canvas.width);
   }
-  return rows;
+  return {rows, columns};
 }
 
-test.each([
-  {name: '@Hạnh', font: 'Niphra Serif'},
-  {name: '@दिलीप', font: 'Niphra Sans'},
-  {name: '@Ắn', font: 'Niphra Serif'},
-  {name: '@عَلِيّ', font: 'Niphra Sans'},
-])('a mention shows all the marks in $name', async ({name, font}) => {
+/** Keep the backgrounds and edges out of the picture, with room for ink outside the line. */
+async function renderLabel(kind: 'mention' | 'chip', name: string, fontFamily?: string) {
+  const plain = {color: 'black', background: 'transparent', boxShadow: 'none'};
   const {container} = render(
-    <Text style={{fontFamily: font, paddingBlock: '1em', background: 'white'}}>
-      <Mention style={{color: 'black', background: 'transparent'}}>{name}</Mention>
+    <Text style={{inlineSize: '9rem', paddingBlock: '1em', background: 'white'}}>
+      {kind === 'mention' ? (
+        <Mention style={{...plain, fontFamily}}>{name}</Mention>
+      ) : (
+        <Chip.Root density="compact" style={plain}>
+          <Chip.Label style={{fontFamily}}>{name}</Chip.Label>
+        </Chip.Root>
+      )}
     </Text>,
   );
   const label = page.getByText(name, {exact: true});
   await expect.element(label).toBeVisible();
   await document.fonts.ready;
+  return {container, label: label.element()};
+}
 
-  // Compare the same line on this device. Removing the clip for long names must reveal no more ink.
-  const painted = await inkRows(container);
-  label.element().style.overflow = 'visible';
-  expect(painted.length).toBeGreaterThan(0);
-  expect(painted).toEqual(await inkRows(container));
+test.each([
+  {kind: 'mention', name: '@Hạnh', font: 'Niphra Serif'},
+  {kind: 'mention', name: '@दिलीप', font: 'Niphra Sans'},
+  {kind: 'mention', name: '@Ắn', font: 'Niphra Serif'},
+  {kind: 'mention', name: '@عَلِيّ', font: 'Niphra Sans'},
+  {kind: 'chip', name: 'علي.pdf', font: 'Niphra Serif'},
+  {kind: 'chip', name: 'Ắn.txt', font: 'Niphra Sans'},
+] as const)('a $kind shows all the marks in $name', async ({kind, name, font}) => {
+  const {container, label} = await renderLabel(kind, name, font);
+  // Removing the clip for long names must reveal no more ink above or below the line.
+  const {rows} = await ink(container);
+  label.style.overflow = 'visible';
+  expect(rows.size).toBeGreaterThan(0);
+  expect(rows).toEqual((await ink(container)).rows);
+});
+
+test.each(['mention', 'chip'] as const)('a %s cuts a long name with an ellipsis', async (kind) => {
+  const {container, label} = await renderLabel(kind, '@maximilian-alexander-blazek');
+  // A hard cut paints a different ending. With no clipping at all, this change does nothing.
+  const {columns} = await ink(container);
+  label.style.textOverflow = 'clip';
+  expect(columns).not.toEqual((await ink(container)).columns);
 });
