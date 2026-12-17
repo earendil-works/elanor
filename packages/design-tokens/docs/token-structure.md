@@ -113,6 +113,6 @@ Register new shared files in the appropriate resolver `set` or `modifier` and in
 
 ## Brand overrides
 
-Only Lefos and Elanor have overrides. Elanor overrides page backgrounds and wordmark color. Radius, Pi, and Earendil use the shared baseline unchanged. Every brand still has its own resolver and CSS entry point, so a brand can diverge later without changing your code.
+Pi uses lighter font weights for headings, labels, supporting text, selected items, and emphasis. Elanor overrides page backgrounds and wordmark color. Lefos overrides colors and font families. Radius and Earendil use the shared baseline unchanged. Each brand has its own resolver and CSS entry point, so it can diverge without changes to components.
 
 For an override, add only values that differ under `tokens/<brand>/`, register the source after its shared equivalent, and place its set after shared layers in `resolutionOrder`. Do not copy shared defaults into brand files. Copies drift.

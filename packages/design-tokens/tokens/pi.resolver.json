@@ -28,6 +28,13 @@
         {"$ref": "./shared/semantic/shadow.tokens.json"},
         {"$ref": "./shared/semantic/typography.tokens.json"}
       ]
+    },
+    "pi-semantic": {
+      "description": "Pi mode-independent semantic tokens grouped by DTCG type.",
+      "sources": [
+        {"$ref": "./pi/semantic/fontWeight.tokens.json"},
+        {"$ref": "./pi/semantic/typography.tokens.json"}
+      ]
     }
   },
   "modifiers": {
@@ -68,6 +75,7 @@
   "resolutionOrder": [
     {"$ref": "#/sets/shared-primitive"},
     {"$ref": "#/sets/shared-semantic"},
+    {"$ref": "#/sets/pi-semantic"},
     {"$ref": "#/modifiers/colorScheme"},
     {"$ref": "#/modifiers/textContext"},
     {"$ref": "#/modifiers/motion"}
