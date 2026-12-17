@@ -349,32 +349,88 @@ test.each<{
   await expect.element(page.getByRole('listbox', {name: 'People'})).not.toBeInTheDocument();
 });
 
-test('a line break on the last line the prompt shows scrolls the new line into view', async () => {
+function lineShows(prompt: Element, line: DOMRect | undefined) {
+  let scroller = prompt.parentElement;
+  while (scroller && scroller.scrollHeight <= scroller.clientHeight)
+    scroller = scroller.parentElement;
+  const view = scroller?.getBoundingClientRect();
+  return (
+    line !== undefined &&
+    line.height > 0 &&
+    view !== undefined &&
+    line.bottom <= view.bottom + 1 &&
+    line.top >= view.top - 1
+  );
+}
+
+test.each([
+  {where: 'at the end', before: 'one\ntwo\nthree\nfour', after: ''},
+  {where: 'before another break', before: 'one\ntwo\nthree', after: '\nfour\nfive'},
+])('a line break $where scrolls the new line into view', async ({before, after}) => {
+  const actions = createRef<ComposerActions>();
   render(
-    <Composer.Root toText={toText} submitShortcut="mod-enter">
+    <Composer.Root
+      toText={toText}
+      actionsRef={actions}
+      defaultValue={[after]}
+      submitShortcut="mod-enter"
+    >
       <Composer.Prompt aria-label="Message" maxRows={3} />
     </Composer.Root>,
   );
   const prompt = page.getByRole('textbox', {name: 'Message'});
-  await userEvent.type(prompt, 'one{Enter}two{Enter}three{Enter}four');
-  // The new line is empty: only the editor's sentinel `<br>` at the prompt's end holds it.
-  const newLineShows = () => {
-    const element = prompt.element();
-    let scroller = element.parentElement;
-    while (scroller && scroller.scrollHeight <= scroller.clientHeight)
-      scroller = scroller.parentElement;
-    const line = element.lastElementChild?.getBoundingClientRect();
-    const view = scroller?.getBoundingClientRect();
-    return (
-      line !== undefined &&
-      view !== undefined &&
-      line.bottom <= view.bottom + 1 &&
-      line.top >= view.top - 1
-    );
-  };
-  for (let press = 0; press < 2; press++) {
-    // Elanor's editor inserts the line and sets the caret itself; the browser scrolls neither.
+  await expect.element(prompt).toBeInTheDocument();
+  actions.current?.focus({at: 'start'});
+  await userEvent.keyboard(before.replaceAll('\n', '{Enter}'));
+  for (let press = 1; press <= 2; press++) {
     await userEvent.keyboard('{Enter}');
-    await expect.poll(newLineShows).toBe(true);
+    const typed = before + '\n'.repeat(press);
+    expect(prompt.element().textContent).toBe(typed + after);
+    expect(document.getSelection()?.focusOffset).toBe(typed.length);
+    await expect
+      .poll(() => {
+        const element = prompt.element();
+        // The empty line holds only its terminating break: a newline, or a `<br>` at the end.
+        if (!after) return lineShows(element, element.lastElementChild?.getBoundingClientRect());
+        const line = document.getSelection()?.getRangeAt(0).cloneRange();
+        if (!line) return false;
+        line.setEnd(line.startContainer, line.startOffset + 1);
+        return lineShows(element, line.getBoundingClientRect());
+      })
+      .toBe(true);
   }
+});
+
+test('inserting a chip that wraps scrolls the caret after it into view', async () => {
+  const actions = createRef<ComposerActions>();
+  render(
+    <div style={{width: 220}}>
+      <Composer.Root
+        toText={toText}
+        actionsRef={actions}
+        defaultValue={['one\ntwo\nThis is the third line ']}
+        renderChip={(chip) => (
+          <span style={{display: 'inline-block', width: 120}}>{chip.label}</span>
+        )}
+      >
+        <Composer.Prompt aria-label="Message" maxRows={3} />
+      </Composer.Root>
+    </div>,
+  );
+  const prompt = page.getByRole('textbox', {name: 'Message'});
+  await expect.element(prompt).toBeInTheDocument();
+  actions.current?.focus();
+  actions.current?.insert({id: 'a', label: 'README-long.md'}, {space: true});
+  const chip = page.getByText('README-long.md', {exact: true});
+  await expect.element(chip).toBeInTheDocument();
+  const text = document.createRange();
+  text.selectNodeContents(prompt.element().firstChild!);
+  expect(chip.element().getBoundingClientRect().top).toBeGreaterThanOrEqual(
+    text.getBoundingClientRect().bottom,
+  );
+  await expect
+    .poll(() =>
+      lineShows(prompt.element(), document.getSelection()?.getRangeAt(0).getBoundingClientRect()),
+    )
+    .toBe(true);
 });

@@ -253,6 +253,7 @@ export function ComposerRoot<T extends ComposerChip = ComposerChip>({
   );
   const text = toText(value);
   const hosts = useSyncExternalStore(editor.subscribeHosts, editor.hosts, editor.hosts);
+  useLayoutEffect(() => editor.hostsRendered(hosts), [editor, hosts]);
 
   return (
     <ComposerMetaContext value={meta}>

@@ -381,9 +381,10 @@ export class EditorView<T extends ComposerChip> {
     document.getSelection()?.extend(node, index);
   }
 
-  select({start, end}: ComposerTextRange): void {
+  /** Whether the editor had to set the selection itself. */
+  select({start, end}: ComposerTextRange): boolean {
     const selection = document.getSelection();
-    if (!selection) return;
+    if (!selection) return false;
     const [startNode, startOffset] = this.#pointAt(start);
     const [endNode, endOffset] = start === end ? [startNode, startOffset] : this.#pointAt(end);
     const current = selection.rangeCount ? selection.getRangeAt(0) : null;
@@ -397,22 +398,18 @@ export class EditorView<T extends ComposerChip> {
       current.endContainer === endNode &&
       current.endOffset === endOffset
     )
-      return;
+      return false;
     selection.setBaseAndExtent(startNode, startOffset, endNode, endOffset);
+    return true;
   }
 
   /**
-   * The caret's rectangle at an offset, 1px wide toward the line's end. A collapsed range in a
-   * non-empty text node measures in every engine; an empty line or a point next to a host measures
-   * zero, so the neighbouring character or host stands in, else the element's first line.
+   * The caret's rectangle at an offset, 1px wide toward the line's end. Where a collapsed range
+   * doesn't measure the caret, the neighbouring character or host stands in, else the first line.
    */
   rectAt(offset: number): Rect | null {
     if (!this.#element.isConnected) return null;
     const [node, index] = this.#pointAt(offset);
-    const range = document.createRange();
-    range.setStart(node, index);
-    range.collapse(true);
-    const rect = range.getBoundingClientRect();
     const style = getComputedStyle(this.#element);
     const rtl = style.direction === 'rtl';
     // Floating UI's `hide` counts a rect without width at the clip's edge as outside, as at the
@@ -423,9 +420,8 @@ export class EditorView<T extends ComposerChip> {
       width: 1,
       height,
     });
-    if (rect.height) return caret(rect.x, rect.y, rect.height);
-    // A caret on an empty last line stands at the end of the text before the sentinel `<br>`,
-    // which alone holds that line: the character before the caret is the line break above.
+    // After a newline a collapsed range can measure the previous line, even with nonzero height.
+    // Measure the start of the next character (itself possibly a newline), or the final `<br>`.
     const next =
       node instanceof Text
         ? index === node.length
@@ -436,6 +432,12 @@ export class EditorView<T extends ComposerChip> {
       const line = next.getBoundingClientRect();
       if (line.height) return caret(rtl ? line.right : line.left, line.y, line.height);
     }
+    const range = document.createRange();
+    range.setStart(node, index);
+    if (node instanceof Text && node.data[index - 1] === '\n' && index < node.length)
+      range.setEnd(node, index + 1);
+    const rect = range.getBoundingClientRect();
+    if (rect.height) return caret(rtl ? rect.right : rect.left, rect.y, rect.height);
     // The caret stands after what precedes it: at its right, or at its left in right-to-left text.
     const after = (box: DOMRect): Rect => caret(rtl ? box.left : box.right, box.y, box.height);
     if (node instanceof Text && index > 0) {
