@@ -1,5 +1,5 @@
 import {Input as BaseInput} from '@base-ui/react/input';
-import {SearchIcon} from '@earendil-works/elanor-icons-react';
+import {SearchIcon} from '@earendil-works/elanor-icons-react/search';
 import type {ReactNode} from 'react';
 
 import {classes, mergeClassName} from '../utils/class-names.ts';

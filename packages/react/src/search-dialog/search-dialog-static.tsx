@@ -1,4 +1,5 @@
-import {CloseIcon, SearchIcon} from '@earendil-works/elanor-icons-react';
+import {CloseIcon} from '@earendil-works/elanor-icons-react/close';
+import {SearchIcon} from '@earendil-works/elanor-icons-react/search';
 import {
   createContext,
   useContext,

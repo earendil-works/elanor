@@ -1,4 +1,4 @@
-import {CheckIcon} from '@earendil-works/elanor-icons-react';
+import {CheckIcon} from '@earendil-works/elanor-icons-react/check';
 
 import styles from './dropdown-list.module.css';
 

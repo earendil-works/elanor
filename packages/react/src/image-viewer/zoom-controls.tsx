@@ -1,7 +1,9 @@
 import type {Button as BaseButton} from '@base-ui/react/button';
 import {mergeProps} from '@base-ui/react/merge-props';
 import {useRender} from '@base-ui/react/use-render';
-import {FitScreenIcon, ZoomInIcon, ZoomOutIcon} from '@earendil-works/elanor-icons-react';
+import {FitScreenIcon} from '@earendil-works/elanor-icons-react/fit-screen';
+import {ZoomInIcon} from '@earendil-works/elanor-icons-react/zoom-in';
+import {ZoomOutIcon} from '@earendil-works/elanor-icons-react/zoom-out';
 import {use, useLayoutEffect, useRef, type ReactNode} from 'react';
 
 import {IconButton, type IconButtonProps} from '../icon-button/icon-button.tsx';

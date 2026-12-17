@@ -1,5 +1,5 @@
 import {useRender} from '@base-ui/react/use-render';
-import {FilterListIcon} from '@earendil-works/elanor-icons-react';
+import {FilterListIcon} from '@earendil-works/elanor-icons-react/filter-list';
 import {
   Children,
   createContext,
