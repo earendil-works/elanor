@@ -322,9 +322,8 @@ export interface ComposerSubmitProps extends Omit<
 
 /**
  * The send button: a tertiary `IconButton` with `semantic="information"` and `density="default"`,
- * labelled "Send". In a form it
- * submits the form; otherwise it calls Root's `onSubmit` with the click. Disabled while the
- * composer is disabled or read-only.
+ * labelled "Send". In a form it submits the form; otherwise it calls Root's `onSubmit` with the
+ * click. Disabled while the composer is disabled or read-only.
  */
 export function ComposerSubmit({
   ref,

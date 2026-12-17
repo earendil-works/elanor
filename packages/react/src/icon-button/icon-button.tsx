@@ -25,8 +25,8 @@ export interface IconButtonProps extends BaseButton.Props {
 
 /**
  * A button that shows only an icon. Needs an `aria-label`. Renders `data-density`,
- * `data-hierarchy`, `data-semantic`, `data-touch-press` while a finger is on it, and `data-icon-button`, through
- * which containers style it.
+ * `data-hierarchy`, `data-semantic`, `data-touch-press` while a finger is on it, and
+ * `data-icon-button`, through which containers style it.
  */
 export function IconButton({
   ref,

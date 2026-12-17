@@ -79,10 +79,6 @@
     transition: background-color var(--semantic-transition-feedback);
   }
 
-  /* A semantic hue over each hierarchy; `neutral` keeps the rules above. Tertiary: the hue's icon color on
-     its ghost fills. Primary: the hue's primary fill, the icon color and the edge as for neutral.
-     Secondary: the hue's secondary fill, which still covers content, with a hairline in the hue.
-     Keep icon colors at the weight of `.root` so containers such as ImageViewer can set their own. */
   .root:where([data-hierarchy='tertiary'][data-semantic='information']) {
     color: var(--semantic-color-icon-information);
   }
@@ -202,7 +198,6 @@
     outline-offset: 0;
   }
 
-  /* Same specificity as the forced-colors rule below, so the system focus color wins. */
   .root:where([data-semantic='negative']):focus-visible {
     outline-color: var(--semantic-color-focus-halo-negative);
   }
