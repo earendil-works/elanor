@@ -504,6 +504,7 @@ export type {
   IconButtonDensity,
   IconButtonHierarchy,
   IconButtonProps,
+  IconButtonSemantic,
 } from './icon-button/icon-button.tsx';
 
 export {Image} from './image/image.tsx';
