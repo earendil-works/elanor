@@ -5,7 +5,7 @@
 import type {HighlightedLines} from '@earendil-works/elanor-react';
 import katex from 'katex';
 import * as pele from 'pele/lazy';
-import {act, Profiler, type ReactElement} from 'react';
+import {act, Activity, Profiler, type ReactElement} from 'react';
 import {afterEach, beforeEach, expect, test, vi} from 'vitest';
 
 import {
@@ -335,6 +335,32 @@ test('an open block has one draft on its way, whose colors come with the next te
   await settle();
   await act(async () => vi.advanceTimersByTime(10));
   expect(colored(mounted.container)).toBe(6);
+  await mounted.unmount();
+});
+
+test('revealing a code block highlights the current text without requesting the old text again', async () => {
+  const first = later<HighlightedLines>();
+  const highlighter = vi.fn<Highlighter<HighlightedLines>>(async (code) =>
+    code === 'old' ? first.promise : colorsOf(code),
+  );
+  const engine = highlighterEngine(highlighter);
+  const block = (mode: 'visible' | 'hidden', code: string) => (
+    <Activity mode={mode}>
+      <CodeBlock code={code} language="js" open highlighter={engine} />
+    </Activity>
+  );
+
+  const mounted = await mount(block('visible', 'old\n'));
+  await mounted.render(block('hidden', 'old\n'));
+  first.resolve(colorsOf('old'));
+  await settle();
+  await mounted.render(block('visible', 'new\n'));
+  await lateColors();
+  expect(highlighter.mock.calls).toEqual([
+    ['old', 'js'],
+    ['new', 'js'],
+  ]);
+  expect(mounted.container.querySelector('code [style]')?.textContent).toBe('new');
   await mounted.unmount();
 });
 
