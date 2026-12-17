@@ -202,8 +202,8 @@ export interface DropdownClearProps extends Omit<BaseButton.Props, 'aria-label'>
 }
 
 /**
- * Clears the value, to none or Root's `clearValue`, and focuses the trigger. Renders only while
- * there's something to clear. Put it after the trigger, inside Control.
+ * Restores `clearValue` and focuses the trigger. Renders only when the selection differs
+ * from `clearValue`. Put it after `Trigger` inside `Control`.
  */
 export function DropdownClear({
   ref,

@@ -30,12 +30,11 @@ function reportStorageError(error: DOMException): void {
 }
 
 /**
- * Restores a server-rendered `SideNavigation.StaticRoot` with `persist`: its sections' states
- * (a section with the current page stays open) and its scroll position, kept in session storage.
- * Then scrolls the current page's link into view when it is hidden. The scroll position is saved
- * when the page is hidden and on `destroy()`, so client-side routers that replace the navigation
- * keep it too. Where the browser blocks session storage or it is full, it reports the error and
- * the navigation works without it.
+ * Restores the scroll position and named sections of `SideNavigation.StaticRoot` from
+ * session storage when you set `persist`. Skips closing a section with the current page
+ * and scrolls its link into view. If storage is full or unavailable, reports the error and
+ * continues without persistence. Saves the scroll position on `pagehide` and `destroy()`.
+ * Call `destroy()` before your router replaces the navigation.
  */
 export function createSideNavigation(root: HTMLElement): Behavior {
   const scrollContainer = scrollContainerOf(root);

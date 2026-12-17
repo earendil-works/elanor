@@ -4,7 +4,7 @@ category: content
 
 # Code snippet
 
-Shows code or a command, such as an install step or an example, on one or more lines, and long lines scroll horizontally. For code within running text, use [Inline code](/components/inline-code/).
+Displays code or commands in a block with horizontal scrolling for long lines. For code in running text, use [Inline code](/components/inline-code/).
 
 <Demo example="./examples/demo.tsx" />
 
@@ -16,13 +16,13 @@ import {CodeSnippet} from '@earendil-works/elanor-react';
 <CodeSnippet>pnpm install</CodeSnippet>;
 ```
 
-The snippet is a `div` that takes its props and `ref`. It holds the code, in `pre` and `code`, and the actions beside it.
+`CodeSnippet` passes props and `ref` to its outer `div`. It renders children inside `<pre><code>` and puts `actions` beside the code.
 
 Code uses `semantic.typography.code.primary` in `semantic.color.text.code` on the `semantic.color.background.fill.secondary` fill, aligned to the left.
 
 ## Copy action
 
-Pass a [Copy button](/components/copy-button/) to `actions`. With a mouse, the action shows on hover, on keyboard focus, and while it reports a copy. On touch screens it always shows.
+Pass a [Copy button](/components/copy-button/) to `actions`. Set its `value` to the plain code and give it an `aria-label`. The action appears on hover, on keyboard focus, and while it reports a copy. On touch screens it always shows.
 
 <Demo example="./examples/copy.tsx" />
 
@@ -34,7 +34,9 @@ Code keeps its line breaks. Actions stay on the first line.
 
 ## Long lines
 
-A long line scrolls sideways in a [Scroll area](/components/scroll-area/), with its scrollbar along the bottom. Code doesn't wrap, and the snippet shows every line, with no maximum height. If you cap its height, such as with `max-block-size`, the code also scrolls vertically, with a scrollbar along its end. Actions stay beside the code, so the code never scrolls under them. While a line overflows, people can focus the code and scroll it with the arrow keys.
+Long lines scroll horizontally in a [Scroll area](/components/scroll-area/) with a scrollbar along the bottom. Code doesn't wrap. When a line overflows, people can focus the code and scroll with the arrow keys.
+
+The snippet has no maximum height by default. If you limit its height with `max-block-size`, the code also scrolls vertically with a scrollbar at the end. Actions stay beside the code, so the code never scrolls under them.
 
 Code reads and scrolls left to right, also on a right-to-left page. The snippet's background and actions follow the page's direction.
 
@@ -42,13 +44,13 @@ Code reads and scrolls left to right, also on a right-to-left page. The snippet'
 
 ## Fade
 
-Add `fade` to fade the code out at each side with more of a long line to scroll to. It's off by default. It works as the Scroll area's [fade](/components/scroll-area/#fade): it covers the snippet's padding first and shrinks as a person scrolls to that end. It adds to the scrollbar, which doesn't fade. Code that fits doesn't fade, and in forced colors nothing fades.
+Set `fade` to mark edges where more code lies out of view. It's off by default. As in [Scroll area](/components/scroll-area/#fade), the fade covers the padding first and shrinks as you scroll toward that edge. The scrollbar and code that fits never fade. In forced colors, nothing fades.
 
 <Demo example="./examples/fade.tsx" />
 
 ## Syntax highlighting
 
-Pass highlighted lines to `HighlightedCode` as the snippet's content. Elanor includes no highlighter: use [Shiki](https://shiki.style) or [Highlights](https://diffs.com/docs#highlights) with a theme from `@earendil-works/elanor-code-themes`. The themes use the code syntax tokens, so colors follow the brand and the color scheme. Leave commands, keys and codes plain.
+Elanor doesn't include a highlighter. Use [Shiki](https://shiki.style) or [Highlights](https://diffs.com/docs#highlights) with a theme from `@earendil-works/elanor-code-themes`. The themes use code syntax tokens, so colors follow the brand and color scheme. Pass the token lines to `HighlightedCode` inside `CodeSnippet`. Leave commands, keys, and codes plain.
 
 On a server-rendered page, highlight on the server. The page then shows the colors without JavaScript:
 
@@ -64,7 +66,9 @@ const lines = await codeToTokensBase(code, {lang: 'tsx', theme: elanorTheme});
 </CodeSnippet>;
 ```
 
-In the browser, `useHighlightedCode(code, language, highlighter)` highlights after the component mounts. The snippet shows plain code until then, and for languages the highlighter doesn't support. This demo's highlighter uses Shiki and loads each language on first use:
+In the browser, call `useHighlightedCode(code, language, highlighter)`. Define the highlighter outside the component. A new function starts highlighting again.
+
+The hook starts highlighting after mount. Render the plain code when the hook returns `undefined`, including on the server, while you wait for tokens, and for unsupported languages. The demo loads each Shiki language on first use:
 
 <Demo example="./examples/syntax-highlighting.tsx" />
 
@@ -95,4 +99,4 @@ import {createScrollArea, enhance} from '@earendil-works/elanor-react';
 enhance({'scroll-area': createScrollArea});
 ```
 
-When React hydrates a server-rendered snippet, it renders the static parts first, then the React parts, which remounts the code once. So bind the behavior only to snippets React won't hydrate: pass `enhance` a scope outside them. An app rendered only in the browser, with `createRoot`, gets the React parts at once.
+Only bind the behavior to snippets React won't hydrate. Pass `enhance` a scope that excludes hydrated snippets. During hydration, React replaces the static parts with the React parts and remounts the code once. With `createRoot`, React uses the React parts from the start.

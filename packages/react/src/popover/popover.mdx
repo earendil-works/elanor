@@ -4,7 +4,7 @@ category: overlays
 
 # Popover
 
-A small panel anchored to its trigger, for extra information or a few controls, that leaves the page usable while it's open. For a task that needs full attention, use [Modal](/components/modal/).
+Use Popover for information or controls next to a trigger while the rest of the page stays usable. For a task that blocks the page, use [Modal](/components/modal/).
 
 <Demo example="./examples/demo.tsx" />
 
@@ -27,7 +27,9 @@ import {Popover} from '@earendil-works/elanor-react';
 </Popover.Root>;
 ```
 
-The trigger opens the popover on click. Escape, clicking outside, or `Popover.Close` closes it and returns focus to the trigger.
+Clicking `Popover.Trigger` opens the panel. Escape, an outside click, or `Popover.Close` closes it. To control the panel, pass `open` and `onOpenChange` to `Popover.Root`.
+
+Name the panel with `Popover.Title` or an `aria-label` on `Popover.Popup`. Use `Popover.Description` for a short explanation. Give icon-only trigger and close buttons accessible names.
 
 ## Static pages
 
@@ -52,4 +54,12 @@ import {createPopover, enhance} from '@earendil-works/elanor-react';
 enhance({popover: createPopover});
 ```
 
-The positioner is a native popover in the top layer. The behavior places it next to the trigger on any `side`, flipping when the other side has more room, and opens and closes it with the same states and animation as the React parts. Escape and a press outside close it, and focus moves to the first focusable element. Without the behavior, the browser opens it in the middle of the window. Give `StaticRoot` an `id` to open the popover from other buttons too, with `popovertarget`.
+`Popover.StaticPositioner` renders a native popover in the top layer. Put `Popover.StaticPopup` directly inside it and name the panel with `Popover.StaticTitle`.
+
+`createPopover` positions the panel below the trigger by default. Set `side`, `align`, and `sideOffset` on `StaticPositioner` to change the placement. If the panel doesn't fit and the opposite side has more room, it flips. Without the behavior, the browser centers the panel in the window.
+
+The behavior animates opening and closing like the React parts. It moves focus to the first focusable element or to the popup itself. Escape and an outside press close the panel. Escape returns focus to the trigger if focus is still inside the popup.
+
+To open the panel from another button, give `StaticRoot` an `id` and use that ID as the button's `popovertarget`.
+
+To close an enhanced static popover from your code, dispatch `popoverCloseEvent` on the positioner. This closes the panel without moving focus back to the trigger.

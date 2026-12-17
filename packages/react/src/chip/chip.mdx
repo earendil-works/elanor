@@ -4,9 +4,7 @@ category: content
 
 # Chip
 
-A rounded label for one item, such as a file, a quotation, or a filter. It can open the item when pressed, or hold a button that removes it.
-
-For other actions, use a [Button](/components/button/).
+A compact label for one file, quotation, or filter. Use `Chip` to identify, open, or remove the item and [Button](/components/button/) for other actions.
 
 <Demo example="./examples/demo.tsx" />
 
@@ -29,24 +27,24 @@ import {Chip} from '@earendil-works/elanor-react';
 - **Icon** holds a decorative icon before a label.
 - **Label** shortens its text with an ellipsis. A chip can have more than one. A label before another is the item's place and keeps its width, up to half the chip.
 - **Separator** is the arrow between a place and the name.
-- **Progress** draws a bar at the chip's foot while the item is on its way, such as uploading.
+- **Progress** shows a progress bar along the bottom of the chip.
 - **Remove** is a button at the chip's end. Name it with `aria-label` after what it removes, such as "Remove design.pdf", and remove the item in `onClick`. Unlike other icon buttons, it doesn't grow when pressed.
 
 ## Variant
 
-`outline`, the default, is a bordered box. `soft` is a filled pill with a faint edge, which holds it on a surface of the same fill, such as a composer's input group.
+`variant="outline"`, the default, gives the chip a border. `variant="soft"` fills the chip and rounds the ends. A faint edge separates it from backgrounds of the same color, such as a composer's input group.
 
 <Demo example="./examples/variant.tsx" />
 
 ## Density
 
-`default` is 24px tall, with or without Remove, for lists, such as a form's files or a set of filters. `compact` is as tall as its text, 20px, so a chip fits a line of text, and its Remove is 16px.
+Use `density="default"` for lists of files or filters. The chip is 24px tall with or without `Chip.Remove`. Use `density="compact"` in running text. The chip is 20px tall and its remove button is 16px.
 
 <Demo example="./examples/density.tsx" />
 
 ## Semantic
 
-`semantic` tints the fill of `soft` and the edge of `outline`: `negative` for an item that failed, such as an upload, and `warning` or `positive` for other states. The color alone doesn't say why. Say it in words too, such as in a tooltip or a notice beside the chips.
+`semantic` colors the fill of `soft` and the border of `outline`. It defaults to `neutral`. Use `negative` for failures such as a failed upload, `warning` for warnings, and `positive` for success. Describe the state in words too, such as in a tooltip or a notice beside the chips.
 
 <Demo example="./examples/semantic.tsx" />
 
@@ -58,13 +56,21 @@ An icon says what kind of item the chip is, or where it is. Screen readers skip 
 
 ## Place
 
-Say where an item is with a label before its name and a `Chip.Separator` between them: "devbox › build.mjs" for a file on a machine, "Upload › screen.png" for one uploaded from the browser, "MacBook › notes.md" for one on a connected device. End a folder's name with a slash, as in "devbox › src/". For a long pasted text, use "Pasted" with a clipboard icon and say how long it is, as in "Pasted › 142 lines". The place is quieter and keeps its width. The name takes the ellipsis. The separator points to the name in either direction. Screen readers skip it and read the place, then the name. To use another icon, pass it as the separator's children.
+Put a `Chip.Label` before the item's name to show its location. Separate the labels with `Chip.Separator`. For example:
+
+- Use "devbox › build.mjs" for a file on a machine. End a folder name with a slash, as in "devbox › src/".
+- Use "Upload › screen.png" for a browser upload or "MacBook › notes.md" for a file on a connected device.
+- For pasted text, use a clipboard icon and include the length, as in "Pasted › 142 lines".
+
+The first label uses the secondary text color and keeps its width up to half the chip. The name truncates first. The separator points to the name in both text directions. Screen readers skip it and read the labels in order. To replace the arrow, pass an icon as the separator's children.
 
 <Demo example="./examples/place.tsx" />
 
 ## Progress
 
-Add a `Chip.Progress` while an item is on its way, such as a file uploading, and name it with `aria-label`, such as "Uploading crash.log". Set `value` from 0 to 100 as it goes, or `null` while you don't know how far it is. The bar then pulses. The name turns quieter while the bar shows. Chip doesn't upload anything. Remove `Chip.Progress` when your upload finishes, or set `semantic="negative"` when it fails.
+During an upload, add `Chip.Progress` with an `aria-label` such as "Uploading crash.log". Pass a `value` from 0 to 100. If you don't know the progress, pass `value={null}` to pulse the bar. The item name uses the secondary text color while the bar shows.
+
+Chip doesn't upload files. Remove `Chip.Progress` when the upload finishes. If it fails, set `semantic="negative"` on `Chip.Root`.
 
 <Demo example="./examples/progress.tsx" />
 
@@ -76,19 +82,21 @@ After a removal, move the focus to the next chip, or to a nearby control when no
 
 ## Quote
 
-Render the label as a `<q>` for a quotation, with the quote icon, so it reads as a quotation rather than a file. The quotation marks stay when the text truncates. Screen readers read the whole label, so pass a short excerpt. Add a label before it to say what it is, such as "Quoted response:". A label before another keeps its width, up to half the chip.
+For a quotation, render `Chip.Label` as a `<q>` and include a quote icon. The quotation marks stay visible when the text truncates. Screen readers read the whole label, so pass a short excerpt. You can add a leading label such as "Quoted response:". It keeps up to half the chip's width.
 
 <Demo example="./examples/quote.tsx" />
 
 ## In text
 
-A chip flows in text like a word. It stays on one line and wraps as a whole. In running text, use `variant="soft"` and `density="compact"`: the chip sits centered in the line, 2px above and below it in a 24px line, so chips on lines above each other stand 4px apart.
+Use `variant="soft"` and `density="compact"` in running text. The chip wraps as a single word. It sits centered in a 24px line with 2px above and below it, so chips on consecutive lines stand 4px apart.
 
 <Demo example="./examples/in-text.tsx" />
 
 ## Pressable chips
 
-To let a person open the item, such as a file in a sent message, render the chip as a `<button>` with `type="button"` and open the item in `onClick`, or as an `<a>` whose `href` is the file's address. Open a picture in an [ImageViewer](/components/image-viewer/), and any other file as your app opens files. [Message](/components/message/#files-and-mentions)'s example has one: press scout's build.mjs, or right-click or long-press it for its menu.
+To open an item, render `Chip.Root` as a `<button>` with `type="button"` and handle `onClick`. To navigate to a file, render an `<a>` with its `href` instead. Use [Image viewer](/components/image-viewer/) for pictures and your file viewer for other files.
+
+In the [Message example](/components/message/#files-and-mentions), press scout's build.mjs to open it. Right-click or long-press it for its menu.
 
 ```tsx
 <Chip.Root
@@ -106,11 +114,11 @@ To let a person open the item, such as a file in a sent message, render the chip
 </Chip.Root>
 ```
 
-As in [Composer › Chip tooltips](/components/composer/#chip-tooltips), show a file's text in a tooltip, where it is and its path, such as `@devbox:scripts/build.mjs`, with the chip in `Tooltip.Trigger`'s `render`. Tooltips open on hover and keyboard focus only. If the path matters, put it in the chip's description, such as `aria-description`.
+Use one [context menu for the message](/components/message/#context-menu). Add a data attribute to the chip. When the menu opens on right-click or long press, check the event target for that attribute. For a chip, offer **Add to message** and **Open** instead of the message actions. Make **Open** do the same thing as pressing the chip. [ImageGrid in a message](/components/image-grid/#in-a-message) uses the same approach for thumbnails.
 
-A chip that is a button or a link shows its fill a step stronger on hover and while pressed, and the focus halo on keyboard focus. Soft chips step in their semantic hue. Outline chips use the neutral secondary fill. A pressed chip doesn't grow, so it doesn't cover the words beside it.
+Buttons and links show a stronger fill on hover and press, and a focus ring on keyboard focus. Soft chips keep their semantic color. Outline chips use the neutral secondary fill. A pressed chip doesn't grow, so it doesn't cover nearby words.
 
-To show the chip's menu (Add to message, Open) instead of the message's on a right click or long press, let the bubble's one context menu check, as it opens, whether the press was on a chip, by an attribute of yours on the chip, and offer the chip's items there, as in [Message › Context menu](/components/message/#context-menu). Open does what a press does. [ImageGrid › In a message](/components/image-grid/#in-a-message) does the same for thumbnails, with no menu per thumbnail.
+To show a file's location and path, such as `@devbox:scripts/build.mjs`, pass the chip to `Tooltip.Trigger` as `render`. See [Chip tooltips](/components/composer/#chip-tooltips). Tooltips open only on hover and keyboard focus. If the path matters, include it in `aria-description` too.
 
 Make a chip pressable only when there's something to open:
 

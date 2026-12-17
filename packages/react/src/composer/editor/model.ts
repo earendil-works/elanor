@@ -6,10 +6,10 @@
 // edits by range.
 
 /**
- * Extend the type with your own fields. `id` is unique within a value: a chip repeating an
- * earlier chip's id gets a new one (`${id}-2`, `-3`, …), and so does a pasted or dropped copy of a
- * chip that's still in the text, so the original keeps its id. To reference the same file twice,
- * give each chip its own id; two chips can carry the same path.
+ * Give each chip a unique `id` within the value. Extend the type with your own fields. Composer
+ * renames duplicate IDs using the first available suffix such as `-2` or `-3`. Pasting or
+ * dropping a copy preserves the original ID and gives the copy a new one. To reference a file
+ * twice, use separate chip IDs with the same path.
  */
 export type ComposerChip = {readonly id: string; readonly label: string};
 

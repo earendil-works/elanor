@@ -91,38 +91,21 @@ async function transitionsEnd(element: Element): Promise<void> {
 }
 
 export interface NoticeRootProps extends BaseCollapsible.Root.Props {
-  /**
-   * The kind of event: `information`, `warning` or `negative`. Sets the fill, the colors and the
-   * Icon's sign. A change blends the colors.
-   */
+  /** Sets the colors and default icon. Defaults to `information`. */
   readonly semantic?: NoticeSemantic | undefined;
-  /**
-   * Whether what the notice is about still goes on, such as a request trying again. A glint
-   * drifts across the fill while it is, and the Progress fades out.
-   */
+  /** Highlights work in progress and fades out `Notice.Progress`. Defaults to `false`. */
   readonly active?: boolean | undefined;
-  /**
-   * Whether the notice reaches the page while the person watches. With `false`, such as for
-   * history or a conversation opened again, it doesn't fade in and announces nothing.
-   */
+  /** Defaults to `true`. Set `false` for history to skip the fade-in and announcements. */
   readonly live?: boolean | undefined;
-  /**
-   * Called once after a person presses `Notice.Close` and the notice has faded out and closed its
-   * space. Stop rendering the notice here and move focus, such as to your composer.
-   */
+  /** Called once after the close animation. Remove the notice and move focus in this callback. */
   readonly onClose?: (() => void) | undefined;
 }
 
 /**
- * A tinted callout about an event in a conversation that a person may act on, such as an error
- * with Try again. Holds, in this order, a `Notice.Icon`, a `Notice.Title` or `Notice.Trigger`,
- * optional `Notice.Actions` or a `Notice.Count`, an optional `Notice.Close` and an optional
- * `Notice.Detail`. Renders a Base UI Collapsible root, a `div` without a role, with
- * `data-semantic`, `data-active`, `data-live` while it can fade in, `data-closing` while it fades
- * out and closes its space, and Collapsible's `data-open` or `data-closed` for the Detail.
- *
- * While `live`, announces politely what changes, with words from the page; the docs page's History
- * section lists when. Don't put notices in a live region: they would be read twice.
+ * A conversation event with optional actions. Renders a `div` without a role. Keep live notices
+ * outside live regions to avoid duplicate announcements. `open` controls `Notice.Detail`,
+ * not dismissal. Renders `data-semantic`, `data-active`, `data-live`, `data-closing`, and
+ * `data-open` or `data-closed` for the detail.
  */
 export function NoticeRoot({
   ref,
@@ -228,10 +211,8 @@ const signs = (
 export interface NoticeIconProps extends useRender.ComponentProps<'span'> {}
 
 /**
- * The sign before the title, hidden from screen readers: the title tells it. Without children,
- * the sign of the Root's `semantic` (information, warning or error), which cross-fades when it
- * changes. Pass an icon as its child to show another, such as `SyncIcon` while a request tries
- * again. Renders a `span`.
+ * Shows the icon for `semantic` and cross-fades when it changes. Pass a child to override it.
+ * Renders a `span` hidden from screen readers. Describe the event in the title.
  */
 export function NoticeIcon({ref, render, children, ...props}: NoticeIconProps) {
   return useRender({
@@ -248,8 +229,8 @@ export function NoticeIcon({ref, render, children, ...props}: NoticeIconProps) {
 export interface NoticeTitleProps extends useRender.ComponentProps<'div'> {}
 
 /**
- * What happened, in a few words, such as "Overloaded". Wraps onto more lines and is never cut
- * short. Use `Notice.Trigger` instead when the notice has a `Notice.Detail`. Renders a `div`.
+ * A short explanation of what happened. Wraps without truncating. Renders a `div`.
+ * Use `Notice.Trigger` instead if you include `Notice.Detail`.
  */
 export function NoticeTitle({ref, render, ...props}: NoticeTitleProps) {
   return useRender({
@@ -263,10 +244,8 @@ export function NoticeTitle({ref, render, ...props}: NoticeTitleProps) {
 export interface NoticeTriggerProps extends BaseCollapsible.Trigger.Props {}
 
 /**
- * The title as a button that opens and closes the `Notice.Detail`, with an arrow after its last
- * word that turns while the Detail is open. Use it instead of `Notice.Title`. Renders a `div` that
- * lays out the title, holding a Base UI `Collapsible.Trigger`: a `button` that gets your props,
- * `ref` and `render`.
+ * Replaces `Notice.Title` with a button that toggles `Notice.Detail`. The arrow follows the last
+ * word and rotates on open. A `div` wraps the button. Props, `ref`, and `render` go to the button.
  */
 export function NoticeTrigger({className, children, ...props}: NoticeTriggerProps) {
   return (
@@ -288,9 +267,8 @@ export function NoticeTrigger({className, children, ...props}: NoticeTriggerProp
 export interface NoticeActionsProps extends useRender.ComponentProps<'div'> {}
 
 /**
- * Holds one or two `Notice.Action`s at the end of the title's first line. When less than
- * `semantic.dimension.size.minWidth.notice.title` is left for the title beside them, they move to
- * a row below it, lined up with its words. Renders a `div`.
+ * Groups one or two `Notice.Action` buttons. They move below the title if it would have less
+ * than `semantic.dimension.size.minWidth.notice.title` available. Renders a `div`.
  */
 export function NoticeActions({ref, render, ...props}: NoticeActionsProps) {
   return useRender({
@@ -304,9 +282,8 @@ export function NoticeActions({ref, render, ...props}: NoticeActionsProps) {
 export interface NoticeActionProps extends BaseButton.Props {}
 
 /**
- * Something a person can do about the event, such as Try again: a text button in the notice's
- * colors that fills under the pointer and while pressed. Renders a `button` with `type="button"`
- * and `data-touch-press` while a finger is on it.
+ * Text button for an action such as retrying. Handle it in `onClick`. Renders a `button` with
+ * `type="button"` and `data-touch-press` during a touch press.
  */
 export function NoticeAction({ref, type = 'button', className, ...props}: NoticeActionProps) {
   const touchPress = useTouchPress({fill: 'root'});
@@ -327,9 +304,9 @@ export interface NoticeCountProps extends useRender.ComponentProps<'span'> {
 }
 
 /**
- * How long until something happens, such as "Trying again in 8s", in place of the Actions, in
- * tabular figures. Announced when it appears on a mounted notice and when the Root's `active`
- * turns on or off, never as its number changes. Renders a `span`.
+ * Countdown text in tabular numbers instead of `Notice.Actions`. Update the text yourself.
+ * A live notice announces the count when it appears and when `active` changes, not on every
+ * tick. Renders a `span`.
  */
 export function NoticeCount({ref = null, render, ...props}: NoticeCountProps) {
   const {state, meta} = useNoticeContext('Notice.Count');
@@ -359,10 +336,9 @@ export interface NoticeProgressProps extends useRender.ComponentProps<'span'> {
 }
 
 /**
- * A shade that grows across the fill from `start` to `end`, behind the content, hidden from
- * screen readers. Mounted during the wait, such as after a page opens, it starts at the share
- * that's over. Fades out when the Root turns `active`. Draws nothing when `end` isn't after
- * `start`, when a person prefers reduced motion, and in forced colors. Renders a `span`.
+ * Shades the elapsed fraction of the wait between `start` and `end`. Fades out when `active`.
+ * Hidden if `end` is at or before `start`, with reduced motion, or in forced colors. Renders
+ * a `span` hidden from screen readers.
  */
 export function NoticeProgress({ref = null, render, start, end, ...props}: NoticeProgressProps) {
   const shade = useRef<HTMLSpanElement>(null);
@@ -390,10 +366,9 @@ export function NoticeProgress({ref = null, render, start, end, ...props}: Notic
 export interface NoticeCloseProps extends BaseButton.Props {}
 
 /**
- * Closes the notice: it fades out, its space closes, then the Root calls `onClose`. Give the Root
- * an `onClose` that stops rendering the notice: Close only hides it. Sits at the end of the first
- * line. Named "Close" unless you set `aria-label`. Renders a `button` with
- * `type="button"` and `data-touch-press` while a finger is on it.
+ * Hides the notice, then calls `Root`'s `onClose`. Remove the notice and restore focus there.
+ * Renders a `button` with `type="button"` and `data-touch-press` during a touch press.
+ * Set `aria-label` to replace the default name, "Close".
  */
 export function NoticeClose({
   ref,
@@ -426,10 +401,8 @@ export function NoticeClose({
 export interface NoticeDetailProps extends BaseCollapsible.Panel.Props {}
 
 /**
- * More about the event below the title, such as its cause and an error code, in smaller,
- * secondary text and lined up with the title. Opened by `Notice.Trigger`; grows and shrinks, and
- * isn't in the page while closed. Put paragraphs in it, and codes in `code`. Renders a Base UI
- * `Collapsible.Panel` holding a `div`.
+ * Extra information below the title. Use `Notice.Trigger` to toggle it. Put error codes in
+ * `code`. Renders a `Collapsible.Panel` with a `div` inside. Unmounts when closed by default.
  */
 export function NoticeDetail({className, children, ...props}: NoticeDetailProps) {
   return (

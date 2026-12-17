@@ -4,7 +4,7 @@ category: content
 
 # Mention
 
-A person or an agent named in text, such as `@ann`, in a message or a composer's prompt. For a file or a quotation, use a [Chip](/components/chip/).
+Use Mention for a person or agent named in a message or composer prompt, such as `@ann`. For files or quotations, use [Chip](/components/chip/).
 
 <Demo example="./examples/demo.tsx" />
 
@@ -16,17 +16,17 @@ import {Mention} from '@earendil-works/elanor-react';
 <Mention>@ann</Mention>;
 ```
 
-Mention renders a `<span>` with the text you pass, as it's written, `@` included. It's as tall as its text and centred in the line, as a compact [Chip](/components/chip/) is, so mentions and chips stand on a line alike. People and agents look the same. Say which one it is in a tooltip.
+Mention renders a `span` with the exact text you pass. Include the `@` yourself. It aligns with compact [chips](/components/chip/) on the same line. People and agents look the same, so identify them in a tooltip and in accessible text.
 
-Mention doesn't look up people, check that they're in the conversation, or open a profile: find the person yourself, and render the name as plain text when no one has that name.
+Mention doesn't look up people, check conversation membership, or open profiles. Resolve the name yourself. If it doesn't match anyone, render plain text.
 
 ## Long names
 
-A mention stays on one line, at most three quarters of its container wide, and an ellipsis cuts a longer name. Show the whole name and who it is in a [Tooltip](/components/tooltip/), with `Tooltip.Trigger render={<Mention />}`.
+A mention occupies one line and at most 75% of its container. Longer names end in an ellipsis. Use `render={<Mention />}` on [`Tooltip.Trigger`](/components/tooltip/) to show the full name and identity.
 
 <Demo example="./examples/long-name.tsx" />
 
-In a long list, such as a transcript, share one tooltip between the mentions instead of giving each a `Tooltip.Root`: create a handle with `Tooltip.createHandle()`, pass it and the tooltip's text to each trigger, and render one `Tooltip.Root` with that handle.
+For long transcripts, share one tooltip. Create a handle with `Tooltip.createHandle()`. Give each trigger the same `handle` and pass its tooltip text as `payload`. Render one `Tooltip.Root` with the same handle.
 
 ```tsx
 const mentionTooltip = Tooltip.createHandle<string>();
@@ -48,10 +48,10 @@ const mentionTooltip = Tooltip.createHandle<string>();
 
 ## Screen readers
 
-A tooltip opens for a pointer only, so it doesn't reach a person using a keyboard or a screen reader. In a composer's prompt, say who or what the mention is in Root's `getChipDescription`, such as "person" or "agent". In a sent message, add it to the mention as visually hidden text, such as ", person", as the long name example does.
+The default `span` isn't focusable. Don't rely on the tooltip to identify a person or agent. In the composer, return "person" or "agent" from `Composer.Root`'s `getChipDescription`. In a sent message, include visually hidden text such as ", person" inside the mention, as in the long name example.
 
-Presence, such as "in the session now", changes without an edit, so don't put it in `getChipDescription`: the prompt reads that only when it places the mention. Mention doesn't track presence. To let screen readers hear it, keep visually hidden text in the mention up to date yourself, and announce joins and leaves with [`announce`](/components/announce/) from your presence code.
+Mention doesn't track presence. Don't put changing information such as "in the session now" in `getChipDescription`. The composer reads it only when inserting the mention. Update visually hidden text yourself and use [`announce`](/components/announce/) to announce joins and departures.
 
 ## In the composer
 
-Render a mention in `Composer.Root`'s `renderChip`, so it's one character of the text: Backspace turns it back into its text with `chipDeletion` `revert`, and the caret moves past it in one press with `chipSelectable` `false`. See [Composer › Mentions](/components/composer/#mentions).
+Render `Mention` in `Composer.Root`'s `renderChip` so the prompt treats it as one character. Set `chipDeletion="revert"` to turn a mention back into plain text on Backspace. Set `chipSelectable={false}` to move past it in one keypress. See [Composer › Mentions](/components/composer/#mentions).

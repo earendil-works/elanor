@@ -53,7 +53,7 @@ import type {ImageViewerZoomOption} from './zoom.ts';
 
 import styles from './image-viewer.module.css';
 
-/** Base UI Dialog's reasons, plus `swipe` for a swipe down. */
+/** Base UI Dialog's reasons, plus `swipe` for a vertical swipe. */
 export type ImageViewerRootChangeEventReason = DialogRootChangeEventReason | 'swipe';
 export type ImageViewerRootChangeEventDetails =
   BaseUIChangeEventDetails<ImageViewerRootChangeEventReason>;
@@ -86,34 +86,33 @@ export interface ImageViewerRootProps<Item extends ImageViewerItem = ImageViewer
   /** From `ImageViewer.createHandle()`. Triggers and your code open the viewer through it. */
   readonly handle: ImageViewerHandle<Item>;
   /**
-   * Whether the viewer is open, for apps that decide it themselves, such as from their history.
-   * A Trigger then only asks through `onOpenChange`.
+   * Controls whether the viewer is open. Supply pictures through a trigger or `handle.open()`.
    */
   readonly open?: boolean | undefined;
-  /** Called when a Trigger, your code or the reader opens or closes the viewer. */
+  /** Called when a trigger, your code, or a person requests a change to `open`. */
   readonly onOpenChange?:
     | ((open: boolean, details: ImageViewerRootChangeEventDetails) => void)
     | undefined;
-  /** The index of the picture shown, if you control it. Clamped to the pictures. */
+  /** Zero-based index of the current picture. Root clamps it to the available range. */
   readonly index?: number | undefined;
   /**
-   * Called when the viewer opens and before each step. `eventDetails.cancel()` stops a step: the
-   * picture stays, and a swipe springs back.
+   * Reports the initial index, each requested step, and corrections to an out-of-range `index`.
+   * Call `eventDetails.cancel()` to prevent a step.
    */
   readonly onIndexChange?:
     | ((index: number, eventDetails: ImageViewerRootIndexChangeEventDetails) => void)
     | undefined;
   /**
-   * Where the focus goes on close when neither the current picture's Trigger nor the opener is in
-   * the page, such as in a virtualized list. Returning `null` leaves it to Base UI.
+   * Return a focus target for when both the current thumbnail and opener are gone.
+   * Return `null` to let Base UI choose.
    */
   readonly finalFocus?: (() => HTMLElement | null) | undefined;
   readonly children?: ReactNode;
 }
 
 /**
- * Holds whether the viewer is open, its pictures and the one shown. Use one, outside any list
- * whose rows unmount, with a `Popup` inside. Renders no element and never touches the history.
+ * Tracks the pictures, current index, and open state. Render one `Root` outside the list
+ * with a `Popup` inside. Renders no element and does not change browser history.
  */
 export function ImageViewerRoot<Item extends ImageViewerItem>({
   handle,
@@ -235,17 +234,16 @@ export interface ImageViewerTriggerProps<
 > extends useRender.ComponentProps<'button'> {
   /** The handle of the Root to open. */
   readonly handle: ImageViewerHandle<Item>;
-  /** All the pictures to step through, such as all of a message's. */
+  /** All pictures to browse, including those without visible thumbnails. */
   readonly pictures: readonly Item[];
-  /** The picture to open on. */
+  /** Zero-based index of the picture to show first. */
   readonly index: number;
 }
 
 /**
- * Opens the viewer on `pictures[index]`, growing from this element; use it as an
- * `ImageGrid.Item`'s `render`. Subscribes to nothing, so many stay cheap. Registers itself, so the
- * viewer can close into the current picture's thumbnail. Renders a `button` with
- * `type="button"` and `aria-haspopup="dialog"`.
+ * Opens `pictures[index]` and registers the thumbnail for the closing animation and focus return.
+ * Pass it to `ImageGrid.Item` as `render`. Renders a `button` with `type="button"` and
+ * `aria-haspopup="dialog"`.
  */
 export function ImageViewerTrigger<Item extends ImageViewerItem>({
   ref = null,
@@ -292,13 +290,13 @@ export function ImageViewerTrigger<Item extends ImageViewerItem>({
 
 export interface ImageViewerPopupProps extends Omit<BaseDialog.Popup.Props, 'finalFocus'> {
   /**
-   * Names a picture without `alt`, and starts the announcement of each step. Defaults to
-   * "Image 2 of 5".
+   * Formats the position, such as "Image 2 of 5", from a zero-based index and count.
+   * Starts each announcement and names the dialog when `alt` is empty.
    */
   readonly label?: ((index: number, count: number) => string) | undefined;
   /**
-   * `{}` lets a person zoom with the mouse, the trackpad, the keyboard and the `Zoom` buttons,
-   * from half the fitted size to `max`. Defaults to `"off"`: only a touch screen's pinch zooms.
+   * Defaults to `"off"` for touch gestures only. Pass `{}` for mouse, trackpad, keyboard, and
+   * button zoom. Set `max` as a multiple of the fitted size.
    */
   readonly zoom?: ImageViewerZoomOption | undefined;
 }
@@ -328,12 +326,9 @@ const panKeys = new Map<string, readonly [-1 | 0 | 1, -1 | 0 | 1]>([
 ]);
 
 /**
- * The full-screen dialog on the dark stage, holding the `Picture` and the controls. Named by the
- * picture's `alt`, else by `label`. Opens with the focus on Close, unless you pass
- * `initialFocus`. ← and → step (flipped in right-to-left text), Escape closes,
- * and focus returns to the current picture's thumbnail, else to the opener. Announces each step.
- * With `zoom` on, + and − zoom, 0 zooms back to fit, and the arrow keys pan a zoomed picture.
- * Renders a `div`.
+ * Full-screen modal dialog for `Picture` and the controls. Uses `alt` or `label` as its name.
+ * Focus starts on `Close` unless you pass `initialFocus`. Escape closes the viewer. Arrow keys
+ * change pictures or pan a zoomed picture. Renders a `div`.
  */
 export function ImageViewerPopup({
   ref,
@@ -468,22 +463,17 @@ export interface ImageViewerPictureProps<
   Item extends ImageViewerItem = ImageViewerItem,
 > extends Omit<useRender.ComponentProps<'div'>, 'children'> {
   /**
-   * Draws an item in place of its `img`, such as a diagram's live SVG: called for the current
-   * item and its neighbours. Fill the box it's given, which has the item's aspect ratio and is
-   * an image named by its `alt`. Return `undefined` or `null` for the default `img`.
+   * Renders the current item and its neighbors. Fill the box sized by `width` and `height`.
+   * Set `alt` to name the drawing. Return `undefined` or `null` for the default `img`.
    */
   readonly renderItem?: ((item: Item) => ReactNode) | undefined;
 }
 
 /**
- * The picture area: the current picture and its neighbours, as large as the stage allows but
- * never larger than the picture. Takes the touch gestures: swipe sideways to step, down or up to
- * close, pinch or double-tap to zoom. A tap or click beside the picture closes. With Popup's
- * `zoom` on, Ctrl or ⌘ with the wheel and a trackpad's pinch zoom at the pointer, a double click
- * zooms, and the wheel or a drag pans a zoomed picture. Each `img`, or what `renderItem` drew, has
- * `data-image-viewer-picture`. Renders a `div`, with `data-zoomed` while zoomed. For the picture's
- * menu, render Picture as the `ContextMenu.Trigger` (`render={<ImageViewer.Picture />}`), so a
- * long press doesn't move the picture and Escape closes only the menu.
+ * Fits the current picture without enlarging it. Handles swipes, zoom, and clicks outside the
+ * picture. Renders a `div` with `data-zoomed` while zoomed. Each image or custom drawing has
+ * `data-image-viewer-picture`. For a context menu, pass this part to `ContextMenu.Trigger`
+ * as `render` so a long press leaves the picture in place and Escape closes only the menu.
  */
 export function ImageViewerPicture<Item extends ImageViewerItem>({
   ref = null,
@@ -680,7 +670,7 @@ function Slot({picture, drawn, offset, placeholder, slotRef, zoomRef, flightRef}
 }
 
 export interface ImageViewerCountProps extends Omit<useRender.ComponentProps<'span'>, 'children'> {
-  /** Formats where the picture is. Defaults to "2 of 5". */
+  /** Formats a zero-based index and count as a position, such as "2 of 5". */
   readonly children?: ((index: number, count: number) => ReactNode) | undefined;
 }
 
@@ -801,8 +791,8 @@ export interface ImageViewerCurrent<Item extends ImageViewerItem = ImageViewerIt
 }
 
 /**
- * The picture shown, for your own parts inside the Popup, such as a menu's "Add to message".
- * Pass the handle's picture type as `Item`.
+ * Returns the current `picture`, `index`, and `count` inside `Popup`. Use the same `Item`
+ * type as the handle to access your own fields.
  */
 export function usePicture<
   Item extends ImageViewerItem = ImageViewerItem,

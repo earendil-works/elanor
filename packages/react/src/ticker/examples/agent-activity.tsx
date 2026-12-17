@@ -55,7 +55,7 @@ function format(ms: number): string {
   return `${Math.floor(seconds / 60)}m ${String(seconds % 60).padStart(2, '0')}s`;
 }
 
-// One interval writes every running clock's text, so a second costs no React render.
+// One interval updates all clocks without a React render each second.
 const clocks = new Map<HTMLElement, number>();
 let interval: ReturnType<typeof setInterval> | undefined;
 function tick() {
@@ -81,8 +81,8 @@ function Elapsed({from, to}: {readonly from: number; readonly to?: number | unde
   return <span ref={ref}>{to === undefined ? null : format(to - from)}</span>;
 }
 
-// Demo only: a thought streams in from your model. This writes it in at about 300 characters a
-// second, so Detail grows a line at a time; with reduced motion it shows whole.
+// Demo only: this simulates a stream at 300 characters per second unless motion is reduced.
+// Render the text from your model instead.
 const CHUNK = 6;
 const CHUNK_MS = 20;
 
@@ -136,7 +136,7 @@ export default function TickerAgentActivity() {
   return (
     <div className={styles.chat}>
       <div className={styles.toolbar}>
-        {/* Demo only: your agent's events change the run, not buttons. */}
+        {/* Demo only: update the run from agent events instead of buttons. */}
         <div className={styles.controls}>
           <Button
             hierarchy="secondary"
@@ -190,12 +190,12 @@ export default function TickerAgentActivity() {
             Start a run
           </Button>
         </div>
-        {/* Demo only: your steps view opens beside the transcript, at the step in front. */}
+        {/* Demo only: open your steps view at the visible step instead. */}
         <p className={styles.steps}>
           {shown === undefined ? 'Steps view closed' : `Steps view open at "${shown}"`}
         </p>
       </div>
-      {/* Demo only: a fixed transcript area; yours scrolls and keeps the reader's place. */}
+      {/* Demo only: let your transcript scroll and preserve the reader's position. */}
       <div className={styles.transcript}>
         {/* One Root per run, keyed by it, so its start and end are announced. */}
         <Ticker.Root key={run.id} active={!done}>

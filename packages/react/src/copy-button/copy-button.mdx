@@ -16,7 +16,9 @@ import {CopyButton} from '@earendil-works/elanor-react';
 <CopyButton value="workspace-2048" aria-label="Copy workspace ID" />;
 ```
 
-Name the button after what it copies. On success, the icon changes to a check for two seconds. If copying fails, it changes to a red error icon until the next press. Screen readers hear `copiedLabel` or `errorLabel`. Clipboard access requires HTTPS or localhost.
+Clipboard access requires HTTPS or localhost. Set `aria-label` to name what the button copies. The icon-only button defaults to "Copy".
+
+On success, the icon changes to a check for two seconds. If copying fails, a red error icon stays until the next press. Screen readers announce `copiedLabel` or `errorLabel`. Use `onCopySuccess` and `onCopyError` to handle the result in your code.
 
 The icon-only button shows its name as a native `title`, which works on static pages too. For a styled hint in React, wrap it in a [Tooltip](/components/tooltip/) and pass `title=""`:
 
@@ -55,7 +57,7 @@ When the value depends on the page, such as an absolute URL, pass a function to 
 
 ## Static pages
 
-On [static pages](/application-setup/#static-pages), its behavior, `createCopyButton`, copies instead. The button carries what it needs: `data-elanor="copy-button"` and its value, labels, and state as attributes. Bind it once the page has loaded:
+On [static pages](/application-setup/#static-pages), bind `createCopyButton` after the page loads. The server renders `data-elanor="copy-button"` and stores the value, labels, and state in attributes:
 
 ```ts
 import {createCopyButton, enhance} from '@earendil-works/elanor-react';
@@ -63,4 +65,6 @@ import {createCopyButton, enhance} from '@earendil-works/elanor-react';
 enhance({'copy-button': createCopyButton});
 ```
 
-It copies, confirms, and announces like the React component, through [announce](/components/announce/). A function `value` only runs with React, so on static pages pass a string. The server-rendered button repeats the value in an attribute. Once React hydrates it, the attributes go away and the static behavior stops, so pages with both static buttons and hydrated ones can call `enhance` on the whole document.
+Pass a string to `value` on static pages. A function only runs with React. For an absolute URL, you can supply `data-elanor-copy-link` with a relative link instead of relying on the function.
+
+The behavior confirms the copy and announces the result through [announce](/components/announce/). When React hydrates the button, it removes the behavior attributes and the static behavior stops. You can call `enhance` on the whole document even if React hydrates some buttons.

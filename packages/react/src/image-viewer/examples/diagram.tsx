@@ -27,7 +27,7 @@ const drawing = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 240" f
 </svg>`;
 
 const diagram: ImageViewerItem = {
-  // The file Download saves and draws as a PNG, at its own size.
+  // Download saves this SVG or draws a PNG at twice these dimensions.
   src: `data:image/svg+xml,${encodeURIComponent(drawing.replace('<svg ', '<svg width="640" height="240" '))}`,
   filename: 'sign-in-flow.svg',
   alt: 'A request goes to a sign-in check: signed in, it gets the answer, else the sign-in page.',
@@ -52,7 +52,7 @@ export default function ImageViewerDiagram() {
       <ImageViewer.Root handle={viewer}>
         <ImageViewer.Popup zoom={{}}>
           <ImageViewer.Picture
-            // Demo only: `drawing` is this file's own. Insert only a drawing that's been checked.
+            // Demo only: this SVG is a constant. Sanitize external SVG before inserting it.
             renderItem={() => <div dangerouslySetInnerHTML={{__html: drawing}} />}
           />
           <ImageViewer.Actions>

@@ -18,7 +18,7 @@ export default function FormServerErrors() {
         <Form
           errors={errors}
           onFormSubmit={(values) => {
-            // Stands in for a server response.
+            // Demo only: replace this check with errors from your server.
             setErrors(
               values.email === 'alex@example.com'
                 ? {email: 'This email already has an account.'}

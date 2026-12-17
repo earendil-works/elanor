@@ -28,7 +28,7 @@ export interface SideNavigationRootProps extends HTMLAttributes<HTMLElement> {
   readonly ref?: Ref<HTMLElement> | undefined;
   /**
    * `compact` shows only each link's icon or `compactContent`, with the label in a tooltip.
-   * Every link then needs one of them.
+   * Give every link `iconStart`, `iconEnd`, or `compactContent` and text or an `aria-label`.
    */
   readonly variant?: SideNavigationVariant;
 }

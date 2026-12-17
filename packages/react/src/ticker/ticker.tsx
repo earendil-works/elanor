@@ -68,32 +68,25 @@ export interface TickerRootState {
 
 export interface TickerRootProps extends useRender.ComponentProps<'div', TickerRootState> {
   /**
-   * Whether the newest item is still going on, such as a step an agent runs. Its item breathes
-   * while it is. Set it to `false` on the same Ticker when it's over, in the update that renders
-   * its last item, such as a summary.
+   * Marks work in progress. Set to `false` in the update that renders the final item
+   * so screen readers announce it.
    */
   readonly active?: boolean | undefined;
   /**
-   * Whether new items arrive while the person watches. With `false`, such as for history or a
-   * conversation opened again, new items take their place at once, without rolling.
+   * Set to `false` when loading history so items appear without rolling.
    */
   readonly live?: boolean | undefined;
   /**
-   * Called when the item in front changes: when a person turns the Ticker, and when a new item
-   * rolls in. Not on mount, and not when new items take their place at once.
+   * Reports the visible item after a gesture or when a new item rolls in.
+   * Doesn't run on mount or for instant updates.
    */
   readonly onValueChange?: ((value: string, details: TickerValueChangeDetails) => void) | undefined;
 }
 
 /**
- * A line whose newest item rolls in from below, such as the step an agent is on, and that a
- * person can turn back. Holds a `Ticker.Line` and, below it, an optional `Ticker.Detail`. Renders
- * a `div` with `data-active`.
- *
- * Ticker announces the newest item's words politely, without a trailing "…": when it mounts
- * active, and when `active` changes. It says nothing when it mounts inactive or while the page hydrates,
- * when only its items change, or when it unmounts. Keep one element, with the same `key`, for a
- * whole run. Don't put it in a live region, such as a `role="log"`.
+ * Holds `Ticker.Line` and optional `Ticker.Detail`. Renders a `div` with `data-active`.
+ * Keep the same `key` throughout a run. Ticker announces the newest item when it mounts
+ * active after hydration and when `active` changes. Don't nest it in a live region.
  */
 export function TickerRoot({
   ref = null,
@@ -176,16 +169,9 @@ export interface TickerLineProps extends Omit<
 let warnedViewport = false;
 
 /**
- * The line a person turns, `semantic.dimension.size.large` tall: by dragging, with the wheel, and
- * with ↑ and ↓ when it has focus. Holds a `Ticker.Viewport` as a direct child, then an optional
- * `Ticker.End`. Renders a `div` with `data-value`, `data-active` and `data-turnable`.
- *
- * A `div` can't take focus, so only a pointer turns it. To make it pressable and focusable,
- * render your `button` with `render`: its state's `value` is the item in front, so your click
- * handler knows which one the person pressed. Where turning back matters, have it open every
- * item, such as your steps view. The line shows a fill under the pointer and while pressed or
- * `aria-expanded`, `semantic.dimension.space.padding.xLarge` past each end: leave that room around
- * it. It drops the click that ends a drag.
+ * Put `Ticker.Viewport` directly inside, followed by optional `Ticker.End`. Renders a `div`
+ * with `data-value`, `data-active`, and `data-turnable`. Use `render` to return a button for
+ * keyboard access. Its state includes the visible item's `value`. A drag suppresses the click.
  */
 export function TickerLine({ref = null, render, className, children, ...props}: TickerLineProps) {
   const {state, meta} = useTickerContext('Ticker.Line');
@@ -234,16 +220,8 @@ export function TickerLine({ref = null, render, className, children, ...props}: 
 export interface TickerViewportProps extends useRender.ComponentProps<'span'> {}
 
 /**
- * Shows the item in front; the ones before and after fade out at the line's edges. Holds the
- * `Ticker.Item`s, oldest first: the last is the newest. Must be a direct child of `Ticker.Line`.
- * Renders a `span`.
- *
- * A new item rolls in from below, and two at once roll in slower. It takes its place at once,
- * without rolling, when the Root isn't `live`, the page is hidden, the person prefers reduced
- * motion, or more than two arrive at once. When the newest item's `value` changes, the old one
- * rolls out above the new one and then leaves, so a placeholder such as "Working…" isn't turned
- * back to. A Ticker that hasn't been active renders only its newest item until a person points
- * at, presses or focuses the line.
+ * Shows the visible item and fades its neighbors at the edges. Put this `span` directly
+ * inside `Ticker.Line` and list `Ticker.Item` children oldest first.
  */
 export function TickerViewport({ref, render, children, ...props}: TickerViewportProps) {
   const {state, actions, meta} = useTickerContext('Ticker.Viewport');
@@ -350,9 +328,8 @@ export interface TickerItemProps extends useRender.ComponentProps<'span'> {
 }
 
 /**
- * One item: an optional icon, then its words, on one line that ends in an ellipsis. The newest
- * gets `data-current` and breathes while the Root is `active`, unless it's `negative`. Screen
- * readers read only the item in front, as the line's name. Renders a `span` with `data-semantic`.
+ * Renders a `span` with `data-semantic`. The newest item gets `data-current` and pulses
+ * when Root is active unless its semantic is `negative`. Only the visible item names the line.
  */
 export function TickerItem({ref, render, value, semantic = 'neutral', ...props}: TickerItemProps) {
   const items = useTickerItemsContext();
@@ -371,9 +348,8 @@ export function TickerItem({ref, render, value, semantic = 'neutral', ...props}:
 export interface TickerEndProps extends useRender.ComponentProps<'span'> {}
 
 /**
- * Small things at the line's end, such as the time a run took and a chevron, in the secondary
- * color and with tabular figures. Ticker doesn't format time: write it here, and hide it from
- * screen readers with `aria-hidden` when the item names the line. Renders a `span`.
+ * A `span` for elapsed time or a chevron. Format the time yourself. Set `aria-hidden`
+ * when the item names the line so the name doesn't change every second.
  */
 export function TickerEnd({ref, render, ...props}: TickerEndProps) {
   return useRender({
@@ -390,10 +366,8 @@ export interface TickerDetailProps extends Omit<ScrollAreaRootProps, 'children'>
 }
 
 /**
- * A few lines below the line about what goes on, such as an agent's newest thought. Grows a line
- * at a time up to five, then scrolls, its last line fading while there's more. Hidden from screen
- * readers. Fades in when it appears after the Ticker mounted. Renders a
- * [ScrollArea](/components/scroll-area/).
+ * Supporting text below the line. Renders a [ScrollArea](/components/scroll-area/) that grows
+ * to five lines. Screen readers skip it. Keep essential information and controls outside.
  */
 export function TickerDetail({ref, className, children, ...props}: TickerDetailProps) {
   const {meta} = useTickerContext('Ticker.Detail');

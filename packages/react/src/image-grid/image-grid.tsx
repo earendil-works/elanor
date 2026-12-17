@@ -11,9 +11,9 @@ import styles from './image-grid.module.css';
 export interface ImageGridRootProps extends useRender.ComponentProps<'div'> {}
 
 /**
- * The frame of the thumbnails, in two columns, `semantic.dimension.size.maxWidth.imageGrid` wide or
- * as wide as a narrower container. Lays out its Items by their count: one at its own shape, two side
- * by side, three with the first two rows tall, more in rows of two. Renders a `div`.
+ * A `div` that arranges thumbnails by item count. One picture fills the width. Two or more
+ * use two columns. With three, the first spans both rows. The width stops at
+ * `semantic.dimension.size.maxWidth.imageGrid`.
  */
 export function ImageGridRoot({ref, render, ...props}: ImageGridRootProps) {
   return useRender({
@@ -37,12 +37,10 @@ export interface ImageGridItemProps extends useRender.ComponentProps<
 const brokenIcon = <BrokenImageIcon className={styles.broken} />;
 
 /**
- * One cell, with an `ImageGrid.Image` and an optional `ImageGrid.Overlay`. Renders a `button` with
- * `type="button"`; use `render` for a dialog trigger, an `a` with an `href`, or a `div` when there's
- * nothing to press, and set `type="button"` on a `button` of yours. Buttons, links and
- * `role="button"` show the shade on hover and press. Named by its content, the Image's `alt` and the
- * Overlay's text, unless you set `aria-label`. Renders `data-image-grid-item`, and `data-status`
- * (`loading`, `loaded` or `error`) once its Image reports.
+ * A `button` with `type="button"`. Use `render` for a dialog trigger, a link, or a noninteractive
+ * `div`. Set `type="button"` yourself on a custom button. The image's `alt` and overlay text
+ * name the item unless you set `aria-label`. Renders `data-image-grid-item` and, after the
+ * first image check, `data-status` (`loading`, `loaded`, or `error`).
  */
 export function ImageGridItem({ref, render, children, ...props}: ImageGridItemProps) {
   const [status, setStatus] = useState<ImageGridStatus>();
@@ -79,11 +77,9 @@ export interface ImageGridImageProps extends ImgHTMLAttributes<HTMLImageElement>
 }
 
 /**
- * The picture, cropped to fill its cell. Renders an `img` and reports to its Item whether it's
- * loading, loaded or failed. Decodes off the main thread and isn't draggable unless you pass
- * `decoding` or `draggable`. Pass `width` and `height`, so one picture has its shape before it loads.
- * In a `picture`, a change to a `source` doesn't check the status again: change `src`, `srcSet` or
- * `sizes` with it.
+ * An `img` that fills the cell and reports load status to `ImageGrid.Item`. Defaults to
+ * `decoding="async"` and `draggable={false}`. Pass `width` and `height` to reserve space.
+ * If you change a `picture` source, also change `src`, `srcSet`, or `sizes` to recheck status.
  */
 export function ImageGridImage({ref, alt, ...props}: ImageGridImageProps) {
   const setStatus = useImageGridItemContext('ImageGrid.Image');

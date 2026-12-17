@@ -17,13 +17,13 @@ export interface MessageRootState {
 }
 
 export interface MessageRootProps extends useRender.ComponentProps<'article', MessageRootState> {
-  /** `end` for the reader's own messages, `start` for the rest. Actions and Footer follow it. */
+  /** Defaults to `start`. Use `end` for the current person's messages. */
   readonly align?: MessageAlign | undefined;
-  /** The message isn't part of the conversation yet: the bubble fades. */
+  /** Fades the bubble for queued messages. Defaults to `false`. */
   readonly pending?: boolean | undefined;
   /**
-   * The shown time, formatted by you, such as `"14:32"`. `Message.Time` renders it, and it sizes
-   * the room the text keeps for Info.
+   * Formatted time, such as `"14:32"`. `Message.Time` displays it and `Message.Text` reserves
+   * space for it on the last line.
    */
   readonly time?: string | undefined;
 }
@@ -33,11 +33,10 @@ function cssString(text: string): string {
 }
 
 /**
- * One message, filling its row: a `Message.Bubble` with `Message.Actions` beside it and a
- * `Message.Footer` below, and nothing else; or content without a bubble, such as an answer, with
- * a Footer. Renders an `article` announced as "{name}, message": the name is your `aria-label`,
- * else the `Message.Sender`'s text. `aria-roledescription` defaults to "message"; pass one in the
- * reader's language. Renders `data-align`, `data-pending`, and `data-time` while it has a `time`.
+ * An `article` for one message. Use `Message.Bubble` for prompts or render replies directly.
+ * `Message.Sender` names the article unless you set `aria-label` or `aria-labelledby`.
+ * Translate the default `aria-roledescription`, "message". Renders `data-align`,
+ * `data-pending` when pending, and `data-time` when you supply `time`.
  */
 export function MessageRoot({
   ref,
@@ -76,12 +75,10 @@ export function MessageRoot({
 export interface MessageBubbleProps extends useRender.ComponentProps<'div'> {}
 
 /**
- * The message's frame: as wide as its content, at most 85% of the row and
- * `semantic.dimension.size.maxWidth.content.small`. Prose inside takes the UI typeface, and a
- * `Skeleton` inside shows on its fill. Renders a `div`; render it as a `ContextMenu.Trigger` for
- * the message's menu. On touch screens it gives under a finger (`data-touch-press`) and grows
- * while its menu is open (`data-popup-open`). A press on a button or link inside it, such as a
- * chip, a thumbnail or a link, is that control's: the bubble stays still.
+ * Fits its content up to 85% of the row and `semantic.dimension.size.maxWidth.content.small`.
+ * Prose uses the UI typeface. Renders a `div`. Pass it to `ContextMenu.Trigger` as `render`
+ * for a message menu. Touch presses set `data-touch-press` and an open menu sets
+ * `data-popup-open`. Presses on nested controls leave the bubble still.
  */
 export function MessageBubble({ref, render, ...props}: MessageBubbleProps) {
   const touchPress = useTouchPress({fill: 'root'});
@@ -115,10 +112,9 @@ export interface MessageSenderProps extends Omit<
 }
 
 /**
- * Who sent the message: one line, cut with an ellipsis, with an optional leading icon. Labels
- * `Message.Root` with an id Root creates; to label it with an element of yours, set
- * `aria-labelledby` on Root. Renders a `div` with `data-color`; use
- * `render={<button type="button" />}` when the name opens something.
+ * Names `Message.Root` using an ID that Root generates. Long names end in an ellipsis.
+ * Renders a `div` with `data-color`. If the name opens something, pass
+ * `render={<button type="button" />}`.
  */
 export function MessageSender({ref, render, color, ...props}: MessageSenderProps) {
   const {senderId} = useMessageContext('Message.Sender');
@@ -149,10 +145,9 @@ export function MessageQuote({ref, render, children, ...props}: MessageQuoteProp
 export interface MessageInfoProps extends useRender.ComponentProps<'div'> {}
 
 /**
- * `Message.Status` and `Message.Time` in the bubble's lower end corner, on the baseline of the
- * text's last line, which keeps room for them; with Show more, on its line. Put it right after
- * `Message.Text`. It takes a line of its own without Root's `time`, with a Time showing children,
- * with other content, or after anything but the text. Renders a `div`.
+ * Put `Message.Status` and `Message.Time` here immediately after `Message.Text`. Renders a
+ * `div` on the last line of text or beside the disclosure button. Uses a separate line without
+ * `Root`'s `time`, with custom `Time` children, or alongside other content.
  */
 export function MessageInfo({ref, render, ...props}: MessageInfoProps) {
   return useRender({
@@ -190,9 +185,8 @@ const clock = (
 );
 
 /**
- * A 12px clock whose long hand turns once per `semantic.transition.spin`, still with reduced
- * motion. Renders a `span` holding the clock and, on top, the hand in an SVG of its own, which
- * turns on the compositor. Decorative: put it in a `Message.Status` with a `label`.
+ * Decorative 12px clock for an unsent message. Put it in `Message.Status` with a `label`.
+ * The hand turns once per `semantic.transition.spin` unless the person prefers reduced motion.
  */
 export function MessagePendingIcon({ref, render, ...props}: MessagePendingIconProps) {
   return useRender({
@@ -218,9 +212,8 @@ function rendersChildren(children: ReactNode): boolean {
 export interface MessageTimeProps extends useRender.ComponentProps<'time'> {}
 
 /**
- * Root's `time`, or your children instead, in tabular numbers. Only Root's `time` sizes the text's
- * room: with children it renders `data-children`, and Info takes a line of its own. Renders a
- * `time`; pass `dateTime`.
+ * Displays `Root`'s `time` in tabular numbers. Pass `dateTime` for the native `time` element.
+ * Children override `time`, set `data-children`, and move `Info` to a separate line.
  */
 export function MessageTime({ref, render, children, ...props}: MessageTimeProps) {
   const {time} = useMessageContext('Message.Time');
@@ -239,9 +232,8 @@ export function MessageTime({ref, render, children, ...props}: MessageTimeProps)
 export interface MessageActionsProps extends useRender.ComponentProps<'div'> {}
 
 /**
- * A row of Icon buttons. In `Message.Root`: beside the bubble, away from its edge; use
- * `density="default"`. In `Message.Footer`: at the line's start, as quiet 16px icons. Renders a
- * `div`.
+ * Groups icon buttons beside the bubble or at the start of `Message.Footer`. Use
+ * `density="default"` beside the bubble. Footer icons are 16px wide. Renders a `div`.
  */
 export function MessageActions({ref, render, ...props}: MessageActionsProps) {
   return useRender({
@@ -255,9 +247,8 @@ export function MessageActions({ref, render, ...props}: MessageActionsProps) {
 export interface MessageFooterProps extends useRender.ComponentProps<'div'> {}
 
 /**
- * A line below the message in the time's style. Under a bubble: a short note at its side. Under
- * content without a bubble: `Message.Actions` at its start, `Message.Time` at its end. Renders a
- * `div`.
+ * Renders a `div` below the message. Use it for a note below a bubble or for `Message.Actions`
+ * and `Message.Time` below a reply.
  */
 export function MessageFooter({ref, render, ...props}: MessageFooterProps) {
   return useRender({
@@ -269,9 +260,9 @@ export function MessageFooter({ref, render, ...props}: MessageFooterProps) {
 }
 
 export interface MessageSkeletonProps extends Omit<MessageBubbleProps, 'children'> {
-  /** As `Message.Root`'s. */
+  /** Aligns the placeholder like `Message.Root`. Defaults to `start`. */
   readonly align?: MessageAlign | undefined;
-  /** The placeholder's lines; the last is shorter. */
+  /** Number of placeholder lines. Defaults to 2. The last line is shorter. */
   readonly lines?: number | undefined;
 }
 

@@ -5,11 +5,10 @@ const focusable =
   'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
 
 /**
- * Runs a server-rendered `TopNavigation.StaticMenu` without React, like the React menu: the
- * trigger opens and closes it, Escape and choosing a link close it, and presses outside leave it
- * open; panels slide to nested ones and back, moving focus to the back button and then to the item
- * that opened the panel; each opening starts at the default panel. Without the behavior, it is a
- * native `popover="auto"` the trigger toggles.
+ * Binds a server-rendered `TopNavigation.StaticMenuPopup` to its triggers. Each opening
+ * starts at `defaultPanel`. Nested panels move focus to the back button and back to the
+ * trigger on return. Escape and plain link clicks close the menu. Outside presses leave it
+ * open. Without the behavior, the trigger toggles a native `popover="auto"`.
  */
 export function createTopNavigationMenu(popup: HTMLElement): Behavior {
   const ownerDocument = popup.ownerDocument;

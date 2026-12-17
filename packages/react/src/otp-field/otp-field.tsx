@@ -42,7 +42,7 @@ export function OTPFieldInput({ref, className, ...props}: OTPFieldInputProps) {
   );
 }
 
-/** Splits the slots into groups, such as 123–456. */
+/** Separates groups of slots without counting toward `length`. */
 export function OTPFieldSeparator({ref, className, ...props}: OTPFieldSeparatorProps) {
   return (
     <BaseOTPField.Separator

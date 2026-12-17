@@ -56,7 +56,7 @@ export function SearchDialogRoot<Payload = unknown>({
 export interface SearchDialogTriggerProps extends Omit<BaseDialog.Trigger.Props, 'children'> {
   /** The trigger's text, such as "Search documentation". */
   readonly children?: ReactNode;
-  /** Keys shown at the end on devices that hover, such as a `KeyboardShortcut`; it binds none. */
+  /** Displays keys on devices that support hover. Bind the shortcut yourself. */
   readonly shortcut?: ReactNode;
 }
 
@@ -101,9 +101,8 @@ export interface SearchDialogPopupProps
 }
 
 /**
- * The dialog, near the top of the window over a backdrop. Its parts are the `Form`, the
- * `Results`, and the `Footer`, in that order. The field is a combobox that controls the results;
- * the first result is selected as results arrive, and the arrow keys move the selection.
+ * Contains `Form`, `Results`, and `Footer`, in that order. Control the query here with
+ * `value` and `onValueChange`. The dialog selects the first result as matches arrive.
  */
 export function SearchDialogPopup({
   ref,
@@ -144,7 +143,7 @@ export interface SearchDialogFormProps extends FormHTMLAttributes<HTMLFormElemen
   readonly ref?: Ref<HTMLFormElement> | undefined;
 }
 
-/** The top row, a search form: holds the `Input` and a `Close`. Without results, Enter submits. */
+/** Holds `Input` and `Close`. Without results, Enter submits the form. */
 export function SearchDialogForm({ref, className, ...props}: SearchDialogFormProps) {
   return <form role="search" {...props} ref={ref} className={classes(styles.form, className)} />;
 }
@@ -168,9 +167,8 @@ function openSelectedResultInNewTab(event: KeyboardEvent<HTMLInputElement>): voi
 }
 
 /**
- * The field: the search icon and the query, without a field's fill or border; the dialog is the
- * field. Focused when the dialog opens. Its type is `text`, because in a `search` field Escape
- * first clears the query and browsers add their own clear button.
+ * A combobox that takes focus when the dialog opens. Give it an accessible name.
+ * Uses `type="text"` so Escape closes the dialog instead of clearing the query.
  */
 export function SearchDialogInput({
   ref,
@@ -243,7 +241,7 @@ export function SearchDialogResults({className, children, ...props}: SearchDialo
 
 export interface SearchDialogStatusProps extends BaseAutocomplete.Status.Props {}
 
-/** Announces the results to assistive technology, such as "5 results". Visually hidden. */
+/** Put the result count here, such as "5 results". Only screen readers announce it. */
 export function SearchDialogStatus({ref, className, ...props}: SearchDialogStatusProps) {
   return (
     <BaseAutocomplete.Status
@@ -290,9 +288,9 @@ const renderResultLink: BaseAutocomplete.Item.Props['render'] = ({children, ...p
 );
 
 /**
- * A result, a link: put a `ResultContext`, a `ResultTitle`, and a `ResultExcerpt` inside. The
- * selected one gets the active fill. Choosing it follows the link and closes the dialog. It
- * renders an `a`; for a router's link component, pass it as `render`, which receives `href`.
+ * A link with `ResultContext`, `ResultTitle`, and `ResultExcerpt` inside. The selected link
+ * gets the active fill. `value` defaults to `href`. Pass your router's link as `render`
+ * to replace the default `a` element. It receives `href`.
  */
 export function SearchDialogResult({
   ref,

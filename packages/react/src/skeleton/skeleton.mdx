@@ -19,11 +19,11 @@ import {Skeleton, SkeletonText} from '@earendil-works/elanor-react';
 
 Skeleton covers its content in `semantic.color.background.skeleton` and pulses with `semantic.transition.pulse`. The content keeps its size, but screen readers and keyboard focus skip it, so set `aria-busy` on the region that is loading. Skeleton renders a `span`. Use `render={<div />}` around blocks.
 
-When the children are only text (strings or numbers, not elements or fragments), each line of it gets a bar as tall as the capitals, on the baseline, and the element keeps its size. Around other children, such as a [Button](/components/button/) or a [Card](/components/card/), the placeholder covers the whole element. Text bars are square, as text has no corners. The placeholder of other children keeps rounded corners.
+For strings and numbers, Skeleton draws a square-ended bar on the baseline of each line, as tall as the capital letters. Elements and fragments get a single placeholder with rounded corners over the entire element, such as a [Button](/components/button/) or a [Card](/components/card/).
 
 ## Loading
 
-`loading` switches between the placeholder and the content in the same element, without a layout shift.
+Skeleton shows the placeholder by default. Set `loading={false}` to reveal the content in the same element.
 
 <Demo example="./examples/loading.tsx" />
 
@@ -45,6 +45,6 @@ Skeleton and SkeletonText reserve their space but stay hidden for `semantic.dura
 
 ## Text
 
-SkeletonText shows placeholder lines in the size of the surrounding text, each a bar as tall as the capitals on the baseline. Put it inside [Text](/components/text/) or [Heading](/components/heading/). In a [Stack](/components/stack/), use `align="stretch"` so the lines fill the width.
+SkeletonText shows one placeholder line by default. Set `lines` for more. Each bar sits on the baseline and matches the height of the surrounding capital letters. Put it inside [Text](/components/text/) or [Heading](/components/heading/). In a [Stack](/components/stack/), use `align="stretch"` so the lines fill the width.
 
 <Demo example="./examples/text.tsx" />

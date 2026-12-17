@@ -4,7 +4,7 @@ category: feedback
 
 # Notice
 
-A tinted callout in a conversation about an event a person may need to act on, such as an error with Try again. For an event that needs no action, use a [Marker](/components/marker/).
+Use Notice for a conversation event that may need action, such as a failed request that someone can retry. For events that need no action, use [Marker](/components/marker/).
 
 <Demo example="./examples/demo.tsx" />
 
@@ -26,41 +26,45 @@ import {Notice} from '@earendil-works/elanor-react';
 </Notice.Root>;
 ```
 
-- **Root** is the callout: a `div` without a role, tinted by its `semantic`. Put it in your transcript where the event happened.
-- **Icon** shows the kind's sign, or the icon you pass it.
-- **Title** holds what happened, in a few words. It wraps and is never cut short.
-- **Trigger** is the Title as a button that opens the Detail. Use it instead of Title.
-- **Actions** holds one or two **Action** buttons, at the end of the title's first line.
-- **Count** says how long until something happens, such as "Trying again in 8s", in place of the Actions.
-- **Progress** shades the fill as a wait goes by.
-- **Close** closes the notice.
-- **Detail** holds more about the event, such as its cause and an error code, below the title.
+Put `Notice.Root` in your transcript where the event happened. It renders a `div` without a role. Don't add `role="alert"`. Notice announces changes itself.
 
-Write the parts in this order: Icon, Title or Trigger, Actions or Count, Close, Detail. It's the reading and tab order. Progress can go anywhere among the parts.
+Order the parts as people should read and tab through them:
 
-Notice's only word of its own is the Close button's name, "Close": set its `aria-label` in the person's language. You pass every other word.
+1. `Icon` shows the default icon for `semantic` or an icon you pass as a child.
+2. `Title` says what happened. It wraps without truncation. Use `Trigger` instead if you include `Detail`.
+3. `Actions` holds one or two `Action` buttons. Use `Count` instead for a countdown such as "Trying again in 8s".
+4. `Close` lets a person dismiss the notice.
+5. `Detail` adds information below the title, such as a cause and an error code.
 
-Notice has no `title`, `description` or `action` props, no `variant` and no `progress` number: compose the parts instead. Don't give it `role="alert"`: it announces what's new itself.
+Put `Progress` anywhere inside `Root` to shade the background as time passes. Compose these parts instead of passing `title`, `description`, `action`, `variant`, or a numeric `progress` prop to `Root`.
+
+Set `aria-label` to translate the default "Close" button name. You supply all other text.
 
 ## Kinds
 
-Set `semantic` to the kind of event: `information` (the default), `warning` or `negative`. It sets the fill, the colors and the Icon's sign. Use `negative` for what failed and stays failed, and `warning` for a problem a person can fix or that may still work out, such as a missing sign-in or a request that waits to try again. When `semantic` changes, the colors blend and the sign cross-fades.
+Set `semantic` on `Root` to choose the colors and default icon:
+
+- `information` is the default.
+- Use `warning` for a problem that someone can fix or that may resolve on its own, such as a missing sign-in or a pending retry.
+- Use `negative` for a failure after the last retry.
+
+When `semantic` changes, the colors blend and the icon cross-fades.
 
 <Demo example="./examples/kinds.tsx" />
 
 ## A detail behind the title
 
-Put a cause, an error code or other words a person may want in a Detail, and make the title a Trigger. The title then opens and closes the Detail, with an arrow after its last word. The Detail lines up with the title, in smaller, secondary text. Write codes in `code`. A closed Detail isn't in the page.
+Use `Notice.Trigger` instead of `Notice.Title` to let people expand and collapse `Notice.Detail`. The trigger adds an arrow after the last word. `Detail` aligns with the title and uses smaller, secondary text. Wrap error codes in `code`. By default, closing `Detail` removes it from the page.
 
 ```tsx from="./examples/demo.tsx"
 <Notice.Trigger>This request would exceed your account's rate limit.</Notice.Trigger>
 ```
 
-Control it with `open` and `onOpenChange` on the Root, or set `defaultOpen`, as with a [Collapsible](/components/collapsible/).
+Set `defaultOpen` on `Root` to start with the detail open. To control it, pass `open` and `onOpenChange`, as with [Collapsible](/components/collapsible/).
 
 ## Actions
 
-Give a notice one or two Actions, such as Try again or Sign in. They sit at the end of the title's first line. When the title would get narrower than `semantic.dimension.size.minWidth.notice.title` beside them, they move to a row below it, lined up with its words. A long title wraps onto more lines, and a Trigger's arrow stays with its last word.
+Put one or two `Notice.Action` buttons in `Notice.Actions`, such as **Try again** or **Sign in**. Handle each action in `onClick`. The buttons sit at the end of the first line. If that leaves less than `semantic.dimension.size.minWidth.notice.title` for the title, the buttons move below it.
 
 ```tsx from="./examples/demo.tsx"
 <Notice.Actions>
@@ -70,7 +74,9 @@ Give a notice one or two Actions, such as Try again or Sign in. They sit at the 
 
 ## Close
 
-Add a Close button for a notice a person may put away, such as one about files that weren't attached. It sits at the end of the first line, however the title wraps. Pressing it fades the notice out and closes its space, then the Root calls `onClose`. Give the Root an `onClose` that stops rendering the notice: Close only hides it. Move focus there too, such as to your composer: Notice can't, as its focused button goes with it.
+Render `Notice.Close` to let people dismiss the notice. The button stays at the end of the first line even if the title wraps. Passing Removing a notice directly skips the fade. During a close animation, the margins collapse with the notice, as does a fixed `gap` in a parent flex column. Grid gaps, percentage gaps, and neighboring margins remain until you remove the notice.
+
+When someone presses `Close`, the notice fades out and collapses. `Root` then calls `onClose`. Remove the notice from your state and move focus in that callback, for example to your composer. `Close` only hides the notice.
 
 ```tsx from="./examples/demo.tsx"
 onClose={() => {
@@ -83,24 +89,24 @@ onClose={() => {
 
 ## Active
 
-Set `active` while what the notice is about still goes on, such as a try that runs. A glint drifts across the fill, and a Progress fades out. When a person prefers reduced motion, and in forced colors, the glint doesn't run.
+Set `active` on `Root` while a request runs. A highlight moves across the background and `Progress` fades out. Reduced motion and forced colors disable the moving highlight.
 
 ## Waiting to try again
 
-For a request that waits before it tries again, keep one notice, with one `key`, from the first wait to the outcome:
+Notice doesn't schedule retries or update the countdown. Keep one notice with the same `key` throughout the request:
 
-1. While it waits, render a `warning` notice with a Count in place of the Actions, and a Progress from when the wait started to when it ends. Write the Count's words with a component of yours that ticks once a second.
-2. While the try runs, set `active` and change the Count's words, such as to "Trying again now". When it fails and the next wait starts, set `active` to `false` and count down again.
-3. When the answer starts, stop rendering the notice.
-4. When the last try fails, set `semantic` to `negative`, `active` to `false`, and put a Try again Action in place of the Count. The colors blend, and Notice announces the title.
+1. While waiting, set `semantic="warning"`. Render `Count` instead of `Actions` and update its text once a second. Pass the start and end of the wait to `Progress`.
+2. When the retry starts, set `active` and change the text to "Trying again now". If another wait follows, set `active={false}` and restart the countdown.
+3. When the answer starts, remove the notice.
+4. If the last retry fails, set `semantic="negative"` and `active={false}`. Replace `Count` with a **Try again** action. Notice blends the colors and announces the title.
 
 <Demo example="./examples/retry.tsx" />
 
-Progress takes `start` and `end` in milliseconds since the epoch, as `Date.now()` gives them. It grows in one linear movement over the wait, and when it mounts during a wait, such as after the page opened, it starts at the share that's over. It draws nothing when `end` isn't after `start`, when a person prefers reduced motion, or in forced colors.
+Pass `start` and `end` to `Progress` in milliseconds since the Unix epoch, as in `Date.now()`. Progress grows at a constant rate. If it mounts partway through a wait, it starts at the elapsed fraction. It shows nothing when `end` is at or before `start`, with reduced motion, or in forced colors.
 
 ## History
 
-Notice fades in and announces only what happens while the person watches. Set `live={false}` for notices that only reach the page, such as a conversation opened again or earlier messages loading:
+By default, `live` is `true`. Set `live={false}` to skip the fade-in and announcements when you reopen a conversation or load earlier messages:
 
 ```tsx
 <Notice.Root key={event.id} semantic={event.semantic} live={event.isNew}>
@@ -109,8 +115,14 @@ Notice fades in and announces only what happens while the person watches. Set `l
 </Notice.Root>
 ```
 
-A `warning` or `negative` notice that mounts live announces its title politely, joined with the Count's words, such as "Overloaded. Trying again in 8s". An `information` notice announces only its Count. A Count also announces itself when it appears on a notice that's already there, and when `active` turns on or off while it's there: as the try starts and as the next wait starts. When `active` turns off without a Count, Notice announces its title: how it ended. Notice says nothing while the page hydrates, when its kind or words change, or when it unmounts. Don't put notices in a live region, such as `role="log"`, or screen readers read them twice.
+Keep notices outside live regions such as `role="log"` to avoid duplicate announcements. A live notice makes these polite announcements:
 
-In a virtual list, rows mount again as they scroll back into view. Pass `live` only for an event your page hasn't shown yet, or screen readers announce each notice again.
+- On mount, `warning` and `negative` announce the title and any `Count` text together, such as "Overloaded. Trying again in 8s". `information` announces only the count.
+- When `Count` appears on an existing notice or `active` changes with `Count` present, Notice announces the count. It doesn't announce each tick.
+- When `active` changes to `false` without a `Count`, Notice announces the title.
+
+Notice makes no announcement during hydration, on unmount, or when only the text or `semantic` changes.
+
+In a virtualized list, rows mount again when they scroll into view. Set `live={false}` for events you've already shown.
 
 On React 19.3, you can wrap a notice in `<ViewTransition>` to animate it in and out of a list. Notice sets no `view-transition-name`.

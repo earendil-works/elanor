@@ -4,7 +4,7 @@ category: actions
 
 # Segmented control
 
-A row of buttons for switching between two to five related options, such as views or periods, with exactly one pressed. To show different panels, use [Tabs](/components/tabs/).
+Use a row of buttons to choose one of two to five related options, such as billing periods. To switch between content panels, use [Tabs](/components/tabs/).
 
 <Demo example="./examples/demo.tsx" />
 
@@ -19,10 +19,12 @@ import {SegmentedControl} from '@earendil-works/elanor-react';
 </SegmentedControl.Root>;
 ```
 
-The value is an array with one item, as in Base UI Toggle Group. Pressing the selected item would clear it. Ignore empty values in `onValueChange` to keep one selected, as the demo does.
+Name Root with `aria-label` or `aria-labelledby`. Give each Item a unique `value`. Root takes an array with at most one value, not a string.
+
+With `defaultValue`, pressing the selected item clears the selection. To keep exactly one item selected, control Root with `value` and ignore empty arrays in `onValueChange`, as in the demo.
 
 ## Density
 
-Use `compact` on Root beside compact controls, such as Dropdown filters in a [search and filter bar](/components/search-and-filter-bar/). Each item's target keeps the default height, as on compact Dropdown triggers.
+Use `density="compact"` on Root beside compact controls, such as Dropdown filters in a [search and filter bar](/components/search-and-filter-bar/). Each item's target keeps the default height, as on compact Dropdown triggers.
 
 <Demo example="./examples/density.tsx" />

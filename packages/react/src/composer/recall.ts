@@ -6,18 +6,17 @@ import type {ComposerChip, ComposerValue} from './editor/model.ts';
 
 export interface ComposerRecallOptions {
   /**
-   * Where ArrowUp starts recalling; once it has, it goes on from the message shown. Defaults to
-   * `first-line`.
+   * Start recall on the first line (`first-line`, the default) or only in an empty prompt
+   * (`empty`).
    */
   readonly from?: ComposerRecallFrom | undefined;
 }
 
 /**
- * Lets a person bring back earlier messages with ArrowUp on the prompt's first line, and go
- * forward again with ArrowDown on its last, back to their draft after the newest. Returns the
- * handler for `Composer.Prompt`'s `onKeyDown`. Pass the messages oldest first, with chips as they
- * were sent. Messages equal to the text are skipped. An edit makes the message shown the draft.
- * Throws outside `Composer.Root`.
+ * Returns an `onKeyDown` handler for `Composer.Prompt`. Pass sent messages oldest first, including
+ * chips. ArrowUp on the first line recalls earlier messages. ArrowDown on the last line returns
+ * toward the draft. Recall skips messages equal to the current value. Editing a recalled message
+ * makes it the draft. Throws outside `Composer.Root`.
  */
 export function useRecall<T extends ComposerChip = ComposerChip>(
   messages: readonly ComposerValue<T>[],

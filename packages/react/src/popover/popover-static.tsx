@@ -69,15 +69,21 @@ export function PopoverStaticTrigger({ref, ...props}: PopoverStaticTriggerProps)
 }
 
 export interface PopoverStaticPositionerProps extends HTMLAttributes<HTMLDivElement> {
-  /** More `enhance` names for this element, space-separated; they run after the component's own. */
+  /** Space-separated `enhance` names to run after the popover behavior. */
   readonly 'data-elanor'?: string;
   readonly ref?: Ref<HTMLDivElement> | undefined;
+  /** Preferred side of the trigger. Defaults to `bottom`. */
   readonly side?: BasePopover.Positioner.Props['side'];
+  /** Alignment along the trigger. Defaults to `center`. */
   readonly align?: BasePopover.Positioner.Props['align'];
+  /** Gap between the trigger and popup in pixels. Defaults to 0. */
   readonly sideOffset?: Extract<BasePopover.Positioner.Props['sideOffset'], number>;
 }
 
-/** The popover in the top layer, placed next to the trigger. Holds the `StaticPopup`. */
+/**
+ * Native popover in the top layer. Put `StaticPopup` directly inside. Register `createPopover`
+ * to position it next to the trigger.
+ */
 export function PopoverStaticPositioner({
   'data-elanor': pageBehaviors,
   ref,

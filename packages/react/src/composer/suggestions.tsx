@@ -191,9 +191,9 @@ export type ComposerSuggestionHighlightDetails =
 export interface ComposerSuggestionsProps<I> {
   /** The trigger being typed, from `Composer.useSuggestionMatch`. */
   readonly match: ComposerSuggestionMatch | null;
-  /** Your items and the match they answer; `undefined` until you have any. */
+  /** Pass `{match, items}` for the query you searched, or `undefined` until results arrive. */
   readonly results: ComposerSuggestionResults<I> | undefined;
-  /** Called when a person picks an item: replace `match.range` with it, such as with `insert`. */
+  /** Replace `match.range` with the chosen item using `insert` from `Composer.useActions()`. */
   readonly onItemPick: (
     item: I,
     match: ComposerSuggestionMatch,
@@ -211,13 +211,14 @@ export interface ComposerSuggestionsProps<I> {
 }
 
 /**
- * Suggestions at the trigger being typed, such as `@` for files. Renders no element. Opens when
- * `results` answer `match`; stale results stay until new ones arrive. The focus stays in the
- * prompt: arrow keys move, Enter or Tab picks, and Escape closes the list with `preventDefault()`.
- * While items show, Enter never submits. After Escape, that trigger stays closed until a new one is
- * typed. Without items it opens only for a `Composer.SuggestionEmpty`, and never in a disabled or
- * read-only prompt, or on a message `Composer.useRecall` brought back until it's edited. A second
- * one in the same `Composer.Root` throws.
+ * Shows matching results at a trigger such as `@`. Renders no element. Use only one per
+ * `Composer.Root`. A second instance throws. Stale items stay visible but unavailable until new
+ * results arrive. With no matches, the popup opens only for `Composer.SuggestionEmpty`.
+ *
+ * Focus stays in the prompt. Arrow keys move the highlight. Enter or Tab picks an item. Enter never
+ * submits while items show. Escape calls `preventDefault()` and closes the list until the next
+ * trigger. Suggestions stay closed for disabled or read-only prompts and for recalled messages
+ * until the next edit.
  */
 export function ComposerSuggestions<I>({
   match,
@@ -652,9 +653,8 @@ export interface ComposerSuggestionPopupProps extends Omit<
 > {}
 
 /**
- * The list's surface, Elanor's popover popup. It never takes the focus, and a press on it keeps the
- * focus in the prompt. Renders `data-stale` while its items answer an earlier query, and
- * `data-loading` once that has lasted a second.
+ * Keeps focus in the prompt even on press. Exposes `data-stale` for results from an earlier query
+ * and `data-loading` after one second of stale results.
  */
 export function ComposerSuggestionPopup({
   id,
@@ -694,8 +694,8 @@ export interface ComposerSuggestionListProps extends Omit<
 > {}
 
 /**
- * The `listbox` of `Composer.SuggestionItem`s. Name it with `aria-label`. Not rendered while there
- * are no items.
+ * Contains `Composer.SuggestionItem` options. Name this `listbox` with `aria-label`. Renders
+ * nothing without items.
  */
 export function ComposerSuggestionList({ref, render, id, ...props}: ComposerSuggestionListProps) {
   const {listId, setListId} = useSuggestions('Composer.SuggestionList');
@@ -722,9 +722,8 @@ export interface ComposerSuggestionGroupProps extends Omit<
 > {}
 
 /**
- * A `group` of `Composer.SuggestionItem`s, named by its `Composer.SuggestionGroupLabel`, for any
- * trigger, such as "People and agents" and "Files" after `@`. Presentation only: items keep their
- * `index` into `results.items`, so order `results.items` as the groups show them.
+ * Groups options under a `Composer.SuggestionGroupLabel`, such as "People and agents" or "Files".
+ * Keep `results.items` in display order. Each item's `index` spans all groups.
  */
 export function ComposerSuggestionGroup({ref, render, ...props}: ComposerSuggestionGroupProps) {
   const [labelId, setLabelId] = useState<string>();
@@ -742,8 +741,8 @@ export function ComposerSuggestionGroup({ref, render, ...props}: ComposerSuggest
 export interface ComposerSuggestionGroupLabelProps extends useRender.ComponentProps<'div'> {}
 
 /**
- * The heading of a `Composer.SuggestionGroup`, which it names. Its `id` is generated unless you
- * pass one. Hidden from assistive technology, which reads it as the group's name.
+ * Names a `Composer.SuggestionGroup` through `aria-labelledby` using your `id` or an automatic one.
+ * Screen readers announce the group name rather than a separate heading.
  */
 export function ComposerSuggestionGroupLabel({
   ref,
@@ -783,18 +782,17 @@ export interface ComposerSuggestionItemProps extends Omit<
   useRender.ComponentProps<'div', ComposerSuggestionItemState>,
   'id' | 'role'
 > {
-  /** The item's position in `results.items`. */
+  /** Zero-based position in `results.items`, across all groups. */
   readonly index: number;
   /** Shows the item, but the arrow keys skip it and it can't be picked. */
   readonly disabled?: boolean | undefined;
 }
 
 /**
- * One `option` of the results, by its `index`. Renders `data-highlighted`, `data-stale` and
- * `data-disabled`. A press keeps the focus and the caret in the prompt, and a phone's keyboard up;
- * the item is picked when the press ends on it, and a press that scrolls the list picks nothing.
- * Only a mouse highlights the item under it. Its `id` comes from the list's and its `index`, for the
- * prompt's `aria-activedescendant`, so it takes none of its own.
+ * Renders one `option` with `data-highlighted`, `data-stale`, and `data-disabled`. Its ID comes
+ * from the list ID and `index` for the prompt's `aria-activedescendant`. Pressing keeps focus, the
+ * caret, and the phone keyboard in place. Releasing picks the item unless the press scrolled the
+ * list. Only a mouse highlights on hover.
  */
 export function ComposerSuggestionItem({
   ref,
@@ -872,10 +870,9 @@ function defaultStatus(
 }
 
 /**
- * A visually hidden polite live region: the count once typing pauses, that nothing matches, or
- * that results are loading; the default text names the keys once per opening, with a keyboard. To
- * show it, override its styles with your own `className`. Keep it mounted inside
- * `Composer.Suggestions`, outside the portal.
+ * Announces the result count, no matches, or loading in a visually hidden polite live region after
+ * typing pauses. Keyboard instructions play once per opening by default. Override `className` to
+ * show the status. Keep it mounted inside `Composer.Suggestions`, outside the portal.
  */
 export function ComposerSuggestionStatus({
   ref,

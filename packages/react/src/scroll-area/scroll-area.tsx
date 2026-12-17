@@ -30,9 +30,8 @@ export type ScrollAreaRootProps = BaseScrollArea.Root.Props;
 
 export interface ScrollAreaViewportProps extends BaseScrollArea.Viewport.Props {
   /**
-   * Fades the content out at each edge with more to scroll to; a fade shrinks as a person scrolls
-   * to its edge. It adds to a visible Scrollbar, which doesn't fade. Root draws the focus ring.
-   * Renders `data-fade`.
+   * Fades content at edges with more to scroll. Each fade shrinks as you approach its edge.
+   * Renders `data-fade`. Keep the Scrollbar visible. Root draws the focus ring.
    */
   readonly fade?: boolean | undefined;
 }
@@ -41,7 +40,7 @@ export type ScrollAreaContentProps = BaseScrollArea.Content.Props;
 export type ScrollAreaScrollbarVisibility = 'always' | 'scrolling';
 
 export interface ScrollAreaScrollbarProps extends BaseScrollArea.Scrollbar.Props {
-  /** `always` while content overflows; `scrolling` only while a person scrolls or points at it. */
+  /** `always` shows the scrollbar on overflow. `scrolling` shows it during scrolling or hover. */
   readonly visibility?: ScrollAreaScrollbarVisibility;
 }
 export type ScrollAreaThumbProps = BaseScrollArea.Thumb.Props;
@@ -249,7 +248,7 @@ function watchReaderScrolling(
   };
 }
 
-/** Renders `data-visibility`, and `data-reader-scrolling` while a person scrolls. */
+/** Renders `data-visibility`. With `visibility="scrolling"`, adds `data-reader-scrolling` while a person scrolls. */
 export function ScrollAreaScrollbar({
   ref,
   visibility = 'always',

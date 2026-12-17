@@ -31,16 +31,14 @@ import styles from './composer.module.css';
 export interface ComposerPanelProps extends useRender.ComponentProps<'div', ComposerState> {}
 
 /**
- * The composer's visible wrapper: `Composer.Header`, `Composer.InputGroup` and `Composer.Footer` in
- * a column. Renders a `div`; pass `render={<form />}` for a form, whose submit event calls Root's
- * `onSubmit`. It fills its container's width, also in a flex or grid container that would size it
- * to its content. A size container named `composer`, for `@container composer (…)` rules of your
- * own. Hangs out of its container by `--composer-hang`, none by default. Exposes
- * `--composer-text-inset`, the distance from the frame's edge to the text:
- * `--composer-hang: var(--composer-text-inset)` lines the text up with content around it. Set that
- * on `Composer.Panel` itself (via `className`); a wrapper can't read the inset.
- * `--composer-footer-inset` sets how far the footer's control text sits inside the frame without a
- * hang. Renders `data-empty`, `data-disabled` and `data-readonly`.
+ * Stacks `Composer.Header`, `Composer.InputGroup`, and `Composer.Footer` in a full-width `div`,
+ * including in flex and grid layouts. Pass `render={<form />}` to route form submission to
+ * `Composer.Root`'s `onSubmit`.
+ *
+ * Use `@container composer (…)` for size queries. The frame aligns with its container by default.
+ * To align the text instead, set `--composer-hang: var(--composer-text-inset)` on the panel itself
+ * with `className`. A wrapper can't read the inset. `--composer-footer-inset` controls the footer
+ * text inset. The panel exposes `data-empty`, `data-disabled`, and `data-readonly`.
  */
 export function ComposerPanel({ref, render, ...props}: ComposerPanelProps) {
   const meta = useComposerMeta('Composer.Panel');
@@ -69,9 +67,8 @@ export function ComposerPanel({ref, render, ...props}: ComposerPanelProps) {
 export interface ComposerHeaderProps extends useRender.ComponentProps<'div'> {}
 
 /**
- * The row above the input group, as wide as its frame: notices, an error about the last message,
- * the message being replied to. It moves with the frame when Panel is hung; its content isn't
- * aligned to the text inset. Takes any number of children, stacked with a gap.
+ * Stacks notices, errors, or a reply preview above the input group with a gap between children.
+ * Follows the frame's width and position, not the text inset.
  */
 export function ComposerHeader({ref, render, ...props}: ComposerHeaderProps) {
   return useRender({
@@ -109,14 +106,11 @@ function keepFocus(event: MouseEvent<HTMLDivElement>): void {
 }
 
 export interface ComposerInputGroupState extends ComposerState {
-  /** The validity of the `Field.Root` around the composer, `null` before it is validated. */
+  /** Validity of the enclosing `Field.Root`, or `null` before validation. */
   readonly valid: boolean | null;
-  /** Files that `onAttach` takes are dragged over the input group. */
+  /** Whether a file drag over the input group can trigger `onAttach`. */
   readonly dragOver: boolean;
-  /**
-   * A finger is on the input group, or just tapped it: not on one of its buttons, nor while its
-   * text has the focus.
-   */
+  /** A finger touches or just tapped the group outside its buttons while the prompt lacks focus. */
   readonly touchPressed: boolean;
 }
 
@@ -192,14 +186,14 @@ export interface ComposerInputGroupProps extends useRender.ComponentProps<
 > {}
 
 /**
- * The frame that looks like one text input: `Composer.Prompt` and `Composer.Controls`. A press on
- * anything in it but the text keeps the focus where it is, so a phone's keyboard stays up; presses
- * in popups opened from it are left alone. Files dropped anywhere on it go to `onAttach`, at the
- * caret. Renders `data-empty`, `data-disabled`, `data-readonly`, `data-pressed` while a finger is
- * on it, not on one of its buttons nor while its text has the focus, and `data-drag-over` while
- * files `onAttach` takes are dragged over it, unstyled. Inside a `Field.Root` it also renders the
- * field's `data-valid` or `data-invalid`, unstyled, for your own styles. Where the main input is
- * touch, it grows by `semantic.dimension.travel.press` at each side while pressed.
+ * Frames `Composer.Prompt` and `Composer.Controls`. Presses outside the text keep focus in place so
+ * the phone keyboard stays open. This doesn't affect popups. File drops anywhere in the group go to
+ * `onAttach` at the caret.
+ *
+ * Exposes `data-empty`, `data-disabled`, and `data-readonly`. On touch devices, `data-pressed`
+ * expands each side by `semantic.dimension.travel.press` except on buttons or while the prompt has
+ * focus. Style `data-drag-over` for file drags and `data-valid` or `data-invalid` inside
+ * `Field.Root` yourself.
  */
 export function ComposerInputGroup({ref, render, ...props}: ComposerInputGroupProps) {
   const state = useComposerState('Composer.InputGroup');
@@ -226,7 +220,7 @@ export function ComposerInputGroup({ref, render, ...props}: ComposerInputGroupPr
 
 export interface ComposerControlsProps extends useRender.ComponentProps<'div'> {}
 
-/** A row of controls in the input group, in DOM order. Arrange them as you like. */
+/** Groups controls in DOM order. Use `render` to supply a layout such as `Stack`. */
 export function ComposerControls({ref, render, ...props}: ComposerControlsProps) {
   return useRender({
     defaultTagName: 'div',
@@ -239,11 +233,10 @@ export function ComposerControls({ref, render, ...props}: ComposerControlsProps)
 export interface ComposerFooterProps extends useRender.ComponentProps<'div'> {}
 
 /**
- * The row below the input group, for your own controls and figures, such as a model picker and the
- * context used. Takes any number of children and sets no text style of its own. Its first and last
- * controls' text sits `--composer-footer-inset` (2px) inside the frame, which suits ghost controls,
- * or, with Panel hung by the text inset, lines up with the prompt's text. When narrow, Footer's
- * children shrink and cut their text; give a child that must stay whole `flex: none`.
+ * Places controls and figures below the input group without setting a text style. The default
+ * `--composer-footer-inset` of 2px suits ghost controls. If the panel hangs by the text inset, the
+ * outer control labels align with the prompt text. Children shrink and truncate in narrow layouts.
+ * Set `flex: none` on children that must stay whole.
  */
 export function ComposerFooter({ref, render, ...props}: ComposerFooterProps) {
   return useRender({
@@ -255,9 +248,9 @@ export function ComposerFooter({ref, render, ...props}: ComposerFooterProps) {
 }
 
 export interface ComposerAttachProps extends Omit<IconButtonProps, 'density'> {
-  /** The file types offered, as a file input's `accept`. */
+  /** File types to offer in the picker. Doesn't restrict pastes or drops. */
   readonly accept?: string | undefined;
-  /** Whether several files can be picked at once. */
+  /** Allow multiple files in the picker. Defaults to `true`. */
   readonly multiple?: boolean | undefined;
   /** The camera to take a photo or video with on phones, as a file input's `capture`. */
   readonly capture?: boolean | 'user' | 'environment' | undefined;
@@ -266,9 +259,9 @@ export interface ComposerAttachProps extends Omit<IconButtonProps, 'density'> {
 }
 
 /**
- * An `IconButton` with `density="default"`, labelled "Attach files", that opens the browser's file
- * picker and passes the picked files to Root's `onAttach`, with reason `picker`. Disabled while the
- * composer is disabled or read-only.
+ * Opens the file picker and calls `Composer.Root`'s `onAttach` with reason `picker`. This
+ * `IconButton` defaults to the label "Attach files" and uses `density="default"`. A disabled or
+ * read-only composer disables it.
  */
 export function ComposerAttach({
   accept,
@@ -323,9 +316,10 @@ export interface ComposerSubmitProps extends Omit<
 }
 
 /**
- * The send button: a tertiary `IconButton` with `semantic="information"` and `density="default"`,
- * labelled "Send". In a form it submits the form; otherwise it calls Root's `onSubmit` with the
- * click. Disabled while the composer is disabled or read-only.
+ * Submits the form or, outside a form, calls `Composer.Root`'s `onSubmit` with the click. This
+ * tertiary `IconButton` uses `semantic="information"`, `density="default"`, and the label "Send". A
+ * disabled or read-only composer disables it. Disabling only this button doesn't block the keyboard
+ * shortcut.
  */
 export function ComposerSubmit({
   ref,
@@ -366,10 +360,10 @@ export interface ComposerStopProps extends Omit<IconButtonProps, 'density' | 'hi
 }
 
 /**
- * The button that stops a reply: a primary `IconButton` with `density="default"`, labelled "Stop".
- * Must be inside `Composer.Root`. Stop the reply in `onClick`; the composer doesn't know whether
- * one is running. Give it and `Composer.Submit` their own `key`s when one replaces the other; the
- * one that comes takes up the focus the other had.
+ * Stop the reply in `onClick`. This primary `IconButton` uses `density="default"` and the label
+ * "Stop". Render it inside `Composer.Root`. When switching between `Composer.Stop` and
+ * `Composer.Submit`, give them distinct keys. The new button takes focus if the previous one had
+ * it.
  */
 export function ComposerStop({ref, children = <StopIcon />, ...props}: ComposerStopProps) {
   const meta = useComposerMeta('Composer.Stop');

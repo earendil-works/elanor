@@ -25,13 +25,13 @@ import {Menu} from '@earendil-works/elanor-react';
 </Menu.Root>;
 ```
 
-Choosing an item closes the menu. Run the action in the item's `onClick`.
+Give `Menu.Trigger` a visible label or an `aria-label`. Run the action in `Menu.Item`'s `onClick`. Choosing an item closes the menu by default.
 
 Only the highlighted item gets a fill, so with `highlightItemOnHover={false}` on `Root`, hovering an item doesn't fill it.
 
 ## Icons and links
 
-`icon` adds a decorative icon before the label and `endAdornment` adds one after it. `Menu.LinkItem` navigates to `href` instead of running an action.
+Use `icon` for a decorative icon before the label and `endAdornment` for content after it. `Menu.LinkItem` navigates to `href` instead of running an action.
 
 <Demo example="./examples/icons.tsx" />
 

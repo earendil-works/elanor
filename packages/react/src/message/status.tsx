@@ -23,13 +23,13 @@ interface MessageStatusRoomProps extends MessageStatusOwnProps {
   readonly children?: undefined;
 }
 
-/** `label` and an icon together, or neither: the empty room. */
+/** Pass both `label` and an icon, or neither to reserve space. */
 export type MessageStatusProps = MessageStatusHintProps | MessageStatusRoomProps;
 
 /**
- * A 12px slot before the time, a `span`. With `label` and an icon it holds a button named by the
- * label, showing it as a hint on hover, focus and tap (a Popover, since a Tooltip ignores touch).
- * Without, it is empty and keeps the room, hidden from assistive technology.
+ * Reserves 12px before the time. Pass `label` and an icon to show a button with the label
+ * as its accessible name and a hint on hover, focus, and tap. Without either prop, the empty
+ * `span` stays hidden from assistive technology.
  */
 export function MessageStatus(props: MessageStatusProps) {
   return props.label === undefined ? (

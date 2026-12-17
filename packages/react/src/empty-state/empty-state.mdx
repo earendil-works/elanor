@@ -4,7 +4,7 @@ category: feedback
 
 # Empty state
 
-Explains why a view has no content and what to do next, such as an empty list or a search without results.
+Explains why a list or search has no results and what to do next. For content that hasn't loaded yet, use [Skeleton](/components/skeleton/).
 
 <Demo example="./examples/demo.tsx" />
 
@@ -25,4 +25,4 @@ import {EmptyState} from '@earendil-works/elanor-react';
 </EmptyState.Root>;
 ```
 
-Set the title's `level` to fit the page outline. Illustration and Actions are optional. Copy limits the title and description to 30rem (480px at the default font size), or less in narrower containers.
+Set `EmptyState.Title`'s `level` to fit the page outline. Use `EmptyState.Description` to explain what to do next. `EmptyState.Copy` limits both to 30rem (480px at the default font size), or less in narrow containers. `Illustration` and `Actions` are optional.

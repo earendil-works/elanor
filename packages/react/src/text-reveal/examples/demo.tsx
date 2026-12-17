@@ -18,8 +18,8 @@ const PARTS = [OPENING, ...STEPS, CLOSING, LINK, END];
 const LENGTH = PARTS.join('').length;
 
 /**
- * Demo only: a stream as a model's API delivers it, in bursts of characters with pauses between,
- * the last burst after a long pause. Render the text your stream delivers instead.
+ * Demo only: this simulates a stream with a long pause before the last burst.
+ * Render the text from your stream instead.
  */
 const BURSTS = [
   [80, 14],
@@ -66,9 +66,8 @@ function arrivedOf(parts: readonly string[], arrived: number): string[] {
 }
 
 /**
- * The answer's first `arrived` characters. A list item's marker comes in with its first letter
- * (`with-next`); a link comes in whole once all of it arrived, and the reveal holds before it
- * until then.
+ * Show each list marker with its first letter (`with-next`). Pause at the `hold` span
+ * until the full link arrives, then replace the span with the `whole` link.
  */
 function Answer({arrived}: {readonly arrived: number}) {
   const [opening, ...shown] = arrivedOf(PARTS, arrived);
@@ -114,7 +113,7 @@ interface FooterProps {
   readonly onRepeat: () => void;
 }
 
-/** Shows once the answer's last letter shows. */
+/** Wait for the last letter before showing the footer. */
 function Footer({handle, onRepeat}: FooterProps) {
   const revealing = TextReveal.useRevealing(handle);
   if (revealing) return null;

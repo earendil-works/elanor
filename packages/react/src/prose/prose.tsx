@@ -12,6 +12,10 @@ export interface ProseProps extends useRender.ComponentProps<'div'> {}
  */
 const proseProps = {className: styles.root, 'data-text-context': 'prose'};
 
+/**
+ * Applies prose typography and `semantic.dimension.space.flow` spacing between blocks.
+ * Renders a `div` with `data-text-context="prose"` by default.
+ */
 export function Prose({ref, render, ...props}: ProseProps) {
   return useRender({
     defaultTagName: 'div',

@@ -8,7 +8,7 @@ import styles from './meter.module.css';
 export type MeterSemantic = 'neutral' | 'warning' | 'negative';
 
 export interface MeterRootProps extends ComponentPropsWithRef<typeof BaseMeter.Root> {
-  /** Indicator color. `warning` and `negative` flag a value near or past a limit. */
+  /** Indicator color. Defaults to `neutral`. Set `warning` or `negative` at your thresholds. */
   readonly semantic?: MeterSemantic;
 }
 export type MeterLabelProps = ComponentPropsWithRef<typeof BaseMeter.Label>;

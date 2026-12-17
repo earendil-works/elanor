@@ -13,8 +13,7 @@ export interface CodeSnippetProps extends Omit<HTMLAttributes<HTMLDivElement>, '
   /** Controls at the end of the snippet, such as a copy button. */
   readonly actions?: ReactNode;
   /**
-   * Fades the code out at each side with more of a long line to scroll to, as `ScrollArea.Viewport`'s
-   * `fade` does. Off by default.
+   * Fades edges where more code lies out of view. Off by default.
    */
   readonly fade?: boolean | undefined;
 }

@@ -40,7 +40,10 @@ export default function SearchDialogDemo() {
       <SearchDialog.Trigger>Search documentation</SearchDialog.Trigger>
       <SearchDialog.Popup aria-label="Search documentation" value={query} onValueChange={setQuery}>
         <SearchDialog.Form>
-          <SearchDialog.Input placeholder="Search documentation" />
+          <SearchDialog.Input
+            aria-label="Search documentation"
+            placeholder="Search documentation"
+          />
           <SearchDialog.Close aria-label="Close search" />
         </SearchDialog.Form>
         <SearchDialog.Results>

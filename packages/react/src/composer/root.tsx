@@ -45,54 +45,63 @@ const HAND_OFF_MS = 500;
 const noDescription = (): string => '';
 
 export interface ComposerRootProps<T extends ComposerChip = ComposerChip> {
-  /** The value, for a controlled composer: text and chips in order. */
+  /** Controlled text and chips in order. Update this value in `onValueChange`. */
   readonly value?: ComposerValue<T> | undefined;
-  /** The value at first, uncontrolled, and after the form it is in resets. */
+  /** Initial uncontrolled value and the value to restore on form reset. Defaults to `[]`. */
   readonly defaultValue?: ComposerValue<T> | undefined;
-  /** Called on every edit; `details.cancel()` keeps the previous value. */
+  /** Runs on every edit. Call `details.cancel()` to keep the previous value. */
   readonly onValueChange?:
     | ((value: ComposerValue<T>, details: ComposerChangeDetails<T>) => void)
     | undefined;
-  /** The value as text: what is copied, what a form submits, and what a `revert` chip becomes. */
+  /** Converts the value to text for copying, form submission, and `revert` chips. */
   readonly toText: (value: ComposerValue<T>) => string;
-  /** Renders a chip's content, usually a soft, compact `Chip.Root`. */
+  /** Renders chip content. Defaults to `chip.label` in a soft, compact `Chip.Root`. */
   readonly renderChip?: ((chip: T) => ReactNode) | undefined;
-  /** What Backspace and Delete do to a chip beside the caret, for all chips or per chip. */
+  /**
+   * How Backspace and Delete handle adjacent chips. Defaults to `whole`. Pass a function to choose
+   * per chip.
+   */
   readonly chipDeletion?: ComposerChipDeletion | ((chip: T) => ComposerChipDeletion) | undefined;
   /**
-   * Whether a person can select a chip, for all chips or per chip. `true` (the default): an arrow
-   * or a press selects it. `false`, as for a mention: arrows move past it in one press, a press
-   * puts the caret on the nearer side, and a `select` chip is removed whole.
+   * By default, an arrow key or press selects a chip. Set to `false` per chip or for all chips to
+   * skip over them with arrows and place the caret on the nearer side on press. Backspace and
+   * Delete then remove `select` chips immediately.
    */
   readonly chipSelectable?: boolean | ((chip: T) => boolean) | undefined;
   /** Whether a mouse or pen can start a drag on a chip. Defaults to `true`. */
   readonly chipDraggable?: boolean | ((chip: T) => boolean) | undefined;
-  /** For screen readers, such as "file"; read when the prompt places or selects the chip. */
+  /** Describes the chip to screen readers on placement or selection, for example "file". */
   readonly getChipDescription?: ((chip: T) => string) | undefined;
   /** Announced when chips are removed. Defaults to "Removed {label}". */
   readonly getChipRemovedMessage?: ((chip: T) => string) | undefined;
-  /** Announced when a chip is selected: by an arrow, a press, or a first Backspace or Delete. */
+  /** Announces chip selection by arrow, press, Backspace, or Delete. Include the removal key. */
   readonly getChipSelectedMessage?: ((chip: T, key: 'Backspace' | 'Delete') => string) | undefined;
-  /** Names the draft shown, so each draft keeps its own undo history. */
+  /** Identifies a draft's undo history. Use a distinct key for each draft. */
   readonly historyKey?: string | undefined;
   /**
-   * Called by the submit shortcut, `Composer.Submit`, the Panel's form and `submit()`, never while
-   * disabled or read-only.
+   * Handles the shortcut, `Composer.Submit` outside a form, the panel's form submission, and
+   * `submit()`. Check for empty messages yourself. Never runs while disabled or read-only.
    */
   readonly onSubmit?:
     | ((value: ComposerValue<T>, details: ComposerSubmitDetails) => void)
     | undefined;
-  /** The keys that submit: `enter` or `mod-enter`. */
+  /** Defaults to `enter` for Enter or Alt+Enter. Use `mod-enter` to require Cmd or Ctrl. */
   readonly submitShortcut?: ComposerSubmitShortcut | undefined;
-  /** Files picked, pasted, dropped on the input group or passed to `attach()`, for `details.insert`. */
+  /**
+   * Receives files from the picker, paste, drop, or `attach()`. Validate files yourself and call
+   * `details.insert` to add chips.
+   */
   readonly onAttach?: ((files: File[], details: ComposerAttachDetails<T>) => void) | undefined;
-  /** The value pasted text goes in as, such as a chip for a long text. */
+  /** Converts pasted text to a value. Return `[text]` for plain text or `[chip]` for a chip. */
   readonly getPastedValue?:
     | ((text: string, details: ComposerPasteDetails) => ComposerValue<T>)
     | undefined;
-  /** Disables the prompt and the composer's buttons. */
+  /**
+   * Disables the prompt, `Composer.Attach`, and `Composer.Submit`. Disable `Composer.Stop` and
+   * custom controls separately.
+   */
   readonly disabled?: boolean | undefined;
-  /** Keeps the text focusable and copyable, but not editable. */
+  /** Allows focus and copying but blocks edits, chip insertion, and submission. */
   readonly readOnly?: boolean | undefined;
   /** The name the form submits the text under. A `Field.Root`'s `name` takes precedence. */
   readonly name?: string | undefined;
@@ -106,9 +115,8 @@ export interface ComposerRootProps<T extends ComposerChip = ComposerChip> {
 }
 
 /**
- * Holds the prompt's value, its undo history and its settings for the parts inside it. Renders no
- * element: the parts and the hooks work anywhere inside it, also outside `Composer.Panel` and in
- * portals.
+ * Holds the prompt value, undo history, and settings. Renders no element. Parts and hooks work
+ * anywhere inside `Composer.Root`, including portals and siblings of `Composer.Panel`.
  */
 export function ComposerRoot<T extends ComposerChip = ComposerChip>({
   value: valueProp,

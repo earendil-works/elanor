@@ -9,14 +9,13 @@ export type LinkVariant = 'default' | 'inherit';
 export interface LinkProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
   readonly ref?: Ref<HTMLAnchorElement> | undefined;
   /**
-   * `inherit` takes the color and type of the text around it, keeps the underline and turns
-   * `semantic.color.text.primary` under the pointer. For a link in quieter text, such as metadata or
-   * a caption.
+   * Defaults to `default`. Use `inherit` for captions or metadata. It inherits the surrounding
+   * color and typography, keeps the underline, and uses `semantic.color.text.primary` on hover.
    */
   readonly variant?: LinkVariant | undefined;
 }
 
-/** Renders `data-variant`. */
+/** Renders an `a` with `data-variant`. Pass `href` for navigation. */
 export function Link({ref, variant = 'default', className, children, ...props}: LinkProps) {
   return (
     <a {...props} ref={ref} data-variant={variant} className={classes(styles.root, className)}>

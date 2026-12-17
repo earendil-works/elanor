@@ -4,7 +4,7 @@ category: content
 
 # Blockquote
 
-A quotation from another source, set apart from the surrounding text by an indent and a large opening quotation mark.
+Sets a quotation apart from the surrounding text with an indent and a large opening quotation mark. For a quotation within a sentence, use `<q>`.
 
 <Demo example="./examples/demo.tsx" />
 
@@ -18,7 +18,7 @@ import {Blockquote, Text} from '@earendil-works/elanor-react';
 </Blockquote>;
 ```
 
-Blockquote renders a `blockquote` indented by `semantic.dimension.space.padding.xxLarge` (24px), with an opening quotation mark in `semantic.color.icon.secondary` hanging in the indent, level with the first line. The mark is decorative and hidden from screen readers. Blockquote sets no type of its own: put [Text](/components/text/) or other blocks inside.
+Blockquote renders a `blockquote` with a `semantic.dimension.space.padding.xxLarge` indent (24px). The decorative mark uses `semantic.color.icon.secondary` and aligns with the first line. Screen readers skip it. Blockquote sets no typography. Put [Text](/components/text/) or other blocks inside.
 
 ## Source
 

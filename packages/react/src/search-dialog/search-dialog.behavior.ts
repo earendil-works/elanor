@@ -10,9 +10,9 @@ export interface SearchDialogStaticResult {
 
 /** Where a static search dialog's results come from. */
 export interface SearchDialogStaticSource {
-  /** Loads what searching needs, when the dialog first opens; a rejection allows retrying. */
+  /** Loads the search data on first open. Reject to allow a retry. */
   load(): Promise<void>;
-  /** The best matches first. Called only once `load` resolved. */
+  /** Return the best matches first. Runs after `load` resolves. */
   search(query: string): readonly SearchDialogStaticResult[];
 }
 
@@ -40,10 +40,10 @@ function partsOf(element: HTMLElement) {
 }
 
 /**
- * Searches in a server-rendered `SearchDialog.StaticPopup` without React: each opening starts with
- * an empty query; results come from `source` as a person types, the first one selected; the
- * arrow keys move the selection, Enter follows it, and ⌘, Ctrl, or Alt with Enter opens it in a
- * new tab. Opening and closing come from `createModal`.
+ * Binds `source` to a server-rendered `SearchDialog.StaticPopup` with `StaticInput` and
+ * `StaticList`. Bind `createModal` for opening and closing. Each opening clears the query.
+ * The first match starts selected. Arrow keys move the selection. Enter follows the link.
+ * Press ⌘, Ctrl, or Alt with Enter to open it in a new tab.
  */
 export function createSearchDialog(
   element: HTMLElement,

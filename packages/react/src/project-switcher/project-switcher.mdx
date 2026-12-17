@@ -28,4 +28,6 @@ import {ProjectSwitcher} from '@earendil-works/elanor-react';
 </ProjectSwitcher.Root>;
 ```
 
-Apart from Trigger, the parts are the [Menu](/components/menu/) parts. The trigger ends with a chevron. Pass `indicator={null}` to hide it or another icon to replace it.
+Pass the current project name as `ProjectSwitcher.Trigger` children. The trigger ends with a chevron. Pass `indicator={null}` to hide it or another icon to replace it.
+
+The other parts come from [Menu](/components/menu/). Switch or create projects in each `ProjectSwitcher.Item`'s `onClick`. For navigation by URL, use `ProjectSwitcher.LinkItem` with `href`.

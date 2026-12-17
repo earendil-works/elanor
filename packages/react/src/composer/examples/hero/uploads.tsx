@@ -8,7 +8,7 @@ type Upload =
   | {readonly state: 'done'; readonly url: string}
   | {readonly state: 'failed'; readonly error: string};
 
-// Demo only: a module-level store; keep your uploads in your app's store.
+// Demo only: replace this module-level store with your upload store.
 const uploads = new Map<string, Upload>();
 const files = new Map<string, File>();
 const requests = new Map<string, ReturnType<typeof setInterval>>();
@@ -31,8 +31,8 @@ const finish = (uploadId: string, upload: Upload) => {
   setUpload(uploadId, upload);
 };
 
-// Demo only: a timer stands in for your upload request, and a file whose name starts with "fail"
-// fails halfway, as a request can.
+// Demo only: replace the timer with an upload request. To simulate a failure halfway through,
+// pick a file whose name starts with "fail".
 export function startUpload(uploadId: string, file: File) {
   files.set(uploadId, file);
   let progress = 0;
@@ -105,8 +105,8 @@ const errorsOf = (uploadIds: readonly string[]) =>
   uploadIds.flatMap((id) => uploadError(id) ?? []).join(' ');
 
 /**
- * Disabled until every file in the text is uploaded. Memoized: its parent renders again when the
- * prompt empties or fills, and the button needn't.
+ * Disable sending until every file has an upload URL. Memoize the button so a change to the
+ * prompt's empty state alone doesn't render it again.
  */
 export const SendButton = memo(function SendButton() {
   // Compared by `sameIds`, so typing doesn't render the button again.

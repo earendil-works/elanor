@@ -19,10 +19,10 @@ import {Field, TextArea} from '@earendil-works/elanor-react';
 </Field.Root>;
 ```
 
-`rows` sets the initial height. State a `maxLength` in the description, as the demo does.
+Use `rows` to set the initial height. If you set `maxLength`, include the character limit in `Field.Description`. To control the text, pass `value` and `onValueChange`.
 
 ## Monospace
 
-Set `monospace` for code, such as JSON or configuration. It only changes the typeface. Turn off spell check, autocorrect, and autocapitalization yourself.
+Set `monospace` for code, such as JSON or configuration. It only changes the typeface. To turn off spell check, autocorrect, and autocapitalization, set `spellCheck={false}`, `autoCorrect="off"`, and `autoCapitalize="none"`.
 
 <Demo example="./examples/monospace.tsx" />

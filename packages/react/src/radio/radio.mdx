@@ -27,7 +27,9 @@ import {Fieldset, Radio, SelectionControlAndLabel} from '@earendil-works/elanor-
 </Fieldset.Root>;
 ```
 
-Label the group with [Fieldset](/components/fieldset/). Arrow keys move between options.
+Name `Radio.Group` with `Fieldset.Legend` and label each `Radio.Root` with `SelectionControlAndLabel`. Give each option a distinct `value`. Arrow keys move between options.
+
+Set `defaultValue` on `Radio.Group` for an initial selection. To control the selection, pass `value` and `onValueChange` to `Radio.Group`.
 
 ## Disabled
 

@@ -31,9 +31,9 @@ import {Modal} from '@earendil-works/elanor-react';
 </Modal.Root>;
 ```
 
-The modal moves focus inside, keeps it there, and returns it to the trigger on close. Escape and clicking the backdrop close it.
+By default, the modal moves focus inside, keeps it there, and returns it to the trigger on close. Press Escape or click the backdrop to close it. To control the modal, pass `open` and `onOpenChange` to `Modal.Root`.
 
-`Modal.Close` closes the modal. Render it as a [Button](/components/button/) or an [Icon button](/components/icon-button/). Title and Description name and describe the dialog for screen readers.
+Use `Modal.Title` to name the dialog and `Modal.Description` for a short explanation. If you omit the title, give `Modal.Popup` an `aria-label`. Render `Modal.Close` as a [Button](/components/button/) or an [Icon button](/components/icon-button/). Give an icon-only close button an accessible name.
 
 ## Blurred backdrop
 
@@ -67,7 +67,11 @@ import {createModal, enhance} from '@earendil-works/elanor-react';
 enhance({modal: createModal});
 ```
 
-The popup is a native modal dialog: the browser traps focus, makes the page inert, and returns focus when it closes. The behavior makes its buttons open and close it. Without the behavior, the buttons work through invoker commands, which need Chrome 135, Firefox 144 or Safari 26.2. The behavior animates opening and closing like the React parts and closes it on Escape and on a press on the backdrop. Give `StaticRoot` an `id` to open the dialog from other buttons too, with `commandfor` and `command="show-modal"`.
+`Modal.StaticPopup` renders a native `dialog`. The browser traps focus, makes the rest of the page inert, and restores focus on close. Use `Modal.StaticTitle` to name the dialog.
+
+`createModal` connects the buttons, animates opening and closing, and closes the dialog on Escape or a backdrop press. Without the behavior, the buttons rely on invoker commands, which require Chrome 135, Firefox 144, or Safari 26.2.
+
+To open the dialog from another button, set an `id` on `Modal.StaticRoot`. Use that ID as the button's `commandfor` and set `command="show-modal"`.
 
 To close the dialog from your code the same way as Escape, dispatch a cancelable `cancel` event on it, and close it yourself if no listener canceled the event:
 
