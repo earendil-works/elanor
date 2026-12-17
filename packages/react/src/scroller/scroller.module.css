@@ -43,7 +43,7 @@
   }
 
   /*
-   * Elanor's scrollbar in Chromium and Safari: an 8px transparent track, always shown, with a 4px
+   * Elanor's scrollbar in Chromium and Safari: an 8px transparent track with a 4px
    * round thumb. Your unlayered `scrollbar-width` or `scrollbar-color`, such as on `*`, turns it off
    * and restyles the browser's own. Safari on iOS and iPadOS keeps its own.
    */
