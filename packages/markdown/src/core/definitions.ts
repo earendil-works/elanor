@@ -15,8 +15,8 @@ export type Defined = readonly [label: string, definition: Definition];
 declare const opaque: unique symbol;
 
 /**
- * The link reference definitions of a text that one of its blocks reads, each label's first. Only
- * `MarkdownBlocks` makes them.
+ * Document-wide link reference definitions from `MarkdownBlocks`. The first definition of each
+ * label wins.
  */
 export interface LinkDefinitions {
   readonly [opaque]: true;

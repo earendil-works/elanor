@@ -17,8 +17,8 @@ import type {LinkTarget} from './nodes.ts';
 declare const safeHrefBrand: unique symbol;
 
 /**
- * A web or mail address (`http:`, `https:`, `mailto:`), or a path on the page's own site (`/…`)
- * that an app's `urlTransform` gave. Only this module makes one.
+ * A checked `http:`, `https:`, or `mailto:` address, or a path on your site that `urlTransform`
+ * returned. Only the parser creates this type.
  */
 export type SafeHref = string & {readonly [safeHrefBrand]: true};
 
@@ -80,22 +80,18 @@ function transformed(url: string | null, schemes: ReadonlySet<string>): SafeHref
 }
 
 /**
- * An app's say in each address of a text: a link's (written, from a reference definition, or an
- * autolink) or a picture's. In raw HTML an allowlist draws, any other address too: one a page
- * loads, such as a `<source>`'s, as an `image`, and one it opens, such as a `cite`, as a `link`.
- * `url`: the address as the text has it, its character references decoded; a bare `www.…` as
- * `http://www.…`, an email address as `mailto:…`. `defaultUrl`: what Elanor would make of it, or
- * `null` when it would make no link or picture of it. Return `defaultUrl` to keep it, another
- * address in its place, or `null` for none: a link then shows its label, a picture its description,
- * and a local link stays local.
+ * Keep, replace, or block an address in Markdown or allowed HTML. `url` contains decoded character
+ * references. Autolinks expand bare `www.…` and email addresses to `http://www.…` and `mailto:…`.
+ * The `kind` is `image` for resources such as `<source>` and `link` for links, reference links, and
+ * attributes such as `cite`. Diagram links bypass this function.
  *
- * Elanor checks what it returns as it checks the text's addresses: a link goes only to a web or mail
- * address, a picture loads only from a web address, and either may go to a path on the page's own
- * site (`/files/chart.png`, never `//host`, nor with a `.` or `..` segment). Anything else counts as
- * `null`. A diagram's links don't go through it.
+ * Return `defaultUrl` to keep the default, another address to replace it, or `null` to block it.
+ * Blocked links show their labels, images show their descriptions, and local targets stay local.
+ * The parser allows web addresses, mail addresses for links, and paths on your site such as
+ * `/files/chart.png`. It rejects `//host` and paths with `.` or `..` segments.
  *
- * It runs as each block parses, again with each update while a text streams in: keep it pure and
- * cheap. What it throws, `parse` throws; `MarkdownRoot` reports it and makes no address.
+ * Keep this function pure and inexpensive. It runs each time a block parses. `parse` propagates
+ * errors. `MarkdownRoot` blocks the address and reports the error in the browser.
  */
 export type UrlTransform = (
   url: string,

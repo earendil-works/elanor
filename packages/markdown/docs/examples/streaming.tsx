@@ -8,7 +8,7 @@ export default function MarkdownStreaming() {
   const [length, setLength] = useState(0);
   const writing = length < update.length;
 
-  // Demo only: an answer arrives from your server, a few characters at a time.
+  // Demo only: replace the timer with updates from your server.
   useEffect(() => {
     if (!writing) return undefined;
     const timer = setTimeout(() => setLength((written) => written + 4), 40);

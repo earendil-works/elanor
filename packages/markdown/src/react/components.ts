@@ -24,25 +24,22 @@ export interface MarkdownContentProps {
   readonly children: ReactNode;
 }
 
-/**
- * The element around the whole text. Spread `onCopy` on it: a copied formula then gives its TeX
- * with its delimiters.
- */
+/** Forward `onCopy` to the root element so copied formulas include their TeX delimiters. */
 export interface MarkdownRootComponentProps extends MarkdownContentProps {
   readonly onCopy: ClipboardEventHandler<HTMLElement>;
 }
 
-/** `align`: a raw `<p align>`'s. */
+/** A paragraph inherits `align` from a raw `<p>` tag. */
 export interface MarkdownParagraphProps extends MarkdownContentProps {
   readonly align?: BlockAlign | undefined;
 }
 
-/** `align`: a raw `<h1 align>`'s. */
+/** A heading inherits `align` from a raw heading tag such as `<h1>`. */
 export interface MarkdownHeadingProps extends MarkdownContentProps, NodeProps<HeadingNode> {}
 
 /**
- * `loose`: the items are separated by blank lines, and their paragraphs render as `paragraph`. In
- * a tight list, an item's paragraph is its text alone. `start`: a numbered list's first number.
+ * In a `loose` list, blank lines separate items and paragraphs use the `paragraph` component. A
+ * tight list renders paragraph content directly. `start` gives an ordered list's first number.
  */
 export type MarkdownListProps = MarkdownContentProps &
   (
@@ -53,8 +50,8 @@ export type MarkdownListProps = MarkdownContentProps &
 export interface MarkdownListItemProps extends MarkdownContentProps, NodeProps<ListItemNode> {}
 
 /**
- * A table: its head rows, and its body rows, which may be none. A raw `<table>` may have no head,
- * `null`, and a `<caption>`; a table of Markdown's has neither.
+ * Table rows by section. The body can be empty. Unlike Markdown tables, HTML tables can have a
+ * `caption` or no header (`head` is `null`).
  */
 export interface MarkdownTableProps {
   readonly head: ReactNode;
@@ -63,8 +60,8 @@ export interface MarkdownTableProps {
 }
 
 /**
- * `head`: the row is in the table's head. `spannedEdges`: in a raw table, the table's edges that
- * cells of the rows above take with `rowspan`, as Table's row has them.
+ * A header row has `head: true`. In HTML tables, `spannedEdges` identifies the edges that cells
+ * from preceding rows occupy through `rowspan`.
  */
 export interface MarkdownTableRowProps extends MarkdownContentProps {
   readonly head: boolean;
@@ -72,11 +69,10 @@ export interface MarkdownTableRowProps extends MarkdownContentProps {
 }
 
 /**
- * `head`: the cell heads its column, as in the table's head or a raw `<th>`. `align`: the column's
- * alignment, or `null` when the delimiter row, or a raw cell's `align`, sets none. `column`: the
- * cell's column, from 0. `columnWidth`: how wide the column's widest text sets, in characters of a
- * monospace font, a wide CJK character or an emoji as two (the table node's `columnWidths`).
- * `colSpan` and `rowSpan`: a raw cell's.
+ * Header cells, including `<th>`, have `head: true`. `align` comes from the delimiter row or HTML
+ * cell and defaults to `null`. `column` starts at zero. `columnWidth` measures the widest text in
+ * monospace characters, counting wide CJK characters and emoji as two. HTML cells can also specify
+ * `colSpan` and `rowSpan`.
  */
 export interface MarkdownTableCellProps extends MarkdownContentProps {
   readonly head: boolean;
@@ -98,8 +94,8 @@ export type MarkdownInlineCodeProps = NodeProps<InlineCodeNode>;
 export interface MarkdownLinkProps extends MarkdownContentProps, NodeProps<LinkNode> {}
 
 /**
- * `inLink`: the picture is inside a link, at any depth, or another thing a press acts on, such as a
- * `<details>`' summary: it isn't pressable itself.
+ * When `inLink` is true, the image sits inside a link or another interactive element, such as a
+ * `<summary>`. Don't add a button or link.
  */
 export interface MarkdownImageProps extends NodeProps<ImageNode> {
   readonly inLink: boolean;
@@ -110,8 +106,8 @@ export type MarkdownMentionProps = NodeProps<MentionNode>;
 export type MarkdownFileReferenceProps = NodeProps<FileReferenceNode>;
 
 /**
- * A raw `<details>`: `open`, whether it's written open, `summary`, what its `<summary>` holds, or
- * `null` without one, and `children`, the rest.
+ * For `<details>`, `open` reflects the source attribute. `summary` contains the summary or `null`
+ * if absent. `children` contains the rest.
  */
 export interface MarkdownDetailsProps extends MarkdownContentProps {
   readonly open: boolean;
@@ -119,15 +115,14 @@ export interface MarkdownDetailsProps extends MarkdownContentProps {
 }
 
 /**
- * `name`: the tag's, in lower case. `attributes`: those the allowlist keeps, by their HTML names,
- * as written, each address checked and `id` with the prefix `user-content-`. `children`: its
- * content, none for a void element such as `<hr>`.
+ * The lowercase tag `name`, allowed `attributes` under their HTML names, and `children`. Markdown
+ * checks addresses and prefixes IDs with `user-content-`. Void elements have no children.
  */
 export interface MarkdownElementProps extends MarkdownContentProps, NodeProps<ElementNode> {}
 
 /**
- * What each construct renders as, by its node type. Every entry gets Elanor's props for it, its
- * content as `children` where it has content. Text renders as text.
+ * Components by node type. Each receives Elanor props and any nested content as `children`. Text
+ * renders directly.
  */
 export interface MarkdownComponents {
   /** The whole text. */
@@ -155,8 +150,8 @@ export interface MarkdownComponents {
   readonly link: ComponentType<MarkdownLinkProps>;
   readonly image: ComponentType<MarkdownImageProps>;
   /**
-   * A run of pictures, with nothing but spaces and line breaks between them: the pictures, a space
-   * between each two. Not inside a link, where each picture renders on its own.
+   * Groups adjacent images with a space between each pair. Inside a link, each image renders
+   * separately.
    */
   readonly images: ComponentType<MarkdownContentProps>;
   /** `<kbd>` */
@@ -176,11 +171,9 @@ export interface MarkdownComponents {
   /** A raw `<details>`, which a press on its summary opens and closes. */
   readonly details: ComponentType<MarkdownDetailsProps>;
   /**
-   * The other raw HTML tags an allowlist draws, by their names in lower case, such as `div` or a
-   * tag of yours: `{citation: Citation}`. A tag not listed renders as itself, with
-   * `MarkdownElement`. Raw `<a>`, `<img>`, `<b>`, `<p>`, `<h1>`, `<table>`, `<ul>` and the other
-   * tags of Markdown's constructs render as those: `link`, `image`, `strong`, `paragraph`,
-   * `heading`, `table`, `list`…
+   * Override allowed HTML tags by lowercase name, such as `{citation: Citation}`. Other tags use
+   * `MarkdownElement`. Tags with a Markdown equivalent use that component instead, such as `link`
+   * for `<a>` and `heading` for `<h1>`.
    */
   readonly elements: Readonly<Partial<Record<string, ComponentType<MarkdownElementProps>>>>;
 }

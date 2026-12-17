@@ -4,7 +4,7 @@ category: content
 
 # Markdown
 
-Text in Markdown, such as an agent's answer, shown with Elanor's components while it streams in and once it's complete. For text without markup, use [Text](/components/text/).
+Use Markdown to render a document or a streaming answer with Elanor components. For plain text, use [Text](/components/text/).
 
 <Demo example="./examples/demo.tsx" />
 
@@ -17,16 +17,20 @@ import {Markdown} from '@earendil-works/elanor-markdown/react';
 <Markdown text={answer.text} />;
 ```
 
-Markdown comes from its own package, `@earendil-works/elanor-markdown`. Install [marked](https://marked.js.org) with it, from 18.3 on in marked 18: Markdown reads the text with your app's copy, so the app has one. Markdown changes marked's rule for text, so with a marked whose rule differs it fails as it loads, with the error "marked's text rule changed". Import its styles once, after Elanor's. Without `markdown.css`, the parts it styles, such as tables, formulas and diagrams, don't look or behave as described here.
+Install `@earendil-works/elanor-markdown` and [marked](https://marked.js.org) `^18.3.0`. Markdown uses your copy of `marked` and overrides its text rule. If the rule differs, the module fails to load with the error "marked's text rule changed". Import `markdown.css` once after Elanor's styles. Tables, formulas, and diagrams rely on both stylesheets.
 
-It reads CommonMark with GitHub's tables, task lists, strikethrough and autolinks, plus formulas (`$…$`, `$$…$$`) and Mermaid diagrams. Each construct renders as an Elanor component inside [Prose](/components/prose/): a heading as [Heading](/components/heading/), a code block as [Code snippet](/components/code-snippet/), a table as [Table](/components/table/).
+`Markdown` supports CommonMark, GitHub tables, task lists, strikethrough, autolinks, formulas (`$…$`, `$$…$$`), and Mermaid diagrams. It renders Elanor components inside [Prose](/components/prose/), such as [Heading](/components/heading/), [Code snippet](/components/code-snippet/), and [Table](/components/table/).
 
-- **Markdown** renders a whole text: `MarkdownRoot`, `useMarkdownBlocks` and a `MarkdownBlock` for each block.
-- **MarkdownRoot** holds what the blocks share, such as the raw HTML tags they draw (`allowedTags`), and renders `Prose` around them.
-- **useMarkdownBlocks** cuts a text into blocks, settled and open, and while you pass it `writing`, gives the block the text grows in as `growing`. A block keeps its identity until it changes, and its `start` from open to settled. Inside a `MarkdownRoot`, it cuts with the root's `allowedTags`.
-- **MarkdownBlock** renders one block, a block you build too, with the root's `allowedTags`, and renders it again only when it changes.
+For untrusted text, [restrict image hosts](#addresses) with `urlTransform` or use `imageLinks` to avoid loading images. See [What stays text](#what-stays-text) for the other checks your code needs to make.
 
-Use the three parts yourself to put the blocks in a list of your own, such as a virtualized one. Render the settled and the open blocks in one list keyed by each block's `start`. While more text arrives, pass `writing` to `useMarkdownBlocks`, and `open` to the block it gives as `growing`: `useMarkdownBlockOpen` reads it inside the block, and a link reference definition the text is still writing reaches the other blocks once its line ends. Without `writing`, it reads the text as complete, and a `MarkdownBlock` that gets `open` warns about it in development. Pass `allowedTags` to `MarkdownRoot`, and call `useMarkdownBlocks` inside it: outside, it cuts without them, and `MarkdownBlock` warns about it in development.
+### Rendering individual blocks
+
+Use `Markdown` for the whole document. For a custom list, such as a virtualized list, use its parts from `@earendil-works/elanor-markdown/react`:
+
+1. Wrap the list in `MarkdownRoot`. It renders `Prose` by default and shares settings such as `allowedTags` across blocks.
+2. Call `useMarkdownBlocks` inside `MarkdownRoot` so the hook uses the same `allowedTags`. Pass the full text so far and set `writing` while more text arrives.
+3. Render `settled` and `open` in one list of `MarkdownBlock` components. Use `block.start` as the key so each block keeps its element when it settles.
+4. Set `open` only on the block that matches `growing`. Other open blocks can still change, but only `growing` receives new text at its end.
 
 ```tsx
 function AnswerBlocks({text, writing}: {text: string; writing: boolean}) {
@@ -41,21 +45,25 @@ function AnswerBlocks({text, writing}: {text: string; writing: boolean}) {
 </MarkdownRoot>;
 ```
 
-The package has three subpaths:
+In development, `MarkdownBlock` warns if the hook used different `allowedTags` or if you set `open` without `writing`. Without `writing`, the parser treats the text as complete and can expose a partial link address.
 
-- `./core` parses Markdown into Elanor's node tree, without React or the DOM. It splits a text that streams in into its top-level blocks, settled or still open, and repairs the block that grows. `parseBlock` parses a block as it shows: a long list or table, or an HTML element that holds the blocks after it, in the parts the block carries, so streaming one takes time in proportion to its length, but for the HTML blocks in an element, which it reads again with each update. A copy of a block keeps its parts, and a block built by hand parses whole. Each block carries the link reference definitions of the whole text, so a reference link finds its definition in another block. A block built by hand finds only its own.
-- `./react` renders the nodes with Elanor's components. Its styles are in `./markdown.css`.
-- `./engines` makes the engines that color code and draw formulas and diagrams, without React or the DOM.
+### Parsing without a renderer
+
+Import `parse` from `@earendil-works/elanor-markdown/core` to get a node tree without React or the DOM. For streaming text, create a `MarkdownBlocks` instance. Call `update(text, {writing})` with the full text so far, then `parseBlock` for each changed block. Use the same `allowedTags` for both. Pass `open: true` to `parseBlock` only for `growing`.
+
+Blocks keep their identity until they change. Each block carries the document's link reference definitions. A block you construct yourself resolves only its own definitions. Both `parseBlock` and `MarkdownBlock` accept these blocks. The parser reads a block without `parts` or `held` in full. A shallow copy keeps those fields and the [streaming optimizations](#limits).
 
 ## Streaming
 
-Pass `writing` while the text arrives. A block renders again only when it changes, and keeps its elements as it settles. Its Markdown markers never show: an open `**` renders as bold, and a link, a formula or a table row waits until it's complete. Text that goes on after `writing` turned off continues the blocks it ended with.
+Pass the full text in `text` on each update, not just the new chunk. Set `writing` while more text arrives. Markdown renders an unfinished `**` span as bold and waits for a complete link, formula, or table row. If you resume after setting `writing` to `false`, the parser continues from the previous blocks.
 
-A reference link (`[the docs][d]`) finds its definition (`[d]: https://…`) anywhere in the text, before or after it, in a quote or a list item too. Until the definition arrives, it shows as text, brackets included, as in the finished text without one. A definition reaches it once its line ends, in the block that grows too, so a half-typed address never shows, or once `writing` turns off: the block with the link renders again then, and no other block does.
+A reference link such as `[the docs][d]` can use a definition such as `[d]: https://…` anywhere in the document, even in a quote or list item. Until the definition arrives, the link appears as text, brackets included. Markdown waits for the end of the definition's line or for `writing` to turn off before using the address. Only blocks that change render again.
 
 <Demo example="./examples/streaming.tsx" />
 
-In a component of yours, `useMarkdownBlockOpen()` is `true` while the block it renders in still grows: in every part of that block, such as each list item, table cell or what a `<details>` holds. It turns `false` once the next block starts or `writing` turns off. It's `false` in every other block, and outside a block, such as in your `root`, on the server as in the page. While it's `true`, show as written what the next characters may change, such as a mention: `@Anna` may become `@Anna Lee`.
+In a custom component, call `useMarkdownBlockOpen()` to check whether the current block still grows. The hook returns `true` throughout that block, including list items, table cells, and the contents of `<details>`. It returns `false` once the next block starts or `writing` turns off. It also returns `false` outside a block, including in `root`, on both the server and the page.
+
+While the block grows, keep incomplete names as text. For example, `@Anna` may become `@Anna Lee`:
 
 ```tsx
 import {
@@ -64,29 +72,31 @@ import {
   type MarkdownMentionProps,
 } from '@earendil-works/elanor-markdown/react';
 
-// A chip once the name is complete; PersonChip is your app's.
+// Use your own PersonChip once the name is complete.
 function Mention({name}: MarkdownMentionProps) {
   const open = useMarkdownBlockOpen();
   return open ? `@${name}` : <PersonChip name={name} />;
 }
 
-// Outside the component: a new object would render every block again.
+// Keep the object stable to avoid rendering every block again.
 const components = {mention: Mention};
 
 <Markdown text={answer.text} writing={answer.writing} components={components} />;
 ```
 
-Reading it renders no block more often than without it: a settled block still renders once.
+The hook doesn't cause extra renders of settled blocks.
 
 ## Line breaks
 
 Markdown reads a single line break in a paragraph as a space. Pass `breaks` where people expect a line break, such as in chat messages.
 
-A paragraph that ends in text keeps its last two words on one line, so its last word never stands alone: a last word of up to 12 characters, with the word before it up to 24. An element holds them together, not a no-break space, so a copy of the text stays as written. While a text streams in, the paragraph that grows doesn't: its end still changes.
+When a paragraph ends in at least three plain-text words, Markdown can keep the last two together. The last word must fit in 12 characters and the pair, including spaces, in 24. It wraps the words in an element rather than inserting a nonbreaking space, so copying preserves the text. The last paragraph of a growing block can still wrap between those words.
 
 ## Your components
 
-Pass `components` with a component of yours for any construct, by the node's type: `heading`, `link`, `codeBlock` and so on. Each one gets Elanor's props for its node, such as a heading's `depth` or a link's `target`, never the parser's tokens. Wrap a default from `markdownComponents` to change it. A heading's level and size are its depth by default, as in a document. In a conversation, put them below its title:
+Pass `components` to override a default by node type, such as `heading`, `link`, or `codeBlock`. Each component receives Elanor props, such as `depth` for a heading or `target` for a link, not parser tokens. If you replace `root`, forward `onCopy` to its element so copied formulas include their TeX delimiters.
+
+Wrap a default from `markdownComponents` to change its behavior. By default, heading depth sets both level and size. In a conversation, place headings below the conversation title:
 
 <Demo example="./examples/chat-headings.tsx" />
 
@@ -94,7 +104,11 @@ Define the object outside your component. A new object renders every block again
 
 ## Code, formulas and diagrams
 
-`CodeBlock`, `Formula` and `Diagram` render code blocks, formulas and diagrams. Without an engine, they show the source as written. Make the engines once, from `@earendil-works/elanor-markdown/engines`, and give them to every text in your app with `MarkdownEnginesProvider`:
+Without an engine, `CodeBlock` shows plain code, `Formula` shows TeX, and `Diagram` shows Mermaid source. To render any of them, install the libraries you need. Markdown doesn't bundle KaTeX, Pele, Shiki, or Highlights. The adapters use only a subset of each library's API. Tests cover KaTeX 0.19, Pele 1, Shiki 4, and Highlights 0.6.
+
+### Engines
+
+Load `katex/dist/katex.min.css` for formulas. Create each engine once outside your components and share it through `MarkdownEnginesProvider`. The loaders run on first use:
 
 ```tsx
 import {shikiHighlighter} from '@earendil-works/elanor-code-themes/shiki';
@@ -117,11 +131,9 @@ createRoot(document.getElementById('root')!).render(
 );
 ```
 
-Every `Markdown` inside the provider draws with its engines, and so does a `CodeBlock`, `Formula` or `Diagram` you render yourself. An engine you pass to the part itself comes first. The nearest provider wins: the parts of an engine it leaves out show their source.
+The provider supplies engines to `Markdown` and to standalone `CodeBlock`, `Formula`, and `Diagram` components. An explicit prop on a component overrides the nearest provider. If that provider omits an engine, the component shows its source instead of looking in an outer provider.
 
-A new engine starts with nothing drawn, so the parts it draws draw again: a new `math` draws every formula again, while diagrams and code keep what their engines drew. Make each engine once, never in a render. The object around them may be new in each render: the provider looks at each engine, not at the object.
-
-A host that makes its engines once, such as from its own loaders, passes its object as it is:
+Replacing `math` redraws every formula but leaves diagrams and code alone. The provider compares individual engines, so the `engines` object itself can change on each render. If your host already creates the engines, pass them directly:
 
 ```tsx
 function Page({children}: PageProps) {
@@ -132,30 +144,46 @@ function Page({children}: PageProps) {
 
 <Demo example="./examples/engines.tsx" />
 
-- `highlighter` colors code blocks: `highlighterEngine` around a function like `CodeHighlighter`, such as `shikiHighlighter` or `highlightsHighlighter` from `@earendil-works/elanor-code-themes`. It colors only the language names you list, in lower case: a fence's language is the same in any case, so ` ```TS ` colors as `ts`. List both `ts` and `typescript`, for instance. As on GitHub, only a ` ```mermaid ` or ` ```math ` fence in lower case draws a diagram or a formula: ` ```Mermaid ` is Mermaid's code. `CodeBlock` takes one as its `highlighter`.
-- `math` draws formulas: `katexMath` with KaTeX, or `mathEngine` with a renderer of your own. Copied text gives each formula as its TeX with its delimiters, `$…$` in a line and `$$…$$` on its own, and keeps paragraphs, list items and table rows on lines of their own, table cells a tab apart. `Formula` takes one as its `engine`.
-- `diagram` draws diagrams: `peleDiagrams` with Pele, or `diagramEngine` with a drawer of your own. A drawn diagram is a picture (`role="img"`), named by its drawing's title, such as an `accTitle`, or by its `label`, "Diagram" by default. Pass `label` in the page's language, in a `diagram` component of yours. `Diagram` takes one as its `engine`.
+### Syntax highlighting
 
-Markdown bundles no library and depends on none: each adapter describes the part of its library it uses. Each engine loads its library when a part first needs it, from the function you give it. Install KaTeX, Pele, Shiki or Highlights yourself, and load KaTeX's CSS, `katex/dist/katex.min.css`. Their tests run with KaTeX 0.19, Pele 1, Shiki 4 and Highlights 0.6.
+Pass a `highlighter` to the provider's `engines` or to `CodeBlock`. Wrap a `CodeHighlighter` with `highlighterEngine(highlighter, {size})`. For example, use `shikiHighlighter` or `highlightsHighlighter` from `@earendil-works/elanor-code-themes`.
 
-### Engines
+List each language name and alias in lowercase, such as `ts` and `typescript`. A fence with `TS` matches `ts`. Only lowercase `mermaid` and `math` fences produce diagrams and formulas. A fence with `Mermaid` displays code.
 
-Two engines draw with a library you install:
+While a block grows, `CodeBlock` highlights complete lines only. It sends one request at a time and includes any new lines in the next request.
 
-- `katexMath(load)` draws formulas with KaTeX, as HTML and MathML. A parse error keeps the TeX quietly, and the engine reports any other error. `markdown.css` sets a formula at 1.15 times the text's size and spaces one on its own as a paragraph, in place of KaTeX's own size and margins. A formula on its own that's wider than the text scrolls sideways in a [Scroll area](/components/scroll-area/), never up and down, fading at an edge with more, as a wide table or a long line of code does. It takes the keyboard's focus only while it can scroll. On a page written right to left, wrap the app in Elanor's `DirectionProvider`: the scroll area places its scrollbar from it, not from `dir`.
-- `peleDiagrams(load, {size})` draws diagrams with Pele, from `pele/lazy`, its text at 14 pixels, to fit its column: Pele fits a diagram its own way, such as turning one that runs left to right to run top to bottom in a column narrower than 640 pixels, so its text stays readable, and scaling it down in a wider one. Pele's own errors keep the source quietly, and the engine reports any other error. Its CSS variables are Elanor's tokens in `markdown.css`.
+### Formulas
 
-The others make an engine from a function of yours:
+Set `engines.math` or pass `engine` to `Formula`. Use `katexMath(load)` for HTML and MathML. If KaTeX can't parse the TeX, the source stays visible without an error report. The engine reports other errors.
 
-- `highlighterEngine(highlighter, {size})` keeps the colors of finished blocks. While a block is still open, `CodeBlock` colors its complete lines, one request at a time: the next colors the lines that came meanwhile.
-- `mathEngine(load)` takes a function that loads a renderer. It keeps the renderer, so formulas draw at once after it has loaded, and draws each formula again: that takes KaTeX about 10 to 50 microseconds.
-- `diagramEngine(draw, {size})` takes a function that draws a diagram's source as SVG, `draw(source, {maxWidth})`: at its own size without `maxWidth`, and fitted to a column narrower than that, its width in whole pixels.
+For a custom renderer, pass a loader to `mathEngine(load)`. The engine caches the renderer, not its output. Once the renderer loads, it renders each formula synchronously. KaTeX takes about 10 to 50 microseconds per formula.
 
-Each engine keeps what it made, not the module: make one for each app, or one for each request on a server. `Diagram` draws a diagram at its own size first, as Pele's `mount` does, and fits it to its column only when the column is narrower, once the column's width has stopped changing, showing the last drawing meanwhile. In a box as wide as what it holds, such as a chat bubble, it fits the box once: there it measures its own drawing, not the room around it, so a box that could get wider later, such as when the window does, keeps the narrow drawing until the diagram mounts again. Pele's `mount` does the same. A highlighter engine keeps the last 64 finished blocks, and a diagram engine the last 256 drawings, one for each width it drew a diagram at, or as many as its `size` option says: the ones shown or made last stay. A code block's colors take about 68 KB for 30 lines with Shiki, so 64 take about 4 MB. A block the engine dropped takes about 4 ms to color again. A drawing of Pele's takes about 4 KB, so 256 take about 1 MB. Give an engine a larger `size` to keep more, or a smaller one to hold less memory. What an engine has shows at once on mount. Otherwise the source shows until it answers, and for what it can't draw. A failed engine keeps the source and reports the error.
+`markdown.css` overrides KaTeX's size and margins. Formulas use 1.15 times the text size. Display formulas have paragraph spacing. A wide display formula scrolls horizontally in a [Scroll area](/components/scroll-area/) with a fade at each edge that has more content. It takes keyboard focus only when it can scroll. For right-to-left pages, wrap your components in Elanor's `DirectionProvider`. The scroll area uses the provider rather than `dir` to position the scrollbar.
+
+Copied text includes each formula's TeX with `$…$` for inline formulas and `$$…$$` for display formulas. Paragraphs, list items, and table rows start on separate lines. Tabs separate table cells.
+
+### Diagrams
+
+Set `engines.diagram` or pass `engine` to `Diagram`. Use `peleDiagrams(load, {size})` with `pele/lazy`. Pele uses 14-pixel text and Elanor tokens from `markdown.css`. In columns narrower than 640 pixels, Pele can switch a horizontal diagram to a vertical layout. In wider columns, it can scale the drawing down. Pele errors leave the source visible without an error report. The engine reports other errors.
+
+For a custom renderer, pass `draw(source, {maxWidth})` to `diagramEngine(draw, {size})`. Return SVG at its natural size when `maxWidth` is absent. Otherwise, fit the drawing to that width in whole CSS pixels.
+
+`Diagram` first draws at natural size. If the column is narrower, it waits for the width to stabilize before fitting the diagram. The previous drawing stays visible meanwhile. In a box that sizes itself to its content, such as a chat bubble, `Diagram` measures its own drawing and fits only once. If the window widens, the narrow drawing stays until the diagram mounts again. Pele's `mount` behaves the same way.
+
+The drawing has `role="img"` and uses the drawing's accessible name, such as a Mermaid `accTitle`. Otherwise, `label` defaults to "Diagram". To localize the fallback, pass `label` to `Diagram` in your own `diagram` component.
+
+### Engine caches
+
+Create one engine per app or per server request. Each engine has its own cache. On mount, cached results appear immediately. Otherwise, the source stays visible until the engine responds or if it can't render the source. If an engine fails, the component reports the error.
+
+- A highlighter caches 64 finished blocks by default. Shiki uses about 68 KB per 30-line block, or about 4 MB for 64. Highlighting a block again takes about 4 ms.
+- A diagram engine caches 256 drawings by default. Each width counts separately. Pele uses about 4 KB per drawing, or about 1 MB for 256.
+
+Set `size` to change the number of entries. Use `size: 0` to disable caching. Engines discard the least recently used entries first.
 
 ### Bring your own engine
 
-`MarkdownEnginesProvider`, `CodeBlock`, `Formula` and `Diagram` know the engines by these interfaces only, never by a library's types:
+Use `mathEngine`, `diagramEngine`, or `highlighterEngine` to adapt one function. To manage caching yourself, implement the corresponding interface from `@earendil-works/elanor-markdown/engines`. The provider and components don't require library types:
 
 ```ts
 interface MathEngine {
@@ -177,27 +205,33 @@ interface HighlighterEngine<Lines> {
 }
 ```
 
-`draw` and `highlight` resolve to the drawing, or to `null` for a source the engine can't draw, which then shows as written. `peek` gives what the engine has at once, or `undefined` while it doesn't know yet: what it has renders on the server and on mount without a wait. `draft` colors the complete lines of an open block, and keeps nothing. `CodeBlock` takes a highlighter of Elanor's `HighlightedLines`. `mathEngine`, `diagramEngine` and `highlighterEngine` build these from one function of yours, so write the object yourself only to keep drawings your own way. `Diagram` checks the SVG of any engine before it shows it, and `Formula` inserts a formula's HTML as the engine wrote it.
+- `draw` and `highlight` resolve to the result or `null` to show the source. `CodeBlock` expects `HighlightedLines` from Elanor.
+- `peek` returns the same result synchronously, including `null`, or `undefined` if the result isn't ready. The server and the initial render use `peek`.
+- `draft` highlights complete lines of a growing code block without caching the result.
+
+`Diagram` checks SVG from every engine. `Formula` trusts the renderer's HTML. Escape any TeX you include and never emit HTML that runs code or loads resources.
 
 ### Safety of drawings
 
-What an engine draws comes from the text, which may come from anyone:
+Treat the Markdown source as untrusted, even when an agent writes it.
 
-- KaTeX trusts no command that reaches outside a formula, such as `\href`, `\url`, `\includegraphics` or `\html…`: a formula with one stays as its TeX. So does a formula past 1,000 macro expansions, and sizes larger than 20 em shrink to 20 em.
-- Pele links only to web and mail addresses and draws no pictures.
+- KaTeX rejects commands that reach outside the formula, such as `\href`, `\url`, `\includegraphics`, and `\html…`. `Formula` shows the TeX instead. The same applies after 1,000 macro expansions. KaTeX caps sizes at 20 em.
+- Pele allows only web and mail links and doesn't load images.
 
-`Diagram` checks each drawing before it shows it, and again as it writes it into the page. A drawing with anything but still SVG shows its source instead: a script, an event handler, `foreignObject`, a `style` element, CSS in an attribute that loads something, or a link that isn't to a web or mail address. Its links get `rel="noopener noreferrer"`.
+`Diagram` checks the SVG before display and again during insertion. It shows the source instead of SVG that contains scripts, event handlers, `foreignObject`, `style` elements, CSS that loads resources, or links other than web and mail addresses. Links get `rel="noopener noreferrer"`.
 
-`Diagram` gives the drawing's ids a prefix of their own, and every reference to them. So two diagrams keep their own labels, and a drawing can't name the page's elements. The prefix is React's `useId`, unique within one React root. With several roots on a page, such as islands hydrated apart, or two copies of React, give each root its own `identifierPrefix`, such as `createRoot(element, {identifierPrefix: 'chat-'})`.
+`Diagram` prefixes each ID and each reference to an ID with React's `useId`. This keeps labels separate and prevents references to elements elsewhere on the page. IDs are unique within one React root. If you have several roots or copies of React on one page, give each root a distinct `identifierPrefix`, such as `createRoot(element, {identifierPrefix: 'chat-'})`.
 
-A diagram paints nothing outside its box. Its figure contains its paint, set on the element itself and in `markdown.css`. So a drawing positioned `fixed`, transformed or overflowing stays in it, as does one the page's own CSS styles. A drawing's class names keep no prefix, so the page's rules for them reach it, within that box only.
+The figure contains the drawing's paint through both an element style and `markdown.css`. Fixed, transformed, and overflowing elements stay inside the figure. Class names have no prefix, so your styles can still affect the drawing within its box.
 
 ### Trusted types
 
-Markdown's text never needs Trusted Types: it renders as React elements, character references and raw HTML tags too. Only a diagram's SVG and a formula's HTML go into the page as markup. On a page that enforces Trusted Types (`require-trusted-types-for 'script'`), give their engines a policy of your own as `trustedTypesPolicy`. `Diagram` passes it a drawing only once checked, and `Formula` the renderer's HTML:
+Markdown renders text, character references, and raw HTML tags as React elements. Only diagram SVG and formula HTML enter the page as markup.
+
+If your page enforces `require-trusted-types-for 'script'`, pass `trustedTypesPolicy` to each engine or use a default policy. `Diagram` passes checked SVG to the policy. `Formula` passes the renderer's HTML without a safety check. Use this identity policy only for trusted renderer output:
 
 ```ts
-// `trustedTypes` and its types come from `@types/trusted-types`: TypeScript's DOM types lack them.
+// If your DOM types lack `trustedTypes`, install `@types/trusted-types`.
 const policy = globalThis.trustedTypes?.createPolicy('my-app#markdown', {
   createHTML: (html: string) => html,
 });
@@ -206,46 +240,58 @@ const diagrams = peleDiagrams(loadPele, {trustedTypesPolicy: policy});
 const formulas = katexMath(loadKatex, {trustedTypesPolicy: policy});
 ```
 
-`diagramEngine` and `mathEngine` take it too. The engines can take policies of their own, and on a server, where there's no `trustedTypes`, none. A page's `default` policy works as well, without `trustedTypesPolicy`.
+`diagramEngine` and `mathEngine` also accept `trustedTypesPolicy`. Each engine can have its own policy. Omit the policy on a server without `trustedTypes`.
 
-Without either policy, formulas and diagrams show their source and report why once, and the rest of the text renders. A part whose policy throws, or gives a string where the page takes none, shows its source too.
+If the page enforces Trusted Types and neither policy exists, formulas and diagrams show their source and report the reason once. The rest of the text still renders. The same fallback applies if a policy throws or returns a string that the page rejects.
 
 ### A page's CSP
 
-A page whose CSP allows only its own style sheets, such as `style-src 'self'` without `'unsafe-inline'`, drops the `style` attributes in markup, and reports each one to its `report-uri` or `report-to`. KaTeX's HTML and Pele's SVG draw with them: a fraction's lines would stack on one another, and a diagram's shapes would fill black. So `Formula` and `Diagram` take each `style` attribute out of their markup before it goes into the page, mark its place, and set it through the element's `style` once the markup is in: such a CSP applies it, and reports nothing. They're the markup's own styles: `Diagram` checks a drawing's before it goes in. Rendered on a server, a formula or a diagram has the marks but not the styles until the page hydrates: until then, a fraction's lines stack on one another and a diagram's shapes fill black. Kept in the server's HTML, the styles wouldn't help such a page: its HTML parser drops them too, and reports each one. Load `markdown.css` and KaTeX's style sheet from your own origin, as such a CSP requires.
+If your Content Security Policy uses `style-src 'self'` without `'unsafe-inline'`, serve `markdown.css` and KaTeX's stylesheet from your own origin. Browsers block inline `style` attributes in markup under this policy and report each violation to `report-uri` or `report-to`.
+
+KaTeX and Pele rely on inline styles. `Formula` and `Diagram` replace each `style` attribute with a marker before inserting the markup. They then apply the original styles through each element's `style` property, which the policy permits. `Diagram` checks those styles first.
+
+Server HTML contains the markers but not the styles. Until hydration, fraction lines can overlap and diagram shapes can appear black. Including the styles in server HTML wouldn't help because the browser would block them too.
 
 ## Tables
 
-A column whose widest text has up to 24 characters, in the first column, or 16, in the others, stays on one line: its cells' `measure`, Table's, is `nowrap`. A column with longer text wraps, its lines no shorter than that: its `measure` is 24 or 16. A wide CJK character or an emoji counts as two.
+The first column stays on one line if its widest cell fits in 24 characters. Other columns use 16. A wide CJK character or emoji counts as two. Short columns use Table's `measure="nowrap"`. Longer columns wrap with `measure` set to 24 or 16.
 
-`./core` measures each column as it parses the table: the table node's `columnWidths`. A `tableCell` component of yours gets its column's width as `columnWidth`, and its `column`. A settled table parses once. The one still streaming in measures only its last rows again with each update: `./core` reads a long list or table in parts of about a thousand characters, and parses each complete part once.
+The parser records widths in the table node's `columnWidths`. A custom `tableCell` receives its zero-based `column` and its `columnWidth`. The parser measures a settled table once. While a table streams in, only the last rows need another measurement. See [Limits](#limits).
 
 ## Task lists
 
-A task item gets a [Checkbox](/components/checkbox/) in its marker's place, named by the item's text. A person can tick it: the text keeps the tick while it shows, and stays as written. To keep ticks yourself, such as per reader, pass `tasks` with the ticks by each item's `index` and an `onChange`.
+A [Checkbox](/components/checkbox/) replaces each task marker. The item's text gives the checkbox its accessible name. By default, Markdown keeps changes while the document stays mounted. Checking a task doesn't change the source.
+
+To persist changes per person, pass `tasks` with a `ticked` map and `onChange(index, checked)`. Key the map by the task's zero-based `index` across the document. Tasks without an entry use their original state.
 
 ## Pictures
 
-Pictures in a row show as one [Image grid](/components/image-grid/). A press opens the [Image viewer](/components/image-viewer/) with the text's other pictures. Pass `viewer` with one handle for a whole conversation, and its `ImageViewer.Root`. Without it, each text with pictures renders a viewer of its own.
+Adjacent pictures share an [Image grid](/components/image-grid/). Pressing a picture opens the [Image viewer](/components/image-viewer/) with the other pictures in that document. By default, each `Markdown` with pictures creates its own viewer. To share a viewer across a conversation, create one handle with `ImageViewer.createHandle()`. Pass it to each `Markdown` as `viewer` and render one `ImageViewer.Root` with that `handle`.
 
-A picture in a link, such as a badge, gets `inLink`, also in a raw `<a>`, at any depth, or in a `<details>`' summary. It renders as [Image](/components/image/) in the line, its corners small: the link makes it pressable, and nothing pressable nests. Badges in a row stay side by side.
+Pictures inside a link or a `<details>` summary receive `inLink` at any nesting depth, including inside raw `<a>` tags. They render as inline [Image](/components/image/) components with small corners. Badges stay side by side. In a custom `image`, check `inLink` before adding a button or link so you don't nest interactive elements.
 
-For a text whose pictures you don't load, spread `imageLinks` into your components, such as `{...imageLinks, heading: ChatHeading}`. It sets `image` and `images`: each picture becomes a link named by its description, or by its address without one, and a run of pictures stays in the line. A picture in a link is its description alone, or its address. An `image` component of your own gets `inLink` too, and draws a picture in a link as it draws any other where it leaves it.
+To avoid loading pictures, spread `imageLinks` into `components`, such as `{...imageLinks, heading: ChatHeading}`. It overrides `image` and `images` to render inline links instead of a grid. Each link uses the picture's description or, if empty, its address. Inside another link, only that text appears.
 
 ## Addresses
 
-Pass `urlTransform` to decide each address in the text: every link's, also from a reference definition or an autolink, and every picture's. It gets the address as the text has it, whether it's a `link` or an `image`, and the address Markdown would use, or `null` where Markdown would make no link or picture. A bare `www.example.com` reaches it as `http://www.example.com`, and an email address as `mailto:` and the address. Return the address Markdown would use to keep it, another one in its place, or `null` for none. A link then shows its label, a picture its description.
+Pass `urlTransform(url, kind, defaultUrl)` to keep, replace, or block an address. Markdown calls it for images, links, reference links, autolinks, and addresses in allowed HTML. Links in diagrams bypass it.
 
-Markdown checks what you return as it checks the text. A link goes only to a web or mail address, a picture loads only from a web address, and either may go to a path on your own site, such as `/files/chart.png`, without `.` or `..` segments. Anything else, such as `javascript:`, `data:` or `//other.example`, makes no link or picture. So does an error your function throws, which Markdown reports. A local link that gets no address stays local, for your `link` component. A diagram's links don't go through `urlTransform`.
+- `url` contains the original address with character references decoded. Bare `www.example.com` becomes `http://www.example.com`. Markdown gives email addresses the `mailto:` prefix.
+- `kind` is `link` or `image`.
+- `defaultUrl` is the address Markdown would use or `null` if it would block the address.
 
-A picture loads as it shows, so whoever wrote its address learns what the address carries. Load pictures only from hosts you trust:
+Return `defaultUrl` to keep the default, another address to replace it, or `null` to show only the link label or picture description. A local link without a replacement keeps `target.kind === 'local'` for your `link` component.
+
+Markdown checks the result. Links accept `http:`, `https:`, and `mailto:`. Pictures accept only `http:` and `https:`. Your function can also return a path on your site, such as `/files/chart.png`, without `.` or `..` segments. Other values, including `javascript:`, `data:`, and `//other.example`, have the same effect as `null`. If the function throws, `MarkdownRoot` blocks the address and reports the error in the browser. `parse` propagates the error.
+
+Loading a picture sends the address, including any query parameters, to its host. For untrusted text, allow only hosts you trust:
 
 ```tsx
 import type {UrlTransform} from '@earendil-works/elanor-markdown/core';
 
 const pictureHosts = new Set(['images.example.com']);
 
-// `![](https://attacker.example/p.png?d=SECRET)` loads nothing, and has no description to show.
+// Block requests such as `![](https://attacker.example/p.png?d=SECRET)` even without alt text.
 const trustedPictures: UrlTransform = (url, kind, defaultUrl) => {
   if (kind === 'link' || defaultUrl === null) return defaultUrl;
   return pictureHosts.has(URL.parse(defaultUrl)?.hostname ?? '') ? defaultUrl : null;
@@ -254,9 +300,9 @@ const trustedPictures: UrlTransform = (url, kind, defaultUrl) => {
 <Markdown text={answer.text} urlTransform={trustedPictures} />;
 ```
 
-A proxy of yours hides the reader's address and cookies, but it still fetches the address, and with it what the address carries. To load no pictures at all, spread `imageLinks` into your components instead.
+A proxy can hide a person's IP address and cookies, but it still sends the requested URL to the host. To avoid fetching pictures, use `imageLinks` instead.
 
-A path on your own site serves what the text names in your app, such as the pictures an agent's session wrote and its links to your app's pages:
+To map file paths or custom links to routes on your own site, return a path that starts with `/`:
 
 ```ts
 // `out/chart.png` loads from `/files/raw?path=out%2Fchart.png`, `pi://sessions/42` opens `/sessions/42`.
@@ -267,15 +313,15 @@ const sessionAddresses: UrlTransform = (url, kind, defaultUrl) => {
 };
 ```
 
-Your file route checks each path before it serves it. The default `link` component opens a path in a new tab, as it opens any page. To open your app's pages in place, pass a `link` component of yours. Its `target.href`, and an `image` component's `src`, may now be a path: give `new URL` a base, such as `new URL(href, location.href)`. Both are a `SafeHref`, the type of the addresses Markdown checked, and so is the address your function gets.
+Validate each path in your file route before serving it. The default `link` opens site paths in a new tab. To navigate in place, supply your own `link` component. For `target.kind === 'web'`, `target.href` can now be a path. So can `src` in a custom `image`. Both use `SafeHref`, the type of a checked address, as does a non-null `defaultUrl`. Give `new URL` a base, such as `new URL(href, location.href)`.
 
-Markdown calls your function each time a block parses, again with every update while a text streams in. Keep it pure and cheap. Define it outside your component: a new function renders every block again, and Markdown warns about it in development. A function that needs your app's state, such as the session it shows, comes from `useCallback`, with that state as its dependencies. When that state changes, every block renders again, and the warning shows once.
+Markdown calls `urlTransform` whenever a block parses, including updates during streaming. Keep the function pure and inexpensive. Define it outside your component or use `useCallback` with the state it needs, such as the session ID. When the function changes, all blocks render again and Markdown warns in development.
 
 ## Raw HTML
 
 By default, raw HTML shows as written. The exceptions are the formatting tags `<b>`, `<strong>`, `<i>`, `<em>`, `<s>`, `<del>`, `<kbd>`, `<sub>`, `<sup>`, `<u>`, `<mark>`, `<small>` and `<code>`, and `<br>`. They keep no attributes, so `<kbd class="key">` renders as `<kbd>`. After an `<a>` that shows as written, a bare web address stays text, as in a link, up to the end of that block.
 
-Pass `allowedTags` to draw more. `githubTags` is GitHub's published allowlist (html-pipeline's), with `<pre>`. It draws `<details>`, `<picture>`, `<p align>`, `<kbd>` and tables:
+To render more tags, pass `allowedTags`. The `githubTags` allowlist includes `<details>`, `<picture>`, `<p align>`, `<kbd>`, `<pre>`, and tables:
 
 ```tsx
 import {githubTags} from '@earendil-works/elanor-markdown/core';
@@ -283,27 +329,31 @@ import {githubTags} from '@earendil-works/elanor-markdown/core';
 <Markdown text={answer.text} allowedTags={githubTags} />;
 ```
 
-`allowedTags` is a prop of `Markdown` and `MarkdownRoot`, and an option of `parse`. `MarkdownRoot` holds it for its blocks, as it holds `urlTransform`, so a block you build yourself parses with the same tags.
+Pass `allowedTags` to `Markdown`, `MarkdownRoot`, or `parse`. `MarkdownRoot` shares the allowlist and `urlTransform` with every block, including blocks you construct yourself.
 
-github.com draws less than its published list. It also drops `<abbr>`, `<bdo>`, `<cite>`, `<dfn>`, `<time>`, `<small>`, `<u>` and `<wbr>`, which Markdown draws.
+`githubTags` follows GitHub's published html-pipeline allowlist, not the exact behavior of github.com. GitHub's site also removes `<abbr>`, `<bdo>`, `<cite>`, `<dfn>`, `<time>`, `<small>`, `<u>`, and `<wbr>`. Elanor renders them.
 
-With `allowedTags`, Markdown reads raw HTML as GitHub draws it. A tag it names draws with the attributes it lists for the tag and without the others. Markdown removes a tag it doesn't name, and what the tag holds shows. Tags render as React elements, never as markup. The server and the page render the same, and nothing needs Trusted Types.
+### Custom allowlists
 
-`allowedTags` is a plain object. Each key is a tag name in lower case, and its value lists the attributes the tag keeps. An attribute may keep only some values, each written out or a regular expression, such as `span: [['class', 'note', /^badge-/]]`. A `class` keeps each class that matches.
+Each key in `allowedTags` is a lowercase tag name. Its value lists the attributes to keep. Markdown removes unlisted attributes and tags but keeps their content, subject to the [HTML restrictions](#html-restrictions). Tags render as React elements on the server and in the browser without Trusted Types.
 
-Change `githubTags` with a spread, such as `{...githubTags, div: [...githubTags.div, 'class']}`. Markdown reads the object once, so change a copy, never the object it read. Define it outside your component. A new object parses every block again, and Markdown warns about it in development, as it does for `components`.
+To restrict an attribute's values, list strings or regular expressions. For example, `span: [['class', 'note', /^badge-/]]` keeps each class that equals `note` or starts with `badge-`.
 
-It draws GitHub's tags, `<pre>` and tags of your own, such as `<citation>`. A tag of your own holds what a `<span>` holds. Any other HTML element never draws, such as `<section>`, `<legend>` or `<video>`, because each has rules of its own in a browser's HTML parser. The type `AllowedTags` has no place for one, and Markdown warns in development when an object names one anyway.
+Extend `githubTags` with a copy, such as `{...githubTags, div: [...githubTags.div, 'class']}`. Define the object outside your component. Markdown reads each object once, so don't mutate it. A new object makes Markdown parse every block again and triggers a development warning.
 
-A tag of one of Markdown's constructs renders as that construct, with your component for it:
+You can allow tags in `githubTags` and custom tags such as `<citation>`. Custom tags accept the same content as `<span>`. Other HTML elements, such as `<section>`, `<legend>`, and `<video>`, require parser rules that Markdown doesn't support. `AllowedTags` excludes them. Markdown warns in development if you include one anyway.
 
-- The formatting tags render as `strong`, `emphasis` and the others, which keep no attributes.
-- `<a href>` is a link and `<img src>` is a picture, through `urlTransform`, as Markdown's own are. A link keeps its title. A picture keeps its description, title, width and height, and the `<source>` tags of a `<picture>` around it. An `<a>` without an address is an anchor, with its `id` or `name`.
-- `<p>` and `<h1>` to `<h6>` render as `paragraph` and `heading`, with their `align`, which a browser honours. `<blockquote>`, `<hr>`, and `<ul>` and `<ol>` of `<li>`s render as `blockquote`, `thematicBreak`, `list` and `listItem`.
-- `<table>` and its parts render as `table`, `tableRow` and `tableCell`, Table in its container, as a Markdown table does. A cell keeps its `align`, `colspan` and `rowspan`, which reaches the end of its row group at most, as in a browser, and a row gets the edges that cells spanning down from the rows above it take, for Table's `spannedEdges`.
-- `<details>` renders as `details`, by default the browser's `<details>` and `<summary>`, as on GitHub, with the rest spaced as Prose spaces a quote's blocks. In the summary, a link shows its text. `<details open>` starts open, and while the text streams in, a `<details>` stays as the reader opened or closed it. To draw your own, such as Elanor's [Collapsible](/components/collapsible/), pass `components.details`, which gets `open`, `summary` and `children`.
+### Components for HTML tags
 
-Any other tag renders as itself, or with your component for it in `components.elements`, by tag name:
+Tags with a Markdown equivalent use your component for that node type:
+
+- Formatting tags use `strong`, `emphasis`, and the corresponding inline components. They keep no attributes.
+- `<a href>` and `<img src>` use `link` and `image` and pass through `urlTransform`. Links keep their title. An `<a>` without an address keeps its `id` or `name` as an anchor. Pictures keep their description, title, width, height, and the `<source>` tags from an enclosing `<picture>`.
+- `<p>` and `<h1>` through `<h6>` use `paragraph` and `heading` with their `align` attribute. `<blockquote>` and `<hr>` use `blockquote` and `thematicBreak`. Lists use `list` and `listItem` for `<ul>`, `<ol>`, and `<li>`.
+- `<table>` uses `table`, `tableRow`, and `tableCell` inside the same Table container as a Markdown table. Cells keep `align`, `colspan`, and `rowspan`. A span stops at the end of its row group. Each row receives `spannedEdges` for edges that cells from previous rows occupy.
+- `<details>` uses `details`, which renders native `<details>` and `<summary>` elements by default. Prose spaces the remaining blocks as in a quote. Links in the summary show only their text. `<details open>` starts open. The person's choice to open or close it persists during streaming. To use [Collapsible](/components/collapsible/) instead, supply `components.details`. It receives `open`, `summary`, and `children`.
+
+Other tags render as themselves. Override one by name in `components.elements`:
 
 ```tsx
 import {githubTags, type AllowedTags} from '@earendil-works/elanor-markdown/core';
@@ -321,9 +371,13 @@ const components = {elements: {citation: Citation}};
 <Markdown text={answer.text} allowedTags={allowedTags} components={components} />;
 ```
 
-A component in `elements` gets the tag's `name`, its `attributes` by their HTML names with the allowlist's checks applied, and its `children`. To add to the default, wrap `MarkdownElement`, which renders the tag.
+An `elements` component receives the lowercase `name`, the allowed `attributes` under their HTML names, and `children`. Wrap `MarkdownElement` to keep the default rendering.
 
-A tag in a paragraph, a heading or a table cell holds Markdown. A block tag, such as `<div>`, `<details>` or `<table>`, draws in an HTML block, which is the lines that start with a tag, up to a blank line. Markdown removes a block tag in a paragraph. An HTML block holds no Markdown, as on GitHub, so `**bold**` in it shows as written. A block tag that doesn't close in its HTML block holds the blocks after it, up to its closing tag, in an HTML block or at the end of a paragraph's line. Those blocks hold Markdown:
+### Markdown inside HTML
+
+Inline tags in a paragraph, heading, or table cell can contain Markdown. Markdown removes block tags inside paragraphs. Start a block tag such as `<div>`, `<details>`, or `<table>` in an HTML block instead.
+
+An HTML block starts with a tag and runs to a blank line. Inside the block, `**bold**` stays literal. To include Markdown, leave the element open across a blank line. It contains the following blocks until a closing tag in an HTML block or at the end of a paragraph line:
 
 ```md
 <details>
@@ -334,71 +388,82 @@ Markdown, such as **bold** text, a list or code.
 </details>
 ```
 
-Markdown builds the tree that a browser's HTML parser builds, so the page never rearranges what the server rendered. An `<li>` closes the one before it. A block closes a `<p>`, and a `</p>` that closes nothing is an empty `<p>`. `</br>` is `<br>`. A table's rows go in a `<tbody>`. A table's parts outside a table go, and what they hold stays. An element left open closes at the end of its block. An `<a>` around blocks, such as a `<figure>` or a `<table>`, holds what each of them holds. A table the browser would rearrange, such as one with text between its rows, shows the HTML block that opens it as written. A NUL reads as U+FFFD, as GitHub reads it, where a browser would drop it.
+During streaming, Markdown closes open tags for display. It waits for `>` before rendering a partial tag and `-->` before processing a comment, up to the end of the paragraph for inline comments.
 
-The tree differs from the browser's in two places: a NUL, above, and a `<pre>`. A `<pre>` keeps its spaces and drops all the line breaks it starts with, also in a link, where a browser drops only the first, so that a browser parses what React renders back as it is: React can't write the others so that a browser keeps them. A `details` of your own keeps the tree when it renders a `<details>` and a `<summary>`. If it renders `<div>`s, an `<li>`, `<dd>` or `<dt>` written in a `<details>` that is in another such item ends that item when a browser parses the page, so the page doesn't hydrate as the server rendered it.
+### Server rendering
 
-While a text streams in, an open tag renders as closed. Half a tag waits for its `>`, and a comment for its `-->`, in a paragraph up to the paragraph's end.
+Markdown follows browser parsing rules to keep the server and browser trees consistent:
 
-Whatever the allowlist says:
+- An `<li>` closes the previous item. A block closes a `<p>`. An unmatched `</p>` creates an empty paragraph. `</br>` becomes `<br>`.
+- Table rows go in `<tbody>`. Outside a table, Markdown drops table tags but keeps their content. If the browser would move content, such as text between rows, Markdown shows the opening HTML block as text.
+- A tag left open at the end of its block closes there unless it spans blocks. An `<a>` around blocks such as `<figure>` or `<table>` contains their contents.
 
-- `<script>`, `<style>`, `<textarea>`, `<title>`, `<xmp>`, `<plaintext>`, `<noembed>`, `<noframes>`, `<noscript>`, `<iframe>`, `<template>`, `<svg>` and `<math>` show as written, as GitHub's tagfilter shows them, up to their closing tag, also across blocks, and what follows that tag draws. A `<template>`, `<svg>` or `<math>` in one nests, up to its own closing tag, and a comment in one hides the closing tags it holds. Nothing in them draws. `<svg/>` and `<math/>` show as written alone.
-- Markdown removes a comment, `<!-- … -->`, and what it holds up to its `-->`, also across blocks: nothing in it draws. In a paragraph, a `<!--` without its `-->` in that paragraph is text, as on GitHub.
-- A tag that runs, loads, submits or is the page's own never draws, such as `<object>`, `<form>`, `<input>`, `<button>`, `<meta>`, `<link>` or `<body>`.
-- A tag draws without event handlers, such as `onclick`, and without `style`.
-- An address in an attribute, such as an `href`, a `cite`, a `background` or each candidate of a `srcset`, goes through Markdown's checks and `urlTransform`, on any tag. An `href` may be a web or mail address, and any other attribute a web address only.
-- An `id`, a `name`, and the ids in `aria-describedby` and `aria-labelledby` get the prefix `user-content-`, as on GitHub, so the text can't name the page's own elements.
+Two cases differ from browser parsing. Markdown replaces NUL with U+FFFD, as GitHub does, instead of dropping it. A `<pre>` keeps spaces but drops all leading line breaks, even inside a link. Browsers drop only the first. Removing all of them prevents a mismatch when React writes the HTML.
 
-A raw `<img>` loads from the address in the text, as a Markdown picture does, unless your `urlTransform` or `imageLinks` keeps it from loading. Only a web or mail address makes a link. A `#fragment` stays text, and an anchor's `id` keeps its prefix.
+In a custom `details` component, keep `<details>` and `<summary>` for server rendering. Replacing them with `<div>` elements can break hydration. For example, a nested `<li>`, `<dd>`, or `<dt>` can close an outer item when the browser parses the HTML.
+
+### HTML restrictions
+
+These rules apply even if your allowlist says otherwise:
+
+- Markdown displays `<script>`, `<style>`, `<textarea>`, `<title>`, `<xmp>`, `<plaintext>`, `<noembed>`, `<noframes>`, `<noscript>`, `<iframe>`, `<template>`, `<svg>`, and `<math>` as text through their closing tags, even across blocks. Rendering resumes after the closing tag. Nested `<template>`, `<svg>`, and `<math>` elements require their own closing tags. Comments hide closing tags inside them. Self-closing `<svg/>` and `<math/>` affect only themselves.
+- Markdown removes comments through `-->`, even across blocks. In a paragraph, `<!--` without `-->` in the same paragraph stays text.
+- Markdown never renders `<object>`, `<form>`, `<input>`, `<button>`, `<meta>`, `<link>`, or `<body>`. It strips event handlers such as `onclick`, `style`, and `is`.
+- Markdown checks addresses in attributes and applies `urlTransform`, including `href`, `cite`, `background`, and each `srcset` candidate. Only `href` accepts mail addresses. A raw `<img>` can load a web address just like a Markdown image. Use `urlTransform` or `imageLinks` to restrict loading.
+- Markdown prefixes `id`, `name`, and IDs in `aria-describedby` and `aria-labelledby` with `user-content-` to separate them from the page's IDs. A `#fragment` stays text by default.
 
 ## What stays text
 
-The text may come from anyone, also through an agent that read a page written to mislead it. By default, raw HTML shows as written, except a few formatting tags, such as `<kbd>` and `<sub>`, which keep no attributes. Only web and mail addresses become links, and they open in a new tab, with neither this page nor its address. Pictures load only from web addresses. A link to a local path shows its label as text: render it yourself, such as a file chip, with a `link` component of yours.
+By default, Markdown renders only a few [raw HTML tags](#raw-html) without attributes. Web links open in a new tab with `rel="noreferrer noopener"`. Mail links use `mailto:`. Only web addresses load pictures. Local links show their label as text unless you supply a `link` component or rewrite the address.
 
-What's left is the app's to check:
+Treat text from an agent as untrusted too. An agent can repeat instructions or addresses from a page it read. Your code still needs to check the following:
 
-- A picture loads from its address as it shows, so whoever wrote the address learns what it carries, such as what an agent put in it. For text from an agent or a language model, use a `urlTransform` that loads pictures only from hosts you trust, or `imageLinks`.
-- Mentions, file references and local links are as written: `@javascript:alert(1)` refers to the path `alert(1)` in the place `javascript`, and `@host:../../etc/passwd` to `../../etc/passwd`. Check each before your app acts on it, such as opening a file.
-- A renderer of your own for `mathEngine` writes HTML that shows as it is: it must escape the TeX it shows and write nothing that runs or loads.
-- Markdown trusts an allowlist of yours: name only the tags and attributes the text may use. A component of yours in `elements` gets each attribute the allowlist keeps, its addresses checked and nothing else: check its value before you use it.
+- Restrict picture hosts with `urlTransform` or use `imageLinks`. The browser sends the path and query to the host, including any data an agent put there.
+- Validate mentions, file references, and local links before acting on them. `@javascript:alert(1)` names the path `alert(1)` in the place `javascript`. `@host:../../etc/passwd` names the path `../../etc/passwd`.
+- If you supply a renderer to `mathEngine`, escape the TeX and emit no HTML that runs code or loads resources.
+- Define `allowedTags` yourself. Allow only the tags and attributes you intend to support. In custom `elements` components, validate attribute values before use. Markdown checks addresses but doesn't know what other values mean to your code.
 
 ## Reveal
 
-The default components mark what a text reveal needs as attributes, so your CSS or script can bring the text in as it streams:
+Use these attributes on the default components to reveal streaming text with your CSS or script:
 
-| Attribute                 | On                                                                                                                               | Meaning                                                   |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| `data-reveal="whole"`     | Links, table rows, pictures, formulas, diagrams, keys                                                                            | Comes in at once, never in part                           |
-| `data-reveal="with-next"` | List items (their markers), checkboxes, code blocks, tables, rules, quotes, inline code, highlighted, struck and underlined text | Comes in with the text that follows it                    |
-| `data-reveal="hold"`      | An empty `span` at the end of what shows                                                                                         | What comes after it waits until it can show in whole      |
-| `data-state`              | Pictures, formulas, diagrams                                                                                                     | `loading`, `drawn`, or `source` (shown as written)        |
-| `data-line-complete`      | The lines of an open code block                                                                                                  | The line is complete. The last line, still open, has none |
+| Attribute                 | On                                                                                                                               | Meaning                                                 |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `data-reveal="whole"`     | Links, table rows, pictures, formulas, diagrams, keys                                                                            | Reveal the entire element at once                       |
+| `data-reveal="with-next"` | List items (their markers), checkboxes, code blocks, tables, rules, quotes, inline code, highlighted, struck and underlined text | Reveal with the following text                          |
+| `data-reveal="hold"`      | An empty `span` after the visible content                                                                                        | Wait for the rest of the incomplete content             |
+| `data-state`              | Pictures, formulas, diagrams                                                                                                     | `loading`, `drawn`, or `source` (shown as written)      |
+| `data-line-complete`      | The lines of an open code block                                                                                                  | Marks complete lines only, not the unfinished last line |
 
-Inline code, keys, highlighted, struck and underlined text draw a background or a line of their own. A reveal that hides text by its color would leave those showing ahead of the text, so they come in with the text after them, and a key whole.
+Hiding text by color alone can leave a background, underline, or strikethrough visible. Reveal inline code, highlighted, struck, and underlined text with the following text. Reveal each key in full.
 
-Every paragraph, heading and list item has `dir="auto"`, so each takes the direction of its own text. A list item has its marker's room on its own start side, so a right-to-left item in a left-to-right list has it too. Elanor's room for a marker fits two digits: a numbered list whose last number has more is a digit's width wider for each, as `data-digits` on its `ol` says.
+## Text direction
+
+Paragraphs, headings, and list items use `dir="auto"`. Each list item reserves space for its marker on its own start side, even in a list with the opposite direction. Numbered lists reserve two digits by default. For each additional digit in the last number, the list adds one digit's width. The `ol` exposes the count in `data-digits`.
 
 ## Limits
 
-Someone may write text to make a parser slow or crash. `./core` reads it within limits, far beyond what an answer or a document has, so parsing takes time in proportion to the text's length and never overflows the stack. Past a limit, the text shows as written:
+The parser in `./core` limits nesting and searches to bound parsing time and stack use. Beyond each limit, it falls back to the following behavior:
 
-| Past                                                                                                                | What shows                                          |
-| ------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| Quotes and lists nested 32 deep                                                                                     | The deeper ones as text, markers included           |
-| Emphasis and links nested 32 deep                                                                                   | The deeper ones as text                             |
-| A paragraph, heading or table cell of 100,000 characters                                                            | It as text, without formatting                      |
-| HTML tags nested 8 deep, or 32 with an allowlist, those around a quote, a list or emphasis counted with those in it | The deeper tags as text                             |
-| A formula in a line of 2,000 characters, or on lines of its own of 4,000                                            | The formula as text                                 |
-| 4,000 characters into a paragraph                                                                                   | A `$$` or `\[` line there doesn't end the paragraph |
-| A block quote of 10,000 characters                                                                                  | The rest as another quote                           |
-| A web address in text of 2,048 characters                                                                           | The address as text                                 |
-| A mention or file reference of 1,024 characters                                                                     | It as text                                          |
-| Struck or emphasized text of 2,000 characters                                                                       | Its `~~`, `*` or `_` as text                        |
-| A paragraph's search budget, 10 characters for each of its characters plus 100,000                                  | Its remaining `~~`, `*` and `_` as text             |
-| 64 characters before an email address's `@`                                                                         | The address as text                                 |
-| A table of 64 columns                                                                                               | The table as text                                   |
-| A table of 20,000 cells, its header's included                                                                      | The rows past it as text                            |
+| Limit                                                                                                            | Behavior beyond the limit                                      |
+| ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| 32 levels of nested quotes and lists combined                                                                    | Deeper content appears as text, including markers              |
+| 32 levels of nested emphasis, links, and strikethrough combined                                                  | Deeper content appears as text                                 |
+| 100,000 characters per paragraph, heading, or table cell                                                         | The whole paragraph, heading, or cell loses inline formatting  |
+| 8 levels of HTML tags by default or 32 with an allowlist, counting outer tags across quotes, lists, and emphasis | Deeper tags appear as text                                     |
+| 2,000 characters between formula delimiters in a line or 4,000 including delimiters on separate lines            | The formula appears as text                                    |
+| 4,000 characters of lookahead in a paragraph                                                                     | A line starting with `$$` or `\[` no longer ends the paragraph |
+| 10,000 characters per block quote                                                                                | The rest starts another quote                                  |
+| 2,048 characters per web address in plain text                                                                   | The address stays plain text                                   |
+| Fewer than 1,024 characters per mention or file reference, including `@`                                         | The mention or file reference stays plain text                 |
+| 2,000 characters between strikethrough markers or 2,000 including emphasis markers                               | The `~~`, `*`, or `_` markers appear as text                   |
+| 100,000 characters of search for emphasis and strikethrough plus 10 per character in the paragraph               | Remaining `~~`, `*`, and `_` markers appear as text            |
+| 64 characters before `@` in an email address                                                                     | The address stays plain text                                   |
+| 64 columns per table                                                                                             | The table appears as text                                      |
+| 20,000 cells per table, including header cells                                                                   | Additional rows appear as text                                 |
 
-`src/core/limits.ts` in the package gives the reason for each.
+See `src/core/limits.ts` in the package for the reason behind each limit.
 
-While a text streams in, `./core` reads a long list or table at the top level in parts, and with each update only its last part again. Any other block it reads whole with each update, so one that grows long takes time in the square of its length to stream: a list of 400 items nested in one item of another, streamed in 20-character chunks, takes about 3 seconds. An HTML element that holds blocks, such as `<details>`, is one block until it closes, read in parts as a long list is: its Markdown once, and the HTML blocks in it again with each update.
+While streaming, `./core` splits long top-level lists and tables into parts of about 1,000 characters. It parses complete parts once and revisits only the last part on each update. An HTML element that spans blocks, such as `<details>`, forms one block until it closes. The parser reuses its complete Markdown parts but rereads its HTML blocks on each update.
+
+The parser rereads other growing blocks in full on each update. Total parsing time can grow with the square of the block's length. For example, a list of 400 items inside one item of another list takes about 3 seconds to stream in 20-character chunks.

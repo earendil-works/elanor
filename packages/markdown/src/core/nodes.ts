@@ -35,7 +35,7 @@ export type InlineNode =
   | FileReferenceNode
   | ElementNode;
 
-/** `align`: a raw `<p align>`'s, which a browser honours. */
+/** A raw `<p>` can supply `align`. */
 export interface ParagraphNode {
   readonly type: 'paragraph';
   readonly align?: BlockAlign | undefined;
@@ -48,7 +48,7 @@ export type BlockAlign = 'left' | 'center' | 'right' | 'justify';
 /** The number of `#`, or 1 and 2 for a heading underlined with `=` and `-`. */
 export type HeadingDepth = 1 | 2 | 3 | 4 | 5 | 6;
 
-/** `align`: a raw `<h1 align>`'s, which a browser honours. */
+/** A raw heading tag such as `<h1>` can supply `align`. */
 export interface HeadingNode {
   readonly type: 'heading';
   readonly depth: HeadingDepth;
@@ -95,8 +95,8 @@ export interface ListItemNode {
 }
 
 /**
- * `index`: the task's place among the whole text's task items, from 0, so a tick can be kept for it.
- * A block parsed alone counts from `parse`'s `taskOffset`.
+ * Use `index` to track checkbox state across the document. Task indices start at zero or at
+ * `taskOffset` for a block parsed separately.
  */
 export interface ListItemTask {
   readonly checked: boolean;
@@ -107,9 +107,9 @@ export interface ListItemTask {
 export type TableAlign = 'start' | 'center' | 'end' | null;
 
 /**
- * Every row has a cell for each of the head's columns. `columnWidths`: for each column, how wide its
- * widest cell's text sets, head included, in characters of a monospace font: a wide CJK character
- * or an emoji counts as two. A cell's line breaks start new lines; markup counts as its text.
+ * Every row has one cell per header column. `columnWidths` measures each column's widest line of
+ * text, including the header, in monospace characters. Wide CJK characters and emoji count as two.
+ * Markup counts only as its text.
  */
 export interface TableNode {
   readonly type: 'table';
@@ -164,7 +164,9 @@ export interface DiagramNode {
   readonly source: string;
 }
 
-/** Text as it reads: escapes and character references decoded, raw HTML not drawn as written. */
+/**
+ * Plain text with escapes and character references decoded. Includes raw HTML that renders as text.
+ */
 export interface TextNode {
   readonly type: 'text';
   readonly value: string;
@@ -200,10 +202,10 @@ export interface LinkNode {
 }
 
 /**
- * Where a link goes. `web`: a web or mail address, or a path on the page's own site that an app's
- * `urlTransform` gave, which a link opens. `local`: a relative or absolute path, a `#fragment`, a
- * `?query` or a Windows path, as written; Elanor shows its label as text and never uses it as an
- * address, but the app may draw it, as a file chip for instance.
+ * A `web` target has a checked `href`, including mail addresses and site paths from `urlTransform`.
+ * A `local` target keeps a relative or absolute path, fragment, query, or Windows path in `raw`.
+ * The default component shows only its label. Validate `raw` before using it, for example to open a
+ * file.
  */
 export type LinkTarget = WebLinkTarget | LocalLinkTarget;
 
@@ -288,11 +290,10 @@ export interface SmallNode {
 }
 
 /**
- * A raw HTML tag an allowlist draws, other than those with a node of their own. `name`: in lower
- * case. `attributes`: those the allowlist keeps, as written, an address as Elanor checks it, and
- * `id`, `name` and the ids in `aria-describedby` and `aria-labelledby` with the prefix
- * `user-content-`. In a paragraph, it holds inline nodes; in an HTML block, a block element (`<div>`,
- * `<details>`) holds blocks, and runs of inline nodes as `phrasing`, as a browser lays them out.
+ * An allowed HTML tag without a dedicated Markdown node. `name` is lowercase. Markdown checks
+ * addresses and prefixes `id`, `name`, and IDs in `aria-describedby` and `aria-labelledby` with
+ * `user-content-`. Inline elements contain inline nodes. Block elements can also contain blocks and
+ * runs of inline nodes grouped as `phrasing`.
  */
 export interface ElementNode<Child extends BlockNode | PhrasingNode | InlineNode = InlineNode> {
   readonly type: 'element';
@@ -307,19 +308,15 @@ export interface PhrasingNode {
   readonly children: readonly InlineNode[];
 }
 
-/**
- * `@name`: a person or an agent the text names. Syntax only: the app knows who it is, and draws it
- * as a mention or as the text it was written as.
- */
+/** A name after `@`. Resolve the person or agent yourself before rendering a mention. */
 export interface MentionNode {
   readonly type: 'mention';
   readonly name: string;
 }
 
 /**
- * `@place:path`: a file the text names, on a machine (`@devbox:scripts/build.mjs`,
- * `@MacBook:~/Downloads/report.pdf`) or uploaded (`@uploads:screenshot.png`). Syntax only: the app
- * knows the file, and draws it as a chip or as the text it was written as.
+ * A file reference such as `@devbox:scripts/build.mjs`, `@MacBook:~/Downloads/report.pdf`, or
+ * `@uploads:screenshot.png`. Validate both `place` and `path` before opening the file.
  */
 export interface FileReferenceNode {
   readonly type: 'fileReference';

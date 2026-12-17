@@ -4,18 +4,18 @@ import {MarkdownEnginesContext, type MarkdownEngines} from './context.ts';
 
 export interface MarkdownEnginesProviderProps {
   /**
-   * The engines: `highlighter` colors code, `math` draws formulas, `diagram` draws diagrams. Make
-   * each engine once, outside components or in a `useState` initializer: a new one draws its parts
-   * again. The object may be new in each render.
+   * Set `highlighter` for code, `math` for formulas, and `diagram` for diagrams. Create each engine
+   * once outside components or in a `useState` initializer. Only a change to an individual engine
+   * triggers a redraw.
    */
   readonly engines: MarkdownEngines;
   readonly children?: ReactNode;
 }
 
 /**
- * The engines every `CodeBlock`, `Formula` and `Diagram` inside draws with, `Markdown`'s defaults
- * included. An engine passed to a part itself comes first. The nearest provider wins: the parts of
- * an engine it leaves out show their source.
+ * Provides engines to `Markdown` and standalone `CodeBlock`, `Formula`, and `Diagram` components.
+ * Direct props override the nearest provider. Missing engines show source instead of inheriting
+ * from outer providers.
  */
 export function MarkdownEnginesProvider({engines, children}: MarkdownEnginesProviderProps) {
   const {math, diagram, highlighter} = engines;

@@ -3,8 +3,7 @@ import {shikiHighlighter} from '@earendil-works/elanor-code-themes/shiki';
 import {highlighterEngine, katexMath, peleDiagrams} from '@earendil-works/elanor-markdown/engines';
 import {Markdown, MarkdownEnginesProvider} from '@earendil-works/elanor-markdown/react';
 
-// One engine of each kind for the page: each loads its library when a part first needs it, and
-// keeps what it drew.
+// Create each engine once. The first request loads its library.
 const engines = {
   math: katexMath(() => import('katex').then((module) => module.default)),
   diagram: peleDiagrams(() => import('pele/lazy')),

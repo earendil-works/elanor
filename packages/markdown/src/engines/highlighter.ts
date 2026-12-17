@@ -1,18 +1,18 @@
 import {kept, type EngineOptions} from './kept.ts';
 
 /**
- * Colors code by its language: resolves to its colored lines, or `null` for code it can't color,
- * such as an unknown language. Elanor's `CodeHighlighter` is one.
+ * Returns highlighted lines or `null` for unsupported code or languages. Accepts Elanor's
+ * `CodeHighlighter`.
  */
 export type Highlighter<Lines> = (code: string, language: string) => Promise<Lines | null>;
 
-/** Colors code: `CodeBlock` takes one. Make it with `highlighterEngine`. */
+/** Syntax highlighter for `CodeBlock`. Create one with `highlighterEngine`. */
 export interface HighlighterEngine<Lines> {
-  /** Colors finished code and keeps its lines. */
+  /** Highlights a finished block and caches the result. */
   readonly highlight: (code: string, language: string) => Promise<Lines | null>;
-  /** Colors code still being written, without keeping its lines: the next line replaces them. */
+  /** Highlights complete lines of a growing block without caching the result. */
   readonly draft: (code: string, language: string) => Promise<Lines | null>;
-  /** The lines of finished code colored before, `null` if it couldn't be, `undefined` if not yet. */
+  /** Returns cached lines, `null` for unsupported code, or `undefined` before a result exists. */
   readonly peek: (code: string, language: string) => Lines | null | undefined;
 }
 
@@ -26,9 +26,8 @@ const highlightedBlocks = 64;
 const codeKey = (code: string, language: string) => `${language.length}:${language}${code}`;
 
 /**
- * A highlighter engine that colors with `highlighter` and keeps the lines of finished code, so a
- * block colored before shows its colors at once, also on mount. Each engine keeps its own: make one
- * for each app, or each request on a server.
+ * Caches highlighted lines of finished blocks by code and language so they appear immediately on
+ * mount. Create one engine per app or per server request.
  */
 export function highlighterEngine<Lines>(
   highlighter: Highlighter<Lines>,

@@ -11,18 +11,18 @@ import {parseIn, type ParseOptions, parseWithParts} from './parse.ts';
 import {repairOpenEnd} from './repair.ts';
 
 /**
- * `parse`'s options, but `taskOffset`, which the block has. `allowedTags`: the allowlist the block's
- * `MarkdownBlocks` cut the text with.
+ * Options for `parse` except `taskOffset`, which comes from the block. Use the same `allowedTags`
+ * as `MarkdownBlocks`.
  */
 export interface ParseBlockOptions extends Omit<ParseOptions, 'taskOffset'> {
   /**
-   * The block is where a text being written grows: the last open block, while it's written. Its end
-   * is repaired, as `repairOpenEnd` repairs it: a long list's or table's last part.
+   * Set only for `growing` to repair incomplete syntax with `repairOpenEnd`. For long lists and
+   * tables, only the last part needs repair.
    */
   readonly open?: boolean | undefined;
 }
 
-/** A block's nodes, and the end of its source held back until more arrives. */
+/** Parsed nodes and the unfinished source suffix in `held`. */
 export interface ParsedBlock {
   readonly nodes: readonly BlockNode[];
   readonly held: string;
@@ -182,13 +182,9 @@ function parseHeld(
 }
 
 /**
- * A block from `MarkdownBlocks`: what `parse` makes of its source, repaired when it's `open` as
- * `repairOpenEnd` repairs it, its reference links finding the text's definitions (the block's
- * `definitions`), its own among them once their lines end. A long list or table, or an element
- * that holds the blocks after it, which `MarkdownBlocks` reads in parts (the block's `parts` or
- * `held`), is parsed in them: each complete part once, and only its last part again, so a block
- * that grows as it's written takes time in proportion to its length. A block without parts parses
- * whole.
+ * Parses one `MarkdownBlocks` block using the document's reference definitions. Set `open` for the
+ * growing block. Reuses complete parts of long lists, tables, and HTML elements that span blocks.
+ * Without `parts` or `held`, the whole block parses on each call.
  */
 export function parseBlock(block: MarkdownBlock, options: ParseBlockOptions = {}): ParsedBlock {
   const inParts =
