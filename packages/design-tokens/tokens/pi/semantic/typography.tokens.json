@@ -148,7 +148,7 @@
             "letterSpacing": "{primitive.dimension.letterSpacing.normal}",
             "lineHeight": "{primitive.number.lineHeight.300}"
           },
-          "$description": "Use for supporting interface text, such as helper text, secondary labels, or compact navigation items. Use the primary UI style for default interface copy."
+          "$description": "Use for supporting text, secondary labels, and compact navigation items. Use the primary UI style for default interface text."
         },
         "tertiary": {
           "$value": {
@@ -158,7 +158,7 @@
             "letterSpacing": "{primitive.dimension.letterSpacing.normal}",
             "lineHeight": "{primitive.number.lineHeight.200}"
           },
-          "$description": "Use for the lowest-priority interface text, such as compact metadata or supplemental labels. Do not use when the primary or secondary UI style provides sufficient hierarchy."
+          "$description": "Use for compact metadata and supplemental labels. Prefer the primary or secondary UI style when it already distinguishes this text from nearby content."
         },
         "label": {
           "$value": {
@@ -168,7 +168,7 @@
             "letterSpacing": "{primitive.dimension.letterSpacing.normal}",
             "lineHeight": "{primitive.number.lineHeight.400}"
           },
-          "$description": "Use for interface labels: form field and fieldset labels, and structural labels such as navigation and menu group labels and the table of contents title. Do not use for default interface copy."
+          "$description": "Use for form and fieldset labels, navigation and menu group labels, and table of contents titles. Do not use for default interface text."
         }
       }
     }
