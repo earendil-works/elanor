@@ -59,13 +59,37 @@ test.each<[string, () => ReactNode, number]>([
   expect(Math.abs(above - below)).toBeLessThan(0.5);
 });
 
+/** Rows containing ink, independent of how the browser encodes the PNG. */
+async function inkRows(element: HTMLElement) {
+  const image = new Image();
+  image.src = `data:image/png;base64,${await page.screenshot({element, save: false})}`;
+  await image.decode();
+  const canvas = document.createElement('canvas');
+  canvas.width = image.naturalWidth;
+  canvas.height = image.naturalHeight;
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('No canvas.');
+  context.drawImage(image, 0, 0);
+  const {data} = context.getImageData(0, 0, canvas.width, canvas.height);
+  const stride = canvas.width * 4;
+  const rows: number[] = [];
+  for (let y = 0; y < canvas.height; y++) {
+    // Ignore near-white antialiasing at the edge of a mark (less than 10% ink).
+    const pixels = data.subarray(y * stride, (y + 1) * stride);
+    if (pixels.some((value) => value / 255 < 0.9)) rows.push(y);
+  }
+  return rows;
+}
+
 test.each([
   {name: '@Hạnh', font: 'Niphra Serif'},
   {name: '@दिलीप', font: 'Niphra Sans'},
+  {name: '@Ắn', font: 'Niphra Serif'},
+  {name: '@عَلِيّ', font: 'Niphra Sans'},
 ])('a mention shows all the marks in $name', async ({name, font}) => {
   const {container} = render(
-    <Text style={{fontFamily: font}}>
-      <Mention>{name}</Mention>
+    <Text style={{fontFamily: font, paddingBlock: '1em', background: 'white'}}>
+      <Mention style={{color: 'black', background: 'transparent'}}>{name}</Mention>
     </Text>,
   );
   const label = page.getByText(name, {exact: true});
@@ -73,8 +97,8 @@ test.each([
   await document.fonts.ready;
 
   // Compare the same line on this device. Removing the clip for long names must reveal no more ink.
-  const painted = await page.screenshot({element: container, save: false});
+  const painted = await inkRows(container);
   label.element().style.overflow = 'visible';
-  const unclipped = await page.screenshot({element: container, save: false});
-  expect(painted === unclipped, `The mention clipped ${name}`).toBe(true);
+  expect(painted.length).toBeGreaterThan(0);
+  expect(painted).toEqual(await inkRows(container));
 });
