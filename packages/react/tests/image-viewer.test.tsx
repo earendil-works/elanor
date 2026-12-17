@@ -2,6 +2,7 @@ import type {ReactNode} from 'react';
 import {afterEach, describe, expect, inject, test, vi} from 'vitest';
 import {cdp, page, userEvent} from 'vitest/browser';
 
+import {IconButton} from '../src/icon-button/icon-button.tsx';
 import type {ImageViewerHandle, ImageViewerItem} from '../src/image-viewer/handle.ts';
 import * as ImageViewer from '../src/image-viewer/index.ts';
 import type {ImageViewerZoomOption} from '../src/image-viewer/zoom.ts';
@@ -641,6 +642,28 @@ describe('ImageViewer actions', () => {
     await expect.element(page.getByRole('dialog', {name: 'The ridge'})).toBeVisible();
     await expect.element(button('Copy source')).not.toBeInTheDocument();
   });
+
+  test.each(['information', 'negative', 'positive'] as const)(
+    'the viewer keeps its on-media color for %s actions',
+    async (semantic) => {
+      await open([ridge], {
+        actions: (
+          <>
+            <ImageViewer.Download semantic={semantic} />
+            <IconButton aria-label="Share" hierarchy="secondary" semantic={semantic} />
+          </>
+        ),
+      });
+      const onMedia = 'rgb(240, 245, 250)';
+      page
+        .getByRole('dialog')
+        .element()
+        .style.setProperty('--semantic-color-text-on-media', onMedia);
+      for (const name of ['Download', 'Share']) {
+        expect(getComputedStyle(button(name).element()).color).toBe(onMedia);
+      }
+    },
+  );
 
   test('buttons of your own in Actions are in its group', async () => {
     await open([ridge], {actions: <button type="button">Share</button>});

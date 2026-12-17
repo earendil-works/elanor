@@ -16,9 +16,9 @@ export interface IconButtonProps extends BaseButton.Props {
   /** Visual emphasis. Use one `primary` button per view. */
   readonly hierarchy?: IconButtonHierarchy;
   /**
-   * The hue of the icon and the fill. `neutral`, the default, is the interface's own; `information`
-   * for an action that should stand out without a deep fill, `negative` for destructive actions,
-   * `positive` for confirming ones.
+   * The hue of the icon and the fill. `neutral`, the default, is the interface's own.
+   * Use `information` with `hierarchy="tertiary"` to emphasize an action without a solid fill.
+   * Use `negative` for destructive actions and `positive` for confirming ones.
    */
   readonly semantic?: IconButtonSemantic;
 }

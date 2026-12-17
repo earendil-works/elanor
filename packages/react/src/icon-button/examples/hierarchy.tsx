@@ -1,4 +1,4 @@
-import {ArrowDownwardIcon, ArrowUpwardIcon, MicIcon} from '@earendil-works/elanor-icons-react';
+import {ArrowDownwardIcon, MicIcon, StopIcon} from '@earendil-works/elanor-icons-react';
 import {IconButton, Stack} from '@earendil-works/elanor-react';
 
 export default function IconButtonHierarchy() {
@@ -7,8 +7,8 @@ export default function IconButtonHierarchy() {
       <IconButton density="default" aria-label="Dictate">
         <MicIcon />
       </IconButton>
-      <IconButton density="default" hierarchy="primary" aria-label="Send">
-        <ArrowUpwardIcon />
+      <IconButton density="default" hierarchy="primary" aria-label="Stop">
+        <StopIcon />
       </IconButton>
       <IconButton density="default" hierarchy="secondary" aria-label="Scroll to latest message">
         <ArrowDownwardIcon />
