@@ -7,9 +7,9 @@ import type {
   Ref,
 } from 'react';
 
-import {Scroller} from '../scroller/scroller.tsx';
 import {classes} from '../utils/class-names.ts';
 
+import scroll from '../utils/native-scroll.module.css';
 import styles from './table.module.css';
 
 export interface TableContainerProps extends HTMLAttributes<HTMLDivElement> {
@@ -20,18 +20,17 @@ export interface TableContainerProps extends HTMLAttributes<HTMLDivElement> {
    * animations.
    */
   readonly fade?: boolean | undefined;
-  /** More `enhance` names for this element, space-separated; they run after `scroller`. */
-  readonly 'data-elanor'?: string;
 }
 
-/**
- * A `div` that scrolls a table wider than its room sideways, with the browser's scrollbar
- * styled as Elanor's.
- * It takes every prop and `ref`. While the table overflows, it's a tab stop and, named with
- * `aria-label` or `aria-labelledby`, a region. Renders `data-elanor="scroller"`.
- */
-export function TableContainer({className, ...props}: TableContainerProps) {
-  return <Scroller {...props} className={classes(styles.container, className)} />;
+/** A `div` that scrolls wide tables sideways. It takes every prop and `ref`. */
+export function TableContainer({fade, className, ...props}: TableContainerProps) {
+  return (
+    <div
+      {...props}
+      data-fade={fade ? '' : undefined}
+      className={classes(scroll.viewport, styles.container, className)}
+    />
+  );
 }
 
 export interface TableRootProps extends TableHTMLAttributes<HTMLTableElement> {

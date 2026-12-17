@@ -81,7 +81,6 @@ Behaviors make components work on static pages: rendered on the server, without 
 - The behavior gets everything from the markup, and the component does not import its behavior. Labels and options travel as attributes. Timing comes from tokens, read from the element's computed style.
 - The component renders the behavior's markup contract: `data-elanor="<behavior>"`, options as `data-elanor-*` attributes, and states in the attributes the component already renders, such as `data-copy-state`. Document the contract in the factory's JSDoc. The build hashes class names, so behaviors never select by class.
 - Render the behavior's name and options only on the server (`useHydrating()` from `utils/use-hydrating.ts`), so hydrated and client-rendered components drop them and their behavior stops instead of handling events React already handles.
-- A behavior that handles no events and only observes the element, such as `scroller`, may share its code with the component instead: the component renders the name in every render and binds that code itself, a second binding of the same element shares the first, and the element takes `suppressHydrationWarning`, since the behavior may write before React hydrates. Put the shared code in a file of its own, which both import.
 - Render every state the stylesheet needs without React, such as both icons of a toggle, so CSS can switch them by attribute.
 
 ## CSS

@@ -58,7 +58,7 @@ With `fade`, the Root's `::after` draws the focus ring, so don't style an `::aft
 
 ## Tables and code
 
-[Code snippet](/components/code-snippet/) and [Table](/components/table/)'s Container scroll natively, not in a scroll area. Their scrollbar is the browser's own, styled as Elanor's, and your `scrollbar-width` or `scrollbar-color` replaces that style. For this scroll area's scrollbar, which shows over the content, put the table or the snippet in one yourself. Set Content's `padding` to `0`, because the table's cells and the snippet pad themselves.
+[Code snippet](/components/code-snippet/) and [Table](/components/table/)'s Container use the browser's own scrollbars. For a custom scrollbar over the content, use Scroll area. Set Content's `padding` to `0`, because the table's cells and the snippet pad themselves.
 
 A table goes in without Container:
 
@@ -98,7 +98,7 @@ The thumb is `semantic.color.border.primary` in every state, including while hov
 
 `data-scrolling` is Base UI's guess at a person scrolling and also marks some scrolls from code. `data-reader-scrolling` marks only a person's own scrolling.
 
-Don't wrap an element that already has `overflow: auto`. [Sidebar](/components/sidebar/) uses its own scrollbar visibility and overflow cues.
+Avoid nested scrollbars. Let the content grow so only the Viewport scrolls. [Sidebar](/components/sidebar/) uses its own scrollbar visibility and overflow cues.
 
 ## Static pages
 

@@ -237,7 +237,6 @@ export type {
   ScrollAreaStaticScrollbarProps,
 } from './scroll-area/scroll-area-static.tsx';
 export {createScrollArea} from './scroll-area/scroll-area.behavior.ts';
-export {createScroller} from './scroller/scroller.behavior.ts';
 export type {
   PopoverStaticCloseProps,
   PopoverStaticDescriptionProps,

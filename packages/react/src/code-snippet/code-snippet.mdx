@@ -34,11 +34,11 @@ Code keeps its line breaks. Actions stay on the first line.
 
 ## Long lines
 
-A long line scrolls sideways, natively. The scrollbar is the browser's own, styled as Elanor's. In Chromium and Safari with a mouse or a trackpad, the 8px track appears below the code only when a line overflows. Its round thumb uses `semantic.color.border.primary`. Firefox draws its thin scrollbar in the same color, and Safari on iPhone and iPad its own. Code doesn't wrap unless your CSS wraps it, such as with `white-space: pre-wrap`, and the snippet shows every line, with no maximum height. If you cap its height, such as with `max-block-size`, the code also scrolls vertically, with a scrollbar along its end. Actions stay beside the code, so the code never scrolls under them. While a line overflows, people can focus the code and scroll it with the arrow keys.
+Long lines scroll sideways in a `div` with `overflow: auto` and the browser's own scrollbar. Code reads and scrolls left to right, even on a right-to-left page. Actions stay beside the code, so it never scrolls under them.
 
-Code reads and scrolls left to right, also on a right-to-left page. The snippet's background and actions follow the page's direction.
+Code doesn't wrap unless your CSS wraps it, such as with `white-space: pre-wrap`. The snippet shows every line. If you cap its height with `max-block-size`, the code also scrolls vertically.
 
-Your own `scrollbar-width` or `scrollbar-color` outside a cascade layer, such as on `*`, replaces Elanor's style with the browser's scrollbar in yours. The snippet doesn't draw [Scroll area](/components/scroll-area/)'s scrollbar. For that scrollbar, put the snippet in a Scroll area yourself, as [its code example](/components/scroll-area/#tables-and-code) does.
+Scrolling and the optional fade work without JavaScript. The browser decides whether Tab reaches the code. Safari and other WebKit browsers skip the scrollable `div` by default. For keyboard access there or a custom scrollbar, [wrap the snippet in a Scroll area](/components/scroll-area/#tables-and-code).
 
 <Demo example="./examples/long-line.tsx" />
 
@@ -86,15 +86,3 @@ export const highlighter: CodeHighlighter = async (code, language) => {
 ```
 
 Highlights needs WebAssembly with SIMD. Under a Content Security Policy, allow `'wasm-unsafe-eval'`.
-
-## Static pages
-
-On [static pages](/application-setup/#static-pages), the snippet scrolls with its scrollbar without JavaScript. Bind its behavior once the page has loaded, so the code fades and is a tab stop while a line overflows, in every browser:
-
-```ts
-import {createScroller, enhance} from '@earendil-works/elanor-react';
-
-enhance({scroller: createScroller});
-```
-
-React hydrates a server-rendered snippet in place, with no remount, and does the same itself.

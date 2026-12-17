@@ -10,20 +10,6 @@ const emulateReducedMotion: BrowserCommand<[reducedMotion: 'reduce' | 'no-prefer
   await page.emulateMedia({reducedMotion});
 };
 
-/**
- * A headless browser for the browser tests. Reduced motion makes the motion tokens' transitions
- * instant. A scale factor of 1 keeps headed runs on HiDPI screens at the same pixels.
- */
-const inBrowser = (browser: 'chromium' | 'webkit') => ({
-  enabled: true,
-  headless: true,
-  screenshotFailures: false,
-  provider: playwright({contextOptions: {reducedMotion: 'reduce', deviceScaleFactor: 1}}),
-  viewport: {width: 1024, height: 768},
-  instances: [{browser}],
-  commands: {emulateReducedMotion},
-});
-
 // A real browser, not a DOM simulator: the components depend on layout, CSS and focus.
 export default defineConfig({
   // Prebundled, so Vite doesn't find them mid-run and reload the page.
@@ -74,18 +60,17 @@ export default defineConfig({
           globalSetup: ['tests/other-origin.ts'],
           // The files share one browser; under load a check can exceed the 1 s default.
           expect: {poll: {timeout: 10_000}},
-          browser: inBrowser('chromium'),
-        },
-      },
-      {
-        // The files whose header says why they run in WebKit too.
-        extends: true,
-        test: {
-          name: 'webkit',
-          include: ['tests/scroller.test.tsx'],
-          setupFiles: ['tests/setup.ts'],
-          expect: {poll: {timeout: 10_000}},
-          browser: inBrowser('webkit'),
+          browser: {
+            enabled: true,
+            headless: true,
+            screenshotFailures: false,
+            // Reduced motion makes the motion tokens' transitions instant. A scale factor of 1 keeps
+            // headed runs on HiDPI screens at the same pixels.
+            provider: playwright({contextOptions: {reducedMotion: 'reduce', deviceScaleFactor: 1}}),
+            viewport: {width: 1024, height: 768},
+            instances: [{browser: 'chromium'}],
+            commands: {emulateReducedMotion},
+          },
         },
       },
     ],

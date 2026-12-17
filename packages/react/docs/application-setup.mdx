@@ -87,7 +87,7 @@ import {CSPProvider} from '@earendil-works/elanor-react';
 </CSPProvider>;
 ```
 
-If your HTML is static and can't carry a nonce per response, or your policy allows only stylesheets, such as `style-src 'self'`, set `disableStyleElements` instead. Elanor's stylesheet hides its components' native scrollbars itself. Style `.base-ui-disable-scrollbar` only for Base UI scroll areas or selects you render yourself.
+If your HTML is static and can't carry a nonce per response, or your policy allows only stylesheets, such as `style-src 'self'`, set `disableStyleElements` instead. Elanor's stylesheet hides the native scrollbars for Scroll area and Dropdown. Style `.base-ui-disable-scrollbar` only for Base UI scroll areas or selects you render yourself.
 
 ```tsx
 <CSPProvider disableStyleElements>
@@ -108,7 +108,6 @@ Elanor declares no client boundaries. With React Server Components, import inter
 A static page renders on the server and runs no React in the browser. These components work there, each with a behavior and most with static parts, such as `Modal.StaticRoot`. Each one's "Static pages" section lists its parts and behaviors.
 
 - [Collapsible](/components/collapsible/)
-- [Code snippet](/components/code-snippet/)
 - [Copy button](/components/copy-button/)
 - [Linked heading](/components/linked-heading/)
 - [Modal](/components/modal/)
@@ -116,7 +115,6 @@ A static page renders on the server and runs no React in the browser. These comp
 - [Scroll area](/components/scroll-area/)
 - [Search dialog](/components/search-dialog/)
 - [Side navigation](/components/side-navigation/)
-- [Table](/components/table/)'s container
 - [Table of contents](/components/table-of-contents/)
 - [Top navigation](/components/top-navigation/)'s menu
 

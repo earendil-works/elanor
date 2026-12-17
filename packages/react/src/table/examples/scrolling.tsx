@@ -24,7 +24,7 @@ export default function TableScrolling() {
       <Heading level={3} id={titleId}>
         Traffic by region
       </Heading>
-      <Table.Container fade aria-labelledby={titleId}>
+      <Table.Container fade>
         <Table.Root aria-labelledby={titleId}>
           <Table.Head>
             <Table.Row>
