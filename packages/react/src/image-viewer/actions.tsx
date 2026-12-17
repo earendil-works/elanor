@@ -2,7 +2,7 @@ import type {Button as BaseButton} from '@base-ui/react/button';
 import {Menu as BaseMenu} from '@base-ui/react/menu';
 import {mergeProps} from '@base-ui/react/merge-props';
 import {useRender} from '@base-ui/react/use-render';
-import {DownloadIcon} from '@earendil-works/elanor-icons-react';
+import {DownloadIcon} from '@earendil-works/elanor-icons-react/download';
 import type {MouseEvent} from 'react';
 
 import {announce} from '../announce/announce.ts';

@@ -1,4 +1,4 @@
-import {KeyboardArrowDownIcon} from '@earendil-works/elanor-icons-react';
+import {KeyboardArrowDownIcon} from '@earendil-works/elanor-icons-react/keyboard-arrow-down';
 
 import type {
   CollapsibleStaticPanelProps,

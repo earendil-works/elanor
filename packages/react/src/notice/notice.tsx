@@ -2,13 +2,11 @@ import {Button as BaseButton} from '@base-ui/react/button';
 import {Collapsible as BaseCollapsible} from '@base-ui/react/collapsible';
 import {mergeProps} from '@base-ui/react/merge-props';
 import {useRender} from '@base-ui/react/use-render';
-import {
-  CloseIcon,
-  ErrorIcon,
-  ExpandMoreIcon,
-  InfoIcon,
-  WarningIcon,
-} from '@earendil-works/elanor-icons-react';
+import {CloseIcon} from '@earendil-works/elanor-icons-react/close';
+import {ErrorIcon} from '@earendil-works/elanor-icons-react/error';
+import {ExpandMoreIcon} from '@earendil-works/elanor-icons-react/expand-more';
+import {InfoIcon} from '@earendil-works/elanor-icons-react/info';
+import {WarningIcon} from '@earendil-works/elanor-icons-react/warning';
 import {
   createContext,
   use,

@@ -1,6 +1,7 @@
 import {Autocomplete as BaseAutocomplete} from '@base-ui/react/autocomplete';
 import {Dialog as BaseDialog} from '@base-ui/react/dialog';
-import {CloseIcon, SearchIcon} from '@earendil-works/elanor-icons-react';
+import {CloseIcon} from '@earendil-works/elanor-icons-react/close';
+import {SearchIcon} from '@earendil-works/elanor-icons-react/search';
 import {
   createContext,
   useContext,

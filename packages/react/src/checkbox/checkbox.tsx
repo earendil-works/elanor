@@ -1,5 +1,5 @@
 import {Checkbox as BaseCheckbox} from '@base-ui/react/checkbox';
-import {CheckIcon} from '@earendil-works/elanor-icons-react';
+import {CheckIcon} from '@earendil-works/elanor-icons-react/check';
 import type {ComponentPropsWithRef} from 'react';
 
 import {mergeClassName} from '../utils/class-names.ts';

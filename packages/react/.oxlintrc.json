@@ -39,6 +39,10 @@
           {
             "paths": [
               {
+                "name": "@earendil-works/elanor-icons-react",
+                "message": "Import each icon from its own path, such as @earendil-works/elanor-icons-react/search."
+              },
+              {
                 "name": "@earendil-works/elanor-react",
                 "message": "Import a component entry point or implementation file, not the package-wide entry point."
               }
@@ -94,6 +98,10 @@
           "error",
           {
             "paths": [
+              {
+                "name": "@earendil-works/elanor-icons-react",
+                "message": "Import each icon from its own path, such as @earendil-works/elanor-icons-react/search."
+              },
               {
                 "name": "@earendil-works/elanor-react",
                 "message": "Import a component entry point or implementation file, not the package-wide entry point."

@@ -1,5 +1,5 @@
 import {Collapsible as BaseCollapsible} from '@base-ui/react/collapsible';
-import {KeyboardArrowDownIcon} from '@earendil-works/elanor-icons-react';
+import {KeyboardArrowDownIcon} from '@earendil-works/elanor-icons-react/keyboard-arrow-down';
 import {
   createContext,
   useContext,

@@ -1,5 +1,6 @@
 import {Combobox as BaseCombobox} from '@base-ui/react/combobox';
-import {KeyboardArrowDownIcon, SearchIcon} from '@earendil-works/elanor-icons-react';
+import {KeyboardArrowDownIcon} from '@earendil-works/elanor-icons-react/keyboard-arrow-down';
+import {SearchIcon} from '@earendil-works/elanor-icons-react/search';
 import type {PointerEventHandler, ReactNode, Ref} from 'react';
 
 import {classes, mergeClassName} from '../utils/class-names.ts';

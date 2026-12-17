@@ -1,10 +1,8 @@
-import {
-  CloseIcon,
-  KeyboardArrowDownIcon,
-  KeyboardArrowLeftIcon,
-  KeyboardArrowRightIcon,
-  MenuIcon,
-} from '@earendil-works/elanor-icons-react';
+import {CloseIcon} from '@earendil-works/elanor-icons-react/close';
+import {KeyboardArrowDownIcon} from '@earendil-works/elanor-icons-react/keyboard-arrow-down';
+import {KeyboardArrowLeftIcon} from '@earendil-works/elanor-icons-react/keyboard-arrow-left';
+import {KeyboardArrowRightIcon} from '@earendil-works/elanor-icons-react/keyboard-arrow-right';
+import {MenuIcon} from '@earendil-works/elanor-icons-react/menu';
 import {
   createContext,
   useContext,

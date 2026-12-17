@@ -1,6 +1,8 @@
 import {mergeProps} from '@base-ui/react/merge-props';
 import {useRender} from '@base-ui/react/use-render';
-import {AddIcon, ArrowUpwardIcon, StopIcon} from '@earendil-works/elanor-icons-react';
+import {AddIcon} from '@earendil-works/elanor-icons-react/add';
+import {ArrowUpwardIcon} from '@earendil-works/elanor-icons-react/arrow-upward';
+import {StopIcon} from '@earendil-works/elanor-icons-react/stop';
 import {
   useCallback,
   useEffect,
