@@ -551,11 +551,23 @@ export class Editor<T extends ComposerChip> implements EditorBinding {
     this.#revision += 1;
   }
 
-  #render(selection: SavedSelection): void {
+  #render(selection: SavedSelection, event?: Event): void {
+    const hosts = this.#hosts;
     this.#view?.render(this.#latest);
     if (!selection || !this.#focused) return;
     this.#selection = this.#clamp(selection);
-    this.#view?.select(this.#selection);
+    const moved = this.#view?.select(this.#selection);
+    // Native input already scrolls its caret. A selection set in code needs our help, but a
+    // new chip has no width until Root commits its portal, and may then wrap to the next line.
+    if (hosts === this.#hosts && (moved || event?.type !== 'input'))
+      this.#view?.reveal(this.#selection.end);
+  }
+
+  /** After Root commits the chip portals, reveal the current caret, not one from an earlier edit. */
+  hostsRendered(hosts: readonly ChipHost<T>[]): void {
+    if (!this.#focused || hosts !== this.#hosts) return;
+    const offset = this.#view?.focusOffset();
+    if (offset != null) this.#view?.reveal(offset);
   }
 
   #clamp({start, end}: ComposerTextRange): ComposerTextRange {
@@ -599,7 +611,7 @@ export class Editor<T extends ComposerChip> implements EditorBinding {
     const before = this.#latest;
     const value = normalize(next, this.#rename);
     const render = (shown: SavedSelection) => {
-      if (!deferred) this.#render(shown);
+      if (!deferred) this.#render(shown, event);
     };
     if (sameValue(before, value)) {
       render(selection);
