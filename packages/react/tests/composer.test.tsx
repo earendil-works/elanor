@@ -403,7 +403,7 @@ test.each([
 
 test('inserting a chip that wraps scrolls the caret after it into view', async () => {
   const actions = createRef<ComposerActions>();
-  render(
+  const {container} = render(
     <div style={{width: 220}}>
       <Composer.Root
         toText={toText}
@@ -414,6 +414,7 @@ test('inserting a chip that wraps scrolls the caret after it into view', async (
         )}
       >
         <Composer.Prompt aria-label="Message" maxRows={3} />
+        <Draft />
       </Composer.Root>
     </div>,
   );
@@ -433,4 +434,9 @@ test('inserting a chip that wraps scrolls the caret after it into view', async (
       lineShows(prompt.element(), document.getSelection()?.getRangeAt(0).getBoundingClientRect()),
     )
     .toBe(true);
+  // Check visibility first: typing scrolls the caret into view on its own.
+  await userEvent.keyboard('x');
+  await expect
+    .poll(() => draftIn(container).text)
+    .toBe('one\ntwo\nThis is the third line @README-long.md x');
 });
