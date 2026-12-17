@@ -348,3 +348,33 @@ test.each<{
   await expect.poll(() => draftIn(container).text).toBe(`Ask @${picks} `);
   await expect.element(page.getByRole('listbox', {name: 'People'})).not.toBeInTheDocument();
 });
+
+test('a line break on the last line the prompt shows scrolls the new line into view', async () => {
+  render(
+    <Composer.Root toText={toText} submitShortcut="mod-enter">
+      <Composer.Prompt aria-label="Message" maxRows={3} />
+    </Composer.Root>,
+  );
+  const prompt = page.getByRole('textbox', {name: 'Message'});
+  await userEvent.type(prompt, 'one{Enter}two{Enter}three{Enter}four');
+  // The new line is empty: only the editor's sentinel `<br>` at the prompt's end holds it.
+  const newLineShows = () => {
+    const element = prompt.element();
+    let scroller = element.parentElement;
+    while (scroller && scroller.scrollHeight <= scroller.clientHeight)
+      scroller = scroller.parentElement;
+    const line = element.lastElementChild?.getBoundingClientRect();
+    const view = scroller?.getBoundingClientRect();
+    return (
+      line !== undefined &&
+      view !== undefined &&
+      line.bottom <= view.bottom + 1 &&
+      line.top >= view.top - 1
+    );
+  };
+  for (let press = 0; press < 2; press++) {
+    // Elanor's editor inserts the line and sets the caret itself; the browser scrolls neither.
+    await userEvent.keyboard('{Enter}');
+    await expect.poll(newLineShows).toBe(true);
+  }
+});

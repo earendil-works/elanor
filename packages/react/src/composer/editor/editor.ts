@@ -556,6 +556,9 @@ export class Editor<T extends ComposerChip> implements EditorBinding {
     if (!selection || !this.#focused) return;
     this.#selection = this.#clamp(selection);
     this.#view?.select(this.#selection);
+    // A selection set in code is never scrolled into view, unlike the browser's own edits: an Enter
+    // on the last line the prompt shows would leave the new line below its fold until typed into.
+    this.#view?.reveal(this.#selection.end);
   }
 
   #clamp({start, end}: ComposerTextRange): ComposerTextRange {

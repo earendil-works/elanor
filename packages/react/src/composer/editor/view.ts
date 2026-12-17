@@ -424,6 +424,18 @@ export class EditorView<T extends ComposerChip> {
       height,
     });
     if (rect.height) return caret(rect.x, rect.y, rect.height);
+    // A caret on an empty last line stands at the end of the text before the sentinel `<br>`,
+    // which alone holds that line: the character before the caret is the line break above.
+    const next =
+      node instanceof Text
+        ? index === node.length
+          ? node.nextSibling
+          : null
+        : node.childNodes[index];
+    if (next instanceof HTMLElement && next.hasAttribute(SENTINEL)) {
+      const line = next.getBoundingClientRect();
+      if (line.height) return caret(rtl ? line.right : line.left, line.y, line.height);
+    }
     // The caret stands after what precedes it: at its right, or at its left in right-to-left text.
     const after = (box: DOMRect): Rect => caret(rtl ? box.left : box.right, box.y, box.height);
     if (node instanceof Text && index > 0) {
@@ -444,6 +456,24 @@ export class EditorView<T extends ComposerChip> {
       box.top + px(style.borderTopWidth) + px(style.paddingTop),
       px(style.lineHeight) || box.height,
     );
+  }
+
+  /**
+   * Scrolls the nearest ancestor that scrolls so the caret at `offset` shows, as the browser does
+   * after its own edits.
+   */
+  reveal(offset: number): void {
+    const box = this.rectAt(offset);
+    if (!box) return;
+    for (let parent = this.#element.parentElement; parent; parent = parent.parentElement) {
+      if (parent.scrollHeight <= parent.clientHeight) continue;
+      if (getComputedStyle(parent).overflowY === 'visible') continue;
+      const view = parent.getBoundingClientRect();
+      if (box.y < view.top) parent.scrollTop -= view.top - box.y;
+      else if (box.y + box.height > view.bottom)
+        parent.scrollTop += box.y + box.height - view.bottom;
+      return;
+    }
   }
 
   /** The box of the character or chip at `offset`. */
