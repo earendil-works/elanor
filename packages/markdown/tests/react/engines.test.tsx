@@ -5,8 +5,8 @@
 import type {HighlightedLines} from '@earendil-works/elanor-react';
 import katex from 'katex';
 import * as pele from 'pele/lazy';
-import type {ReactElement} from 'react';
-import {afterEach, expect, test, vi} from 'vitest';
+import {act, Activity, Profiler, type ReactElement} from 'react';
+import {afterEach, beforeEach, expect, test, vi} from 'vitest';
 
 import {
   diagramEngine,
@@ -35,8 +35,13 @@ import {
 import {mount, settle} from './client.tsx';
 import {html} from './support.tsx';
 
+beforeEach(() => {
+  vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
+});
+
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 const stateOf = (container: HTMLElement) =>
@@ -255,6 +260,9 @@ test('a drawing that arrives after its source changed is dropped', async () => {
   await mounted.unmount();
 });
 
+/** What shows once 100 ms pass, as a draft's colors do when no text comes after it. */
+const lateColors = () => act(async () => vi.advanceTimersByTime(100));
+
 const colorsOf = (code: string): HighlightedLines =>
   code.split('\n').map((line) => [{content: line, color: 'red'}]);
 
@@ -265,6 +273,7 @@ test('a finished code block keeps its colors in the engine, an open one doesn’
 
   const open = await mount(<CodeBlock code={'a\nb'} language="js" open highlighter={engine} />);
   await settle();
+  await lateColors();
   // Only the complete line is colored, and the engine doesn't keep it.
   expect(colored(open.container)).toBe(1);
   expect(engine.peek('a', 'js')).toBeUndefined();
@@ -282,7 +291,7 @@ test('a finished code block keeps its colors in the engine, an open one doesn’
   expect(highlighter).toHaveBeenCalledTimes(2);
 });
 
-test('an open block has one draft on its way, and the next colors the lines that came meanwhile', async () => {
+test('an open block has one draft on its way, whose colors come with the next text or 100 ms after the first draft back that hasn’t shown', async () => {
   const drafts: {code: string; resolve: (lines: HighlightedLines | null) => void}[] = [];
   const engine = highlighterEngine<HighlightedLines>((code) => {
     const draft = later<HighlightedLines | null>();
@@ -303,12 +312,110 @@ test('an open block has one draft on its way, and the next colors the lines that
   await settle();
   // `a\nb` never colors on its own: the next draft is the code as it is now.
   expect(drafts.map((draft) => draft.code)).toEqual(['a', 'a\nb\nc']);
+  // The colors wait for the text that comes next, and show with it.
+  expect(colored(mounted.container)).toBe(0);
+  await mounted.render(block('a\nb\nc\nde'));
   expect(colored(mounted.container)).toBe(1);
 
   drafts[1]?.resolve(colorsOf('a\nb\nc'));
   await settle();
+  expect(colored(mounted.container)).toBe(1);
+  // No text comes: they show on their own.
+  await lateColors();
   expect(colored(mounted.container)).toBe(3);
   expect(drafts).toHaveLength(2);
+
+  await mounted.render(block('a\nb\nc\nde\nf\n'));
+  await mounted.render(block('a\nb\nc\nde\nf\ng\n'));
+  drafts[2]?.resolve(colorsOf('a\nb\nc\nde\nf'));
+  await settle();
+  // The next draft comes back before the first has shown: it shows by that one's time.
+  await act(async () => vi.advanceTimersByTime(90));
+  drafts[3]?.resolve(colorsOf('a\nb\nc\nde\nf\ng'));
+  await settle();
+  await act(async () => vi.advanceTimersByTime(10));
+  expect(colored(mounted.container)).toBe(6);
+  await mounted.unmount();
+});
+
+test('a queued highlighter that throws is reported once and the next language still gets colors', async () => {
+  const reported = vi.fn<typeof reportError>();
+  vi.stubGlobal('reportError', reported);
+  const failure = new Error('broken highlighter');
+  const first = later<HighlightedLines>();
+  const engine = highlighterEngine<HighlightedLines>((code, language) => {
+    if (code === 'a') return first.promise;
+    if (language === 'js') throw failure;
+    return Promise.resolve(colorsOf(code));
+  });
+  const block = (code: string, language: string) => (
+    <CodeBlock code={code} language={language} open highlighter={engine} />
+  );
+  const mounted = await mount(block('a\n', 'js'));
+  await mounted.render(block('a\nb\n', 'js'));
+  first.resolve(colorsOf('a'));
+  await settle();
+  await mounted.render(block('body {}\n', 'css'));
+  await lateColors();
+  expect(mounted.container.querySelector('code [style]')?.textContent).toBe('body {}');
+  expect(reported).toHaveBeenCalledExactlyOnceWith(failure);
+  await mounted.unmount();
+});
+
+test('revealing a code block highlights the current text without requesting the old text again', async () => {
+  const first = later<HighlightedLines>();
+  const highlighter = vi.fn<Highlighter<HighlightedLines>>(async (code) =>
+    code === 'old' ? first.promise : colorsOf(code),
+  );
+  const engine = highlighterEngine(highlighter);
+  const block = (mode: 'visible' | 'hidden', code: string) => (
+    <Activity mode={mode}>
+      <CodeBlock code={code} language="js" open highlighter={engine} />
+    </Activity>
+  );
+
+  const mounted = await mount(block('visible', 'old\n'));
+  await mounted.render(block('hidden', 'old\n'));
+  first.resolve(colorsOf('old'));
+  await settle();
+  await mounted.render(block('visible', 'new\n'));
+  await lateColors();
+  expect(highlighter.mock.calls).toEqual([
+    ['old', 'js'],
+    ['new', 'js'],
+  ]);
+  expect(mounted.container.querySelector('code [style]')?.textContent).toBe('new');
+  await mounted.unmount();
+});
+
+test('a draft that comes back once its block is closed takes no render', async () => {
+  const drafts: ((lines: HighlightedLines | null) => void)[] = [];
+  const engine: HighlighterEngine<HighlightedLines> = {
+    highlight: async (code) => colorsOf(code),
+    draft: () => {
+      const draft = later<HighlightedLines | null>();
+      drafts.push(draft.resolve);
+      return draft.promise;
+    },
+    peek: () => undefined,
+  };
+  let commits = 0;
+  const block = (code: string, open: boolean) => (
+    <Profiler id="block" onRender={() => commits++}>
+      <CodeBlock code={code} language="js" open={open} highlighter={engine} />
+    </Profiler>
+  );
+  const mounted = await mount(block('a\n', true));
+  await settle();
+  expect(drafts).toHaveLength(1);
+  await mounted.render(block('a\nb', false));
+  await settle();
+  expect(mounted.container.querySelectorAll('code [style]')).toHaveLength(2);
+  const finished = commits;
+  drafts[0]?.(colorsOf('a'));
+  await settle();
+  await lateColors();
+  expect(commits).toBe(finished);
   await mounted.unmount();
 });
 

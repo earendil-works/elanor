@@ -2,8 +2,8 @@ import {enhance, type Behavior, type BehaviorFactory} from '@earendil-works/elan
 
 /**
  * The page outside Astro's islands. React hydrates an island's server-rendered markup and then
- * replaces static parts there, such as a code snippet's scroll area, so behaviors bind only to
- * markup React won't hydrate.
+ * drops the behavior names there, such as a copy button's, so behaviors bind only to markup React
+ * won't hydrate.
  */
 const outsideIslands = {
   querySelectorAll: (selectors: string) =>
