@@ -5,7 +5,7 @@ import {json} from '../../lib/api.ts';
 export const GET: APIRoute = () =>
   json({
     description:
-      'Elanor design API. Static, read-only JSON; start with an index, then fetch individual resources.',
+      'Elanor design API. Fetch a token, icon, or logo index, then follow its links to individual files.',
     documentation: '/llms.txt',
     indexes: {
       tokens: '/api/tokens/index.json',

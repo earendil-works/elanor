@@ -45,7 +45,7 @@ ${assets}
   const names = manifest.brands.map((brand) => brand.name);
   return text(`# Brand: logos and guidelines
 
-> Logos and usage rules for ${names.slice(0, -1).join(', ')}, and ${names.at(-1)}. Use only the supplied artwork.
+> Logos and usage rules for ${names.slice(0, -1).join(', ')}, and ${names.at(-1)}. Use the supplied artwork unchanged. Leave one grid unit of clear space around each logo. See the [brand guidelines](#brand-guidelines) before you choose a file.
 
 ## Files
 

@@ -1,10 +1,16 @@
 # Application setup
 
-Do this once per app, before using any component.
+Install Elanor and load its styles once per app. If you use popups, also [set up portals](#portals). For pages without React in the browser, see [Static pages](#static-pages).
 
 ## Styles, fonts and tokens
 
-Import the component stylesheet, font faces and one brand stylesheet once, in your app's entry module, such as `main.tsx` or the root layout:
+Use React and React DOM `^19.2.0`.
+
+```sh
+npm install @earendil-works/elanor-react @earendil-works/elanor-fonts @earendil-works/design-tokens react react-dom
+```
+
+Import the fonts, one brand stylesheet, and the component styles in your app's entry module, such as `main.tsx` or the root layout. Component JavaScript doesn't load CSS.
 
 ```ts
 import '@earendil-works/elanor-fonts/niphra-serif.css';
@@ -13,23 +19,28 @@ import '@earendil-works/design-tokens/radius.css';
 import '@earendil-works/elanor-react/elanor.min.css';
 ```
 
-`elanor.min.css` contains all component styles. Component JavaScript does not load CSS. Fonts and tokens remain separate.
+For another brand, replace `radius.css` with `pi.css`, `earendil.css`, `lefos.css`, or `elanor.css`. For Lefos, also replace `niphra-mono.css` with `departure-mono.css`.
+
+Colors follow the system setting by default. To override it, set `data-color-scheme="light"` or `data-color-scheme="dark"` on `<html>`. Remove the attribute to follow the system again. Don't set it to `auto`.
 
 ### Cascade layers
 
-Component styles live in the `elanor` cascade layer: `elanor.components`, then `elanor.prose`, so long-form spacing wins over the components' own resets. Unlayered CSS always wins over layered CSS, so your unlayered styles override Elanor's regardless of selector specificity or load order, and a `className` on a component needs no extra specificity.
+Elanor puts `elanor.components` before `elanor.prose` so long-form spacing overrides component resets. Your unlayered styles override both layers without extra selector specificity, including styles you apply with `className`.
 
-If you use cascade layers too, name Elanor's layer in your order statement before your own, for example:
+If you use layers, put resets before `elanor` and your overrides after it:
 
 ```css
 @layer reset, elanor, app;
 ```
 
-A broad unlayered rule such as `* { margin: 0 }` or `p { margin-block: 1em }` also wins over Elanor. Scope global rules or put them in a layer before `elanor`.
+Scope unlayered rules such as `* { margin: 0 }` or `p { margin-block: 1em }`. Otherwise they override Elanor too.
 
 ## Portals
 
-Popups render in a portal at the end of `body`. Follow [Base UI's portal setup](https://base-ui.com/react/overview/quick-start): give `body` `position: relative`, so backdrops cover the whole viewport in Safari on iOS 26 and later, and isolate the element that wraps your app, so popups stack above everything in it:
+Popups render at the end of `body` by default. Follow [Base UI's portal setup](https://base-ui.com/react/overview/quick-start):
+
+1. Set `position: relative` on `body` so backdrops cover the viewport in Safari on iOS 26 and later.
+2. Isolate your app's root element so popups stack above its contents. If you use `Layout.Root`, it already provides isolation without clipping. Omit the `.appRoot` wrapper but keep the `body` rule.
 
 ```tsx
 <body>
@@ -47,19 +58,19 @@ body {
 }
 ```
 
-When `Layout.Root` is the element that wraps your app, leave out `.appRoot`: Layout.Root is already isolated, without clipping. Keep `body { position: relative }` either way. Elanor creates no portal container. If you pass a `container` to a Portal, keep it outside the isolated element. Brand tokens and `data-color-scheme` apply on `:root`, so portaled popups get them too.
+Elanor doesn't create a portal container. If you pass a `container` to a Portal, keep it outside the isolated element. Popups inherit brand tokens and `data-color-scheme` styles from `:root`.
 
 ## Page composition
 
-Use `Layout.Root` with optional `Header`, `Body`, `Aside`, `Main`, and `Footer`. Supply one main landmark per document. Use `Layout.Main render={<div />}` inside an existing main. `Page` is a non-landmark content group.
+Use [Layout](/components/layout/) for the page structure. Keep one main landmark per document. Inside an existing main landmark, pass `render={<div />}` to `Layout.Main`. Use `Page` to group content without adding a landmark.
 
-Place `Container` inside Main and content Grid inside Container, separate from sidebars. Container caps content at `semantic.dimension.size.maxWidth.content.large` (1216px) with 16px inline gutters. `width="full"` removes the cap, not the gutters.
+Put [Container](/components/container/) inside `Layout.Main` and the content Grid inside Container. Keep sidebars outside the Grid. Set `width="full"` on Container to remove its width cap and keep the 16px inline gutters.
 
-Layout uses document scrolling. From `semantic.dimension.breakpoint.medium` (64rem), asides are sticky. Below it, regions stack in source order. On small screens, keep navigation visible or offer it in a Drawer ([responsive navigation](/components/top-navigation/#responsive-navigation)). For composition and sticky-header offsets, see [Layout](/components/layout/).
+Layout scrolls with the document. At `semantic.dimension.breakpoint.medium` (64rem) and wider, asides stick in place. Below that width, regions stack in source order. Keep navigation visible or [offer it in a Drawer](/components/top-navigation/#responsive-navigation). For sticky headers, see [Layout offsets](/components/layout/#sticky-header).
 
 ## RTL
 
-Set `<html dir="rtl">` and wrap your root component:
+Set `<html dir="rtl">` for CSS layout. Wrap your root component in `DirectionProvider` for keyboard navigation and popup positioning:
 
 ```tsx
 import {DirectionProvider} from '@earendil-works/elanor-react';
@@ -69,13 +80,13 @@ import {DirectionProvider} from '@earendil-works/elanor-react';
 </DirectionProvider>;
 ```
 
-The provider controls keyboard and positioning behavior. DOM direction controls CSS layout. For mixed-direction regions, set `dir` on portaled popups too.
+For mixed-direction regions, set `dir` on portaled popups too.
 
 ## Content security policy
 
-Under a Content Security Policy that blocks inline `<style>` elements, wrap your root component in `CSPProvider`. Scroll area and the components built on it (Sidebar, Composer, Search dialog) render one to hide native scrollbars, and so does Dropdown's popup. Import `CSPProvider` from Elanor, so it reaches the copy of Base UI that Elanor's components use.
+If your policy blocks inline `<style>` elements, wrap your root component in `CSPProvider`. Import it from Elanor so it uses the same copy of Base UI as your components. Scroll area, Sidebar, Composer, Search dialog, and Dropdown's popup use inline stylesheets to hide native scrollbars.
 
-Pass the nonce that your server generates for each response and lists in `style-src`:
+If your server generates a nonce for each response, include it in `style-src` and pass it to the provider:
 
 ```tsx
 import {CSPProvider} from '@earendil-works/elanor-react';
@@ -85,7 +96,7 @@ import {CSPProvider} from '@earendil-works/elanor-react';
 </CSPProvider>;
 ```
 
-If your HTML is static and can't carry a nonce per response, or your policy allows only stylesheets, such as `style-src 'self'`, set `disableStyleElements` instead. Elanor's stylesheet hides its components' native scrollbars itself. Style `.base-ui-disable-scrollbar` only for Base UI scroll areas or selects you render yourself.
+For static HTML or a policy such as `style-src 'self'`, use `disableStyleElements` instead:
 
 ```tsx
 <CSPProvider disableStyleElements>
@@ -93,9 +104,12 @@ If your HTML is static and can't carry a nonce per response, or your policy allo
 </CSPProvider>
 ```
 
-`Tabs.Indicator` with `renderBeforeHydration` renders an inline `<script>`. Pass a `nonce` that `script-src` lists too. `disableStyleElements` doesn't remove it.
+Elanor's stylesheet still hides native scrollbars. Style `.base-ui-disable-scrollbar` only for Base UI scroll areas or selects you render yourself.
 
-`CSPProvider` doesn't cover `style` attributes. Under `style-src 'self'`, the browser ignores them in server-rendered HTML, and hydration doesn't restore them: Scroll area's viewport loses its `overflow` and doesn't scroll. Allow them with `style-src-attr 'unsafe-inline'`, or render those components only in the browser. For other options, see [Base UI's CSP provider](https://base-ui.com/react/utils/csp-provider).
+Check scripts and style attributes separately:
+
+- With `renderBeforeHydration`, `Tabs.Indicator` renders an inline `<script>` even under `disableStyleElements`. Include the provider's nonce in `script-src` too.
+- `CSPProvider` doesn't cover `style` attributes. Under `style-src 'self'`, the browser ignores them in server-rendered HTML. Hydration doesn't restore them, so Scroll area's viewport loses `overflow` and can't scroll. Allow attributes with `style-src-attr 'unsafe-inline'` or render those components only in the browser. See [Base UI's CSP provider](https://base-ui.com/react/utils/csp-provider) for other options.
 
 ## Server components
 
@@ -103,22 +117,22 @@ Elanor declares no client boundaries. With React Server Components, import inter
 
 ## Static pages
 
-A static page renders on the server and runs no React in the browser. These components work there, each with a behavior and most with static parts, such as `Modal.StaticRoot`. Each one's "Static pages" section lists its parts and behaviors.
+On pages without React in the browser, render the component's static parts on the server, such as `Modal.StaticRoot`. If the component has no static parts, render the component itself. Each guide lists the parts and behaviors you need:
 
-- [Collapsible](/components/collapsible/)
-- [Code snippet](/components/code-snippet/)
-- [Copy button](/components/copy-button/)
-- [Linked heading](/components/linked-heading/)
-- [Modal](/components/modal/)
-- [Popover](/components/popover/)
-- [Scroll area](/components/scroll-area/)
-- [Search dialog](/components/search-dialog/)
-- [Side navigation](/components/side-navigation/)
-- [Table](/components/table/)'s container
-- [Table of contents](/components/table-of-contents/)
-- [Top navigation](/components/top-navigation/)'s menu
+- [Collapsible](/components/collapsible/#static-pages)
+- [Code snippet](/components/code-snippet/#static-pages)
+- [Copy button](/components/copy-button/#static-pages)
+- [Linked heading](/components/linked-heading/#static-pages)
+- [Modal](/components/modal/#static-pages)
+- [Popover](/components/popover/#static-pages)
+- [Scroll area](/components/scroll-area/#static-pages)
+- [Search dialog](/components/search-dialog/#static-pages)
+- [Side navigation](/components/side-navigation/#static-pages)
+- [Table container](/components/table/#static-pages)
+- [Table of contents](/components/table-of-contents/#static-pages)
+- [Top navigation menu](/components/top-navigation/#static-pages)
 
-Render the static parts, or the component where it has none, on the server. Once the page has loaded, bind the behaviors with `enhance`. Its keys are the names the markup carries in `data-elanor`, such as `modal` or `copy-button`:
+In the browser, call `enhance` after the markup loads. Match each key to a `data-elanor` name, such as `modal` or `copy-button`:
 
 ```ts
 import {createModal, enhance} from '@earendil-works/elanor-react';
@@ -126,4 +140,6 @@ import {createModal, enhance} from '@earendil-works/elanor-react';
 enhance({modal: createModal});
 ```
 
-Bind behaviors only to markup React won't hydrate. Where React hydrates part of the page, such as an island, its components drop or replace their static markup, so a behavior bound there first stops working and React warns that attributes don't match. Pass `enhance` a scope that leaves them out as its second argument: an element outside them, or an object whose `querySelectorAll` skips them.
+Exclude any markup that React hydrates. Otherwise React can warn about mismatched attributes and replace the markup the behavior needs. Pass a scope as the second argument to `enhance`: an element containing only static markup or an object whose `querySelectorAll` skips React islands.
+
+If you remove the markup, call `destroy()` on each behavior that `enhance` returned for it.

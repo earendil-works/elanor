@@ -1,45 +1,42 @@
 # Releasing to npm
 
-`scripts/release/packages.mjs` lists the npm packages.
-Main builds need no npm release. See [Preview packages](../README.md#preview-packages).
+Use a Git tag to publish new versions of the [npm packages](../scripts/release/packages.mjs). For builds from `main` without an npm release, see [Preview packages](../README.md#preview-packages).
 
-Publish the first version of each package by hand, because npm trusted publishing works only for existing packages:
+## First release of a package
 
-1. Run `pnpm release:check <directory>` and publish its tarballs in `packages.mjs` order with `npm publish <directory>/<tarball> --access public`. Do not publish from package directories: npm would not resolve `workspace:` dependencies.
-2. Configure each package's npm trusted publisher as `earendil-works/elanor` with workflow `publish.yml`.
+npm trusted publishing requires an existing package. For a new package:
 
-Tagging a version that is already on npm skips publishing, so the manual versions need no tag.
+1. Run `pnpm release:check <directory>` to build and check the tarballs.
+2. Publish each new package in `packages.mjs` order with `npm publish <directory>/<tarball> --access public`. Don't publish from package directories. npm wouldn't resolve the `workspace:` dependencies.
+3. Set each package's npm trusted publisher to `earendil-works/elanor` with workflow `publish.yml`.
+
+You don't need a tag for these versions. The publish workflow skips versions already on npm.
 
 ## Prepare
 
-1. Bump each package you want to release. Versions are independent and need not match the Git tag.
-2. If a package needs changes in another Elanor package, bump both. One tag releases both. Icons publish before React. React's peer range on tokens is `workspace:^`, so each React release requires the tokens version on `main` when you tag it.
-3. Use stable `X.Y.Z` versions higher than the package's existing stable releases.
-4. Run `pnpm release:check`. It checks packed packages without publishing.
-5. Merge the changes to `main` after review.
+1. For each package you want to release, choose a stable `X.Y.Z` version higher than its previous stable versions. Package versions don't need to match each other or the Git tag.
+2. If a change depends on another Elanor package's changes, bump both packages in the same release. Icons publish before React. React's `workspace:^` peer range uses the tokens version at the tagged commit as its lower bound.
+3. Run `pnpm release:check` to check the packed packages without publishing.
+4. After review, merge the changes to `main`.
 
 ## Publish
 
-Tag the reviewed main commit:
+Wait for the previous release to finish. Use a new tag on the reviewed commit from `main`:
 
 ```sh
 git tag vX.Y.Z <reviewed-main-commit>
 git push origin vX.Y.Z
 ```
 
-Use a new tag for each release. Wait for one release to finish before starting another.
+**Publish npm packages** checks new versions against dependencies already on npm, then publishes missing versions in order. After npm succeeds, **Preview packages** creates the permanent `vX.Y.Z` release on pkg without moving `main`.
 
-**Publish npm packages** validates new packages alongside already-published dependencies, then publishes missing versions. It skips existing versions.
-
-After npm succeeds, **Preview packages** creates the permanent `vX.Y.Z` pkg release without moving `main`.
+The tag determines which packages the pkg release includes. Packages you add to `main` later don't appear in it. Don't rename or remove packages on `main` until the pkg release finishes. Otherwise it fails and you can't retry it.
 
 ## Retry
 
-- npm failed: fix the cause and select **Re-run all jobs**. The rerun skips already-published versions.
-- pkg failed after npm succeeded: select **Re-run all jobs** on that **Preview packages** run.
-- A tag packs its own package list, so its pkg release leaves out packages added to `main` later. Renaming or removing a package on `main` before the tag's pkg release finishes makes that release fail. You can't retry it.
-- Do not rerun only a publish job.
-- If code or versions must change, merge a new commit and use a new tag. Never move tags or unpublish versions.
+- If npm fails, fix the cause and select **Re-run all jobs**. The workflow skips versions already on npm. Don't rerun only a publish job.
+- If pkg fails after npm succeeds, select **Re-run all jobs** on that **Preview packages** run.
+- If the code or versions must change, merge a new commit and use a new tag. Never move tags or unpublish versions.
 
 ## Verify
 
