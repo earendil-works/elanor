@@ -33,6 +33,12 @@ Unlike [Button](/components/button/), icon buttons default to `density="compact"
 
 <Demo example="./examples/hierarchy.tsx" />
 
+## Semantic
+
+`semantic` sets the hue of the icon and the fill, in every hierarchy. `neutral`, the default, is the interface's own. `information` makes an action stand out without a deep fill, such as a composer's send button. `negative` is for destructive actions and `positive` for confirming ones, as on [Button](/components/button/). A tertiary icon button takes the hue's icon color and ghost fills, a primary one the hue's primary fill, and a secondary one the hue's secondary fill with a hairline in the hue.
+
+<Demo example="./examples/semantic.tsx" />
+
 ## Touch press
 
 On a device whose main input is touch (phones, tablets), an icon button's fill grows by `semantic.dimension.travel.press` at each side while a finger is on it, for at least `semantic.duration.press`. It renders `data-touch-press`, not `data-pressed`, which Base UI renders on a toggle that's on and a trigger whose popup is open. Presses on a nested button or in a popup opened from it don't count. It grows with `scale`, so your own `transform` stays. It doesn't grow while disabled, when a person prefers reduced motion, or when rendered statically without React.

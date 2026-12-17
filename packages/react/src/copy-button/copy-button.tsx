@@ -15,7 +15,7 @@ import {useHydrating} from '../utils/use-hydrating.ts';
 
 import styles from './copy-button.module.css';
 
-export interface CopyButtonProps extends Omit<IconButtonProps, 'value'> {
+export interface CopyButtonProps extends Omit<IconButtonProps, 'value' | 'semantic'> {
   /**
    * Text written to the clipboard, or a function that returns it when the button is pressed, for
    * values only known in the browser, such as an absolute URL.
