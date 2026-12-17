@@ -70,29 +70,28 @@ Structural backgrounds are neutral Graphite in both themes:
 
 The surface is a step darker than the canvas in both themes, and close to it, so fills keep nearly the same contrast on either.
 
-Primary, secondary and ghost fills each have neutral, information, negative, and positive variants (primary and ghost also a default one). Default and information intentionally use the same Cerulian Blue steps. Every variant uses these steps of its family:
+Choose a [semantic fill role](token-naming.md#color-fill-roles), not a family name. The default secondary fill uses Graphite. The default and information variants of primary and ghost fills use the same Cerulian Blue steps.
 
 | Fill      | Light rest / hover / active | Dark rest / hover / active |
 | --------- | --------------------------- | -------------------------- |
 | Primary   | `600` / `640` / `680`       | `600` / `560` / `520`      |
 | Secondary | `60` / `80` / `100`         | `800` / `770` / `740`      |
 | Ghost     | transparent / 8% / 14%      | transparent / 8% / 14%     |
+| Inverse   | `900` / `860` / `820`       | `25` / `80` / `140`        |
+| Selected  | `500` / `540` / `580`       | `500` / `460` / `420`      |
 
-A secondary fill sits a fixed distance from the canvas: 50 steps in light, 80 in dark. Its hover and active steps come from that distance (see [interaction steps near a canvas](token-generation.md#color-scale)): people see a step on a faint fill close to its background much more than the same step on a fill far from it, so faint fills take smaller steps. Primary fills, far from the canvas, keep the full distance of `40`.
+Secondary fills use [smaller interaction steps near the canvas](token-generation.md#interaction-steps-near-a-canvas). Primary fills use the full step of `40`.
 
-Ghost hover and active are translucent layers over whatever is behind them, so they show the same step on the canvas, a surface or a fill: the neutral ones black (light) or white (dark), the others their family's `600` (light) or `400` (dark), at `primitive.number.opacity.80` and `.140`.
-
-Use [semantic fill roles](token-naming.md#color-fill-roles), not family names.
+Ghost hover and active layers use `primitive.number.opacity.80` and `.140` over the background. Neutral layers use black in light mode and white in dark mode. Other variants use step `600` in light mode and `400` in dark mode.
 
 ## Contrast audit
 
-Required WCAG 2.1 resting-state pairs:
+Run `pnpm tokens:check:contrast` from the repository root. The check covers the shared palette in both color schemes, not brand overrides. WCAG 2.1 thresholds for the required resting-state pairs are:
 
-- ordinary text and content on canvas, surface, primary fills, and secondary fills at **4.5:1**
-- source code text (`semantic.color.text.code` and its roles) on the secondary fill at **4.5:1**
-- borders that carry meaning, focus rings, selected fills, indicators, and switch knobs at **3:1**
-- a primary fill's outline, the edge drawn inside it (`border.edge` over the fill), against canvas and surface at **3:1**.
+- **4.5:1** for text on the canvas, surface, media background, and primary, secondary, and inverse fills. The check includes code syntax and message names on the secondary fill.
+- **3:1** for icons, borders that convey information, focus rings, inverse and selected fills, indicators, and switch knobs.
+- **3:1** for the inner edge of a primary fill against the canvas and surface. The check composites `border.edge` over the fill first.
 
-All 256 pairs pass. The smallest margin is the dark edge on the negative primary fill against the canvas: **3.04:1** against **3:1** required. The dark edge is white at 12% (`primitive.number.opacity.120`), the light one black at 10%. Run `pnpm tokens:check:contrast` to recheck.
+All 256 pairs pass. The smallest margin is the dark edge on the negative primary fill against the canvas at **3.04:1**. The dark edge is white at 12% (`primitive.number.opacity.120`), the light one black at 10%.
 
 Project policy excludes hover/active states from conformance checks. Secondary borders, secondary fills against their surroundings, and transparent ghost fills may fall below 3:1 only when decorative or lower-prominence and not the sole cue for a control or state.

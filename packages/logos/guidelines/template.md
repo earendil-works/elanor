@@ -4,9 +4,9 @@ Logo and naming rules for {{names}}. For uses not covered here, email [brand@ear
 
 ## Third-party use
 
-Do not use these assets to suggest sponsorship, endorsement, or an affiliation with Earendil or any of its products that does not exist; make your own brand clearly distinct. Do not incorporate our names or logos into the name or logo of your own product or organization. You may use the names and unmodified supplied logos to accurately identify or discuss {{names}}.
+Do not use these assets to suggest sponsorship, endorsement, or an affiliation with Earendil or any of its products that does not exist. Keep your own brand clearly distinct. Do not incorporate our names or logos into the name or logo of your own product or organization. You may use the names and unmodified supplied logos to accurately identify or discuss {{names}}.
 
-For co-branding, merchandise, or any use that could imply an official relationship, contact [brand@earendil.com](mailto:brand@earendil.com) before publishing. These guidelines do not change any rights you may have in software or other materials; permission to use software does not by itself grant permission to use a brand as your own.
+For co-branding, merchandise, or any use that could imply an official relationship, contact [brand@earendil.com](mailto:brand@earendil.com) before publishing. These guidelines do not change any rights you may have in software or other materials. Permission to use software does not by itself grant permission to use a brand as your own.
 
 ## Names and relationship
 
@@ -16,14 +16,16 @@ For co-branding, merchandise, or any use that could imply an official relationsh
 
 ## Choosing a logo
 
-- **Symbol + wordmark (`logo-wordmark-horizontal/`, `logo-wordmark-vertical/`):** Use when the name needs to be visible. Choose vertical when horizontal does not fit.
-- **Symbol (`logo/`):** Use for app icons, avatars, favicons, next to other brands' symbols, or where context identifies the brand.
+- When the name needs to be visible, use the symbol and wordmark in `logo-wordmark-horizontal/`. If the horizontal lockup does not fit, use `logo-wordmark-vertical/`.
+- For app icons, avatars, and favicons, use the symbol in `logo/`. Use it next to other brands' symbols or where the context identifies the brand.
 
 Keep lockups intact. Do not separate the lettering, change proportions or typefaces, or create new lockups.
 
 ## Choosing a file
 
-Use SVG for screens, PNG where SVG is unsupported, and CMYK PDFs for print. Choose the coated or uncoated paper profile. White areas print as bare paper; on dark stock, print them with white ink.
+For screens, use SVG. If the software does not support SVG, use PNG.
+
+For print, use the CMYK PDF that matches your paper, coated or uncoated. White areas print as bare paper. On dark stock, print them with white ink.
 
 ## Color and backgrounds
 

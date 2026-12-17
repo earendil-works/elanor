@@ -1,6 +1,6 @@
 # `@earendil-works/elanor-logos-react`
 
-React components for the Earendil, Pi, Radius, and Lefos logos.
+React components for the Earendil, Pi, Radius, and Lefos logos. Import a fixed variant if you know the artwork in advance. Use a configurable logo to switch variants at runtime.
 
 ```sh
 npm install @earendil-works/elanor-logos-react react
@@ -10,7 +10,7 @@ Earendil grants no license. Contact [brand@earendil.com](mailto:brand@earendil.c
 
 ## Exports
 
-Subpaths are relative to `@earendil-works/elanor-logos-react`. For other brands, replace `radius`/`Radius` with `earendil`/`Earendil`, `pi`/`Pi`, or `lefos`/`Lefos`: for example, `/pi/symbol` exports `PiSymbol`.
+Subpaths are relative to `@earendil-works/elanor-logos-react`. For `earendil`, `pi`, or `lefos`, change both the brand path and the export name. For example, `/pi/symbol` exports `PiSymbol`.
 
 | Subpath                                | Export                                              |
 | -------------------------------------- | --------------------------------------------------- |
@@ -40,12 +40,12 @@ The brand component accepts variant props and includes all of the brand's artwor
 ```tsx
 import {RadiusLogo} from '@earendil-works/elanor-logos-react/radius';
 
-<RadiusLogo lockup={lockup} monochrome={monochrome} />;
+<RadiusLogo lockup="horizontal" monochrome />;
 ```
 
 ## Props
 
-All components accept SVG attributes and refs, plus:
+All components forward refs to the SVG. They accept SVG attributes except `width` and `children`, with these options:
 
 - `height`: defaults to `32`. Width follows the artwork's aspect ratio.
 - `scheme`: `light`, `dark`, or `auto` (default). The `auto` scheme follows the page's `color-scheme` using CSS `light-dark()`.

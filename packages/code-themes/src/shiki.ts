@@ -111,16 +111,13 @@ const theme = {
 
 export default theme;
 
-/** Shiki's `GrammarState`, where its grammar is at the end of some code: the part a type names. */
+/** Fields common to Shiki grammar states at the end of a code block. */
 export interface ShikiGrammarState {
   readonly lang: string;
   readonly theme: string;
 }
 
-/**
- * The options `shikiHighlighter` gives Shiki's `codeToTokens`. `grammarState`: where the grammar is
- * at the end of the code before this, to tokenize from there.
- */
+/** Options for Shiki's `codeToTokens`. Pass `grammarState` to resume after a previous block. */
 export interface ShikiTokensOptions<Language extends string, State = ShikiGrammarState> {
   readonly lang: Language;
   readonly theme: typeof theme;
@@ -128,7 +125,7 @@ export interface ShikiTokensOptions<Language extends string, State = ShikiGramma
   readonly grammarState?: State;
 }
 
-/** What `shikiHighlighter` uses of a Shiki highlighter. `State`: Shiki's `GrammarState`. */
+/** Methods the adapter calls on a Shiki highlighter. `State` defaults to `ShikiGrammarState`. */
 export interface ShikiHighlighter<Language extends string, State = ShikiGrammarState> {
   readonly loadLanguage: (language: Language) => Promise<void>;
   readonly codeToTokens: (
@@ -137,13 +134,13 @@ export interface ShikiHighlighter<Language extends string, State = ShikiGrammarS
   ) => {readonly tokens: CodeLines; readonly grammarState?: State | undefined};
 }
 
-/** The options `shikiHighlighter` creates its Shiki highlighter with: this theme, no language yet. */
+/** Start with the Elanor theme and load each language on demand. */
 export interface ShikiHighlighterOptions {
   readonly themes: [typeof theme];
   readonly langs: [];
 }
 
-/** What `shikiHighlighter` uses of Shiki: a bundle, such as `shiki` or `shiki/bundle/web`. Tested with Shiki 4. */
+/** A Shiki bundle such as `shiki` or `shiki/bundle/web`. Tested with Shiki 4. */
 export interface Shiki<Language extends string, State = ShikiGrammarState> {
   readonly createHighlighter: (
     options: ShikiHighlighterOptions,
@@ -162,13 +159,12 @@ interface Colored<State> {
 const kept = 8;
 
 /**
- * A highlighter coloring `languages` with Shiki and this theme. `load` loads a Shiki bundle when
- * code first needs it, such as `() => import('shiki/bundle/web')`; the highlighter loads each
- * language when code in it first comes. Code in another language resolves to `null`. Lines past
- * 1,000 characters stay plain.
+ * Creates a highlighter that loads a Shiki bundle on the first exact match in `languages`.
+ * Pass a loader such as `() => import('shiki/bundle/web')`. Shiki loads each language on demand.
+ * Unlisted names resolve to `null`. Lines longer than 1,000 characters stay plain.
  *
- * Code that goes on from code it colored lately, such as a block being written, colors from where
- * that code ended: only its new lines tokenize.
+ * Reuse the highlighter for streaming code. When you append whole lines to a recent block,
+ * Shiki can resume from its saved grammar state and tokenize only the new lines.
  */
 export function shikiHighlighter<Language extends string, State>(
   load: () => Promise<Shiki<Language, State>>,

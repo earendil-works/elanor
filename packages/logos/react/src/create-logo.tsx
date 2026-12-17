@@ -10,9 +10,9 @@ export interface LogoVariantProps extends Omit<
   SVGProps<SVGSVGElement>,
   'children' | 'height' | 'width'
 > {
-  /** "auto" follows the page's color-scheme via CSS light-dark(). */
+  /** Match the background. The default `auto` follows CSS `color-scheme` via `light-dark()`. */
   scheme?: 'auto' | 'light' | 'dark';
-  /** Rendered height; the width follows the artwork's aspect ratio. Defaults to 32. */
+  /** Rendered height. Defaults to 32. Width follows the artwork's aspect ratio. */
   height?: number | string;
 }
 

@@ -8,9 +8,8 @@ export interface CodeToken {
 export type CodeLines = readonly (readonly CodeToken[])[];
 
 /**
- * Colors code by its language, or resolves to `null` for a language it doesn't color: Elanor's
- * `CodeHighlighter`, which `CodeSnippet`'s `useHighlightedCode` and Markdown's `highlighterEngine`
- * take.
+ * Returns tokens by line, or `null` for an unsupported language.
+ * Pass this function to Elanor's `useHighlightedCode` or Markdown's `highlighterEngine`.
  */
 export type CodeHighlighter = (code: string, language: string) => Promise<CodeLines | null>;
 

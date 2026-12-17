@@ -1,6 +1,6 @@
 # Token descriptions
 
-Every semantic token leaf requires a `$description` that explains its use without surrounding documentation. `pnpm tokens:check` enforces it. Write for developers using the tokens, including agents, not maintainers. Describe primitives only when they need token-specific guidance. Keep scale-wide rules in the guides.
+Write a `$description` that explains when to use a token without the surrounding documentation. `pnpm tokens:check` requires a nonempty description on every semantic leaf, including `$root`. Describe primitives only when they need token-specific guidance. Keep scale-wide rules in the guides.
 
 ## Placement
 
@@ -20,7 +20,7 @@ Describe stable intent, not the current value, alias, theme, or brand mapping. K
 
 ## Examples
 
-Good:
+Describe the role:
 
 ```json
 {
@@ -34,7 +34,7 @@ Good:
 }
 ```
 
-Avoid:
+Avoid values that can change:
 
 ```json
 {
