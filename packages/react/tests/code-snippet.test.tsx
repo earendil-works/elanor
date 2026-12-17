@@ -4,6 +4,7 @@ import {describe, expect, test} from 'vitest';
 
 import {CodeSnippet} from '../src/code-snippet/code-snippet.tsx';
 import {HighlightedCode} from '../src/code-snippet/highlighted-code.tsx';
+import {CopyButton} from '../src/copy-button/copy-button.tsx';
 import {createScrollArea} from '../src/scroll-area/scroll-area.behavior.ts';
 import {render, renderHtml} from './render.tsx';
 
@@ -47,6 +48,33 @@ describe('CodeSnippet', () => {
       expect(actions.map((action) => action.textContent)).toEqual(['Copy']);
       expect(container.querySelectorAll('[data-fade]')).toHaveLength(fades);
       expect(container.querySelector('[fade]')).toBeNull();
+    },
+  );
+
+  test.each(['ltr', 'rtl'] as const)(
+    'keeps the code clear of Copy and its fade at the action edge (%s)',
+    async (dir) => {
+      const container = renderHtml(
+        renderToString(
+          <CodeSnippet dir={dir} style={{inlineSize: 300}} actions={<CopyButton value={line} />}>
+            {line}
+          </CodeSnippet>,
+        ),
+      );
+      const {snippet, scrollArea, code} = parts(container);
+      const viewport = scrollArea.firstElementChild;
+      if (!viewport) throw new Error('No viewport.');
+      // Code always scrolls left to right. In RTL the action covers the start of the line.
+      if (dir === 'ltr') viewport.scrollLeft = viewport.scrollWidth;
+      const range = document.createRange();
+      range.selectNodeContents(code);
+      await expect
+        .poll(() => {
+          const box = snippet.getBoundingClientRect();
+          const text = range.getBoundingClientRect();
+          return Math.round(dir === 'ltr' ? box.right - text.right : text.left - box.left);
+        })
+        .toBe(56);
     },
   );
 

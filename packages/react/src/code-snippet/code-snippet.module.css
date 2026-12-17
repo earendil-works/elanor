@@ -5,7 +5,7 @@
     box-sizing: border-box;
     display: flex;
     align-items: flex-start;
-    /* Code clipped at the scroll area's end never touches the actions. */
+    /* Separate the code from actions when they sit beside it. */
     gap: var(--semantic-dimension-space-control-gap-medium);
     min-inline-size: 0;
     border-radius: var(--semantic-dimension-radius-small);
@@ -64,12 +64,27 @@
     transition: opacity var(--semantic-transition-fade);
   }
 
-  /* With a mouse, actions show on hover and on keyboard focus, and fade out when the pointer leaves,
-     even while a copy button reports a copy. They reserve no room: they cover the end of the first
-     line on the snippet's fill, which starts with a fade, so the code runs the full width. The button
-     keeps the same distance to the end edge as to the top. Touch screens always show them, beside
-     the code. */
+  /* With a mouse, actions overlay the first line on hover and keyboard focus. They fade out
+     when the pointer leaves, even after a copy. Touch screens keep them beside the code. */
   @media (hover: hover) {
+    /* The padding scrolls with the block: 24px for Copy, 16px for its padding and 16px for
+       the fade. Code stays LTR, so the button sits over its start on an RTL page. */
+    .root[data-variant='block']:has(> .actions) {
+      &:dir(ltr) .content {
+        padding-inline-end: calc(
+          var(--semantic-dimension-space-padding-xx-large) +
+            var(--semantic-dimension-space-padding-xxx-large)
+        );
+      }
+
+      &:dir(rtl) .content {
+        padding-inline-start: calc(
+          var(--semantic-dimension-space-padding-xx-large) +
+            var(--semantic-dimension-space-padding-xxx-large)
+        );
+      }
+    }
+
     .root:not(:hover, :has(:focus-visible)) .actions {
       opacity: var(--semantic-number-opacity-hidden);
     }

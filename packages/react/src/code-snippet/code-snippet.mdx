@@ -16,7 +16,7 @@ import {CodeSnippet} from '@earendil-works/elanor-react';
 <CodeSnippet>pnpm install</CodeSnippet>;
 ```
 
-The snippet is a `div` that takes its props and `ref`. It holds the code, in `pre` and `code`, and the actions beside it.
+The snippet is a `div` that takes its props and `ref`. It holds the code, in `pre` and `code`, and any actions.
 
 Code uses `semantic.typography.code.primary`, the size and line height of `semantic.typography.ui.primary`, in `semantic.color.text.code` on the `semantic.color.background.fill.secondary` fill, aligned to the left.
 
@@ -40,9 +40,9 @@ Code keeps its line breaks. Actions stay on the first line.
 
 ## Long lines
 
-A long line scrolls sideways in a [Scroll area](/components/scroll-area/), with its scrollbar along the bottom. Code doesn't wrap, and the snippet shows every line, with no maximum height. If you cap its height, such as with `max-block-size`, the code also scrolls vertically, with a scrollbar along its end. Actions stay beside the code, so the code never scrolls under them. While a line overflows, people can focus the code and scroll it with the arrow keys.
+A long line scrolls sideways in a [Scroll area](/components/scroll-area/), with its scrollbar along the bottom. Code doesn't wrap, and the snippet shows every line, with no maximum height. If you cap its height, such as with `max-block-size`, the code also scrolls vertically, with a scrollbar along its end. While a line overflows, people can focus the code and scroll it with the arrow keys.
 
-Code reads and scrolls left to right, also on a right-to-left page. The snippet's background and actions follow the page's direction.
+Code reads and scrolls left to right, also on a right-to-left page. The actions follow the page's direction. With a mouse, code can scroll under them. In a block with actions, 56px of padding scrolls with the code so you can read and select the last characters clear of the copy button and its fade. On a right-to-left page, the padding goes on the left to keep the first characters visible.
 
 <Demo example="./examples/long-line.tsx" />
 
