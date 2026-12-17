@@ -35,13 +35,13 @@ Cells align to the top, so short cells line up with the first line of taller one
 
 ## Scrolling
 
-A wide table scrolls sideways in Container, a `div` with `overflow: auto` and the browser's own scrollbar. Container takes `className`, `style`, `dir`, `ref` and every other prop on that one element. Cap its height with `max-block-size` to scroll vertically too.
+`Table.Container` scrolls wide tables horizontally with the browser's own scrollbar. All props and `ref` apply to the scrolling `div`. Set `max-block-size` to limit its height and scroll vertically.
 
-The browser decides whether Tab reaches Container. Safari and other WebKit browsers skip it by default. Pass `tabIndex={0}` for a tab stop even when the table fits. To make Container a landmark, pass `role="region"` and give it a name with `aria-label` or `aria-labelledby`. Otherwise, name only the table.
+Safari and other WebKit browsers skip Container when you press Tab. Set `tabIndex={0}` to make it a tab stop even when the table fits. To make Container a landmark, set `role="region"` and name it with `aria-label` or `aria-labelledby`. Otherwise, name only the table.
 
-Add `fade` to fade the table out at each edge with more to scroll to. A right-to-left table scrolls and fades from the right. Scrolling and the fade work without JavaScript. In forced colors or without support for scroll-driven animations, only the scrollbar shows.
+Set `fade` to show which edges have more content. The fade follows the scroll direction, including on right-to-left pages. It works without JavaScript and stays off in forced colors and browsers without scroll-driven animations.
 
-For a custom scrollbar, [put `Table.Root` in a Scroll area](/components/scroll-area/#tables-and-code) instead of Container.
+For custom scrollbars, [use Scroll area instead of Container](/components/scroll-area/#tables).
 
 <Demo example="./examples/scrolling.tsx" />
 

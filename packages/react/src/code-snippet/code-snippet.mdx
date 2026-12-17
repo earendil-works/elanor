@@ -4,7 +4,7 @@ category: content
 
 # Code snippet
 
-Shows code or a command, such as an install step or an example, on one or more lines, and long lines scroll horizontally. For code within running text, use [Inline code](/components/inline-code/).
+Shows a command or a block of code. For code within running text, use [Inline code](/components/inline-code/).
 
 <Demo example="./examples/demo.tsx" />
 
@@ -16,13 +16,13 @@ import {CodeSnippet} from '@earendil-works/elanor-react';
 <CodeSnippet>pnpm install</CodeSnippet>;
 ```
 
-The snippet is a `div` that takes its props and `ref`. It holds the code, in `pre` and `code`, and the actions beside it.
+Props and `ref` apply to the outer `div`. The snippet renders the code in `<pre><code>` and places actions beside it.
 
 Code uses `semantic.typography.code.primary` in `semantic.color.text.code` on the `semantic.color.background.fill.secondary` fill, aligned to the left.
 
 ## Copy action
 
-Pass a [Copy button](/components/copy-button/) to `actions`. With a mouse, the action shows on hover, on keyboard focus, and while it reports a copy. On touch screens it always shows.
+Pass a [Copy button](/components/copy-button/) to `actions`. The button appears on hover or keyboard focus and stays visible while it reports the result. On touch screens it stays visible.
 
 <Demo example="./examples/copy.tsx" />
 
@@ -34,17 +34,19 @@ Code keeps its line breaks. Actions stay on the first line.
 
 ## Long lines
 
-Long lines scroll sideways in a `div` with `overflow: auto` and the browser's own scrollbar. Code reads and scrolls left to right, even on a right-to-left page. Actions stay beside the code, so it never scrolls under them.
+Long lines scroll horizontally with the browser's own scrollbar. Code reads and scrolls left to right, even on right-to-left pages. Actions stay in place as you scroll.
 
-Code doesn't wrap unless your CSS wraps it, such as with `white-space: pre-wrap`. The snippet shows every line. If you cap its height with `max-block-size`, the code also scrolls vertically.
+Safari and other WebKit browsers skip the scrollable code when you press Tab.
 
-Scrolling and the optional fade work without JavaScript. The browser decides whether Tab reaches the code. Safari and other WebKit browsers skip the scrollable `div` by default. For keyboard access there or a custom scrollbar, [wrap the snippet in a Scroll area](/components/scroll-area/#tables-and-code).
+By default, the snippet shows every line without wrapping. To wrap long lines, set `white-space: pre-wrap` on `code`. To scroll vertically, limit the snippet's height with `max-block-size`.
 
 <Demo example="./examples/long-line.tsx" />
 
 ## Fade
 
-Add `fade` to fade the code out at each side with more of a long line to scroll to. It's off by default. Each fade is `semantic.dimension.size.scrollArea.fade` deep. It covers the snippet's padding first and shrinks as a person scrolls to that end. It adds to the scrollbar. Code that fits doesn't fade, and in forced colors nothing fades. The fade is a scroll-driven animation, so browsers without scroll-driven animations show only the scrollbar.
+Set `fade` to soften the edges where more code is out of view. The fade shrinks as you scroll toward an edge and disappears when you reach it.
+
+Scrolling and the fade work without JavaScript. In forced colors or browsers without scroll-driven animations, only the native scrollbar shows.
 
 <Demo example="./examples/fade.tsx" />
 

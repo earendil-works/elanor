@@ -56,17 +56,11 @@ With `fade`, the Root's `::after` draws the focus ring, so don't style an `::aft
 
 <Demo example="./examples/fade.tsx" />
 
-## Tables and code
+## Tables
 
-[Code snippet](/components/code-snippet/) and [Table](/components/table/)'s Container use the browser's own scrollbars. For a custom scrollbar over the content, use Scroll area. Set Content's `padding` to `0`, because the table's cells and the snippet pad themselves.
-
-A table goes in without Container:
+For custom scrollbars, put [`Table.Root`](/components/table/) directly inside `ScrollArea.Content` instead of `Table.Container`. Set `padding` on Content to `0` because the cells already have padding.
 
 <Demo example="./examples/table.tsx" />
-
-A snippet goes in whole. The Content grows to its longest line, so the Scroll area scrolls instead of the snippet:
-
-<Demo example="./examples/code.tsx" />
 
 ## Scrolling from code
 
