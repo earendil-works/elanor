@@ -32,13 +32,15 @@
   /*
    * Optically centred: the text's line is cut to the capitals and the baseline (`text-box`), and
    * padding gives the line its height back, so the capitals sit in the middle of the mention, whatever
-   * the font's ascent and descent. Same size as without: `1cap` plus the padding is `1lh`. Where
-   * `text-box` isn't supported (Firefox), the font's metrics place the text, as before.
+   * the font's ascent and descent. Extra padding keeps the ellipsis clip clear of marks above and
+   * below the letters. The negative margins cancel that extra space so the mention stays `1lh` tall.
+   * Without `text-box`, the font's metrics place the text, as before.
    */
   @supports (text-box: trim-both cap alphabetic) {
     .text {
       /* stylelint-disable-next-line design-tokens/no-hardcoded-token-values -- What the line has beyond the capitals, half above and half below. */
-      padding-block: calc((1lh - 1cap) / 2);
+      padding-block: calc((1lh - 1cap) / 2 + var(--semantic-dimension-space-padding-xx-small));
+      margin-block: calc(-1 * var(--semantic-dimension-space-padding-xx-small));
       text-box: trim-both cap alphabetic;
     }
   }
