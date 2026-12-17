@@ -3,17 +3,22 @@ import {
   type ImageViewerHandle,
   type ImageViewerItem,
 } from '@earendil-works/elanor-react';
-import {memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode} from 'react';
+import {memo, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode} from 'react';
 
+import {cutWithOther, cutWithoutWriting} from '../core/blocks.ts';
+import {undrawnTags} from '../core/html.ts';
 import {
   MarkdownBlocks,
   parseBlock,
   type MarkdownBlock as Block,
+  type AllowedTags,
   type MarkdownBlocksUpdate,
+  type MarkdownBlocksUpdateOptions,
   type UrlTransform,
 } from '../core/index.ts';
 import type {MarkdownComponents} from './components.ts';
 import {
+  MarkdownBlockOpenContext,
   MarkdownBlocksContext,
   MarkdownPicturesContext,
   MarkdownTasksContext,
@@ -169,11 +174,35 @@ export interface MarkdownRootProps {
    * one renders every block again.
    */
   readonly urlTransform?: UrlTransform | undefined;
+  /**
+   * The raw HTML drawn, such as `githubTags`: see `AllowedTags`. Without it, raw HTML shows as
+   * written, but for a few formatting tags, such as `<kbd>` and `<sub>`, without their attributes.
+   * Define the object outside your component: a new one parses every block again.
+   */
+  readonly allowedTags?: AllowedTags | undefined;
+}
+
+const warnedAllowlists = new WeakSet<AllowedTags>();
+
+/**
+ * Warns in development when `allowedTags` names a tag no allowlist draws, such as `section`, which
+ * its type has no place for but JavaScript may name.
+ */
+function useUndrawnWarning(allowedTags: AllowedTags | undefined) {
+  useEffect(() => {
+    if (!inDevelopment() || allowedTags === undefined || warnedAllowlists.has(allowedTags)) return;
+    warnedAllowlists.add(allowedTags);
+    const undrawn = undrawnTags(allowedTags);
+    if (undrawn.length === 0) return;
+    console.warn(
+      `MarkdownRoot: \`allowedTags\` names ${undrawn.map((tag) => `\`${tag}\``).join(', ')}, which no allowlist draws: such a tag is removed, and what it holds shows.`,
+    );
+  }, [allowedTags]);
 }
 
 /**
- * A text in Markdown: holds what its blocks share (the components, the task items' ticks and the
- * pictures) and renders the `root` component around them, `Prose` by default.
+ * A text in Markdown: holds what its blocks share (the components, the raw HTML drawn, the task
+ * items' ticks and the pictures) and renders the `root` component around them, `Prose` by default.
  */
 export function MarkdownRoot({
   breaks = false,
@@ -181,6 +210,7 @@ export function MarkdownRoot({
   tasks,
   viewer,
   urlTransform,
+  allowedTags,
   children,
 }: MarkdownRootProps) {
   useIdentityWarning(
@@ -194,13 +224,26 @@ export function MarkdownRoot({
     'MarkdownRoot: `urlTransform` changed, so every block renders again. Define the function outside your component.',
   );
   useIdentityWarning(
+    allowedTags,
+    always,
+    'MarkdownRoot: `allowedTags` changed, so every block parses again. Define the object outside your component.',
+  );
+  useIdentityWarning(
     tasks,
     sameTicks,
     'MarkdownRoot: `tasks` changed while its ticks did not, so every task item renders again. Pass a new object only when a tick changes.',
   );
+  useUndrawnWarning(allowedTags);
+  const [warned] = useState(() => new Set<string>());
   const blocks = useMemo(
-    () => ({components: {...markdownComponents, ...components}, breaks, ...guarded(urlTransform)}),
-    [components, breaks, urlTransform],
+    () => ({
+      components: {...markdownComponents, ...components},
+      breaks,
+      allowedTags,
+      ...guarded(urlTransform),
+      warned,
+    }),
+    [components, breaks, allowedTags, urlTransform, warned],
   );
   const ownTasks = useOwnTasks();
   const [ownViewer] = useState(ImageViewer.createHandle);
@@ -225,6 +268,8 @@ export function MarkdownRoot({
 
 interface BlocksState {
   readonly text: string;
+  readonly writing: boolean;
+  readonly allowedTags: AllowedTags | undefined;
   readonly blocks: MarkdownBlocks;
   readonly update: MarkdownBlocksUpdate;
 }
@@ -232,20 +277,31 @@ interface BlocksState {
 /**
  * A text's blocks as it grows (an answer being written): settled blocks keep their identity in
  * later updates, and so do open blocks until they change, so a memoized `MarkdownBlock` renders
- * each once. Render settled and open blocks in one list keyed by `start`: a block keeps its element
- * from open to settled. A text that doesn't continue the last one starts over.
+ * each once. A block that shows otherwise once a definition its reference link finds arrives or
+ * changes gets a new identity, so it renders again. Render settled and open blocks in one list
+ * keyed by `start`: a block keeps its element from open to settled. Pass `writing` while more text
+ * arrives, and `open` to the block the update gives as `growing`: a definition being typed reaches
+ * the other blocks once its line ends. It cuts the text with the `allowedTags` of the
+ * `MarkdownRoot` it's in, none outside one, and starts over when that changes, as with a text that
+ * doesn't continue the last one.
  */
-export function useMarkdownBlocks(text: string): MarkdownBlocksUpdate {
+export function useMarkdownBlocks(
+  text: string,
+  {writing = false}: MarkdownBlocksUpdateOptions = {},
+): MarkdownBlocksUpdate {
+  const allowedTags = use(MarkdownBlocksContext)?.allowedTags;
   const [state, setState] = useState<BlocksState>(() => {
-    const blocks = new MarkdownBlocks();
-    return {text, blocks, update: blocks.update(text)};
+    const blocks = new MarkdownBlocks({allowedTags});
+    return {text, writing, allowedTags, blocks, update: blocks.update(text, {writing})};
   });
-  if (state.text === text) return state.update;
+  if (state.text === text && state.writing === writing && state.allowedTags === allowedTags)
+    return state.update;
   // From a fork of the committed blocks: a render React discards leaves them as they were. React's
   // way to go on from the last render: it runs the component again at once, before its children,
   // which render once. The second run finds the blocks made.
-  const blocks = state.blocks.fork();
-  const next = {text, blocks, update: blocks.update(text)};
+  const blocks =
+    state.allowedTags === allowedTags ? state.blocks.fork() : new MarkdownBlocks({allowedTags});
+  const next = {text, writing, allowedTags, blocks, update: blocks.update(text, {writing})};
   setState(next);
   return next.update;
 }
@@ -254,11 +310,41 @@ export interface MarkdownBlockProps {
   /** A block from `useMarkdownBlocks`. */
   readonly block: Block;
   /**
-   * The block is where a text being written grows: the last open block, while `writing`. Its end is
-   * repaired so Markdown's markers never show, and what can't show yet is held back, after a
-   * `data-reveal="hold"` marker. Its last paragraph doesn't keep its last two words together yet.
+   * The block is where a text being written grows: the `growing` of `useMarkdownBlocks(text,
+   * {writing})`. Its end is repaired so Markdown's markers never show, and what can't show yet is
+   * held back, after a `data-reveal="hold"` marker. Its last paragraph doesn't keep its last two
+   * words together yet. Its components read it with `useMarkdownBlockOpen`.
    */
   readonly open?: boolean | undefined;
+}
+
+/**
+ * Warns in development when `block` was cut with another `allowedTags` than `root` has: its
+ * `useMarkdownBlocks` is outside the `MarkdownRoot`.
+ */
+function useCutWarning(block: Block, root: MarkdownBlocksContextValue) {
+  useEffect(() => {
+    const message =
+      'MarkdownBlock: its block was cut with another `allowedTags` than its `MarkdownRoot` has, so its raw HTML may show wrong. Call `useMarkdownBlocks` inside the `MarkdownRoot`.';
+    if (!inDevelopment() || root.warned.has(message) || !cutWithOther(block, root.allowedTags))
+      return;
+    root.warned.add(message);
+    console.warn(message);
+  }, [block, root]);
+}
+
+/**
+ * Warns in development when `block` is `open` but its `useMarkdownBlocks` cut the text as complete:
+ * it wasn't told `writing`.
+ */
+function useWritingWarning(block: Block, open: boolean, root: MarkdownBlocksContextValue) {
+  useEffect(() => {
+    const message =
+      'MarkdownBlock: it grows, but its `useMarkdownBlocks` cut the text as complete, so a link reference definition being typed reaches the other blocks with half its address. Pass `{writing}` to `useMarkdownBlocks`, and `open` to the block it gives as `growing`.';
+    if (!inDevelopment() || !open || root.warned.has(message) || !cutWithoutWriting(block)) return;
+    root.warned.add(message);
+    console.warn(message);
+  }, [block, open, root]);
 }
 
 /**
@@ -269,19 +355,37 @@ export const MarkdownBlock = memo(function MarkdownBlock({
   block,
   open = false,
 }: MarkdownBlockProps) {
-  const {components, breaks, urlTransform, reportFailures} =
-    useMarkdownBlocksContext('MarkdownBlock');
-  const {nodes, held} = parseBlock(block, {breaks, open, urlTransform});
+  const root = useMarkdownBlocksContext('MarkdownBlock');
+  const {components, breaks, allowedTags, urlTransform, reportFailures} = root;
+  const {nodes, held} = parseBlock(block, {breaks, open, urlTransform, allowedTags});
   // After every render: each one parses.
   useEffect(reportFailures);
-  return renderBlocks(nodes, {
-    components,
-    complete: !open,
-    hold: held !== '',
-    tight: false,
-    inLink: false,
-  });
+  useCutWarning(block, root);
+  useWritingWarning(block, open, root);
+  // Around a block that doesn't grow too, so a block keeps its elements as it stops growing.
+  return (
+    <MarkdownBlockOpenContext value={open}>
+      {renderBlocks(nodes, {
+        components,
+        complete: !open,
+        hold: held !== '',
+        tight: false,
+        inLink: false,
+      })}
+    </MarkdownBlockOpenContext>
+  );
 });
+
+/**
+ * Whether the block a component renders in still grows: its `MarkdownBlock`'s `open`, in every part
+ * of it, such as a list item or what a `<details>` holds. `false` once the next block starts or the
+ * text is complete, and outside a block, such as in `root`; on the server as in the page. Only the
+ * block given `open` grows: the other blocks in `useMarkdownBlocks().open` read `false`. While it's
+ * `true`, show as written what the next characters may change, such as a mention.
+ */
+export function useMarkdownBlockOpen(): boolean {
+  return use(MarkdownBlockOpenContext);
+}
 
 export interface MarkdownProps extends Omit<MarkdownRootProps, 'children'> {
   /** The Markdown: CommonMark with GitHub's tables, task lists, strikethrough and autolinks. */
@@ -293,20 +397,23 @@ export interface MarkdownProps extends Omit<MarkdownRootProps, 'children'> {
   readonly writing?: boolean | undefined;
 }
 
+function MarkdownText({text, writing}: {readonly text: string; readonly writing: boolean}) {
+  const {settled, open, growing} = useMarkdownBlocks(text, {writing});
+  // One list, so a block keeps its element as it moves from open to settled.
+  return [...settled, ...open].map((block) => (
+    <MarkdownBlock key={block.start} block={block} open={block === growing} />
+  ));
+}
+
 /**
  * Markdown text rendered with Elanor's components: `MarkdownRoot`, `useMarkdownBlocks` and a
- * `MarkdownBlock` for each block. Raw HTML shows as text and only web and mail addresses become
- * links, so the text may come from anyone.
+ * `MarkdownBlock` for each block. By default, raw HTML shows as text and only web and mail
+ * addresses become links, so the text may come from anyone; `allowedTags` draws the tags it allows.
  */
 export function Markdown({text, writing = false, ...props}: MarkdownProps) {
-  const {settled, open} = useMarkdownBlocks(text);
-  const growing = writing ? open.at(-1) : undefined;
   return (
     <MarkdownRoot {...props}>
-      {/* One list, so a block keeps its element as it moves from open to settled. */}
-      {[...settled, ...open].map((block) => (
-        <MarkdownBlock key={block.start} block={block} open={block === growing} />
-      ))}
+      <MarkdownText text={text} writing={writing} />
     </MarkdownRoot>
   );
 }

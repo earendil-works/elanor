@@ -1,4 +1,4 @@
-import {LinkIcon} from '@earendil-works/elanor-icons-react';
+import {LinkIcon} from '@earendil-works/elanor-icons-react/link';
 
 import {CopyButton} from '../copy-button/copy-button.tsx';
 import {Heading, type HeadingProps} from '../heading/heading.tsx';

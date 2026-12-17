@@ -19,7 +19,7 @@
   background: var(--semantic-color-background-backdrop);
   border: var(--semantic-dimension-border-width-medium) dashed
     var(--semantic-color-border-information);
-  border-radius: var(--semantic-dimension-radius-large);
+  border-radius: var(--semantic-dimension-radius-small);
   pointer-events: none;
 }
 
@@ -29,7 +29,7 @@
   color: var(--semantic-color-text-information);
   font: var(--semantic-typography-ui-secondary);
   background: var(--semantic-color-background-surface);
-  border-radius: var(--semantic-dimension-radius-medium);
+  border-radius: var(--semantic-dimension-radius-small);
 }
 
 /* The camera button only where there's a touch screen; a mouse gets the file picker. */

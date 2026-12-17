@@ -1,5 +1,7 @@
 import type {Button as BaseButton} from '@base-ui/react/button';
-import {CheckIcon, ContentCopyIcon, ErrorIcon} from '@earendil-works/elanor-icons-react';
+import {CheckIcon} from '@earendil-works/elanor-icons-react/check';
+import {ContentCopyIcon} from '@earendil-works/elanor-icons-react/content-copy';
+import {ErrorIcon} from '@earendil-works/elanor-icons-react/error';
 import {useEffect, useRef, useState, type ReactNode} from 'react';
 
 import {announce} from '../announce/announce.ts';
@@ -15,7 +17,7 @@ import {useHydrating} from '../utils/use-hydrating.ts';
 
 import styles from './copy-button.module.css';
 
-export interface CopyButtonProps extends Omit<IconButtonProps, 'value'> {
+export interface CopyButtonProps extends Omit<IconButtonProps, 'value' | 'semantic'> {
   /**
    * Text written to the clipboard, or a function that returns it when the button is pressed, for
    * values only known in the browser, such as an absolute URL.

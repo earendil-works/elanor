@@ -5,11 +5,11 @@
       "$type": "color",
       "background": {
         "canvas": {
-          "$value": "{primitive.color.graphite.900}",
+          "$value": "{primitive.color.graphite.880}",
           "$description": "Use as the foundational background of a page or application."
         },
         "surface": {
-          "$value": "{primitive.color.black}",
+          "$value": "{primitive.color.graphite.900}",
           "$description": "Use for standard structural containers such as cards, panels, and content sections."
         },
         "backdrop": {
@@ -128,6 +128,20 @@
                 "$description": "Use while an informational high-prominence filled interactive element is actively pressed."
               }
             },
+            "warning": {
+              "$root": {
+                "$value": "{primitive.color.creamYellow.600}",
+                "$description": "Use for high-prominence filled elements that communicate a warning."
+              },
+              "hover": {
+                "$value": "{primitive.color.creamYellow.560}",
+                "$description": "Use when a warning high-prominence filled interactive element is hovered."
+              },
+              "active": {
+                "$value": "{primitive.color.creamYellow.520}",
+                "$description": "Use while a warning high-prominence filled interactive element is actively pressed."
+              }
+            },
             "negative": {
               "$root": {
                 "$value": "{primitive.color.coralRed.600}",
@@ -163,11 +177,11 @@
               "$description": "Use for lower-prominence filled elements such as secondary buttons, neutral chips, or subtle selected states."
             },
             "hover": {
-              "$value": "{primitive.color.graphite.760}",
+              "$value": "{primitive.color.graphite.770}",
               "$description": "Use when a neutral lower-prominence filled interactive element is hovered."
             },
             "active": {
-              "$value": "{primitive.color.graphite.720}",
+              "$value": "{primitive.color.graphite.740}",
               "$description": "Use while a neutral lower-prominence filled interactive element is actively pressed."
             },
             "information": {
@@ -176,11 +190,11 @@
                 "$description": "Use for lower-prominence filled elements that communicate neutral information or guidance."
               },
               "hover": {
-                "$value": "{primitive.color.cerulianBlue.760}",
+                "$value": "{primitive.color.cerulianBlue.770}",
                 "$description": "Use when an informational lower-prominence filled interactive element is hovered."
               },
               "active": {
-                "$value": "{primitive.color.cerulianBlue.720}",
+                "$value": "{primitive.color.cerulianBlue.740}",
                 "$description": "Use while an informational lower-prominence filled interactive element is actively pressed."
               }
             },
@@ -190,11 +204,11 @@
                 "$description": "Use for lower-prominence filled elements that warn about a potential issue requiring attention."
               },
               "hover": {
-                "$value": "{primitive.color.creamYellow.760}",
+                "$value": "{primitive.color.creamYellow.770}",
                 "$description": "Use when a warning lower-prominence filled interactive element is hovered."
               },
               "active": {
-                "$value": "{primitive.color.creamYellow.720}",
+                "$value": "{primitive.color.creamYellow.740}",
                 "$description": "Use while a warning lower-prominence filled interactive element is actively pressed."
               }
             },
@@ -204,11 +218,11 @@
                 "$description": "Use for lower-prominence filled elements that communicate an error, unfavorable outcome, or negative consequence."
               },
               "hover": {
-                "$value": "{primitive.color.coralRed.760}",
+                "$value": "{primitive.color.coralRed.770}",
                 "$description": "Use when a negative lower-prominence filled interactive element is hovered."
               },
               "active": {
-                "$value": "{primitive.color.coralRed.720}",
+                "$value": "{primitive.color.coralRed.740}",
                 "$description": "Use while a negative lower-prominence filled interactive element is actively pressed."
               }
             },
@@ -218,13 +232,27 @@
                 "$description": "Use for lower-prominence filled elements that communicate success, a favorable outcome, or positive confirmation."
               },
               "hover": {
-                "$value": "{primitive.color.turquoiseGreen.760}",
+                "$value": "{primitive.color.turquoiseGreen.770}",
                 "$description": "Use when a positive lower-prominence filled interactive element is hovered."
               },
               "active": {
-                "$value": "{primitive.color.turquoiseGreen.720}",
+                "$value": "{primitive.color.turquoiseGreen.740}",
                 "$description": "Use while a positive lower-prominence filled interactive element is actively pressed."
               }
+            }
+          },
+          "inverse": {
+            "$root": {
+              "$value": "{primitive.color.graphite.25}",
+              "$description": "Use for a high-prominence fill in the opposite tone of the page, dark on a light page and light on a dark page, such as a strong neutral banner. Do not use for a neutral button. Use `fill.primary.neutral` for it."
+            },
+            "hover": {
+              "$value": "{primitive.color.graphite.80}",
+              "$description": "Use when the pointer is over an interactive element with the inverse fill."
+            },
+            "active": {
+              "$value": "{primitive.color.graphite.140}",
+              "$description": "Use while a person presses an interactive element with the inverse fill."
             }
           },
           "ghost": {
@@ -733,7 +761,7 @@
               }
             ],
             "alpha": {
-              "$ref": "#/primitive/number/opacity/100/$value"
+              "$ref": "#/primitive/number/opacity/120/$value"
             }
           },
           "$description": "Use for the edge of an element that stands on its own, such as a filled control, a field or a popup: translucent, so it is a step off whatever it is drawn on, in either direction. Draw it inside the element. Do not use for dividers, or as the only cue identifying a control where its contrast is not checked."
@@ -877,6 +905,10 @@
             "$description": "Use for text placed on secondary fills that communicate success, a favorable outcome, or positive confirmation."
           }
         },
+        "onInverseFill": {
+          "$value": "{primitive.color.graphite.900}",
+          "$description": "Use for text on the inverse fill."
+        },
         "onMedia": {
           "$value": "{primitive.color.white}",
           "$description": "Use for text and icons on a picture, a `scrim`, or the `media` stage, light in both color schemes."
@@ -1010,6 +1042,10 @@
             "$value": "{semantic.color.text.onSecondaryFill.positive}",
             "$description": "Use for icons placed on secondary fills that communicate success, a favorable outcome, or positive confirmation."
           }
+        },
+        "onInverseFill": {
+          "$value": "{semantic.color.text.onInverseFill}",
+          "$description": "Use for icons on the inverse fill."
         },
         "checkbox": {
           "indicator": {

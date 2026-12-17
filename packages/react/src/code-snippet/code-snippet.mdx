@@ -4,7 +4,7 @@ category: content
 
 # Code snippet
 
-Shows code or a command, such as an install step or an example, on one or more lines, and long lines scroll horizontally. For code within running text, use [Inline code](/components/inline-code/).
+Shows a command or a block of code. For code within running text, use [Inline code](/components/inline-code/).
 
 <Demo example="./examples/demo.tsx" />
 
@@ -16,19 +16,19 @@ import {CodeSnippet} from '@earendil-works/elanor-react';
 <CodeSnippet>pnpm install</CodeSnippet>;
 ```
 
-The snippet is a `div` that takes its props and `ref`. It holds the code, in `pre` and `code`, and any actions.
+Props and `ref` apply to the outer `div`. The snippet renders the code in `<pre><code>`.
 
-Code uses `semantic.typography.code.primary`, the size and line height of `semantic.typography.ui.primary`, in `semantic.color.text.code` on the `semantic.color.background.fill.secondary` fill, aligned to the left.
+`semantic.typography.code.primary` matches the size and line height of `semantic.typography.ui.primary`. The snippet uses `semantic.color.text.code` on `semantic.color.background.fill.secondary`.
 
 ## Copy action
 
-Pass a [Copy button](/components/copy-button/) to `actions`. With a mouse, the action shows on hover and on keyboard focus, over the end of the first line, so the code takes the snippet's full width. It fades out when the pointer leaves, even right after a copy. On touch screens it always shows, beside the code.
+Pass a [Copy button](/components/copy-button/) to `actions`. The button appears over the first line on hover or keyboard focus. It fades out when the pointer leaves, even after a copy. On touch screens it stays visible beside the code.
 
 <Demo example="./examples/copy.tsx" />
 
 ## Line
 
-With `variant="line"`, a snippet holds one line, such as a command, with a control's paddings. Code is as big as UI text, so the snippet is as high as a button and lines up with one beside it.
+Use `variant="line"` for a single command beside a button. The snippet matches the button's height.
 
 <Demo example="./examples/line.tsx" />
 
@@ -40,15 +40,21 @@ Code keeps its line breaks. Actions stay on the first line.
 
 ## Long lines
 
-A long line scrolls sideways in a [Scroll area](/components/scroll-area/), with its scrollbar along the bottom. Code doesn't wrap, and the snippet shows every line, with no maximum height. If you cap its height, such as with `max-block-size`, the code also scrolls vertically, with a scrollbar along its end. While a line overflows, people can focus the code and scroll it with the arrow keys.
+Long lines scroll horizontally with the browser's own scrollbar. Code reads and scrolls left to right, even on right-to-left pages. Actions stay in place as you scroll.
 
-Code reads and scrolls left to right, also on a right-to-left page. The actions follow the page's direction. With a mouse, code can scroll under them. In a block with actions, 56px of padding scrolls with the code so you can read and select the last characters clear of the copy button and its fade. On a right-to-left page, the padding goes on the left to keep the first characters visible.
+On devices with hover, code can scroll under the actions. A `block` snippet with actions has 56px of padding on that side so you can scroll the text clear of the Copy button and its fade. On right-to-left pages, the padding goes on the left.
+
+Safari and other WebKit browsers skip the scrollable code when you press Tab.
+
+By default, the snippet shows every line without wrapping. To wrap long lines, set `white-space: pre-wrap` on `code`. To scroll vertically, limit the snippet's height with `max-block-size`.
 
 <Demo example="./examples/long-line.tsx" />
 
 ## Fade
 
-Add `fade` to fade the code out at each side with more of a long line to scroll to. It's off by default. It works as the Scroll area's [fade](/components/scroll-area/#fade): it covers the snippet's padding first and shrinks as a person scrolls to that end. It adds to the scrollbar, which doesn't fade. Code that fits doesn't fade, and in forced colors nothing fades.
+Set `fade` to soften the edges where more code is out of view. The fade shrinks as you scroll toward an edge and disappears when you reach it.
+
+Scrolling and the fade work without JavaScript. In forced colors or browsers without scroll-driven animations, only the native scrollbar shows.
 
 <Demo example="./examples/fade.tsx" />
 
@@ -90,15 +96,3 @@ export const highlighter: CodeHighlighter = async (code, language) => {
 ```
 
 Highlights needs WebAssembly with SIMD. Under a Content Security Policy, allow `'wasm-unsafe-eval'`.
-
-## Static pages
-
-On [static pages](/application-setup/#static-pages), the snippet renders the static parts of a [Scroll area](/components/scroll-area/#static-pages). Bind their behavior once the page has loaded, so it draws the scrollbar. Without it, a long line keeps the browser's scrollbar.
-
-```ts
-import {createScrollArea, enhance} from '@earendil-works/elanor-react';
-
-enhance({'scroll-area': createScrollArea});
-```
-
-When React hydrates a server-rendered snippet, it renders the static parts first, then the React parts, which remounts the code once. So bind the behavior only to snippets React won't hydrate: pass `enhance` a scope outside them. An app rendered only in the browser, with `createRoot`, gets the React parts at once.

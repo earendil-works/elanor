@@ -31,8 +31,7 @@ const inBrowser = (browser: 'chromium' | 'webkit') => ({
 /**
  * Bundled before the tests run, so a cold cache doesn't make Vite reload a page mid-run: Pele and
  * what it loads for each kind of diagram, KaTeX, React's renderers, and what Elanor's components
- * load. Elanor's icons are a linked workspace package, which Vite doesn't bundle unless asked: its
- * entry re-exports thousands of icon modules, which a test page would otherwise load one by one.
+ * load.
  */
 const bundledFirst = {
   include: [
@@ -48,7 +47,6 @@ const bundledFirst = {
       '@base-ui/react/merge-props',
       '@base-ui/react/scroll-area',
       '@base-ui/react/use-render',
-      '@earendil-works/elanor-icons-react',
     ].map((module) => `@earendil-works/elanor-react > ${module}`),
   ],
 };
@@ -123,6 +121,8 @@ export default defineConfig({
           // A growth past the limit is measured up to three times: on a machine under load, a test
           // may take several times as long as it does alone.
           testTimeout: 30_000,
+          // To measure the heap a text keeps.
+          execArgv: ['--expose-gc'],
         },
       },
     ],

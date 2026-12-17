@@ -4,7 +4,9 @@ export type {
   MarkdownCodeBlockProps,
   MarkdownComponents,
   MarkdownContentProps,
+  MarkdownDetailsProps,
   MarkdownDiagramProps,
+  MarkdownElementProps,
   MarkdownFileReferenceProps,
   MarkdownHeadingProps,
   MarkdownImageProps,
@@ -14,18 +16,25 @@ export type {
   MarkdownListProps,
   MarkdownMathProps,
   MarkdownMentionProps,
+  MarkdownParagraphProps,
   MarkdownRootComponentProps,
   MarkdownTableCellProps,
   MarkdownTableProps,
   MarkdownTableRowProps,
 } from './components.ts';
 export type {MarkdownEngines, MarkdownTasks} from './context.ts';
-export {imageLinks, markdownComponents} from './defaults.tsx';
+export {imageLinks, MarkdownElement, markdownComponents} from './defaults.tsx';
 export {Diagram} from './diagram.tsx';
 export type {DiagramProps} from './diagram.tsx';
 export {MarkdownEnginesProvider} from './engines-provider.tsx';
 export type {MarkdownEnginesProviderProps} from './engines-provider.tsx';
 export {Formula} from './formula.tsx';
 export type {FormulaProps} from './formula.tsx';
-export {Markdown, MarkdownBlock, MarkdownRoot, useMarkdownBlocks} from './markdown.tsx';
+export {
+  Markdown,
+  MarkdownBlock,
+  MarkdownRoot,
+  useMarkdownBlockOpen,
+  useMarkdownBlocks,
+} from './markdown.tsx';
 export type {MarkdownBlockProps, MarkdownProps, MarkdownRootProps} from './markdown.tsx';

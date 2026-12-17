@@ -2,7 +2,8 @@ import type {ButtonState} from '@base-ui/react/button';
 import {mergeProps} from '@base-ui/react/merge-props';
 import {Progress as BaseProgress} from '@base-ui/react/progress';
 import {useRender} from '@base-ui/react/use-render';
-import {ChevronRightIcon, CloseSmallIcon} from '@earendil-works/elanor-icons-react';
+import {ChevronRightIcon} from '@earendil-works/elanor-icons-react/chevron-right';
+import {CloseSmallIcon} from '@earendil-works/elanor-icons-react/close-small';
 import {use, type ComponentPropsWithRef, type ReactNode} from 'react';
 
 import {IconButton, type IconButtonProps} from '../icon-button/icon-button.tsx';

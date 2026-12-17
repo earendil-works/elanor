@@ -8,6 +8,33 @@ export interface InertMarkup {
   readonly attributes: (name: string) => boolean;
 }
 
+/**
+ * `markup` with the tags `githubTags` draws as elements, and the attributes it keeps on them, as
+ * GitHub's allowlist names them.
+ */
+export const withGithubMarkup = (markup: InertMarkup): InertMarkup => ({
+  tags: new Set([
+    ...markup.tags,
+    ...'details summary abbr ins q samp var tt ruby rt rp dl dt dd figure figcaption caption bdo cite dfn time wbr hr tfoot picture source'.split(
+      ' ',
+    ),
+  ]),
+  attributes: (name) =>
+    markup.attributes(name) ||
+    'abbr align axis border char charoff charset cite clear cols colspan compact coords datetime dir frame headers height hreflang hspace id ismap itemprop itemscope itemtype lang media name nohref noshade nowrap open rel rev role rows rowspan rules scope shape size span srcset start summary title type usemap valign value width'
+      .split(' ')
+      .includes(name),
+});
+
+/** The attributes that hold an address, and the schemes each may have. */
+const addresses: ReadonlyMap<string, RegExp> = new Map([
+  ['href', /^(?:https?|mailto):/i],
+  ['src', /^https?:/i],
+  ['cite', /^https?:/i],
+  ['itemid', /^https?:/i],
+  ['srcset', /^https?:\S*(?:\s+[\d.]+[wx])?(?:,\s*https?:\S*(?:\s+[\d.]+[wx])?)*$/i],
+]);
+
 /** Why `output` isn't inert, or `null`: an unknown tag or attribute, or an address that isn't a web or mail one. */
 export function notInert(output: string, markup: InertMarkup): string | null {
   for (const [, name = '', rest = ''] of output.matchAll(/<\/?([A-Za-z][\w-]*)([^>]*)>/g)) {
@@ -15,12 +42,8 @@ export function notInert(output: string, markup: InertMarkup): string | null {
     for (const [, attribute = '', value] of rest.matchAll(/\s([^\s="/]+)(?:="([^"]*)")?/g)) {
       if (!markup.attributes(attribute.toLowerCase()))
         return `the attribute ${attribute} on <${name}>`;
-      if (
-        (attribute === 'href' || attribute === 'src') &&
-        !/^(?:https?|mailto):/i.test(value ?? '')
-      ) {
-        return `${attribute}="${value}"`;
-      }
+      const scheme = addresses.get(attribute.toLowerCase());
+      if (scheme !== undefined && !scheme.test(value ?? '')) return `${attribute}="${value}"`;
     }
   }
   return null;
@@ -75,6 +98,10 @@ export const attacks: [string, string][] = [
   ['[x][a]\n\n[a]: javascript:alert(1)', '<p>x</p>\n'],
   ['[a]\n\n[a]: javascript:alert(1) "title"', '<p>a</p>\n'],
   ['![x][a]\n\n[a]: javascript:alert(1)', '<p>x</p>\n'],
+  [
+    'See [x][a] and [y].\n\n- [z][a]\n\n[a]: javascript:alert(1)\n[y]: data:text/html,x',
+    '<p>See x and y.</p>\n<ul>\n<li>z</li>\n</ul>\n',
+  ],
   // Pictures
   ['![x](javascript:alert(1))', '<p>x</p>\n'],
   ['![x](data:image/svg+xml;base64,PHN2ZyBvbmxvYWQ9YWxlcnQoMSk+)', '<p>x</p>\n'],
@@ -97,11 +124,24 @@ export const attacks: [string, string][] = [
     '<iframe src="javascript:alert(1)"></iframe>',
     '<p>&lt;iframe src=&quot;javascript:alert(1)&quot;&gt;&lt;/iframe&gt;</p>\n',
   ],
+  ['x <kbd onclick="alert(1)">K</kbd> y', '<p>x <kbd>K</kbd> y</p>\n'],
+  ['<b style="x">b</b>', '<p><strong>b</strong></p>\n'],
   [
-    'x <kbd onclick="alert(1)">K</kbd> y',
-    '<p>x &lt;kbd onclick=&quot;alert(1)&quot;&gt;K&lt;/kbd&gt; y</p>\n',
+    '<details open ontoggle="alert(1)"><summary>x</summary></details>',
+    '<p>&lt;details open ontoggle=&quot;alert(1)&quot;&gt;&lt;summary&gt;x&lt;/summary&gt;&lt;/details&gt;</p>\n',
   ],
-  ['<b style="x">b</b>', '<p>&lt;b style=&quot;x&quot;&gt;b&lt;/b&gt;</p>\n'],
+  [
+    'a <img src="https://example.com/a.png" srcset="https://evil.example/b.png 2x"> b',
+    '<p>a &lt;img src=&quot;https://example.com/a.png&quot; srcset=&quot;https://evil.example/b.png 2x&quot;&gt; b</p>\n',
+  ],
+  [
+    '<a href="&#106;avascript:alert(1)" title="t">x</a>',
+    '<p>&lt;a href=&quot;&amp;#106;avascript:alert(1)&quot; title=&quot;t&quot;&gt;x&lt;/a&gt;</p>\n',
+  ],
+  [
+    '<form action="https://evil.example"><button>Go</button></form>',
+    '<p>&lt;form action=&quot;https://evil.example&quot;&gt;&lt;button&gt;Go&lt;/button&gt;&lt;/form&gt;</p>\n',
+  ],
   // Quotes in titles and addresses stay inside their attribute
   [
     '[x](https://example.com "a\\" onmouseover=\\"alert(1)")',

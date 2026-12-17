@@ -15,7 +15,7 @@
   .scroll {
     /* stylelint-disable-next-line design-tokens/token-property-compatibility -- The frame's border, subtracted from the padding. */
     --composer-border: var(--semantic-dimension-border-width-small);
-    --composer-radius: var(--semantic-dimension-radius-large);
+    --composer-radius: var(--semantic-dimension-radius-small);
     --composer-padding: calc(
       var(--semantic-dimension-space-padding-small) - var(--composer-border)
     );
@@ -136,13 +136,6 @@
   .inputGroup[data-disabled] {
     cursor: not-allowed;
     opacity: var(--semantic-number-opacity-disabled);
-  }
-
-  /* A radius inside another is the outer one less the space between them, so the curves of a
-     corner button and of the input group's corner run alongside each other. A negative result
-     is clamped to none. */
-  .inputGroup [data-icon-button][data-density='default']::before {
-    border-radius: calc(var(--composer-radius) - var(--composer-border) - var(--composer-padding));
   }
 
   /* Reaches the input group's sides, so the scrollbar sits in its padding, clear of the text. */

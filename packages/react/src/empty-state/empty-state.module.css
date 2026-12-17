@@ -43,7 +43,7 @@
 
   .description {
     color: var(--semantic-color-text-primary);
-    font: var(--semantic-typography-prose-primary);
+    font: var(--semantic-typography-ui-primary);
   }
 
   .actions {

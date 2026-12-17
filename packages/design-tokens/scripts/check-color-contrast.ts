@@ -305,6 +305,7 @@ function createRules(paths: readonly string[]): ContrastRule[] {
 
   const primaryFills = under(paths, 'semantic.color.background.fill.primary');
   const secondaryFills = under(paths, 'semantic.color.background.fill.secondary');
+  const inverseFills = under(paths, 'semantic.color.background.fill.inverse');
   const statusSecondaryFills = under(
     paths,
     'semantic.color.background.fill.secondary',
@@ -442,6 +443,31 @@ function createRules(paths: readonly string[]): ContrastRule[] {
       category: 'focus-ring',
       threshold: REQUIRED_NON_TEXT_CONTRAST,
       pairs: everyCombination(under(paths, 'semantic.color.focusRing'), page),
+    },
+    {
+      category: 'text/on-inverse-fill',
+      threshold: REQUIRED_TEXT_CONTRAST,
+      pairs: everyCombination(
+        [requirePath(pathSet, 'semantic.color.text.onInverseFill')],
+        inverseFills,
+      ),
+    },
+    {
+      category: 'icon/on-inverse-fill',
+      threshold: REQUIRED_NON_TEXT_CONTRAST,
+      pairs: everyCombination(
+        [requirePath(pathSet, 'semantic.color.icon.onInverseFill')],
+        inverseFills,
+      ),
+    },
+    {
+      // The inverse fill stands apart from the page on its own, without an edge.
+      category: 'fill/inverse-boundary',
+      threshold: REQUIRED_NON_TEXT_CONTRAST,
+      pairs: everyCombination(
+        [requirePath(pathSet, 'semantic.color.background.fill.inverse')],
+        page,
+      ),
     },
     {
       category: 'fill/selected-boundary',

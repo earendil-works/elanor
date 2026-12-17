@@ -1,7 +1,7 @@
 import type {HighlightedLines} from '@earendil-works/elanor-react';
 import {createContext, use} from 'react';
 
-import type {UrlTransform} from '../core/index.ts';
+import type {AllowedTags, UrlTransform} from '../core/index.ts';
 import type {DiagramEngine, HighlighterEngine, MathEngine} from '../engines/index.ts';
 import type {MarkdownComponents} from './components.ts';
 
@@ -9,9 +9,12 @@ import type {MarkdownComponents} from './components.ts';
 export interface MarkdownBlocksContextValue {
   readonly components: MarkdownComponents;
   readonly breaks: boolean;
+  readonly allowedTags: AllowedTags | undefined;
   readonly urlTransform: UrlTransform | undefined;
   /** Reports what `urlTransform` threw since the last call, each error once. */
   readonly reportFailures: () => void;
+  /** The warnings the root's blocks gave, kept as long as the root is mounted. */
+  readonly warned: Set<string>;
 }
 
 /**
@@ -47,6 +50,7 @@ export const MarkdownTasksContext = /* @__PURE__ */ createContext<MarkdownTasks 
 export const MarkdownPicturesContext = /* @__PURE__ */ createContext<MarkdownPictures | null>(null);
 // No provider is a supported setup: no engines, so each part shows its source.
 export const MarkdownEnginesContext = /* @__PURE__ */ createContext<MarkdownEngines>({});
+export const MarkdownBlockOpenContext = /* @__PURE__ */ createContext(false);
 
 function required<Value>(value: Value | null, part: string): Value {
   if (value === null) throw new Error(`${part} must be inside MarkdownRoot.`);

@@ -14,23 +14,25 @@
   }
 
   /*
-   * The scroll area spans the snippet's height, so its scrollbar runs along the bottom padding, and
-   * takes the width the actions leave.
+   * The scroller spans the snippet's height, so its scrollbar runs along the bottom, and takes the
+   * width the actions leave.
    */
-  .scrollArea {
+  .scroller {
     flex: 1;
     align-self: stretch;
     border-radius: inherit;
   }
 
-  /* The padding scrolls with the code, so a fade covers the padding first. */
+  /*
+   * The padding scrolls with the code, so a fade covers the padding first. At least as wide as the
+   * longest line, so the padding at its end scrolls into view and a longer line resizes it; code
+   * your CSS wraps still wraps.
+   */
   .content {
+    min-inline-size: fit-content;
+    margin: 0;
     padding-block: var(--semantic-dimension-space-padding-medium);
     padding-inline: var(--semantic-dimension-space-padding-x-large);
-  }
-
-  .pre {
-    margin: 0;
   }
 
   /* A line has a control's paddings. The code line is as high as a button's text line, so the snippet

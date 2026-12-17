@@ -2,7 +2,13 @@
 // elements (support.tsx) writes them out, so each case's HTML shows what the components got.
 import {expect, test} from 'vitest';
 
-import {Markdown} from '../../src/react/index.ts';
+import {githubTags} from '../../src/core/index.ts';
+import {
+  Markdown,
+  MarkdownElement,
+  useMarkdownBlockOpen,
+  type MarkdownComponents,
+} from '../../src/react/index.ts';
 import {html, plainComponents} from './support.tsx';
 
 const render = (text: string, writing = false) =>
@@ -76,10 +82,10 @@ test.each([
     'text ![a](https://e.com/a.png) more',
     '<main><p>text <span data-images=""><img src="https://e.com/a.png" alt="a" loading="lazy"/></span> more</p></main>',
   ],
-  // Inside a link, a picture is its description: nothing pressable nests.
+  // Inside a link, a picture renders with `inLink`, as a badge: nothing pressable nests.
   [
     '[![a](https://e.com/a.png)](https://e.com)',
-    '<main><p><a href="https://e.com">a</a></p></main>',
+    '<main><p><a href="https://e.com"><img src="https://e.com/a.png" alt="a" loading="lazy" data-in-link="true"/></a></p></main>',
   ],
 ])('pictures: %j', (text, expected) => {
   expect(render(text)).toBe(expected);
@@ -104,8 +110,99 @@ test.each([
     '- a\n  ```js\n',
     '<main><ul data-loose="false"><li>a<span data-reveal="hold"></span></li></ul></main>',
   ],
+  // A component reads whether its block grows, on the server too: only in the last.
+  [
+    'Hi @ann now\n\nAsk @bob now',
+    '<main><p>Hi <span data-mention="ann"></span> now</p><p>Ask <span data-mention="bob" data-block-open="true"></span> now</p></main>',
+  ],
 ])('while writing: %j', (text, expected) => {
   expect(render(text, true)).toBe(expected);
+});
+
+/** GitHub's tags and one of the app's, which the app's component draws. */
+const citations = {...githubTags, citation: ['id']};
+const withCitations: MarkdownComponents = {
+  ...plainComponents,
+  elements: {
+    citation: ({attributes, children}) => <cite data-id={attributes.id}>{children}</cite>,
+    // A component of the app's may draw the default around what it adds.
+    div: (props) => (
+      <section data-log="">
+        <MarkdownElement {...props} />
+      </section>
+    ),
+  },
+};
+
+test.each([
+  [
+    'See <citation id="3">the report</citation>, <span title="t">a <b>span</b></span>.',
+    '<main><p>See <cite data-id="user-content-3">the report</cite>, <span title="t">a <strong>span</strong></span>.</p></main>',
+  ],
+  ['<div>\nx\n</div>', '<main><section data-log=""><div>x</div></section></main>'],
+  [
+    '<details>\n<summary>Hi <kbd>K</kbd></summary>\nBody\n</details>',
+    '<main><details><summary>Hi <kbd>K</kbd></summary>Body</details></main>',
+  ],
+  // Nothing pressable nests in a link, or in a summary.
+  [
+    '<a href="https://e.com">a [b](https://f.com) <img src="https://e.com/c.png" alt="c"> <a name="d">d</a></a>',
+    '<main><p><a href="https://e.com">a b <img src="https://e.com/c.png" alt="c" loading="lazy" data-in-link="true"/> </a><a name="user-content-d">d</a></p></main>',
+  ],
+  [
+    '<details>\n<summary><a href="https://e.com">a</a> <img src="https://e.com/c.png" alt="c"></summary>\n</details>',
+    '<main><details><summary>a <img src="https://e.com/c.png" alt="c" loading="lazy" data-in-link="true"/></summary></details></main>',
+  ],
+  [
+    '<div><a href="https://e.com"><table><tr><td><img src="https://e.com/c.png" alt="c"></td></tr></table></a></div>',
+    '<main><section data-log=""><div><table><tbody><tr data-head="false"><td><a href="https://e.com"><img src="https://e.com/c.png" alt="c" loading="lazy" data-in-link="true"/></a></td></tr></tbody></table></div></section></main>',
+  ],
+  // A row group bounds `rowspan`, `0` reaching its end: the table has one body.
+  [
+    '<table><tbody><tr><td rowspan="0">A</td><td>B</td></tr><tr><td>C</td></tr></tbody><tbody><tr><td>D</td><td>E</td></tr></tbody></table>',
+    '<main><table><tbody><tr data-head="false"><td rowSpan="2">A</td><td>B</td></tr><tr data-head="false" data-spanned-edges="start"><td>C</td></tr><tr data-head="false"><td>D</td><td>E</td></tr></tbody></table></main>',
+  ],
+  // An open tag closes while it's written, also one that holds the blocks after it.
+  ['<details>\n<summary>Hi', '<main><details><summary>Hi</summary></details></main>', true],
+  [
+    '<details>\n<summary>Hi</summary>\n\nBody **bo',
+    '<main><details><summary>Hi</summary><p>Body <strong>bo</strong></p></details></main>',
+    true,
+  ],
+  // One hold marker, after what shows: never in an inline element, a void one or a table's rows.
+  [
+    'A <span>a</span> and <span>b</span> [hi',
+    '<main><p>A <span>a</span> and <span>b</span><span data-reveal="hold"></span></p></main>',
+    true,
+  ],
+  [
+    '<div>\n<hr>\n<kb',
+    '<main><section data-log=""><div><hr/><span data-reveal="hold"></span></div></section></main>',
+    true,
+  ],
+  [
+    '<table><tr><td></td><td',
+    '<main><table><tbody><tr data-head="false"><td><span data-reveal="hold"></span></td></tr></tbody></table></main>',
+    true,
+  ],
+])('raw HTML an allowlist draws: %j', (text, expected, writing = false) => {
+  expect(
+    html(
+      <Markdown text={text} writing={writing} allowedTags={citations} components={withCitations} />,
+    ),
+  ).toBe(expected);
+});
+
+test('outside a block, such as in `root`, nothing grows', () => {
+  const components: MarkdownComponents = {
+    ...plainComponents,
+    root: function Root({children}) {
+      return <main data-block-open={useMarkdownBlockOpen()}>{children}</main>;
+    },
+  };
+  expect(html(<Markdown text="Hi there" writing components={components} />)).toBe(
+    '<main data-block-open="false"><p>Hi there</p></main>',
+  );
 });
 
 test('a finished text is never repaired', () => {

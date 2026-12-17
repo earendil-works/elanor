@@ -164,6 +164,16 @@
         }
       },
       "ui": {
+        "lead": {
+          "$value": {
+            "fontFamily": "{semantic.fontFamily.ui}",
+            "fontSize": "{primitive.dimension.fontSize.500}",
+            "fontWeight": "{primitive.fontWeight.400}",
+            "letterSpacing": "{primitive.dimension.letterSpacing.normal}",
+            "lineHeight": "{primitive.number.lineHeight.500}"
+          },
+          "$description": "Use for one short paragraph that introduces the content below a heading, such as the description of a section on a marketing page or the paragraph below a page title. A step larger than the primary UI style. Do not use for running text; use the primary UI style, or the primary prose style in long-form text."
+        },
         "primary": {
           "$value": {
             "fontFamily": "{semantic.fontFamily.ui}",

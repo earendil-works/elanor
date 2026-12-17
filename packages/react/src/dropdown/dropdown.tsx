@@ -1,5 +1,6 @@
 import {Select as BaseSelect} from '@base-ui/react/select';
-import {KeyboardArrowDownIcon, KeyboardArrowUpIcon} from '@earendil-works/elanor-icons-react';
+import {KeyboardArrowDownIcon} from '@earendil-works/elanor-icons-react/keyboard-arrow-down';
+import {KeyboardArrowUpIcon} from '@earendil-works/elanor-icons-react/keyboard-arrow-up';
 import type {ComponentPropsWithRef, PointerEventHandler, ReactNode, Ref} from 'react';
 
 import {classes, mergeClassName} from '../utils/class-names.ts';

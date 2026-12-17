@@ -1,6 +1,6 @@
 import {Button as BaseButton} from '@base-ui/react/button';
 import type {BaseUIChangeEventDetails} from '@base-ui/react/types';
-import {CloseIcon} from '@earendil-works/elanor-icons-react';
+import {CloseIcon} from '@earendil-works/elanor-icons-react/close';
 import {
   createContext,
   use,

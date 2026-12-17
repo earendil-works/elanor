@@ -18,8 +18,20 @@ export const maxInlineNesting = 32;
  */
 export const maxInlineLength = 100_000;
 
-/** How deep the allowed HTML tags (`<b>`, `<kbd>`, …) nest. Deeper tags are text. */
+/**
+ * How deep raw HTML tags nest without an allowlist: Markdown's formatting tags (`<b>`, `<kbd>`, …).
+ * Deeper tags are text.
+ */
 export const maxTagNesting = 8;
+
+/**
+ * How deep raw HTML tags nest with an allowlist, counted with those around them across quotes, lists
+ * and emphasis. Deeper tags are text. A README's tables, lists and `<details>` nest past 8; 32 is
+ * Markdown's own limit for quotes and lists, and for emphasis and links. A tag's layout takes the
+ * same time at any depth, and React renders 32 elements around Markdown's 32 and 32 well within
+ * the stack.
+ */
+export const maxHtmlNesting = 32;
 
 /** The longest formula in a line, in characters between its delimiters. Longer, it's text. */
 export const maxInlineFormulaLength = 2_000;
