@@ -338,6 +338,30 @@ test('an open block has one draft on its way, whose colors come with the next te
   await mounted.unmount();
 });
 
+test('a queued highlighter that throws is reported once and the next language still gets colors', async () => {
+  const reported = vi.fn<typeof reportError>();
+  vi.stubGlobal('reportError', reported);
+  const failure = new Error('broken highlighter');
+  const first = later<HighlightedLines>();
+  const engine = highlighterEngine<HighlightedLines>((code, language) => {
+    if (code === 'a') return first.promise;
+    if (language === 'js') throw failure;
+    return Promise.resolve(colorsOf(code));
+  });
+  const block = (code: string, language: string) => (
+    <CodeBlock code={code} language={language} open highlighter={engine} />
+  );
+  const mounted = await mount(block('a\n', 'js'));
+  await mounted.render(block('a\nb\n', 'js'));
+  first.resolve(colorsOf('a'));
+  await settle();
+  await mounted.render(block('body {}\n', 'css'));
+  await lateColors();
+  expect(mounted.container.querySelector('code [style]')?.textContent).toBe('body {}');
+  expect(reported).toHaveBeenCalledExactlyOnceWith(failure);
+  await mounted.unmount();
+});
+
 test('revealing a code block highlights the current text without requesting the old text again', async () => {
   const first = later<HighlightedLines>();
   const highlighter = vi.fn<Highlighter<HighlightedLines>>(async (code) =>
