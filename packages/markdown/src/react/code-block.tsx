@@ -142,7 +142,6 @@ function draftStore() {
   return {
     subscribe(onChange: () => void) {
       listener = onChange;
-      next();
       return () => {
         listener = undefined;
         stopTimer();
