@@ -133,10 +133,12 @@ function draftStore() {
       }, lateColors);
       next();
     };
-    engine.draft(code, language).then(done, (error) => {
-      reportError(error);
-      done(null);
-    });
+    Promise.resolve()
+      .then(() => engine.draft(code, language))
+      .then(done, (error) => {
+        reportError(error);
+        done(null);
+      });
   }
 
   return {
