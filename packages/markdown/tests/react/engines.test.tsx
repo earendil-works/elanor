@@ -235,9 +235,12 @@ test('a diagram drawn before shows at once on mount, but only from its own engin
   expect(html(<Diagram source="a" engine={engine} />)).toBe(
     '<figure style="contain:paint" role="img" aria-label="Diagram" data-state="drawn" data-reveal="whole"><svg data-source="a"></svg></figure>',
   );
-  expect(html(<Diagram source="a" engine={diagramEngine(draw)} />)).toMatch(
-    /^<div data-reveal="with-next" data-state="loading" data-code-snippet="">/,
-  );
+  const other = served(<Diagram source="a" engine={diagramEngine(draw)} />);
+  expect(
+    other.querySelector(
+      ':scope > div[data-code-snippet][data-state="loading"][data-reveal="with-next"]',
+    ),
+  ).not.toBeNull();
   expect(draw).toHaveBeenCalledTimes(1);
 });
 

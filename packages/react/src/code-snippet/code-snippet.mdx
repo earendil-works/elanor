@@ -16,35 +16,49 @@ import {CodeSnippet} from '@earendil-works/elanor-react';
 <CodeSnippet>pnpm install</CodeSnippet>;
 ```
 
-Props and `ref` apply to the outer `div`. The snippet renders the code in `<pre><code>` and places actions beside it.
+Props and `ref` apply to the outer `div`. The snippet renders the code in `<pre><code>`.
 
-Code uses `semantic.typography.code.primary` in `semantic.color.text.code` on the `semantic.color.background.fill.secondary` fill, aligned to the left.
+`semantic.typography.code.primary` matches the size and line height of `semantic.typography.ui.primary`. The snippet uses `semantic.color.text.code` on `semantic.color.background.fill.secondary`.
 
 ## Copy action
 
-Pass a [Copy button](/components/copy-button/) to `actions`. The button appears on hover or keyboard focus and stays visible while it reports the result. On touch screens it stays visible.
+Pass a [Copy button](/components/copy-button/) to `actions`. Set `value` to the text to copy.
+
+The Copy button appears over the first line when you hover over the snippet or press Tab to focus the button. When the pointer leaves, the button fades out unless it has keyboard focus.
+
+On devices without hover, the button stays visible beside the code.
 
 <Demo example="./examples/copy.tsx" />
 
+## Line
+
+Use `variant="line"` for a single command beside a [Button](/components/button/). The snippet matches the button's height unless the browser reserves space for a horizontal scrollbar.
+
+The Copy button can cover part of the command. If people need to select the entire command, use `variant="block"`.
+
+<Demo example="./examples/line.tsx" />
+
 ## Multiple lines
 
-Code keeps its line breaks. Actions stay on the first line.
+Use the default `block` variant for multiple lines. The snippet preserves line breaks and aligns actions with the first line.
 
 <Demo example="./examples/multi-line.tsx" />
 
 ## Long lines
 
-Long lines scroll horizontally with the browser's own scrollbar. Code reads and scrolls left to right, even on right-to-left pages. Actions stay in place as you scroll.
+Long lines scroll left to right with the browser's own scrollbar. Actions stay in place as you scroll. On right-to-left pages, actions move to the left but the code still reads left to right.
+
+In a block, you can scroll the code clear of the Copy button and its fade.
+
+To wrap long lines instead, set `white-space: pre-wrap` on `code`. To scroll vertically, limit the snippet's height with `max-block-size`.
 
 Safari and other WebKit browsers skip the scrollable code when you press Tab.
-
-By default, the snippet shows every line without wrapping. To wrap long lines, set `white-space: pre-wrap` on `code`. To scroll vertically, limit the snippet's height with `max-block-size`.
 
 <Demo example="./examples/long-line.tsx" />
 
 ## Fade
 
-Set `fade` to soften the edges where more code is out of view. The fade shrinks as you scroll toward an edge and disappears when you reach it.
+Set `fade` to show where more code is out of view. The fade shrinks as you scroll toward an edge and disappears when you reach it.
 
 Scrolling and the fade work without JavaScript. In forced colors or browsers without scroll-driven animations, only the native scrollbar shows.
 

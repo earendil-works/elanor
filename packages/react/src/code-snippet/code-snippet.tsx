@@ -5,27 +5,40 @@ import {classes} from '../utils/class-names.ts';
 import scroll from '../utils/native-scroll.module.css';
 import styles from './code-snippet.module.css';
 
+export type CodeSnippetVariant = 'block' | 'line';
+
 export interface CodeSnippetProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
   readonly ref?: Ref<HTMLDivElement> | undefined;
   /** The code, rendered inside `<pre><code>`. */
   readonly children?: ReactNode;
-  /** Controls at the end of the snippet, such as a copy button. */
+  /** Controls such as `CopyButton`. They stay in place as the code scrolls. */
   readonly actions?: ReactNode;
-  /**
-   * Fades the code out at each side with more of a long line to scroll to, in browsers with
-   * scroll-driven animations. Off by default.
-   */
+  /** Fades the edges where more code is out of view. Off by default. */
   readonly fade?: boolean | undefined;
+  /** Use `line` for a single command beside a button. Defaults to `block`. */
+  readonly variant?: CodeSnippetVariant;
 }
 
 /**
- * A `div` that holds the code, in `<pre><code>`, and the actions beside it. Long lines scroll
- * sideways in a `div`, left to right on every page. Renders `data-code-snippet`, through which
- * containers such as Prose space it.
+ * Long lines scroll left to right. The outer `div` carries `data-code-snippet` for spacing in Prose.
  */
-export function CodeSnippet({ref, children, actions, fade, className, ...props}: CodeSnippetProps) {
+export function CodeSnippet({
+  ref,
+  children,
+  actions,
+  fade,
+  variant = 'block',
+  className,
+  ...props
+}: CodeSnippetProps) {
   return (
-    <div {...props} ref={ref} data-code-snippet="" className={classes(styles.root, className)}>
+    <div
+      {...props}
+      ref={ref}
+      data-code-snippet=""
+      data-variant={variant}
+      className={classes(styles.root, className)}
+    >
       {/* Code reads left to right, also on a right-to-left page, and so does its scrolling. */}
       <div
         dir="ltr"

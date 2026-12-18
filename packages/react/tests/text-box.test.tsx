@@ -49,13 +49,13 @@ test.each<[string, () => ReactNode, number]>([
     20,
   ],
   ['a mention', () => <Mention>Hx{capital}</Mention>, 20],
-  ['a key', () => <KeyboardKey>H{capital}</KeyboardKey>, 19],
+  ['a key', () => <KeyboardKey>H{capital}</KeyboardKey>, 23],
   // In their default fonts these can already be centred without trimming.
   ['a sans mention', () => <Mention style={{fontFamily: 'Niphra Sans'}}>Hx{capital}</Mention>, 20],
   [
     'a serif key',
     () => <KeyboardKey style={{fontFamily: 'Niphra Serif'}}>H{capital}</KeyboardKey>,
-    19,
+    23,
   ],
 ])('%s keeps its height and centres its capitals', async (_, element, height) => {
   const {container} = render(<Text>Text {element()} text</Text>);

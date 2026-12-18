@@ -5,6 +5,7 @@ import {describe, expect, onTestFinished, test, vi} from 'vitest';
 
 import {CodeSnippet} from '../src/code-snippet/code-snippet.tsx';
 import {HighlightedCode} from '../src/code-snippet/highlighted-code.tsx';
+import {CopyButton} from '../src/copy-button/copy-button.tsx';
 import {hydrate, render, renderHtml} from './render.tsx';
 
 const line = 'pnpm add @earendil-works/elanor-react @earendil-works/elanor-code-themes shiki';
@@ -50,11 +51,52 @@ describe('CodeSnippet', () => {
     },
   );
 
+  test.each(['block', 'line'] as const)(
+    'keeps Copy inside an empty %s snippet',
+    async (variant) => {
+      const container = renderHtml(
+        renderToString(<CodeSnippet variant={variant} actions={<CopyButton value="" />} />),
+      );
+      const {snippet} = parts(container);
+      const copy = snippet.querySelector('button')!;
+      await expect
+        .poll(() => copy.getBoundingClientRect().bottom - snippet.getBoundingClientRect().bottom)
+        .toBeLessThanOrEqual(0);
+    },
+  );
+
+  test.each([
+    {dir: 'ltr', actionEdge: 'right'},
+    {dir: 'rtl', actionEdge: 'left'},
+  ] as const)(
+    'keeps the code clear of Copy and its fade at the $actionEdge edge ($dir)',
+    async ({dir, actionEdge}) => {
+      const container = renderHtml(
+        renderToString(
+          <CodeSnippet dir={dir} style={{inlineSize: 300}} actions={<CopyButton value={line} />}>
+            {line}
+          </CodeSnippet>,
+        ),
+      );
+      const {snippet, viewport, code} = parts(container);
+      viewport.scrollLeft = actionEdge === 'right' ? viewport.scrollWidth : 0;
+      const range = document.createRange();
+      range.selectNodeContents(code);
+      await expect
+        .poll(() => {
+          const box = snippet.getBoundingClientRect();
+          const text = range.getBoundingClientRect();
+          return Math.round(actionEdge === 'right' ? box.right - text.right : text.left - box.left);
+        })
+        .toBe(56);
+    },
+  );
+
   test.each([
     {lines: 30, wrap: false, shown: 30, overflow: {x: true, y: true}},
     {lines: 1, wrap: false, shown: 1, overflow: {x: true, y: false}},
     // Your CSS that wraps the code, such as `white-space: pre-wrap`, wraps it in the scroller.
-    {lines: 1, wrap: true, shown: 3, overflow: {x: false, y: false}},
+    {lines: 1, wrap: true, shown: 4, overflow: {x: false, y: false}},
   ])(
     'scrolls a static snippet capped at 10rem as its $lines lines need, wrapped ($wrap) on $shown lines',
     ({lines, wrap, shown, overflow}) => {

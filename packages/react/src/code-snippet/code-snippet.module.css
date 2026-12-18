@@ -1,10 +1,10 @@
 @layer elanor.components {
   /* Code and actions align to the top, so a multi-line block keeps its action on the first line. */
   .root {
+    position: relative;
     box-sizing: border-box;
     display: flex;
     align-items: flex-start;
-    /* Code clipped at the scroller's end never touches the actions. */
     gap: var(--semantic-dimension-space-control-gap-medium);
     min-inline-size: 0;
     border-radius: var(--semantic-dimension-radius-small);
@@ -34,14 +34,23 @@
     padding-inline: var(--semantic-dimension-space-padding-x-large);
   }
 
+  .root[data-variant='line'] .content {
+    padding-block: var(--semantic-dimension-space-control-padding-block-small);
+    padding-inline: var(--semantic-dimension-space-control-padding-inline-small);
+  }
+
+  .root[data-variant='line'] .actions {
+    margin-block: var(--semantic-dimension-space-control-padding-block-small);
+    margin-inline-end: var(--semantic-dimension-space-control-padding-inline-small);
+  }
+
   .code {
     display: block;
+    min-block-size: 1lh;
     font: var(--semantic-typography-code-primary);
     white-space: pre;
   }
 
-  /* The action slot is one code line tall, so an action centers on the first line, and a single
-     line stays centered in the block. A 24px button overhangs the 20px line into the padding. */
   .actions {
     display: inline-flex;
     flex: none;
@@ -53,12 +62,66 @@
     transition: opacity var(--semantic-transition-fade);
   }
 
-  /* With a mouse, actions show on hover, on keyboard focus, and while a copy button reports a copy
-     or a failure; touch screens always show them. */
   @media (hover: hover) {
-    .root:not(:hover, :focus-within)
-      .actions:not(:has([data-copy-state]:not([data-copy-state='idle']))) {
+    .root[data-variant='block']:has(> .actions) {
+      --code-snippet-copy-clearance: calc(
+        var(--semantic-dimension-space-padding-xx-large) +
+          var(--semantic-dimension-space-padding-xxx-large)
+      );
+
+      &:dir(ltr) .content {
+        padding-inline-end: var(--code-snippet-copy-clearance);
+      }
+
+      &:dir(rtl) .content {
+        padding-inline-start: var(--code-snippet-copy-clearance);
+      }
+    }
+
+    .root:not(:hover, :has(:focus-visible)) .actions {
       opacity: var(--semantic-number-opacity-hidden);
+    }
+
+    .actions {
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline-end: 0;
+      box-sizing: border-box;
+      block-size: calc(1lh + 2 * var(--semantic-dimension-space-padding-medium));
+      margin: 0;
+      padding: var(--semantic-dimension-space-padding-medium);
+      border-start-end-radius: inherit;
+      border-end-end-radius: inherit;
+      background: var(--semantic-color-background-fill-secondary);
+    }
+
+    .actions::before {
+      position: absolute;
+      inset-block: 0;
+      inset-inline-end: 100%;
+      inline-size: var(--semantic-dimension-size-x-small);
+      background: linear-gradient(
+        to right,
+        transparent,
+        var(--semantic-color-background-fill-secondary)
+      );
+      content: '';
+      pointer-events: none;
+    }
+
+    .root[data-variant='line'] .actions {
+      block-size: calc(1lh + 2 * var(--semantic-dimension-space-control-padding-block-small));
+      margin: 0;
+      padding-block: var(--semantic-dimension-space-control-padding-block-small);
+      padding-inline-end: var(--semantic-dimension-space-control-padding-inline-x-small);
+    }
+
+    .actions:dir(rtl)::before {
+      background: linear-gradient(
+        to left,
+        transparent,
+        var(--semantic-color-background-fill-secondary)
+      );
     }
   }
 }
