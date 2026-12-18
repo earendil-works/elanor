@@ -109,12 +109,13 @@ describe('CodeSnippet', () => {
   );
 
   test.each([
-    {dir: 'ltr', variant: 'block', actionEdge: 'right'},
-    {dir: 'rtl', variant: 'block', actionEdge: 'left'},
-    {dir: 'ltr', variant: 'line', actionEdge: 'right'},
+    {dir: 'ltr', variant: 'block', inset: 8, labelInset: 16},
+    {dir: 'rtl', variant: 'block', inset: 8, labelInset: 16},
+    {dir: 'ltr', variant: 'line', inset: 4, labelInset: 8},
+    {dir: 'rtl', variant: 'line', inset: 4, labelInset: 8},
   ] as const)(
-    'keeps C# legible and places Copy at the $actionEdge of the $variant header ($dir)',
-    async ({dir, variant, actionEdge}) => {
+    'keeps C# legible and aligns Copy in the $variant header ($dir)',
+    async ({dir, variant, inset, labelInset}) => {
       const {container} = render(
         <CodeSnippet
           dir={dir}
@@ -142,17 +143,16 @@ describe('CodeSnippet', () => {
       const button = copy.element().getBoundingClientRect();
       const {snippet, viewport} = parts(container);
       const box = snippet.getBoundingClientRect();
-      const center = box.left + box.width / 2;
-      expect(Math.max(name.bottom, button.bottom)).toBeLessThanOrEqual(
-        viewport.getBoundingClientRect().top,
-      );
-      if (actionEdge === 'right') {
-        expect(name.right).toBeLessThan(center);
-        expect(button.left).toBeGreaterThan(center);
-      } else {
-        expect(button.right).toBeLessThan(center);
-        expect(name.left).toBeGreaterThan(center);
-      }
+      const labelStart = dir === 'ltr' ? name.left - box.left : box.right - name.right;
+      const buttonEnd = dir === 'ltr' ? box.right - button.right : button.left - box.left;
+      expect({top: button.top - box.top, end: buttonEnd, labelStart}).toEqual({
+        top: inset,
+        end: inset,
+        labelStart: labelInset,
+      });
+      const codeTop = viewport.getBoundingClientRect().top;
+      expect(Math.max(name.bottom, button.bottom)).toBeLessThanOrEqual(codeTop);
+      expect(codeTop - box.top).toBeCloseTo(32, 0);
     },
   );
 
