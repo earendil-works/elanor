@@ -112,6 +112,10 @@ export interface SideNavigationLinkProps extends AnchorHTMLAttributes<HTMLAnchor
   readonly compactContent?: ReactNode;
 }
 
+/**
+ * Limits the label to two lines by default. If the content handles its own truncation,
+ * set `--side-navigation-label-clamp: none` on the link.
+ */
 export function SideNavigationLink({
   ref,
   active = false,

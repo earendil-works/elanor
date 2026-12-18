@@ -25,11 +25,17 @@ import {SideNavigation} from '@earendil-works/elanor-react';
 </SideNavigation.Root>;
 ```
 
-Root renders a `nav`. Give it an `aria-label` that distinguishes it from other navigation on the page. Groups are optional. Long labels wrap to two lines, then truncate.
+Root renders a `nav`. Give it an `aria-label` that distinguishes it from other navigation on the page. Groups are optional.
 
 Set `active` on the current page's `Link` to add `aria-current="page"`. `Link` forwards props and the ref, so your router can wrap it. Omit `active` if your router already sets `aria-current="page"`, as TanStack Router does.
 
 The current page gets the active fill and `semantic.color.text.primary` at `semantic.fontWeight.ui.selected`. Other links use `semantic.color.text.secondary`.
+
+## Long labels
+
+By default, `SideNavigation.Link` wraps its label to two lines, then truncates it.
+
+If the link's content handles its own truncation, set `--side-navigation-label-clamp: none` on `SideNavigation.Link` instead of targeting the internal label. Otherwise, Safari can cut off a single-line title without showing its ellipsis.
 
 ## Sections
 
