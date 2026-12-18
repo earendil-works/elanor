@@ -12,7 +12,7 @@ export interface ProjectSwitcherTriggerProps<Payload = unknown> extends Omit<
 > {
   /** The current project name. */
   readonly children?: ReactNode;
-  /** Icon after the name. Pass `null` to hide it. */
+  /** Defaults to a down arrow after the project name. Pass `null` to hide it. */
   readonly indicator?: ReactNode;
 }
 

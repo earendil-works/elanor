@@ -4,7 +4,7 @@ category: layout
 
 # Grid
 
-Divides its width into up to 12 equal tracks that respond to the grid's own width, not the viewport, for card layouts and forms. To cap and center its width, wrap it in [Container](/components/container/).
+Lays out cards or form controls in up to 12 equal columns. Breakpoints use the grid's width, not the viewport.
 
 <Demo example="./examples/demo.tsx" />
 
@@ -21,11 +21,11 @@ import {Card, Grid} from '@earendil-works/elanor-react';
 </Grid.Root>;
 ```
 
-Items span a full row unless `span` says otherwise. `render` lets another component, such as Card, be the item without an extra wrapper.
+`Grid.Root` defaults to 12 columns and `gap="medium"`. Each `Grid.Item` spans a full row unless you set `span`. Pass another component, such as `Card`, to `render` to avoid an extra wrapper. To cap and center the grid, wrap it in [Container](/components/container/).
 
 ## Breakpoints
 
-`span` and `start` keys are container breakpoints. They query the nearest `Grid.Root`, including from inside a subgrid.
+Pass a single value to `span` or `start` for all widths, or key the values by breakpoint. Each value applies until the next key you supply. Breakpoints use the nearest `Grid.Root`, even inside a subgrid.
 
 | Key      | Minimum grid width |
 | -------- | ------------------ |
@@ -40,7 +40,7 @@ A capped Container leaves 76rem for content, so `large` and `xLarge` apply only 
 
 ## Start
 
-`start` places an item on a track, or with `end`, at the end of its row. Key it by breakpoint like `span`. Below, the filter takes a full row in narrow grids and ends the heading's row from `xSmall` on.
+Set `start` to a column number or `"end"` to align the item with the row's end. It defaults to `"auto"`. Full-row items ignore `start`. In the demo, the filter takes a full row in narrow grids. At `xSmall` and above, it ends the heading's row.
 
 <Demo example="./examples/start.tsx" />
 

@@ -1,44 +1,49 @@
 # `@earendil-works/elanor-logos`
 
-Earendil, Pi, Radius, Lefos, and Elanor logos as SVG files, plus PNGs, print PDFs, favicons, and press kits. Elanor gets only color logos (SVG, PNG), profile pictures, and favicons. For React, use [`@earendil-works/elanor-logos-react`](./react/README.md).
+This private workspace package builds SVGs, PNGs, print PDFs, favicons, and press kits for Earendil, Pi, Radius, and Lefos. For React, use [`@earendil-works/elanor-logos-react`](./react/README.md).
 
-## Use
+Elanor has color SVGs and PNGs, previews, profile pictures, and favicons. It has no press kit, brand guidelines, or SVG favicon.
 
-The package exports every file in `dist/` by path. Build the package first.
+## Build and import
+
+Add `"@earendil-works/elanor-logos": "workspace:*"` to your app's dev dependencies. From the repository root, build the logos and their design token catalogues:
+
+```sh
+pnpm --filter @earendil-works/elanor-logos... build
+```
+
+Import a file by its path relative to `dist/`:
 
 ```ts
 import logoUrl from '@earendil-works/elanor-logos/svg/radius/radius-logo-on-light.svg';
 ```
 
-SVG names follow `<brand>-logo[-wordmark-<horizontal|vertical>][-monochrome]-on-<light|dark>.svg`. Before placing a logo, read the brand guidelines in `dist/guidelines/<brand>/BRAND-GUIDELINES.md`.
+For brands with press kits, read `dist/guidelines/<brand>/BRAND-GUIDELINES.md` before placing a logo. Choose `on-light` or `on-dark` to match the background. SVG names follow `<brand>-logo[-wordmark-<horizontal|vertical>][-monochrome]-on-<light|dark>.svg`. See `dist/manifest.json` for the available files.
 
 ## Website favicons
 
-`elanor-logos favicons` copies a brand's favicon set into your public folder and prints the `<head>` tags. It copies from this package's `dist/`, so build this package first:
+After the workspace build, run this command in your app to copy Pi's favicons to `public/` and print the `<head>` tags:
 
 ```sh
-pnpm --filter @earendil-works/elanor-logos build
+pnpm exec elanor-logos favicons pi --out public
 ```
 
-Then add `"@earendil-works/elanor-logos": "workspace:*"` to your app's dev dependencies and copy favicons before each build:
+To refresh the files before development and production builds, add these scripts to your app's `package.json`:
 
-```jsonc
-"scripts": {
-  "predev": "elanor-logos favicons pi --out public",
-  "prebuild": "elanor-logos favicons pi --out public"
+```json
+{
+  "scripts": {
+    "predev": "elanor-logos favicons pi --out public",
+    "prebuild": "elanor-logos favicons pi --out public"
+  }
 }
 ```
 
-Paste the printed tags into your `<head>`. The URLs include the package version so browsers fetch new favicons. Paste the new tags when the version changes. Ignore the copied files in Git.
+Ignore the copied files in Git. Paste the printed tags into your `<head>`. Repeat this step when the package version changes. The URLs include the version so browsers fetch new favicons.
 
-```html
-<link rel="icon" href="/favicon.ico?v=0.1.0" sizes="32x32" />
-<link rel="icon" href="/favicon.svg?v=0.1.0" type="image/svg+xml" />
-<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=0.1.0" />
-<link rel="manifest" href="/site.webmanifest?v=0.1.0" />
-```
+For a site under `/docs/`, pass `--base /docs/`. To write the tags to a file instead of printing them, pass `--head <file>`.
 
-Use `--base /path/` for subdirectory hosting and `--head <file>` to save the tags. The JavaScript API provides the same operations:
+The JavaScript API separates copying files from generating tags:
 
 ```ts
 import {copyFavicons, faviconHead} from '@earendil-works/elanor-logos';
@@ -48,6 +53,8 @@ const tags = await faviconHead('pi', {base: '/'});
 ```
 
 ## Develop
+
+After the initial workspace build, run these commands in `packages/logos/`:
 
 ```sh
 pnpm build   # dist/ artwork and exports, plus lib/ (CLI and favicon API)
@@ -61,4 +68,4 @@ pnpm test
 
 Press kits contain each brand's `logo/`, `logo-wordmark-horizontal/`, and `logo-wordmark-vertical/` folders, grouped by color treatment, plus guidelines.
 
-Guidelines combine the [template](./guidelines/template.md), [brand descriptions](./guidelines/brands/), and generated clear-space illustrations. Product kits cover one brand. The Earendil kit covers all brands. `guidelines/<kit>.json` exposes the title, intro, and sections as Markdown, HTML, and images for the docs and API.
+Guidelines combine the [template](./guidelines/template.md), [brand descriptions](./guidelines/brands/), and generated clear-space illustrations. Product kits cover one brand. The Earendil kit covers Earendil, Pi, Radius, and Lefos. `dist/guidelines/<kit>.json` exposes the title, intro, and sections as Markdown, HTML, and images for the docs and API.

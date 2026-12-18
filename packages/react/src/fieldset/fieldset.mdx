@@ -31,7 +31,7 @@ import {Checkbox, Fieldset, SelectionControlAndLabel} from '@earendil-works/elan
 
 ## Validation
 
-Wrap the fieldset in `Field.Root` with a `name` to submit the group's value with a [Form](/components/form/) and validate it. The demo requires at least one channel.
+Wrap the fieldset in `Field.Root` with a `name` to submit the group's value with a [Form](/components/form/). Pass a `validate` function to `Field.Root` and put `Field.Error` after the fieldset. The demo requires at least one channel.
 
 <Demo example="./examples/validation.tsx" />
 

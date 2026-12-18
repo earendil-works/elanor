@@ -4,7 +4,7 @@ category: layout
 
 # Page
 
-Stacks a page's content with consistent spacing (`semantic.dimension.space.gap.large`, 24px). It renders a `div`, not a landmark.
+Use Page to stack page content with a consistent gap. For a page with a header, sidebars, and a footer, use [Layout](/components/layout/).
 
 <Demo example="./examples/demo.tsx" />
 
@@ -20,4 +20,4 @@ import {Container, Layout, Page} from '@earendil-works/elanor-react';
 </Layout.Main>;
 ```
 
-[Layout.Main](/components/layout/) provides the main landmark and [Container](/components/container/) the width. Page only spaces its children. Give the page title `level={1}`. The demos use `level={2}` because they render inside a docs page.
+[Layout.Main](/components/layout/) provides the main landmark and [Container](/components/container/) the width. `Page` renders a `div` with `semantic.dimension.space.gap.large` (24px) between children. Give the page title `level={1}`. The demos use `level={2}` because they render inside a docs page.

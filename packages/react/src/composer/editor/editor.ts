@@ -36,10 +36,10 @@ import {withSpaces} from './spacing.ts';
 import {EditorView, type Rect} from './view.ts';
 
 /**
- * What Backspace or Delete does to an adjacent chip. `whole`: removes it. `select`: the first press
- * selects it, the second removes it; while suggestions are open, or for a chip that isn't
- * selectable, the first removes it. `revert`: replaces it with its text, so suggestions reopen on
- * it. A selected chip, by an arrow, a press or a first Backspace, is removed whole.
+ * Backspace and Delete remove an adjacent chip with `whole`. With `select`, the first press
+ * selects the chip and the second removes it. One press still removes the chip if suggestions are
+ * open or the chip is not selectable. With `revert`, the chip becomes text so suggestions can
+ * reopen. All modes remove selected chips immediately.
  */
 export type ComposerChipDeletion = 'whole' | 'select' | 'revert';
 
@@ -68,16 +68,16 @@ export type ComposerChangeDetails<T extends ComposerChip = ComposerChip> = BaseU
 >;
 
 /**
- * `enter`: Enter or Alt+Enter without Shift, Ctrl or Meta submits, and Shift+Enter adds a line.
- * `mod-enter`: Cmd/Ctrl+Enter or Cmd/Ctrl+Alt+Enter without Shift submits, and Enter adds a line.
- * Any other Enter is left to the browser.
+ * With `enter`, Enter or Alt+Enter submits and Shift+Enter adds a line. With `mod-enter`, hold
+ * Cmd or Ctrl with Enter to submit. Alt is optional and Shift prevents submission. Other
+ * combinations keep their browser behavior.
  */
 export type ComposerSubmitShortcut = 'enter' | 'mod-enter';
 
 export interface ComposerSubmitDetails {
   /**
-   * The `KeyboardEvent` (check `altKey` to give Alt+Enter its own action), a click, or a form's
-   * submit event. `undefined` when `submit()` is called without one.
+   * The keyboard, click, or form submission event. Check `altKey` on a `KeyboardEvent` to handle
+   * Alt+Enter separately. Defaults to `undefined` for `submit()` without an event.
    */
   readonly event: Event | undefined;
 }
@@ -93,9 +93,12 @@ type AttachSource =
   | {readonly reason: 'api'; readonly event?: undefined};
 
 export type ComposerAttachDetails<T extends ComposerChip = ComposerChip> = AttachSource & {
-  /** Where the files go: the selection a paste replaces, else the caret after any selected text. */
+  /** A paste replaces the selection. Other sources insert after the selection. */
   readonly at: ComposerTextRange;
-  /** Inserts at `at`, spaced, as one undo step; `false` once the text changed or if canceled. */
+  /**
+   * Inserts with spacing at `at` as one undo step. Returns `false` if the value changed first,
+   * the edit was canceled, or nothing changed.
+   */
   readonly insert: (content: string | T | ComposerValue<T>) => boolean;
 };
 
@@ -108,10 +111,9 @@ export type ComposerInsertOptions = {
   readonly at?: 'caret' | 'end' | ComposerTextRange;
   readonly startLine?: boolean;
   /**
-   * For an insert a person made: adds a space at either edge, and between two chips, where the
-   * text needs one, as in `Hi` + `there` or `fail?` + a chip, but not after `(` or before `.`.
-   * Never next to a script written without spaces. Drops a space you pass where it would double
-   * or start the prompt.
+   * Add spaces around inserted text and between chips as needed. For example, separate `Hi` and
+   * `there`, but omit spaces after `(`, before `.`, or next to scripts that use no spaces. Remove
+   * leading or duplicate spaces at insertion boundaries.
    */
   readonly space?: boolean;
 } & (
@@ -130,17 +132,17 @@ export interface ComposerActions<T extends ComposerChip = ComposerChip> {
   focus(options?: {readonly at?: 'start' | 'end' | 'caret'}): void;
   blur(): void;
   /**
-   * Inserts as one undo step. `caret` (the default) is the last known caret, also while the editor
-   * is blurred. `startLine` prepends a line break unless the insert point starts a line. Commits
-   * pending IME text first. Returns `false` when nothing changed. Inserts exactly `content`; set
-   * `space: true` for an insert a person made, such as a suggestion pick.
+   * Commits pending input method text and inserts `content` as one undo step. Defaults to the
+   * last caret position, even without focus. Use `startLine` to start a new line if necessary.
+   * Set `space: true` to adjust spacing for suggestions or dictation. Returns `false` when
+   * nothing changes.
    */
   insert(content: string | T | ComposerValue<T>, options?: ComposerInsertOptions): boolean;
   undo(): void;
   redo(): void;
   /**
-   * `historyKey` defaults to the current one. Undo then starts at the next value shown, such as the
-   * empty value after sending.
+   * Clears the current draft's undo history unless you specify another `historyKey`. The next
+   * value starts the new history, such as an empty draft after sending.
    */
   clearHistory(historyKey?: string): void;
   /**
@@ -148,7 +150,7 @@ export interface ComposerActions<T extends ComposerChip = ComposerChip> {
    * suggestion items showing). Does nothing while the prompt is disabled or read-only.
    */
   submit(event?: Event): void;
-  /** With the text an input method is still composing, which the value gets when it ends. */
+  /** Returns the current value, including any text an input method is still composing. */
   getValue(): ComposerValue<T>;
   /** Calls `onAttach` (reason `api`) at the caret after selected text; ignores an empty list. */
   attach(files: File[]): void;

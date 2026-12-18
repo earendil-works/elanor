@@ -23,7 +23,7 @@ import {Field, OTPField} from '@earendil-works/elanor-react';
 </Field.Root>;
 ```
 
-`Field.Label` labels the first slot. Give the others an `aria-label`. The field submits one value under the `Field.Root`'s `name`.
+Render one `OTPField.Input` per character of `OTPField.Root`'s `length`. `Field.Label` labels the first slot. Give the others an `aria-label`. The field submits one value under the `Field.Root`'s `name`.
 
 ## Validation
 
@@ -32,6 +32,8 @@ import {Field, OTPField} from '@earendil-works/elanor-react';
 <Demo example="./examples/validation.tsx" />
 
 ## Grouped
+
+Put `OTPField.Separator` between groups of slots. It doesn't count toward `length`.
 
 <Demo example="./examples/grouped.tsx" />
 

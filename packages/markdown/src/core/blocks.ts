@@ -33,18 +33,16 @@ type BlockParts =
     };
 
 /**
- * A top-level block of a text: its source, where it starts in the text, and how many task items come
- * before it, which `parse` takes as `taskOffset`. A block keeps its `start` from the moment it opens
- * to when it settles, so it can be the key of what shows it.
+ * One top-level block. Use `start` as a stable key as the block settles. `taskOffset` counts
+ * preceding tasks. Keep the block's parsing metadata with its original `source`.
  */
 export type MarkdownBlock = {
   readonly source: string;
   readonly start: number;
   readonly taskOffset: number;
   /**
-   * The link reference definitions of the text, which its reference links find wherever they are in
-   * the text, its own among them once their lines end. None for a block built by hand, which finds
-   * only its own, as `parse` does.
+   * Document-wide link reference definitions. During streaming, each definition takes effect when
+   * its line ends. A block without `definitions` resolves only its own references.
    */
   readonly definitions?: LinkDefinitions | undefined;
 } & BlockParts;
@@ -74,33 +72,30 @@ export interface MarkdownHeldParts {
 }
 
 /**
- * A text's top-level blocks, whose sources add up to the text with its line breaks as `\n`.
- * `settled`: those that can't change anymore, the same objects in every later update, so whatever is
- * made of one can be kept by its identity; but a block that shows otherwise once a definition its
- * reference link finds arrives or changes becomes a new object, with the same source and place.
- * `open`: the rest, which more text can still change.
+ * Top-level blocks in document order, with line breaks normalized to `\n`. More text can change
+ * `open` blocks. A `settled` block keeps its source and position. Both kinds keep their identity
+ * unless their content changes, including when a link definition changes the result.
  */
 export interface MarkdownBlocksUpdate {
   readonly settled: readonly MarkdownBlock[];
   readonly open: readonly MarkdownBlock[];
   /**
-   * The block the text grows in while it's `writing`: the last open block, which `parseBlock` reads
-   * as `open`. `undefined` once the text is complete.
+   * The last open block while `writing`, otherwise `undefined`. Pass `open: true` to `parseBlock`
+   * only for this block.
    */
   readonly growing: MarkdownBlock | undefined;
 }
 
 /**
- * A complete run of a long list's items or a long table's rows, or of an element's blocks: its
- * source, after `head` (a table's header and delimiter row, for its parts after the first), and the
- * task items before it. It keeps its nodes once parsed, so each later version of its block parses
- * it once.
+ * A complete run of list items, table rows, or blocks inside an HTML element. `taskOffset` counts
+ * preceding tasks. `head` supplies the header and delimiter row for later table parts. The part
+ * caches its parsed nodes across updates.
  */
 export class MarkdownBlockPart extends ParsedBlocks {
   readonly source: string;
   readonly taskOffset: number;
   readonly head: string;
-  /** Where it reads: so many tags deep, and in a `<pre>` or not, as in its element. */
+  /** Nesting depth and whether the part sits in a `<pre>` element. */
   readonly context: BlockContext;
   readonly #parsed = new Map<
     boolean,
@@ -121,8 +116,8 @@ export class MarkdownBlockPart extends ParsedBlocks {
   }
 
   /**
-   * The part's nodes, parsed once for each `breaks`, and again for another `urlTransform`,
-   * `allowedTags` or `definitions`, its block's.
+   * Caches nodes separately for each `breaks` value. Changing `urlTransform`, `allowedTags`, or
+   * `definitions` invalidates the corresponding cache.
    */
   nodes(
     breaks: boolean,
@@ -146,8 +141,8 @@ export class MarkdownBlockPart extends ParsedBlocks {
 }
 
 /**
- * A long list's or table's parts: the complete ones, and the last, which still grows. The last is
- * parsed after `head`, a table's header and delimiter row; a list's `head` is empty.
+ * Complete parts of a long list or table and the growing `last` part. The parser prepends `head` to
+ * the last part. It contains the table header and delimiter row or an empty string for lists.
  */
 export interface MarkdownBlockParts {
   readonly head: string;
@@ -825,46 +820,35 @@ export const cutWithoutWriting = (block: MarkdownBlock): boolean =>
 
 export interface MarkdownBlocksOptions {
   /**
-   * The raw HTML drawn, such as `githubTags`: see `AllowedTags`. Without it, raw HTML shows as
-   * written, but for a few formatting tags, such as `<kbd>` and `<sub>`, without their attributes.
-   * Define it outside your component: a new object reads every block again.
+   * Pass the same allowlist to `parseBlock`, such as `githubTags`. Without one, most raw HTML stays
+   * text except for formatting tags such as `<kbd>` and `<sub>` without attributes.
    */
   readonly allowedTags?: AllowedTags | undefined;
 }
 
-/** What `MarkdownBlocks.update` reads a text with. */
+/** Options for one call to `MarkdownBlocks.update`. */
 export interface MarkdownBlocksUpdateOptions {
   /**
-   * More text is on its way: the text grows in its last open block, the update's `growing`. A link
-   * reference definition reaches the reference links once its line ends, so a half-typed address
-   * never shows. Without it, the text is complete as it is.
+   * Set while text streams in. The update identifies `growing` and delays link reference
+   * definitions until their lines end. Defaults to `false`.
    */
   readonly writing?: boolean | undefined;
 }
 
 /**
- * Splits a text that grows (an answer being written) into settled blocks and open ones, so each
- * block is parsed and drawn once. A block settles once it ends in a blank line and two blocks follow
- * it: until then, more text can still make it part of a list or a table. Only the open blocks are
- * read again as text arrives; an open block that didn't change is the same object as before.
+ * Splits streaming text into `settled` and `open` blocks. A block settles once it ends in a blank
+ * line and two blocks follow it. Until then, new text can make it part of a list or table. Ending a
+ * stream doesn't force blocks to settle. If the stream resumes, the parser revisits open blocks.
  *
- * An element that `allowedTags` draws and an HTML block opens (`<details>`, a blank line, then Markdown)
- * is one block with what it holds, up to the HTML block that closes it; until then, it's open and
- * holds the rest of the text.
+ * An allowed HTML element that spans blocks, such as `<details>` followed by a blank line and
+ * Markdown, stays open until its closing tag. The parser groups complete Markdown blocks inside it
+ * into parts, except for blocks inside tables or those that open or close elements. Long lists and
+ * tables also use parts of about 1,000 characters. `parseBlock` reuses complete parts as the last
+ * part grows.
  *
- * The last open list or table is read in parts of about a thousand characters of complete items or
- * rows, and so are the complete blocks of an element that holds the rest of the text, but those
- * that open or close an element or a table holds: as text arrives, only its last part is read
- * again, and `parseBlock` parses each complete part once.
- *
- * The end of a text settles nothing: should the text go on after all, its open blocks are read
- * again with what follows.
- *
- * Each block is parsed alone, with the link reference definitions (`[d]: https://…`) of the whole
- * text, settled blocks and open ones, as its `definitions`: a reference link (`[docs][d]`) finds
- * its definition anywhere in the text. A block that shows otherwise once a definition it looks up
- * arrives or changes is made anew, a settled one too, with the same source and place: only it
- * parses again.
+ * Link references can resolve anywhere in the document. When a definition arrives or changes, only
+ * blocks whose output changes get new identities, including settled blocks. Their source and
+ * position stay the same.
  */
 export class MarkdownBlocks {
   readonly #allowedTags: AllowedTags | undefined;
@@ -893,7 +877,9 @@ export class MarkdownBlocks {
     );
   }
 
-  /** Another `MarkdownBlocks` where this one is, which goes on without changing this one. */
+  /**
+   * Returns an independent copy at the current update. Updating it leaves the original unchanged.
+   */
   fork(): MarkdownBlocks {
     const fork = new MarkdownBlocks({allowedTags: this.#allowedTags});
     fork.#text = this.#text;
@@ -907,8 +893,8 @@ export class MarkdownBlocks {
   }
 
   /**
-   * `written`'s blocks, `written` being the last update's text and what arrived since. A text that
-   * doesn't continue the last one starts over.
+   * Pass the full text so far, not just the new chunk. Parsing restarts if `written` doesn't start
+   * with the previous text.
    */
   update(
     written: string,

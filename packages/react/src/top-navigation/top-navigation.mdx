@@ -4,7 +4,7 @@ category: navigation
 
 # Top navigation
 
-The header bar of a site or app, with regions for identity, navigation, and actions. Arrange the regions with your own CSS, starting from the layouts on its page.
+Use a header bar for site identity, navigation links, and actions. For links with submenus, put a [Navigation menu](/components/navigation-menu/) inside the bar.
 
 <Demo example="./examples/demo.tsx" />
 
@@ -26,15 +26,19 @@ import {TopNavigation} from '@earendil-works/elanor-react';
 </TopNavigation.Root>;
 ```
 
-Root renders a `header`. The regions render `div`s. Put links inside a `nav` with an `aria-label`, or use [Navigation menu](/components/navigation-menu/) for submenus.
+Root renders a `header`. In a [Layout](/components/layout/), use `<Layout.Header render={<TopNavigation.Root />}>` to avoid nested headers. The regions render `div` elements. Put links inside a `nav` with an `aria-label`.
 
-`Link` renders an `a` in `semantic.color.text.secondary`, `semantic.color.text.primary` on hover. `active` marks the current page or section with `aria-current="page"` in primary text. It passes its props and ref through, so a router can wrap it. `ActionButton` is an icon button for the bar's actions, such as search or a theme switch, styled like the menu's trigger: `semantic.dimension.size.large` square, its icon `semantic.dimension.size.icon`. It renders a `button`. Name it with `aria-label`. In a [Layout](/components/layout/), merge Root into the header with `<Layout.Header render={<TopNavigation.Root />}>`.
+`Link` renders an `a` in `semantic.color.text.secondary`. Hover and the current page use `semantic.color.text.primary`. Set `active` to mark the current page or section with `aria-current="page"`. `Link` forwards props and the ref, so your router can wrap it. Omit `active` if your router sets `aria-current="page"`.
+
+Use `ActionButton` for an icon action such as search or a theme switch. It renders a `button`. Name it with `aria-label`. Like the menu trigger, the button is `semantic.dimension.size.large` square and the icon uses `semantic.dimension.size.icon`.
 
 By default, the regions share one row, with free space between them, and wrap when space runs out. The navigation sits centered only when identity and actions have the same width. In the preceding demo, it sits left of center.
 
 ## Height
 
-Root is `semantic.dimension.size.topNavigation` (64px) tall and centers its content, so the bar needs no block padding. With `box-sizing: border-box`, a bottom border you add counts toward the 64px. The height stays fixed so that offsets below the bar can come from the same token: a sticky header and the page's scroll padding, so anchor jumps and focused elements stay clear of it. The token is in rem, so the bar grows with a person's font size.
+Root centers its content at a fixed height of `semantic.dimension.size.topNavigation` (64px). It needs no block padding. With `box-sizing: border-box`, any bottom border counts toward the 64px. The token uses rem, so the bar grows with a person's font size.
+
+For a sticky header, use the same token for the page's scroll padding. This keeps anchor targets and focused elements clear of the header.
 
 Keep the bar to one row: on narrow screens, move links into a [Drawer](/components/drawer/) or a menu, as in [Responsive navigation](#responsive-navigation). Layouts that need more rows, like the stacked and centered recipes below, set `block-size: auto`. Derive offsets for such headers from their measured height instead of the token.
 
@@ -67,7 +71,9 @@ Identity and actions on one row, navigation on the row below.
 
 ## Menu
 
-For narrow screens, `Menu` collapses the navigation into a menu below the bar. `MenuTrigger` shows the menu icon, and the close icon while the menu is open. `MenuPopup` fills the window below `semantic.dimension.size.topNavigation`. It uses Base UI's Dialog without modality: Escape, the trigger, and choosing a link close it, and the bar's other controls, such as a theme switcher, stay usable and leave it open. A link clicked with a modifier key, such as to open a new tab, leaves it open too. Put the panels in a `nav` named like the navigation it replaces.
+For narrow screens, use `Menu` to show links below the bar. Switch between the menu and the wide navigation with CSS at your breakpoint. Render both from the same data. Give `MenuTrigger` and `MenuPopup` an `aria-label` each. Put the panels in a `nav` with the same name as the wide navigation.
+
+`MenuTrigger` switches between menu and close icons. `MenuPopup` fills the window below `semantic.dimension.size.topNavigation`. It uses a nonmodal Base UI Dialog. Press Escape, press the trigger again, or follow a link to close it. A click with a modifier key leaves it open. Other controls in the bar, such as a theme switcher, stay usable without closing the menu.
 
 <Demo example="./examples/menu.tsx" />
 
@@ -103,9 +109,13 @@ For narrow screens, `Menu` collapses the navigation into a menu below the bar. `
 </TopNavigation.Menu>
 ```
 
-Panels hold the menu's levels. Each opening starts at `defaultPanel`. A `MenuPanelTrigger` slides to a nested panel, which starts with a back button and takes focus there. Panels slide with `semantic.transition.movement.disclosure`, instantly when a person prefers reduced motion. One level of nesting. Within a panel, `MenuCollapsible` sections open in place, like [Side navigation](/components/side-navigation/)'s, and `MenuGroup` gathers lists under a `MenuGroupLabel`, which names the group for assistive technology. Groups are optional, but every group needs a label.
+Give each `MenuPanel` a unique `panel` name. Set `defaultPanel` on `Menu` to the name of the panel to show on each opening.
 
-Items have their own menu styles, not shared with Side navigation. `active` marks the current page with `aria-current="page"`, or the panel trigger that contains it with `aria-current="true"`. The menu marks a section that contains the current page too. Render the menu and the wide navigation from the same data, and switch between them with your CSS at your breakpoint.
+For one level of nesting, set `panel` on `MenuPanelTrigger` to the nested panel's name. Give the nested panel a `parent` and `backLabel`. Opening it moves focus to the back button. Going back returns focus to the trigger. Panels slide with `semantic.transition.movement.disclosure` or switch instantly when a person prefers reduced motion.
+
+For sections that open in place, use `MenuCollapsible`, as in [Side navigation](/components/side-navigation/#sections). To group lists, wrap them in `MenuGroup`. Include exactly one `MenuGroupLabel` per group to name it for assistive technology.
+
+Menu items have their own styles, separate from Side navigation. Set `active` on `MenuLink` for the current page (`aria-current="page"`) and on its `MenuPanelTrigger` for the current section (`aria-current="true"`). The menu also marks the collapsible section that contains the current page.
 
 `MenuLink` renders an `a` and passes its props and ref through, so a router can wrap it. A router link that sets `aria-current="page"` on the active link, like TanStack Router's, marks the current page without `active`:
 
@@ -152,7 +162,7 @@ import {createCollapsible, createTopNavigationMenu, enhance} from '@earendil-wor
 enhance({'top-navigation-menu': createTopNavigationMenu, collapsible: createCollapsible});
 ```
 
-The popup is a native popover. The behavior opens and closes it like the React menu: Escape and choosing a link close it, presses outside leave it open, panels slide with the same focus moves, and each opening starts at `defaultPanel`. Without the behavior, the trigger still opens and closes it.
+`StaticMenuPopup` uses a native popover. Without the behavior, the trigger still opens and closes it. With `createTopNavigationMenu`, pressing Escape or following a link closes the menu. Presses outside leave it open. Panels slide and move focus as in the React menu. Each opening starts at `defaultPanel`.
 
 ## Responsive navigation
 

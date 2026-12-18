@@ -2,28 +2,24 @@ import {kept, type EngineOptions} from './kept.ts';
 import type {TrustedTypesOptions, TrustedTypesPolicy} from './trusted-types.ts';
 
 /**
- * Where a diagram goes: `maxWidth`, the width of its column in CSS pixels, which the drawing should
- * fit, such as by laying it out another way; none where it isn't known, as on a server.
+ * The available column width in CSS pixels. Omit `maxWidth` for the natural size, including when
+ * the width is unknown on the server.
  */
 export interface DiagramFit {
   readonly maxWidth?: number | undefined;
 }
 
 /**
- * Draws a Mermaid diagram's source as SVG markup to fit `fit`, or resolves to `null` when it
- * can't: at its own size without a width, as `Diagram` draws it first, and fitted to a width it
- * gives only when the column is narrower than that. The width comes in whole pixels.
+ * Return Mermaid source as SVG or `null` if you can't render it. Draw at natural size first. If the
+ * column is narrower, `Diagram` requests a new drawing with `maxWidth` in whole CSS pixels.
  */
 export type DiagramDrawer = (source: string, fit: DiagramFit) => Promise<string | null>;
 
-/** Draws diagrams: `Diagram` takes one. Make it with `diagramEngine`. */
+/** SVG renderer for `Diagram`. Create one with `diagramEngine`. */
 export interface DiagramEngine {
-  /**
-   * The diagram's SVG to fit `fit`, or `null` for a source it can't draw: the one kept, or a new
-   * drawing.
-   */
+  /** Returns cached or new SVG for the requested size, or `null` for unsupported source. */
   readonly draw: (source: string, fit?: DiagramFit) => Promise<string | null>;
-  /** The diagram's SVG drawn before, `null` for a source it couldn't draw, `undefined` if not yet. */
+  /** Returns cached SVG, `null` for unsupported source, or `undefined` before a result exists. */
   readonly peek: (source: string, fit?: DiagramFit) => string | null | undefined;
   /** Makes a drawing, once `Diagram` has checked it, insertable on a page with Trusted Types. */
   readonly trustedTypesPolicy?: TrustedTypesPolicy | undefined;
@@ -42,9 +38,8 @@ function wholeFit(fit: DiagramFit | undefined): DiagramFit {
 }
 
 /**
- * A diagram engine that draws with `draw` and keeps its drawings, so a diagram drawn before shows
- * at once, also on mount. Each engine keeps its own: make one for each app, or each request on a
- * server.
+ * Caches SVG by source and width so previous drawings appear immediately on mount. Create one
+ * engine per app or per server request.
  */
 export function diagramEngine(draw: DiagramDrawer, options?: DiagramEngineOptions): DiagramEngine {
   const drawings = kept<string>(options, keptDrawings);

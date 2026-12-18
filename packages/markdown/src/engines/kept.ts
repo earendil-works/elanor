@@ -1,7 +1,7 @@
 export interface EngineOptions {
   /**
-   * How many results the engine keeps, the least recently used dropped first: by default 256 for a
-   * diagram engine, and 64 for a highlighter engine, whose results weigh more. `0` keeps none.
+   * Maximum cached results. Defaults to 256 drawings or 64 highlighted blocks. The engine discards
+   * the least recently used entry first. Set `0` to disable caching.
    */
   readonly size?: number | undefined;
 }

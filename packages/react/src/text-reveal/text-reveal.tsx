@@ -12,35 +12,26 @@ export type {TextRevealFrom} from './revealer.ts';
 
 export interface TextRevealRootProps extends useRender.ComponentProps<'div'> {
   /**
-   * Whether all of the text arrived. Once it has, the reveal ends when the last letter shows,
-   * and `TextReveal.useRevealing` turns `false`.
+   * Set to `true` when the stream ends. The reveal finishes after the last letter appears.
    */
   readonly complete: boolean;
   /**
-   * Where the reveal starts. With `now`, the text there when the Root mounts shows at once and
-   * only what arrives after it comes in, so a conversation opened again shows as it was. With
-   * `start`, all of it comes in. Read once, when the reveal starts: a handle whose reveal started
-   * goes on where it was.
+   * `now` animates only text that arrives after mount. `start` animates all the text.
+   * A handle with saved progress resumes at that position regardless of `from`.
    * @default 'now'
    */
   readonly from?: TextRevealFrom | undefined;
   /**
-   * Keeps the reveal's state outside the Root, from `TextReveal.createHandle()`, so a Root
-   * mounted again, such as a row scrolled back into view, goes on where it was. Without one, the
-   * reveal starts again with each mount.
+   * Pass a handle from `TextReveal.createHandle()` to resume after a remount.
+   * Without one, each mount starts a new reveal.
    */
   readonly handle?: TextRevealHandle | undefined;
 }
 
 /**
- * Brings in text as it arrives, such as an agent's answer as it streams: letter by letter at an
- * even pace, each letter fading in, however the stream delivers it. Renders a `div` with
- * `data-revealing` while it reveals.
- *
- * Render the text inside it as it arrives. React renders it only when text arrives: the reveal
- * paints over what React rendered, with the CSS Custom Highlight API, and never renders. It reads
- * the reveal contract from the markup: `data-reveal="whole"`, `"with-next"` and `"hold"`, and
- * `data-state` on drawings.
+ * Fades in streaming text letter by letter with the CSS Custom Highlight API. Append text as
+ * it arrives. Renders a `div` with `data-revealing` during the reveal. For custom markup, use
+ * `data-reveal="whole"`, `"with-next"`, or `"hold"` and `data-state` for loading content.
  */
 export function TextRevealRoot({
   ref = null,
@@ -87,9 +78,8 @@ export function TextRevealRoot({
 }
 
 /**
- * Whether `handle`'s text is still coming in, for what follows the text, such as an answer's
- * footer that waits for its last letter: `true` until its reveal ends, also while no Root shows
- * it, and in HTML rendered on the server.
+ * Returns `true` until the stream ends and the last letter appears, even across unmounts.
+ * With `revealed: true`, returns `false` from the first render, including on the server.
  */
 export function useRevealing(handle: TextRevealHandle): boolean {
   const state = stateOf(handle);

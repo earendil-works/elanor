@@ -6,16 +6,15 @@ export interface ImageViewerItem {
   readonly srcSet?: string | undefined;
   /** As the `img` attribute. */
   readonly sizes?: string | undefined;
-  /** What it shows, or an empty string when nobody described it. */
+  /** Describe the picture. An empty string falls back to the position for the dialog name. */
   readonly alt: string;
-  /** Its width in px. Lays it out before it loads, and caps its unzoomed size. */
+  /** Original width in pixels. The viewer uses both dimensions before the picture loads. */
   readonly width: number;
-  /** Its height in px. */
+  /** Original height in pixels. */
   readonly height: number;
   /**
-   * The filename `Download` saves it as, such as `ridge.jpg`. Defaults to the end of an `http`
-   * or `https` `src`'s path, else `image`. Download gives it the extension of the file's type
-   * where it has another or none.
+   * Download filename. Defaults to the last part of the HTTP or HTTPS path, otherwise `image`.
+   * `Download` corrects missing or mismatched extensions.
    */
   readonly filename?: string | undefined;
   /** The text it's drawn from, such as a diagram's Mermaid code: for CopySource and Download. */
@@ -38,10 +37,9 @@ export interface ImageViewerPayload<Item extends ImageViewerItem = ImageViewerIt
 /** Connects Triggers and your code to one `ImageViewer.Root`. From `ImageViewer.createHandle()`. */
 export interface ImageViewerHandle<Item extends ImageViewerItem = ImageViewerItem> {
   /**
-   * Opens the viewer on `payload.index`, clamped to the pictures; does nothing with no pictures
-   * or no mounted Root. `origin` is the element that opened it: the picture grows from it if
-   * it's on screen, whatever it shows, and focus returns to it unless the current picture's
-   * Trigger is in the page.
+   * Opens at `payload.index`, clamped to the available pictures. Requires a mounted `Root` and
+   * at least one picture. Pass the opener as `origin` for the opening animation and as a
+   * fallback focus target if the current thumbnail disappears.
    */
   readonly open: (payload: ImageViewerPayload<Item>, origin?: Element | null) => void;
   /** Closes the viewer. */
@@ -92,8 +90,8 @@ export function connect(handle: ImageViewerHandle<never>, root: RootLink): () =>
 }
 
 /**
- * A handle for one `ImageViewer.Root` and any number of Triggers, such as one per conversation.
- * Triggers subscribe to nothing, so opening re-renders only the viewer.
+ * Connects one `ImageViewer.Root` to any number of triggers. Triggers do not subscribe to
+ * viewer state, so opening the viewer does not re-render the thumbnails.
  */
 export function createHandle<
   Item extends ImageViewerItem = ImageViewerItem,

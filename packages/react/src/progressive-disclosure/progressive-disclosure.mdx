@@ -4,7 +4,7 @@ category: overlays
 
 # Progressive disclosure
 
-A button that shows and hides a panel of secondary content, such as advanced options. Keeps the default view short.
+Use ProgressiveDisclosure to show and hide secondary content, such as advanced options. For an unstyled trigger and panel, use [Collapsible](/components/collapsible/).
 
 <Demo example="./examples/demo.tsx" />
 
@@ -19,10 +19,10 @@ import {ProgressiveDisclosure} from '@earendil-works/elanor-react';
 </ProgressiveDisclosure.Root>;
 ```
 
-`defaultOpen` starts the panel open. `open` and `onOpenChange` control it.
+The panel starts closed. Set `defaultOpen` on `ProgressiveDisclosure.Root` to start open. To control the panel, pass `open` and `onOpenChange` to `Root`.
 
 ## Keep content mounted
 
-A closed panel unmounts its content, so the panel loses unsaved input. `keepMounted` keeps it: edit the field, close the panel, and reopen it.
+Closing the panel unmounts its content by default. To preserve unsaved input, set `keepMounted` on `ProgressiveDisclosure.Panel`. Edit the field, close the panel, and reopen it.
 
 <Demo example="./examples/keep-mounted.tsx" />

@@ -126,9 +126,8 @@ export type SearchAndFilterBarFiltersLayout = 'content' | 'tracks';
 export interface SearchAndFilterBarFiltersProps extends HTMLAttributes<HTMLDivElement> {
   readonly ref?: Ref<HTMLDivElement> | undefined;
   /**
-   * `content` sizes each filter to its content, up to half the filters' width. `tracks` gives
-   * up to eight filters one width, at least 11.75rem, at the bar's end: one row, then two rows,
-   * then the filters drawer.
+   * `content` sizes each filter to its content and wraps filters onto new rows.
+   * `tracks` gives up to eight filters equal widths and uses at most two rows.
    */
   readonly layout?: SearchAndFilterBarFiltersLayout;
 }
@@ -211,9 +210,8 @@ export interface SearchAndFilterBarFiltersTriggerProps extends ButtonHTMLAttribu
 }
 
 /**
- * Opens the filters drawer. Bars narrower than 24rem with a FiltersTrigger show it in place of the
- * inline filters. Outside a bar, it opens the drawer of the Drawer.Root around it, such as a page's
- * own filters drawer.
+ * Replaces inline filters on narrow bars. Use with `FiltersDrawer` inside a bar.
+ * Outside a bar, opens the surrounding `Drawer.Root`.
  */
 export function SearchAndFilterBarFiltersTrigger({
   ref,

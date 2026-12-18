@@ -11,8 +11,8 @@ export interface ImageProps extends ImgHTMLAttributes<HTMLImageElement> {
 }
 
 /**
- * A centered image that scales down to fit its container and keeps its aspect ratio. It decodes
- * off the main thread unless `decoding` says otherwise.
+ * A centered image that scales down to fit its container and keeps its aspect ratio. Defaults to
+ * `decoding="async"`.
  */
 export function Image({ref, alt, className, decoding = 'async', ...props}: ImageProps) {
   return (

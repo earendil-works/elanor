@@ -4,16 +4,16 @@ category: feedback
 
 # Announce
 
-Reads a short message, such as "Draft saved", to screen readers without moving focus. Use it for changes shown only by an icon or color, or not shown, and for text updated in place.
+Announces a status to screen readers without moving focus. Use `announce` for text that changes in place, changes that only an icon or color signals, or updates with no visible feedback.
 
 <Demo example="./examples/demo.tsx" />
 
-Text that appears with the focus, such as a dialog's content, needs no announcing.
+Skip the announcement when focus moves to the new content, such as a dialog.
 
 ## Usage
 
 ```tsx
-import {announce} from '@earendil-works/elanor-react';
+import {announce, Button} from '@earendil-works/elanor-react';
 
 <Button onClick={(event) => announce('Draft saved.', event.currentTarget)}>Save draft</Button>;
 ```
@@ -22,7 +22,9 @@ import {announce} from '@earendil-works/elanor-react';
 announce(message: string, from: Element, priority?: 'polite' | 'assertive'): void
 ```
 
-`from` is the element the message is about, such as the pressed button, or `document.body`. Call it from event handlers or effects, not during render. Screen readers read the message about 200ms later. A newer call replaces one still waiting, so screen readers read a count that changes on each keystroke only once. In tests, advance timers. The text clears after five seconds.
+Call `announce` from an event handler or effect, not during render. Pass the element that triggered the change as `from`, such as the button in the example. For a page-wide update, pass `document.body`.
+
+`announce` waits 200ms before it updates the live region. A new call in the same region at the same priority replaces a pending message. For example, a count that changes on each keystroke waits for a pause in typing. The region clears after five seconds. In tests, advance timers.
 
 ## Priority
 

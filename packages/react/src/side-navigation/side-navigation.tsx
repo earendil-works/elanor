@@ -28,7 +28,7 @@ export interface SideNavigationRootProps extends HTMLAttributes<HTMLElement> {
   readonly ref?: Ref<HTMLElement> | undefined;
   /**
    * `compact` shows only each link's icon or `compactContent`, with the label in a tooltip.
-   * Every link then needs one of them.
+   * Give every link `iconStart`, `iconEnd`, or `compactContent` and text or an `aria-label`.
    */
   readonly variant?: SideNavigationVariant;
 }
@@ -112,6 +112,10 @@ export interface SideNavigationLinkProps extends AnchorHTMLAttributes<HTMLAnchor
   readonly compactContent?: ReactNode;
 }
 
+/**
+ * Limits the label to two lines by default. If the content handles its own truncation,
+ * set `--side-navigation-label-clamp: none` on the link.
+ */
 export function SideNavigationLink({
   ref,
   active = false,

@@ -48,12 +48,12 @@ export function markdownLinks(markdown: string): string {
     .replace(/\]\(\/application-setup\/(#[\w-]+)?\)/g, '](/application-setup.md$1)');
 }
 
-/** Markdown comes from a package of its own. */
-const packageOf = (entry: Entry) =>
-  entry.filePath?.includes('packages/markdown/') ? 'elanor-markdown' : 'elanor-react';
+/** The React renderer for Markdown has its own import path. */
+const importPathOf = (entry: Entry) =>
+  entry.filePath?.includes('packages/markdown/') ? 'elanor-markdown/react' : 'elanor-react';
 
 const preamble = (entry: Entry) =>
-  `> From \`@earendil-works/${packageOf(entry)}\`. Set up first: [Application setup](/application-setup.md). Index and rules: [llms.txt](/llms.txt).`;
+  `> Import from \`@earendil-works/${importPathOf(entry)}\`. [Application setup](/application-setup.md) · [Component index](/llms.txt).`;
 
 export function componentMarkdown(entry: Entry): string {
   const body = withoutLintComments(entry.body ?? '');

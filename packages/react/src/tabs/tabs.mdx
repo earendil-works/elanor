@@ -4,7 +4,7 @@ category: navigation
 
 # Tabs
 
-Switches between panels of related content in one place, such as the sections of a record, showing one panel at a time. To switch a setting instead of content, use [Segmented control](/components/segmented-control/).
+Show one panel of related content at a time, such as a section of a record. To switch a setting instead, use [Segmented control](/components/segmented-control/).
 
 <Demo example="./examples/demo.tsx" />
 
@@ -22,7 +22,9 @@ import {Tabs} from '@earendil-works/elanor-react';
 </Tabs.Root>;
 ```
 
-Each Tab's `value` matches a Panel. Name the List with `aria-label`. Arrow keys move between tabs. `Tabs.Indicator` underlines the active tab.
+Match each `Tabs.Tab` to a `Tabs.Panel` by `value`. Set `defaultValue` on `Tabs.Root` for the initial tab, or control it with `value` and `onValueChange`.
+
+Name `Tabs.List` with `aria-label`. Tabs supports only horizontal lists. Arrow keys move between tabs. `Tabs.Indicator` underlines the active tab.
 
 ## Links
 

@@ -24,10 +24,7 @@ import {
 import {known, lexBlocks} from './lexer.ts';
 import {displayFormulaLength, inlineFormulaLength} from './math.ts';
 
-/**
- * `text`: the open rest of a text being written as it shows now. `held`: the end of the source held
- * back until more arrives.
- */
+/** The Markdown to display now in `text` and the incomplete source suffix in `held`. */
 export interface RepairedEnd {
   readonly text: string;
   readonly held: string;
@@ -777,16 +774,16 @@ function rawHtmlAt(source: string, index: number, end: number): RawHtml {
 const maxPasses = 4;
 
 /**
- * The block where a text being written grows (the last of `MarkdownBlocks`' `open`), repaired so
- * its syntax never shows. Held back: half a link or file chip (`[text](…`), a mention or file
- * reference being typed (`@devb`), a table's header until the row of dashes below it is complete
- * and each row until its line is, a fence until code comes after its opening line, a closing fence
- * half typed, a formula opening without its closing delimiter (`$$`, `\(`, `\[`, `$` before a
- * backslash or a letter), an open ```mermaid or ```math block, an unfinished tag (`<kb`), a line of
- * only block markers (`- `, `> `), a link reference definition until its line ends, and a line under
- * text that may become a setext underline. Closed: code, emphasis and strikethrough opened in the
- * block, emphasis in the list item, being written, and the tags `allowedTags` draws; one opened right at
- * the end is held instead.
+ * Repairs the growing block for display. Closes unfinished code spans, emphasis, strikethrough, and
+ * allowed tags. For lists, repairs emphasis in the current item. Holds back openers at the very
+ * end.
+ *
+ * The `held` suffix can include an incomplete link or file chip, a mention or file reference, a
+ * table header without its delimiter row, an unfinished row, a fence before its code, a partial
+ * closing fence, an unfinished formula, an open `mermaid` or `math` block, or an unfinished tag.
+ * Formula openers include `$$`, `\\(`, `\\[`, and `$` before a letter or backslash. It also delays
+ * lines containing only block markers, incomplete reference definitions, and potential setext
+ * heading underlines.
  */
 export function repairOpenEnd(source: string, allowedTags?: AllowedTags): RepairedEnd {
   const rules = htmlRules(allowedTags);

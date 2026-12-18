@@ -18,8 +18,8 @@ export interface MarkdownBlocksContextValue {
 }
 
 /**
- * The reader's ticks of a text's task items, by the task's `index`. A task item not in `ticked`
- * shows as written. Ticks don't change the text: copied or quoted, it stays as written.
+ * Map each task's zero-based `index` to its checked state. Tasks missing from `ticked` use their
+ * original state. Changes don't affect copied or quoted source.
  */
 export interface MarkdownTasks {
   readonly ticked: ReadonlyMap<number, boolean>;
@@ -34,13 +34,13 @@ export interface MarkdownPictures {
   readonly open: (item: HTMLElement) => void;
 }
 
-/** The engines `CodeBlock`, `Formula` and `Diagram` draw with when they're given none. */
+/** Default engines for `CodeBlock`, `Formula`, and `Diagram`. */
 export interface MarkdownEngines {
-  /** Draws formulas, such as `katexMath`: `Formula`'s `engine`. */
+  /** Default `Formula` engine, such as `katexMath`. */
   readonly math?: MathEngine | undefined;
-  /** Draws diagrams, such as `peleDiagrams`: `Diagram`'s `engine`. */
+  /** Default `Diagram` engine, such as `peleDiagrams`. */
   readonly diagram?: DiagramEngine | undefined;
-  /** Colors code, such as `highlighterEngine`: `CodeBlock`'s `highlighter`. */
+  /** Default `CodeBlock` highlighter. Create one with `highlighterEngine`. */
   readonly highlighter?: HighlighterEngine<HighlightedLines> | undefined;
 }
 

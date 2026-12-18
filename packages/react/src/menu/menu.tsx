@@ -122,7 +122,7 @@ export function MenuGroupLabel({ref, className, ...props}: MenuGroupLabelProps) 
 }
 
 export interface MenuSeparatorProps extends Omit<SeparatorProps, 'orientation'> {
-  /** Only horizontal is supported. */
+  /** Menu separators are always horizontal. */
   readonly orientation?: 'horizontal';
 }
 

@@ -25,13 +25,23 @@ import {SideNavigation} from '@earendil-works/elanor-react';
 </SideNavigation.Root>;
 ```
 
-Root renders a `nav`. `active` marks the current page with `aria-current="page"`. `Link` passes its props and ref through, so a router can wrap it. A router link that sets `aria-current="page"` on the active link, like TanStack Router's, marks the current page without `active`. The current page gets the active fill and `semantic.color.text.primary` at `semantic.fontWeight.ui.selected`. Other links are `semantic.color.text.secondary`. Groups are optional.
+Root renders a `nav`. Give it an `aria-label` that distinguishes it from other navigation on the page. Groups are optional.
 
-Long labels wrap to two lines, then truncate. If the content of a `Link` handles its own truncation, set `--side-navigation-label-clamp: none` on the link. Otherwise Safari can cut off a single line of text without showing its ellipsis.
+Set `active` on the current page's `Link` to add `aria-current="page"`. `Link` forwards props and the ref, so your router can wrap it. Omit `active` if your router already sets `aria-current="page"`, as TanStack Router does.
+
+The current page gets the active fill and `semantic.color.text.primary` at `semantic.fontWeight.ui.selected`. Other links use `semantic.color.text.secondary`.
+
+## Long labels
+
+By default, `SideNavigation.Link` wraps its label to two lines, then truncates it.
+
+If the link's content handles its own truncation, set `--side-navigation-label-clamp: none` on `SideNavigation.Link` instead of targeting the internal label. Otherwise, Safari can cut off a single-line title without showing its ellipsis.
 
 ## Sections
 
-`Collapsible` holds a section that opens and closes, with a `CollapsibleTrigger` as its title and a `CollapsiblePanel` holding a `List` of links. It uses Base UI's [Collapsible](https://base-ui.com/react/components/collapsible), like [Progressive disclosure](/components/progressive-disclosure/). Pass `defaultOpen` to the section that contains the current page, or control it with `open` and `onOpenChange`. Its title gets the same marking as the current page. Nested links indent their text by `semantic.dimension.space.padding.xLarge`.
+Inside an `Item`, put a `CollapsibleTrigger` and a `CollapsiblePanel` in `Collapsible`. Use the section title as the trigger text and put a `List` of links in the panel. Like [Progressive disclosure](/components/progressive-disclosure/), this uses Base UI's [Collapsible](https://base-ui.com/react/components/collapsible).
+
+Pass `defaultOpen` to the section that contains the current page, or control it with `open` and `onOpenChange`. Its title gets the same marking as the current page. Nested links indent their text by `semantic.dimension.space.padding.xLarge`.
 
 The panel grows and shrinks to its measured height with `semantic.transition.movement.disclosure`, the same in every browser, and changes instantly when a person prefers reduced motion. Closed panels stay in the document (`keepMounted`), so their links are part of the page's HTML.
 
@@ -78,4 +88,8 @@ import {createCollapsible, createSideNavigation, enhance} from '@earendil-works/
 enhance({'side-navigation': createSideNavigation, collapsible: createCollapsible});
 ```
 
-Sections open and close like [Collapsible](/components/collapsible/)'s static parts. With `persist` on the root, the navigation keeps its scroll position and the states of sections with a `persist` name across pages, in session storage. A section with the current page stays open, and the navigation remembers sections that the browser's find in page opened. With a client-side router that replaces the navigation, call the behaviors' `destroy()` before the swap, so they save the scroll position, and `enhance` again after it. Where the browser blocks session storage, as with cookies blocked, or it is full, the navigation reports the error and works without keeping its state. The current page's link scrolls into view when it's out of view.
+Sections open and close like the [static Collapsible parts](/components/collapsible/#static-pages). Set `defaultOpen` on the section with the current page. The behavior won't override it with a saved closed state. If the current link falls outside the scrolling container, the behavior scrolls it into view.
+
+Set `persist` on `StaticRoot` to save the scroll position across pages in session storage. Give each `StaticCollapsible` a unique `persist` name to save its open state too. This includes sections that the browser opens for find in page. If the browser blocks session storage or storage fills up, the behavior reports the error and navigation still works without saved state.
+
+If your router replaces the navigation, call `destroy()` on each behavior before the swap to save the scroll position. Call `enhance` again afterward.

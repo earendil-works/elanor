@@ -4,7 +4,7 @@ category: search
 
 # Search
 
-A text input for search queries, with a search icon. Use it to filter a list or start a search.
+Use this input with a search icon to filter a list or start a search. For results in a modal, use [Search dialog](/components/search-dialog/).
 
 <Demo example="./examples/demo.tsx" />
 
@@ -16,11 +16,13 @@ import {Search} from '@earendil-works/elanor-react';
 <Search aria-label="Search projects" placeholder="Search projects" />;
 ```
 
+Search defaults to `type="search"`. It doesn't filter your data. Use `value` and `onValueChange` to track the query and filter the list yourself.
+
 The placeholder isn't a label. Name the input with `aria-label` or a visible [Field](/components/field/) label. `className` styles the input and `rootClassName` the wrapper.
 
 ## Density
 
-Use `compact` beside compact controls, such as Dropdown filters in a [search and filter bar](/components/search-and-filter-bar/). The target keeps the default height, as on compact Dropdown triggers.
+Use `density="compact"` beside compact controls, such as Dropdown filters in a [search and filter bar](/components/search-and-filter-bar/). The target keeps the default height, as on compact Dropdown triggers.
 
 <Demo example="./examples/density.tsx" />
 

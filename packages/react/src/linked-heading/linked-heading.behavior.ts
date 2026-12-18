@@ -1,8 +1,8 @@
 import type {Behavior} from '../utils/enhance.ts';
 
 /**
- * Moves the page to a server-rendered `LinkedHeading`'s heading when its button copies the link,
- * as the React component does. The copying is `createCopyButton`'s.
+ * Updates the URL hash on a static `LinkedHeading` button click. The wrapper must contain
+ * a heading with an ID and a button. Register `createCopyButton` too to copy the URL.
  */
 export function createLinkedHeading(root: HTMLElement): Behavior {
   const heading = root.querySelector('[id]');

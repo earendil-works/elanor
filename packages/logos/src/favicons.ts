@@ -31,7 +31,7 @@ export async function packageVersion(): Promise<string> {
   return version;
 }
 
-/** The `<head>` tags for a favicon set. */
+/** Builds `<link>` tags for the supplied filenames, with `?v=<version>` on each URL. */
 export function faviconTags(
   files: FaviconFiles,
   version: string,
@@ -76,14 +76,14 @@ function faviconFiles(favicons: Record<string, string>): FaviconFiles {
   };
 }
 
-/** The `<head>` tags for a brand's favicons, served from `base`. */
+/** Returns `<link>` tags for the brand's favicons under `base`. Use `copyFavicons` to copy the files. */
 export async function faviconHead(brand: string, options: FaviconOptions = {}): Promise<string> {
   return faviconTags(faviconFiles(await brandFavicons(brand)), await packageVersion(), options);
 }
 
 /**
- * Copies every favicon file a site serves for a brand into a directory, such as the site's public folder.
- * Returns the copied file names.
+ * Copies the brand's favicon files into `directory`, creating it if needed.
+ * Overwrites matching files and returns the copied filenames, without directory paths.
  */
 export async function copyFavicons(brand: string, directory: string): Promise<string[]> {
   const favicons = await brandFavicons(brand);

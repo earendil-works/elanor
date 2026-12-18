@@ -49,10 +49,8 @@ interface ActiveEntry {
 }
 
 /**
- * A bar that marks the active entry and moves to the next one when `active` changes, like Tabs'
- * indicator. It measures the active link and sets `--active-entry-top` and
- * `--active-entry-height`; it stays hidden until it has measured, and the active entry draws its
- * own bar until then. Place it in Root, after the `List`.
+ * Place after `List` in Root. The bar moves when `active` changes. It measures the active link
+ * and sets `--active-entry-top` and `--active-entry-height`. The link draws its own bar until then.
  */
 export function TableOfContentsIndicator({ref, render, ...props}: TableOfContentsIndicatorProps) {
   const elementRef = useRef<HTMLSpanElement>(null);

@@ -11,12 +11,13 @@ const inputTypes = ['text', 'search'] as const;
 export type SearchDensity = 'compact' | 'default';
 
 export interface SearchProps extends Omit<BaseInput.Props, 'type'> {
+  /** Native input type. Defaults to `search`. */
   readonly type?: (typeof inputTypes)[number];
   /** Decorative icon before the input. Defaults to a search icon. */
   readonly icon?: ReactNode;
   /** Content after the input, such as a clear button. */
   readonly endAdornment?: ReactNode;
-  /** Class name for the outer wrapper; `className` styles the input. */
+  /** Styles the wrapper. `className` styles the input. */
   readonly rootClassName?: string;
   /** `compact` removes block padding but keeps the default target height. */
   readonly density?: SearchDensity;

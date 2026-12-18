@@ -46,8 +46,8 @@ export interface DropdownRootProps<
   Multiple extends boolean | undefined = false,
 > extends Omit<BaseSelect.Root.Props<Value, Multiple>, 'onValueChange'> {
   /**
-   * Called when the value changes. When Clear clears it, the value is `clearValue` and the
-   * reason is `clear-press`.
+   * Receives the new selection and event details. `Clear` passes `clearValue` with the
+   * reason `clear-press`.
    */
   readonly onValueChange?:
     | ((
@@ -56,8 +56,8 @@ export interface DropdownRootProps<
       ) => void)
     | undefined;
   /**
-   * The value Clear sets, such as a filter's default. Clear shows while the value differs from
-   * it. Compared as Base UI compares items, with `isItemEqualToValue`.
+   * The value `Clear` restores. `Clear` hides when the selection matches this value.
+   * Comparison uses `isItemEqualToValue` and ignores order with `multiple`.
    * @default null, or [] with `multiple`
    */
   readonly clearValue?: DropdownRootChangedValue<Value, Multiple> | undefined;
@@ -94,13 +94,13 @@ export interface DropdownScrollDownArrowProps extends BaseSelect.ScrollDownArrow
 export type DropdownListProps = BaseSelect.List.Props;
 export type DropdownItemProps = ComponentPropsWithRef<typeof BaseSelect.Item>;
 export interface DropdownItemIndicatorProps extends BaseSelect.ItemIndicator.Props {
-  /** The check by default. `null` renders nothing; the item keeps its room. */
+  /** Defaults to a check. Pass `null` to hide the check but keep its space. */
   readonly children?: ReactNode;
 }
 export type DropdownGroupProps = BaseSelect.Group.Props;
 export type DropdownGroupLabelProps = BaseSelect.GroupLabel.Props;
 export interface DropdownSeparatorProps extends Omit<BaseSelect.Separator.Props, 'orientation'> {
-  /** Only horizontal is supported. */
+  /** Separators must be horizontal. */
   readonly orientation?: 'horizontal';
 }
 

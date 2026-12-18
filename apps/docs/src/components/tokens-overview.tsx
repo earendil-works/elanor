@@ -63,10 +63,9 @@ export function TokensOverview({areas, usageLines}: TokensOverviewProps): React.
           <HighlightedCode lines={usageLines} />
         </CodeSnippet>
         <Text>
-          Colors follow the system’s light or dark setting. To fix one, set{' '}
-          <InlineCode>data-color-scheme</InlineCode> to <InlineCode>light</InlineCode> or{' '}
-          <InlineCode>dark</InlineCode> on the root element. With reduced motion, movement is
-          instant.
+          To override the system color scheme, set <InlineCode>data-color-scheme</InlineCode> to{' '}
+          <InlineCode>light</InlineCode> or <InlineCode>dark</InlineCode> on the root element.
+          Remove the attribute to follow the system again. With reduced motion, movement is instant.
         </Text>
         <Text>
           The <Link href={stylelintHref}>Stylelint plugin</Link> flags raw values and unknown

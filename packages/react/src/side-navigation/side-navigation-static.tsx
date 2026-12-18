@@ -13,8 +13,7 @@ import styles from './side-navigation.module.css';
 
 export interface SideNavigationStaticRootProps extends SideNavigationRootProps {
   /**
-   * Keeps the navigation's scroll position and its sections' `persist`ed states across pages, in
-   * session storage under this key.
+   * Session storage key for the scroll position and the open state of sections with `persist`.
    */
   readonly persist?: string;
   /** More `enhance` names for this element, space-separated; they run after the component's own. */

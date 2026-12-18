@@ -4,7 +4,7 @@ category: navigation
 
 # Sidebar
 
-A desktop app sidebar that collapses to a rail of icons and stays usable when collapsed. On small screens, show the same destinations in a [Drawer](/components/drawer/) instead, as in [Top navigation's responsive navigation](/components/top-navigation/#responsive-navigation).
+A desktop sidebar that collapses to a rail of icons. On small screens, show the same destinations in a [Drawer](/components/drawer/) instead, as in [Top navigation's responsive navigation](/components/top-navigation/#responsive-navigation).
 
 <Demo example="./examples/demo.tsx" />
 
@@ -28,7 +28,7 @@ import {Layout, SideNavigation, Sidebar} from '@earendil-works/elanor-react';
 </Sidebar.Root>;
 ```
 
-- **Root** renders a `div`. Render it as `Layout.Aside` for a single aside landmark. Its children can be a function that receives `{collapsed}`.
+- **Root** renders a `div`. Render it as `Layout.Aside` for a single aside landmark. Its children can be a function that receives `{collapsed}`. Root starts expanded unless you set `defaultCollapsed`.
 - **Header** and **Footer** stay in place. Keep Trigger in the Header so it can't scroll out of reach.
 - **Content** scrolls. Its `ref`, props, and scroll events go to the scrolling element.
 - Every region exposes `data-collapsed` while collapsed, and its `render` and `className` callbacks receive `{collapsed}`.

@@ -60,8 +60,7 @@ export function TableBody({ref, ...props}: TableBodyProps) {
 export interface TableRowProps extends HTMLAttributes<HTMLTableRowElement> {
   readonly ref?: Ref<HTMLTableRowElement> | undefined;
   /**
-   * Table edges taken by cells that span down from an earlier row with `rowSpan`. The row's first
-   * or last cell on that edge then sits inside the table and keeps its inner padding.
+   * Edges that cells with `rowSpan` occupy from earlier rows. Keeps padding next to those cells.
    */
   readonly spannedEdges?: 'start' | 'end' | 'both' | undefined;
 }
@@ -78,11 +77,9 @@ export function TableRow({ref, spannedEdges, className, ...props}: TableRowProps
 }
 
 /**
- * How narrow a cell may get when the table is short of room; without one, the browser shares the
- * room by how much text each column has. `nowrap` keeps the text on one line. A number lets it
- * wrap, its lines no shorter than that many `ch` (the width of "0" in the body text). Give a
- * column's cells the same measure, its header cell too. A number takes the cell's `::before`: put
- * a label of your own on an element inside the cell.
+ * Use `nowrap` for one line or a number for a minimum width in `ch` at body weight.
+ * Give every cell in a column the same measure, including the header. A number uses
+ * `::before`, so add custom labels to an element inside the cell.
  */
 export type TableCellMeasure = 'nowrap' | number;
 
@@ -106,7 +103,7 @@ export interface TableHeaderCellProps extends Omit<
   readonly ref?: Ref<HTMLTableCellElement> | undefined;
   /** Inline alignment of the header text. Match the column's cells. */
   readonly align?: 'start' | 'center' | 'end';
-  /** How narrow the cell may get: `nowrap`, or its shortest line in `ch`. Renders `data-measure`. */
+  /** Use `nowrap` or a minimum width in `ch`. Renders `data-measure`. */
   readonly measure?: TableCellMeasure | undefined;
 }
 
@@ -133,7 +130,7 @@ export interface TableCellProps extends Omit<TdHTMLAttributes<HTMLTableCellEleme
   readonly ref?: Ref<HTMLTableCellElement> | undefined;
   /** Inline alignment of the cell content. Use `end` for numbers. */
   readonly align?: 'start' | 'center' | 'end';
-  /** How narrow the cell may get: `nowrap`, or its shortest line in `ch`. Renders `data-measure`. */
+  /** Use `nowrap` or a minimum width in `ch`. Renders `data-measure`. */
   readonly measure?: TableCellMeasure | undefined;
 }
 

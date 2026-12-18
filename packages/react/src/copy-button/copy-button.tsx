@@ -35,7 +35,9 @@ export interface CopyButtonProps extends Omit<IconButtonProps, 'value' | 'semant
   readonly copiedLabel?: string;
   /** Announced when copying fails. */
   readonly errorLabel?: string;
+  /** Runs after the clipboard write succeeds. */
   readonly onCopySuccess?: () => void;
+  /** Receives the error if reading `value` or writing to the clipboard fails. */
   readonly onCopyError?: (error: Error) => void;
   /** More `enhance` names for the button, space-separated; they run after the copy button's own. */
   readonly 'data-elanor'?: string;

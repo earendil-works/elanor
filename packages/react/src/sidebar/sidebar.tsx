@@ -24,7 +24,7 @@ export interface SidebarRootProps extends Omit<
 > {
   /** Collapsed state, when controlled. */
   readonly collapsed?: boolean;
-  /** Initial collapsed state, when uncontrolled. */
+  /** Set to `true` to start an uncontrolled sidebar collapsed. */
   readonly defaultCollapsed?: boolean;
   /** Called when the trigger toggles the sidebar. `details.cancel()` keeps the current state. */
   readonly onCollapsedChange?: (collapsed: boolean, details: SidebarChangeEventDetails) => void;

@@ -30,26 +30,21 @@ function cancelTooltip(): void {
 
 export interface FileCardRootProps extends useRender.ComponentProps<'article', FileCardRootState> {
   /**
-   * Whether the media's content is `loading`, `loaded` or failed (`error`). While it's loading,
-   * a placeholder covers it and the card is busy; once it's loaded, it fades in. With `error`,
-   * the Media's `errorLabel` takes its place.
+   * `loading` shows a placeholder. `loaded` shows the content. `error` shows `Media`'s `errorLabel`.
    */
   readonly status?: FileCardStatus | undefined;
-  /** Whether the media shows its whole content, for a controlled card. */
+  /** Controls whether the preview shows all content that exceeds the height limit. */
   readonly expanded?: boolean | undefined;
-  /** Whether the media first shows its whole content. */
+  /** Starts the preview at full height. */
   readonly defaultExpanded?: boolean | undefined;
-  /** Called when a person presses Show more or Show less, or moves the focus past the cut. */
+  /** Receives the next state after a button press or focus beyond the visible preview. */
   readonly onExpandedChange?: ((expanded: boolean) => void) | undefined;
 }
 
 /**
- * A file that the agent made or sent, such as a PDF report or an HTML page: a header with a
- * `FileCard.Icon`, `FileCard.Title`, `FileCard.Description` and `FileCard.Actions`, and an
- * optional `FileCard.Media` below it that shows the file itself. Up to
- * `semantic.dimension.size.maxWidth.content.small` wide, and as wide as its container with Media.
- * Named by its Title. Renders an `article` with `data-status`, `data-overflowing` and
- * `data-expanded`, and `aria-busy` while loading.
+ * An `article` named by `FileCard.Title`. Renders `data-status`, `data-overflowing`, and
+ * `data-expanded`, plus `aria-busy` while loading. Without `FileCard.Media`, the width stops
+ * at `semantic.dimension.size.maxWidth.content.small`. With it, the card fills its container.
  */
 export function FileCardRoot({
   ref,
@@ -116,11 +111,9 @@ export function FileCardIcon({ref, render, ...props}: FileCardIconProps) {
 export interface FileCardTitleProps extends useRender.ComponentProps<'span'> {}
 
 /**
- * The name of the file, on one line. It truncates before the Description does, and a pointer
- * resting on a truncated name shows it whole in a tooltip. Names the card. Renders a `span`: to
- * open the file, render your `a` with its `href`, or your `button` with `type="button"`. Then a
- * press anywhere on the header outside the Actions opens it, and on touch screens a tap anywhere
- * on the card.
+ * Names the card. Renders a single-line `span` with a hover tooltip for truncated names.
+ * To open the file, render a link or a `button` with `type="button"`. Its target covers the
+ * header, or the whole card on touch screens, except for other links and buttons.
  */
 export function FileCardTitle({ref = null, render, id, ...props}: FileCardTitleProps) {
   const {actions, meta} = useFileCardContext('FileCard.Title');
@@ -205,9 +198,8 @@ export function FileCardDescription({ref, render, ...props}: FileCardDescription
 export interface FileCardActionsProps extends useRender.ComponentProps<'div'> {}
 
 /**
- * Buttons at the end of the header, above the Title's press area, such as an `IconButton` with
- * `density="default"` that downloads the file. The last icon ends where the header's content
- * does. Renders a `div`.
+ * A `div` for buttons at the end of the header, outside the title's press target.
+ * Use `IconButton` with `density="default"` and `hierarchy="tertiary"`.
  */
 export function FileCardActions({ref, render, ...props}: FileCardActionsProps) {
   return useRender({

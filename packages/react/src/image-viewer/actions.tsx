@@ -17,9 +17,8 @@ import styles from './image-viewer.module.css';
 export interface ImageViewerActionsProps extends useRender.ComponentProps<'div'> {}
 
 /**
- * The picture's buttons, at the top end beside Close: `Download`, `CopySource` and buttons of your
- * own, such as an `IconButton`, which get the viewer's look. A group named "Actions" unless you set
- * `aria-label`. Renders a `div`.
+ * Groups `Download`, `CopySource`, and custom buttons beside `Close`. Renders a `div`
+ * with the group name "Actions" unless you set `aria-label`.
  */
 export function ImageViewerActions({ref, render, ...props}: ImageViewerActionsProps) {
   return useRender({
@@ -38,23 +37,20 @@ export interface ImageViewerDownloadProps extends Omit<
   'density' | 'hierarchy' | 'children'
 > {
   /**
-   * What a person can download, in this order: `image`, the file at the picture's `src`; `png`,
-   * the picture drawn as a PNG; `source`, its `source`. One shows a button, more a menu of their
-   * filenames. Formats the picture doesn't have are left out. Defaults to `['image']`.
+   * Available formats in menu order. `image` saves `src`, `png` draws a PNG, and `source`
+   * saves `source.text` when present. Defaults to `['image']`.
    */
   readonly formats?: readonly ImageViewerDownloadFormat[] | undefined;
-  /** Announced when a download fails. */
+  /** Failure announcement. Defaults to "Could not download. Try again." */
   readonly errorLabel?: string | undefined;
 }
 
 const defaultFormats: readonly ImageViewerDownloadFormat[] = ['image'];
 
 /**
- * Downloads the current picture. Named "Download" unless you set `aria-label`. A picture from
- * another origin needs its server to allow CORS: else `image` opens it in a new tab, or fails
- * when the server took so long that the browser no longer lets the click open one, and `png`
- * fails. A failure is announced. Renders an `IconButton`, or nothing when the picture has none
- * of the `formats`.
+ * Downloads the current picture. Renders an `IconButton` named "Download" by default.
+ * Multiple formats open a menu. No available formats means no button. For cross-origin
+ * pictures, enable CORS or `png` fails and `image` tries to open a new tab instead.
  */
 export function ImageViewerDownload({
   ref,

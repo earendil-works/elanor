@@ -29,7 +29,7 @@ export function LayoutHeader({ref, render, ...props}: LayoutHeaderProps) {
 
 export interface LayoutBodyProps extends useRender.ComponentProps<'div'> {}
 
-/** Holds up to two asides and the main content; a row from the medium breakpoint. */
+/** Groups the main content and up to two asides. Stacks them below 64rem and uses a row at 64rem and above. */
 export function LayoutBody({ref, render, ...props}: LayoutBodyProps) {
   return useRender({
     defaultTagName: 'div',
@@ -41,7 +41,7 @@ export function LayoutBody({ref, render, ...props}: LayoutBodyProps) {
 
 export interface LayoutAsideProps extends useRender.ComponentProps<'aside'> {}
 
-/** Side region, sticky and scrollable from the medium breakpoint. Name it with `aria-label`. */
+/** Sticky, scrollable sidebar at 64rem and above. Give each aside a distinct accessible name. */
 export function LayoutAside({ref, render, ...props}: LayoutAsideProps) {
   return useRender({
     defaultTagName: 'aside',

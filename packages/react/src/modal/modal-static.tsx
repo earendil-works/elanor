@@ -70,14 +70,14 @@ export function ModalStaticTrigger({ref, ...props}: ModalStaticTriggerProps) {
 }
 
 export interface ModalStaticPopupProps extends DialogHTMLAttributes<HTMLDialogElement> {
-  /** The Backdrop's `variant`; this part renders the backdrop. */
+  /** Dims the page by default. Set `blur` to blur it too. */
   readonly backdropVariant?: ModalBackdropVariant | undefined;
-  /** More `enhance` names for this element, space-separated; they run after the component's own. */
+  /** Space-separated `enhance` names to run after the modal behavior. */
   readonly 'data-elanor'?: string;
   readonly ref?: Ref<HTMLDialogElement> | undefined;
 }
 
-/** The dialog, centered over the page's backdrop. Renders `data-backdrop-variant`. */
+/** Native `dialog` with its own backdrop. Renders `data-backdrop-variant`. Name it with `StaticTitle`. */
 export function ModalStaticPopup({
   'data-elanor': pageBehaviors,
   backdropVariant = 'default',

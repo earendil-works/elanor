@@ -16,9 +16,8 @@ type Limited<Name extends string> =
   | readonly [name: Name, ...values: readonly (string | RegExp)[]];
 
 /**
- * An attribute an allowlist keeps: its name, or its name and the values it keeps, each written out
- * or a regular expression the value matches (`['class', 'note', /^badge-/]`). A `class` keeps
- * the classes that match, each on its own.
+ * An attribute name or a tuple of its name and allowed values. Use strings or regular expressions,
+ * such as `['class', 'note', /^badge-/]`. Each class name must match separately.
  */
 export type AllowedAttribute = Limited<string>;
 
@@ -134,16 +133,14 @@ const undrawnElements = [
 ] as const;
 
 /**
- * The raw HTML drawn: each tag by its name in lower case, with the attributes it keeps; it draws
- * without the others. Any other tag is removed, and what it holds shows. It draws GitHub's tags
- * (`githubTags`'s), `<pre>`, and tags of your own, such as `<citation>`, which hold what a `<span>`
- * holds. Any other HTML element never draws, such as `<section>` or `<video>`: the type has no
- * place for it.
+ * Map lowercase tag names to allowed attributes. Markdown drops unlisted tags but keeps their
+ * content. Use tags from `githubTags`, including `<pre>`, or custom tags such as `<citation>` with
+ * the same content as `<span>`. Other HTML elements such as `<section>` and `<video>` can't render.
  *
- * A tag that becomes one of Markdown's nodes keeps what its node has: `<a>` its `href` and `title`,
- * or as an anchor without an address its `id` and `name`; `<img>` its `src`, `alt`, `title`,
- * `width` and `height`; a `<source>` in a `<picture>` its `srcset`, `media` and `type`; `<b>`,
- * `<code>` and the other formatting tags nothing.
+ * Tags with Markdown equivalents keep only attributes their nodes support. Links keep `href` and
+ * `title`, anchors keep `id` and `name`, and images keep `src`, `alt`, `title`, `width`, and
+ * `height`. A `<source>` inside `<picture>` keeps `srcset`, `media`, and `type`. Formatting tags
+ * keep no attributes.
  */
 export type AllowedTags = {readonly [tag: Lowercase<string>]: readonly AllowedAttribute[]} & {
   readonly [Tag in MarkdownTag]?: readonly [];
@@ -214,10 +211,10 @@ const githubAttributes = [
 const withCite = [...githubAttributes, 'cite'] as const;
 
 /**
- * GitHub's published allowlist (html-pipeline's), with `<u>`, which Markdown draws by default: no
- * `style`, `class` or event handlers, and no forms. github.com currently also drops `<abbr>`,
- * `<bdo>`, `<cite>`, `<dfn>`, `<time>`, `<small>`, `<u>` and `<wbr>`; Elanor draws them. `<a>`,
- * `<img>` and the formatting tags become Markdown's nodes.
+ * HTML allowlist based on GitHub's published html-pipeline rules, including `<pre>` and `<u>`.
+ * Excludes `style`, `class`, event handlers, and forms. Unlike github.com, Elanor renders `<abbr>`,
+ * `<bdo>`, `<cite>`, `<dfn>`, `<time>`, `<small>`, `<u>`, and `<wbr>`. Links, images, and
+ * formatting tags use their Markdown node types.
  */
 export const githubTags = {
   a: ['href', 'title', 'id', 'name'],

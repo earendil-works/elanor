@@ -1,10 +1,6 @@
 # Primitive token generation
 
-```text
-Recipe JSON -> TypeScript generator -> DTCG token files by type -> Terrazzo
-```
-
-Edit recipes for design choices and generators for calculation rules, not generated values. Checks validate recipes and detect stale output.
+Edit [recipes](../generation/recipes/) for design choices and [generators](../generation/src/generators/) for calculation rules. Run `pnpm tokens:generate` from the repository root to update primitive tokens. Terrazzo reads those files when you build a brand.
 
 ## Parts
 
@@ -18,7 +14,9 @@ Paths below are relative to `packages/design-tokens/`:
 | `generation/src/generators/` | Calculation rules                                            |
 | `tokens/**/primitive/`       | Generated output, alongside manual leaves                    |
 
-Recipe paths mirror the token tree: `generation/recipes/shared/primitive/dimension.json` writes to `tokens/shared/primitive/dimension.tokens.json`. Output paths follow the recipe directory and each patch's DTCG type. They need no manifest registration.
+Each recipe needs a `$schema` path relative to the recipe file. The runner uses that path to choose the generator. The examples use paths for `generation/recipes/shared/primitive/`.
+
+Recipe paths mirror the token tree: `generation/recipes/shared/primitive/dimension.json` writes to `tokens/shared/primitive/dimension.tokens.json`. Output paths follow the recipe directory and each patch's DTCG type. The runner discovers recipes without a manifest. Register new output files in the [brand resolver](token-structure.md#resolver-files).
 
 ## Output files by DTCG type
 
@@ -33,20 +31,22 @@ Identical or structurally overlapping generated paths, token/group collisions, a
 
 ## Generated and manual tokens
 
-The runner merges existing groups, adds generated leaves, and replaces matching generated leaves wholesale. It marks each generated leaf with source-only ownership metadata:
+The runner merges groups and replaces each generated leaf in full. The following metadata identifies the recipe for `primitive.dimension.200`. The catalogue omits this metadata:
 
 ```json
-"100": {
-  "$value": { "value": 0.5, "unit": "rem" },
-  "$extensions": {
-    "com.earendil-works.generation": {
-      "source": "recipes/shared/primitive/dimension.json"
+{
+  "200": {
+    "$value": {"value": 0.5, "unit": "rem"},
+    "$extensions": {
+      "com.earendil-works.generation": {
+        "source": "recipes/shared/primitive/dimension.json"
+      }
     }
   }
 }
 ```
 
-`source` is relative to `generation/`. The runner, not the generator, adds it. After applying patches, the runner sweeps all token files: it deletes marked leaves whose source/path no generator emitted, including output from moved or deleted recipes. Unmarked manual leaves survive.
+`source` is relative to `generation/`. After applying patches, the runner deletes marked leaves that no generator emits for that source and path. This includes output from moved or deleted recipes. The runner keeps unmarked manual leaves.
 
 Ownership applies to leaves, not groups. Manual tokens may share a group but not a generated path. Remove `com.earendil-works.generation` when copying a generated token into a manual one, or the runner may replace or remove it.
 
@@ -83,6 +83,7 @@ Token `100` is index `-1` (rounded to `10px`). Each `100` advances one note. Tok
 
 ```json
 {
+  "$schema": "../../../schemas/typography.recipe.schema.json",
   "path": ["primitive"],
   "steps": [100, 200, 300, 400],
   "lineHeight": {
@@ -120,6 +121,7 @@ Steps must be integer multiples of `25` (one pixel). Token `200` is `8px`, `400`
 
 ```json
 {
+  "$schema": "../../../schemas/dimension.recipe.schema.json",
   "path": ["primitive"],
   "steps": [0, 25, 50, 100, 150, 200, 300, 400, 600, 800, 1000, 1200, 1400, 1600, 2000, 2400, 3200]
 }
@@ -136,6 +138,7 @@ rem = step / 100 * base
 
 ```json
 {
+  "$schema": "../../../schemas/breakpoint.recipe.schema.json",
   "path": ["primitive"],
   "steps": [250, 300, 400, 500, 600]
 }
@@ -152,6 +155,7 @@ px = base * 2^((step - 100) / 100)
 
 ```json
 {
+  "$schema": "../../../schemas/borderWidth.recipe.schema.json",
   "path": ["primitive"],
   "steps": [100, 200, 300]
 }
@@ -168,6 +172,7 @@ px = base * 2^((step - 100) / 100)
 
 ```json
 {
+  "$schema": "../../../schemas/radius.recipe.schema.json",
   "path": ["primitive"],
   "steps": [100, 200, 300]
 }
@@ -187,6 +192,7 @@ value = step / 1000
 
 ```json
 {
+  "$schema": "../../../schemas/opacity.recipe.schema.json",
   "path": ["primitive"],
   "steps": [150, 400]
 }
@@ -202,12 +208,13 @@ Token `0` is an instant change and `150` is `150ms`. Add only steps needed by se
 
 ```json
 {
+  "$schema": "../../../schemas/duration.recipe.schema.json",
   "path": ["primitive"],
   "steps": [0, 150, 200, 300, 450, 600]
 }
 ```
 
-Easings are not generated: `primitive.cubicBezier` holds hand-authored standard curves.
+Define standard easing curves by hand in `primitive.cubicBezier`.
 
 ## Transform scale
 
@@ -219,6 +226,7 @@ Token `1000` is an element's own size and `980` is `0.98`. Add only steps needed
 
 ```json
 {
+  "$schema": "../../../schemas/scale.recipe.schema.json",
   "path": ["primitive"],
   "steps": [900, 980, 1000]
 }
@@ -235,6 +243,7 @@ Each step is its own z-index value, like opacity's direct mapping. Factor-of-ten
 
 ```json
 {
+  "$schema": "../../../schemas/layer.recipe.schema.json",
   "path": ["primitive"],
   "steps": [1, 10, 100, 1000]
 }
@@ -263,13 +272,20 @@ Each recipe color has a `name` and:
 
 ```json
 {
+  "$schema": "../../../schemas/color.recipe.schema.json",
   "path": ["primitive"],
-  "steps": [25, 50, 100, 200, 300, 400, 500, 600, 700, 800, 900],
+  "steps": [10, 20, 25, 60, 100, 200, 300, 400, 500, 600, 700, 800, 880, 900],
   "interactiveSteps": {
     "distance": 40,
     "states": ["hover", "active"],
-    "lighterFrom": [400, 500, 800, 1000],
-    "darkerFrom": [0, 100, 500, 600]
+    "lighterFrom": [500, 600, 900],
+    "darkerFrom": [100, 500, 600],
+    "fromCanvas": {
+      "ratio": 0.4,
+      "rounding": 5,
+      "lighterFrom": {"canvas": 880, "steps": [800]},
+      "darkerFrom": {"canvas": 10, "steps": [60]}
+    }
   },
   "colors": [
     {
@@ -285,28 +301,24 @@ Each recipe color has a `name` and:
 }
 ```
 
-For each color family, `lighterFrom` subtracts distance and `darkerFrom` adds it: once for hover, twice for active. Distance `40` from `400` yields `360` and `320` toward lighter values. Sources may include `0` and `1000`, but derived steps must remain strictly between them. Output names stay numeric. Semantic aliases assign interaction intent.
+For each color family, `lighterFrom` subtracts distance and `darkerFrom` adds it: once for hover, twice for active. For example, `lighterFrom` with source `600` and distance `40` yields `560` and `520`. Sources may include `0` and `1000`, but derived steps must remain strictly between them. Output names stay numeric. Semantic aliases assign interaction intent.
 
 ### Interaction steps near a canvas
 
-People see a step on a faint fill close to its background much more than the same step on a fill far from it. For fills that lie on a canvas, `interactiveSteps.fromCanvas` makes the distance follow the source's distance from that canvas step:
+The same color change looks larger on a fill close to its background. Use `interactiveSteps.fromCanvas` to reduce the change for these fills:
 
 ```text
 distance = min(interactiveSteps.distance, round(ratio × |source - canvas| / rounding) × rounding)
 ```
 
-```json
-"fromCanvas": {
-  "ratio": 0.4,
-  "rounding": 5,
-  "lighterFrom": {"canvas": 880, "steps": [800]},
-  "darkerFrom": {"canvas": 10, "steps": [60]}
-}
-```
+Use core steps for the canvas and its fills. A fill far from its canvas gets the full `distance`. The shared secondary fills use smaller steps:
 
-The light secondary fill `60` is 50 steps from the light canvas `10`: distance `20`, so hover `80` and active `100`. The dark one, `800`, is 80 steps from the dark canvas `880`: distance `30`, so `770` and `740`. A fill far from its canvas gets the full `distance`. Sources and canvases must be core steps.
+| Scheme | Canvas | Source | Distance per state | Hover | Active |
+| ------ | -----: | -----: | -----------------: | ----: | -----: |
+| Light  |     10 |     60 |                 20 |    80 |    100 |
+| Dark   |    880 |    800 |                 30 |   770 |    740 |
 
-colorjs.io calculates OKHSL and emits DTCG `oklch`, rounding lightness/chroma to four decimals and hue to two. Achromatic colors retain numeric input hue because Terrazzo 2.4's Color.js adapter cannot convert DTCG `none`. Hue has no effect at zero chroma. Six-digit `hex` fallbacks derive from rounded components. OKHSL stays within sRGB, so it needs no gamut mapping.
+colorjs.io calculates OKHSL and emits DTCG `oklch`, rounding lightness/chroma to four decimals and hue to two. Achromatic colors retain numeric input hue for compatibility with Terrazzo 2.4, whose Color.js adapter cannot convert DTCG `none`. Hue has no effect at zero chroma. Six-digit `hex` fallbacks derive from rounded components. OKHSL stays within sRGB, so it needs no gamut mapping.
 
 ## Commands
 
@@ -321,6 +333,7 @@ pnpm tokens:generate:check # Check committed output against recipes
 
 ## Adding a brand scale
 
-Add a mirrored recipe, for example `generation/recipes/radius/primitive/typography.json`. It generates `dimension.tokens.json` and `number.tokens.json` under `tokens/radius/primitive/`.
-
-Register generated files after their shared equivalents in the brand resolver. Matching paths override the shared scale.
+1. Add a recipe such as `generation/recipes/radius/primitive/typography.json`.
+2. Run `pnpm tokens:generate`. For this example, expect `dimension.tokens.json` and `number.tokens.json` under `tokens/radius/primitive/`.
+3. Register the files after their shared equivalents in `tokens/radius.resolver.json`. Matching paths override the shared scale.
+4. Run `pnpm tokens:check` and `pnpm tokens:build:radius`.

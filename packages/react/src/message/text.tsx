@@ -13,14 +13,14 @@ const LINES = 12;
 export interface MessageTextState {
   /** Longer than 12 lines. */
   readonly truncated: boolean;
-  /** A cut text is shown whole. */
+  /** Whether a person expanded the truncated message. */
   readonly expanded: boolean;
 }
 
 export interface MessageTextProps extends useRender.ComponentProps<'div', MessageTextState> {
-  /** The button that shows a cut text whole. */
+  /** Expand button text. Defaults to "Show more". */
   readonly showMoreLabel?: string | undefined;
-  /** The button that cuts it again. */
+  /** Collapse button text. Defaults to "Show less". */
   readonly showLessLabel?: string | undefined;
 }
 
@@ -76,11 +76,9 @@ function lastLineOverflow(
 }
 
 /**
- * Any content: text, Chips, Mentions, `Message.Quote`. Past 12 lines it shows 12, the last fading
- * out, with Show more below. Only the height is limited, so find in page, copying and assistive
- * technology get the whole text. When the focus moves to a link or a control past the cut, the
- * whole text shows, as with Show more. Renders a `div` with `data-truncated` and `data-expanded`,
- * followed by the button.
+ * Holds text, chips, mentions, and quotes. Collapses after 12 lines without limiting search,
+ * copying, or screen readers. Focusing a hidden control expands the text. Renders a `div`
+ * with `data-truncated` and `data-expanded`, followed by the disclosure button.
  */
 export function MessageText({
   ref = null,

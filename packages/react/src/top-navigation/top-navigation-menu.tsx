@@ -64,15 +64,13 @@ export interface TopNavigationMenuProps extends Omit<
   BaseDialog.Root.Props,
   'modal' | 'disablePointerDismissal'
 > {
-  /** The panel shown each time the menu opens. */
+  /** Name of the initial `MenuPanel` on each opening. Match its `panel` prop. */
   readonly defaultPanel: string;
 }
 
 /**
- * The top navigation's menu for narrow screens: a `MenuTrigger` in the bar opens a `MenuPopup`
- * below it, with `MenuPanel`s that slide to nested sections. Built on Base UI's Dialog, without
- * modality: the bar's other controls stay usable, and clicking them leaves the menu open.
- * Renders no element.
+ * A nonmodal menu for narrow screens. `MenuTrigger` opens `MenuPopup` below the bar.
+ * Other controls in the bar stay usable without closing the menu. Renders no element.
  */
 export function TopNavigationMenu({
   defaultPanel,
@@ -171,8 +169,7 @@ export interface TopNavigationMenuPopupProps extends Omit<
 }
 
 /**
- * The open menu: it fills the window below the top navigation (`size.topNavigation`) and holds
- * the panels, which share its space and slide sideways.
+ * Fills the window below `semantic.dimension.size.topNavigation`. Panels slide sideways.
  */
 export function TopNavigationMenuPopup({
   ref,
@@ -207,7 +204,7 @@ export type TopNavigationMenuPanelProps = HTMLAttributes<HTMLDivElement> &
     readonly panel: string;
   };
 
-/** A panel of items. One level of nesting. */
+/** For a nested panel, set `parent` and `backLabel`. Use only one level of nesting. */
 export function TopNavigationMenuPanel({
   ref,
   panel,

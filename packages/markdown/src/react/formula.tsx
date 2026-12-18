@@ -12,10 +12,8 @@ import styles from './markdown.module.css';
 
 export interface FormulaProps extends MarkdownMathProps {
   /**
-   * Draws the formula, such as with KaTeX: make it with `mathEngine`, once, outside components.
-   * Once its renderer has loaded, formulas draw at once, also on mount. Without it, the formula
-   * draws with the nearest `MarkdownEnginesProvider`'s `math`, and without that, the TeX shows as
-   * written.
+   * Overrides the nearest provider's `math`. Create one engine with `katexMath` or `mathEngine` to
+   * reuse the renderer. `Formula` trusts the renderer's HTML.
    */
   readonly engine?: MathEngine | undefined;
 }
@@ -27,9 +25,9 @@ const sidewaysOnly = {overflowY: 'hidden'} as const;
 const asDrawn = () => {};
 
 /**
- * A formula, drawn by its engine. Until the engine has drawn it, and when it can't, its TeX shows as
- * inline code. Renders `data-state` (`loading`, `drawn` or `source`), `data-reveal="whole"`, and
- * `data-tex` with the TeX and its delimiters, which a copy of the text gives in its place.
+ * Renders a formula or shows TeX as inline code while loading or without a result. Sets
+ * `data-state` to `loading`, `drawn`, or `source`, `data-reveal="whole"`, and `data-tex` to the TeX
+ * with delimiters for copying.
  */
 export function Formula({tex, layout, engine: own}: FormulaProps) {
   const engine = own ?? use(MarkdownEnginesContext).math;

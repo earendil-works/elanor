@@ -24,6 +24,10 @@ import {SelectionControlAndLabel, Switch} from '@earendil-works/elanor-react';
 </SelectionControlAndLabel>;
 ```
 
+Give `Switch.Root` a label with [Selection control and label](/components/selection-control-and-label/) or `aria-label`. Set `defaultChecked` to start on. To control the setting, pass `checked` and `onCheckedChange` to Root.
+
 ## Disabled
+
+Set `disabled` on `Switch.Root`, not on `Switch.Thumb`.
 
 <Demo example="./examples/disabled.tsx" />

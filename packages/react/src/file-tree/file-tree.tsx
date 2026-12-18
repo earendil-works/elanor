@@ -348,7 +348,7 @@ const FileTreeRow = memo(function FileTreeRow({renderItem, ...item}: FileTreeRow
 
 export interface FileTreeItemProps extends useRender.ComponentProps<'div', FileTreeItemState> {}
 
-/** The row and treeitem. Pass `render={<a href />}` for files that navigate. */
+/** A row with `role="treeitem"`. Pass `render={<a href={url} />}` for file links. */
 export function FileTreeItem({render, className, style, ref, ...props}: FileTreeItemProps) {
   const item = useItemContext('Item');
   const root = useContext(RootContext)!;

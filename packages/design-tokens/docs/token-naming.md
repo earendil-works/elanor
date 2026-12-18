@@ -6,7 +6,7 @@ Names use an adapted **CTI+** taxonomy:
 <layer>.<category+>[.<type>][.<item>][.<variant...>][.<subitem...>][.<state...>][.<context>]
 ```
 
-Keep this order. Every name needs `layer`, `category`, and at least one more part that carries meaning. The build target supplies the domain (`radius`, `pi`, `earendil`, or `lefos`). Do not repeat it in shared names.
+Keep this order. Every name needs `layer`, `category`, and at least one more part that carries meaning. The build target supplies the domain (`radius`, `pi`, `earendil`, `lefos`, or `elanor`). Do not repeat it in shared names.
 
 ## Parts and repeatability
 
@@ -28,20 +28,22 @@ State vocabulary:
 - Numeric primitive steps or [derived-color operations](#derived-primitive-colors).
 - Semantic heading levels `1`–`6`.
 - T-shirt sizes: `xxxSmall`, `xxSmall`, `xSmall`, `small`, `medium`, `large`, `xLarge`, `xxLarge`, `xxxLarge`, `xxxxLarge`.
-- `none`, `default`, `full`, `rest`, `hidden`, `visible`, `pulse`, `stale`, `pending`, `dragging`, `hover`, `focus`, `active`, `selected`, `checked`, `disabled`, `visited`. Reserve `none` for explicit zero spacing and `full` for radii. `rest` is the value when nothing moves (`scale.rest`, `travel.rest`). `hidden` and `visible` are the ends of a fade. `pulse` is the far end of a repeating loading pulse. `stale` is content shown while its replacement loads. `pending` is something waiting for its turn, such as a queued message. `dragging` is an element a person drags, shown where it was until they drop it.
+- Interaction states: `hover`, `focus`, `active`, `selected`, `checked`, `disabled`, `visited`.
+- `none` means zero spacing. Reserve `full` for radii. Use `default` only for a specific role, not for a base with variants.
+- `rest` is the value when nothing moves, as in `scale.rest` or `travel.rest`. `hidden` and `visible` mark the ends of a fade. `pulse` marks the dim end of a loading pulse.
+- `stale` describes content that remains visible while its replacement loads. `pending` describes a queued message. `dragging` describes the copy left in place until the drop.
 
-Examples:
+For available names, check the [brand catalogue](../README.md#output). For example:
 
 ```text
-semantic.color.typography.text.heading.primary.strong.hover.onDark
+semantic.color.background.fill.primary.warning.hover
 
-layer:      semantic
-categories: color, typography
-type:       text
-item:       heading
-variants:   primary, strong
-state:      hover
-context:    onDark
+layer:    semantic
+category: color
+type:     background
+item:     fill
+variants: primary, warning
+state:    hover
 ```
 
 ```text
@@ -68,24 +70,25 @@ The first category selects the type vocabulary:
 
 | Layer       | First category | Allowed types                                                            |
 | ----------- | -------------- | ------------------------------------------------------------------------ |
-| `primitive` | `dimension`    | `borderWidth`, `breakpoint`, `fontSize`, `letterSpacing`                 |
-| `primitive` | `number`       | `layer`, `lineHeight`, `opacity`, `scale`                                |
-| `semantic`  | `color`        | `background`, `border`, `focusRing`, `icon`, `text`                      |
+| `primitive` | `dimension`    | `borderWidth`, `breakpoint`, `fontSize`, `letterSpacing`, `radius`       |
+| `primitive` | `number`       | `layer`, `lineHeight`, `opacity`, `pace`, `scale`                        |
+| `semantic`  | `color`        | `background`, `border`, `focusHalo`, `focusRing`, `icon`, `logo`, `text` |
 | `semantic`  | `dimension`    | `blur`, `borderWidth`, `breakpoint`, `radius`, `size`, `space`, `travel` |
-| `semantic`  | `number`       | `opacity`, `layer`, `scale`                                              |
+| `semantic`  | `number`       | `opacity`, `layer`, `scale`, `transcript`                                |
 | `semantic`  | `fontFamily`   | `prose`, `ui`, `code`                                                    |
 | `semantic`  | `fontWeight`   | `emphasis`, `ui`                                                         |
 | `semantic`  | `typography`   | `code`, `heading`, `primary`, `prose`, `secondary`, `ui`                 |
-| `semantic`  | `transition`   | `feedback`, `fade`, `movement`, `pulse`, `spin`, `stale`                 |
-| `semantic`  | `duration`     | `confirmation`, `loading`, `press`                                       |
+| `semantic`  | `transition`   | `feedback`, `fade`, `movement`, `pulse`, `spin`, `stale`, `sweep`        |
+| `semantic`  | `duration`     | `confirmation`, `loading`, `press`, `sweep`, `transcript`                |
+| `semantic`  | `shadow`       | `popup`, `sticky`                                                        |
 
-Context-neutral tokens stand directly under their category because they apply in any text context: `semantic.fontWeight.emphasis`, and `semantic.typography.primary` and `.secondary`, which the `textContext` modifier resolves to the UI styles in interfaces and the prose styles in long-form content. `fontWeight.ui.*` and `typography.ui.*` are for interface text only.
+For text that adapts to its surroundings, use `semantic.fontWeight.emphasis`, `semantic.typography.primary`, and `semantic.typography.secondary`. The `textContext` modifier selects UI or prose styles for the typography tokens. Reserve `fontWeight.ui.*` and `typography.ui.*` for interface text.
 
 Omitted primitive categories have no `type`. Continue with the next applicable part. Document new controlled values here before use. Do not add synonyms such as both `background` and `surface` as types.
 
 ## Background surface roles
 
-`semantic.color.background.canvas` is the page/application background. `background.surface` is for cards, panels, and sections. Surfaces express purpose, not nesting depth. Reuse them with borders, spacing, or shadows. Add elevation/context variants only when those cannot meet a demonstrated need.
+Use `semantic.color.background.canvas` for the page or app background. `background.surface` is for cards, panels, and sections. Surfaces express purpose, not nesting depth. Reuse them with borders, spacing, or shadows. Add variants for elevation or context only if those cues fall short.
 
 ## Border color roles
 
@@ -111,11 +114,16 @@ semantic.color.text.onSecondaryFill.information
 semantic.color.icon.onSecondaryFill.information
 ```
 
-- **Primary:** base brand treatment plus `neutral`, `information`, `negative`, and `positive`. Base and information share Cerulian Blue for now, but retain distinct intent. All primary variants use the shared `text.onPrimaryFill` and `icon.onPrimaryFill`. Add a variant-specific content token only when its color must differ.
-- **Secondary:** base plus `information`, `warning`, `negative`, and `positive`. Keep background, text, and icon status paths parallel, as in the preceding example.
-- **Ghost:** base plus the primary variants. Resting values are transparent, so the parent shows through. Hover/active are translucent layers of Cerulian Blue (base/information), black or white (neutral), Coral Red (negative), or Turquoise Green (positive), so they are a step off any background they lie on: the canvas, a surface or a fill. Do not draw a ring in the same color around them. It doubles at the edge.
-- **Selected:** `background.fill.selected` is an accent for selected controls and progress indicators. Use `icon.onSelectedFill` for indicators. No text role exists because current components put no text inside this fill.
-- **Data visualization:** `background.fill.dataViz.100` through `.1000` alias the ordered `primitive.color.dataViz` palette for chart series and meter indicators. They are categorical, not status colors. Assign them in series order. No content roles exist.
+| Fill        | Variants and matching content                                                                                                                                      |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `primary`   | Base, `neutral`, `information`, `warning`, `negative`, and `positive`. All use `text.onPrimaryFill` and `icon.onPrimaryFill`.                                      |
+| `secondary` | The base is neutral. For `information`, `warning`, `negative`, or `positive`, match the suffix on the fill, text, and icon.                                        |
+| `inverse`   | Use for a strong neutral banner in the opposite tone of the page, with `text.onInverseFill` and `icon.onInverseFill`. For a neutral button, use `primary.neutral`. |
+| `ghost`     | Transparent at rest. Hover and active states have the same variants as `primary`. For `warning`, use the base at rest. There is no `ghost.warning` base token.     |
+| `selected`  | Use for selected controls and progress indicators, with `icon.onSelectedFill` for indicators. There is no matching text role.                                      |
+| `dataViz`   | Steps `100` through `1000` alias `primitive.color.dataViz` in series order for charts and meter indicators. They have no matching content or status roles.         |
+
+The base and `information` primary fills share Cerulian Blue but have different roles. Add a variant-specific content token only if its color must differ. Ghost interaction layers are translucent. Don't outline them in the same color because the layers overlap at the edge. See the [palette and interaction steps](color-palette.md#semantic-mapping).
 
 Append interaction states after intent or selection:
 
@@ -149,7 +157,10 @@ semantic.color.background.switch.knob
 semantic.color.background.skeleton
 ```
 
-Checkbox/radio bases alias `fill.ghost.neutral`. Selected variants and slider progress alias `fill.selected`. Slider track aliases the neutral secondary fill. Its endstop aliases the primary border. Switch base is its off track, `selected` its on track, and `knob` its movable part. `skeleton` is a loading placeholder, visible on canvas and surfaces in both schemes. It pulses between `opacity.visible` and `opacity.pulse` over `transition.pulse`.
+- Checkbox and radio bases alias `fill.ghost.neutral`. Their selected variants and slider progress alias `fill.selected`.
+- The slider track aliases `fill.secondary`. Its endstop aliases the primary border.
+- `switch` is the off track, `switch.selected` the on track, and `switch.knob` the movable part.
+- `skeleton` is a loading placeholder on the canvas or a surface. It pulses between `opacity.visible` and `opacity.pulse` over `transition.pulse`.
 
 Append `hover`/`active` only for changes, such as `background.checkbox.hover` or `background.radio.selected.hover`. Switch tracks and selected checkbox fills have no interaction variants.
 
@@ -169,40 +180,45 @@ semantic.color.text.code.number
 semantic.color.text.code.type
 ```
 
-`punctuation` also covers operators, `keyword` tag names, `variable` parameters, properties, and attribute names, `number` literals such as `true`, `false`, and `null`, and `type` classes and built-ins. Code sits on the secondary fill used by code snippets and inline code, so every role must meet text contrast against it in both color schemes.
+The [code themes](../../code-themes/README.md) group related syntax under these roles:
+
+- `punctuation` includes operators.
+- `keyword` includes tag names.
+- `variable` includes parameters, properties, and attribute names.
+- `number` includes literals such as `true`, `false`, and `null`.
+- `type` includes classes and built-ins.
+
+Snippets and inline code use the secondary fill. Check text contrast against that fill in both color schemes.
 
 ## Motion roles
 
-Transitions are DTCG `transition` composites. Each references one primitive duration, a `primitive.duration.0` delay (except `stale`), and one primitive easing, so a role is a single token. The type says what changes, which also decides what happens when the reader prefers reduced motion:
+A DTCG `transition` token combines a duration, delay, and easing. All roles except `stale` use `primitive.duration.0` for the delay. Choose a role by what changes:
 
-| Type       | Use for                                                                | Reduced motion |
-| ---------- | ---------------------------------------------------------------------- | -------------- |
-| `feedback` | Color, background, border, and shadow changes, such as hover and press | Unchanged      |
-| `fade`     | Opacity when something appears or disappears                           | Unchanged      |
-| `movement` | Position, size, scale, rotation, and height                            | Instant        |
-| `pulse`    | A repeating opacity pulse while content loads, such as a skeleton      | Unchanged      |
-| `spin`     | A turn repeated without end while something waits, such as a clock     | Stopped        |
-| `stale`    | Dimming content while its replacement loads, after a delay             | Unchanged      |
+| Type       | Use for                                                                | Reduced motion        |
+| ---------- | ---------------------------------------------------------------------- | --------------------- |
+| `feedback` | Color, background, border, and shadow changes, such as hover and press | Unchanged             |
+| `fade`     | Opacity when something appears or disappears                           | Unchanged             |
+| `movement` | Position, size, scale, rotation, and height                            | Instant               |
+| `pulse`    | A repeating opacity pulse while content loads, such as a skeleton      | Unchanged             |
+| `spin`     | A turn repeated without end while something waits, such as a clock     | Stop in the component |
+| `sweep`    | One pass of a highlight across an active fill                          | Stop in the component |
+| `stale`    | Dimming content while its replacement loads, after a delay             | Unchanged             |
 
-```text
-semantic.transition.feedback
-semantic.transition.fade
-semantic.transition.pulse
-semantic.transition.spin
-semantic.transition.stale
-semantic.transition.movement.popup
-semantic.transition.movement.disclosure
-semantic.transition.movement.indicator
-semantic.transition.movement.press
-semantic.transition.movement.release
-semantic.transition.movement.drawer
-```
+Use `semantic.transition.fade.content` for content that replaces a placeholder or other content. For a popup, pair `semantic.transition.fade` for opacity with `semantic.transition.movement.popup` for scale or position.
 
-Items under `movement` name a purpose (`popup`, `disclosure`, `indicator`) or, as component tokens, a component (`drawer`, `navigationMenu`, `tableOfContents.indicator`). Add a component item only when no shared purpose fits. How far something moves uses the same item names in its own category: `semantic.number.scale.popup` and `semantic.dimension.travel.popup`, with `rest` for the value when nothing moves. Direction is a sign in the component, and rotation stays structural (DTCG has no angle type).
+Under `movement`, name the purpose, such as `popup`, `disclosure`, or `indicator`. Use a component name like `drawer`, `navigationMenu`, or `tableOfContents.indicator` only when no shared purpose fits.
 
-Durations of states rather than motion are `semantic.duration` tokens, not transitions: `semantic.duration.confirmation` is how long a confirmation, such as a copy button's check, stays before the control returns to rest, and `semantic.duration.press` how long a press shows at least, so people see a quick tap. Nothing animates over them, so they stay the same when the reader prefers reduced motion. Components that time a state in JavaScript read it from the element's computed style.
+Reuse the item name for scale and travel, as in `semantic.number.scale.popup` and `semantic.dimension.travel.popup`. Use `rest` when nothing moves. Set the direction with a sign in the component. Keep rotation in the component too because DTCG has no angle type.
 
-`semantic.duration.loading.delay` sets how long a loading indicator waits before it appears. Projects or containers can override it for all indicators inside them.
+Use `semantic.duration` for how long a state lasts, not for motion. These times don't change with reduced motion. In JavaScript, read the duration from the element's computed style.
+
+| Role                        | Duration                                                                                             |
+| --------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `confirmation`              | How long to show a confirmation, such as a copy button's check mark                                  |
+| `press`                     | Minimum time to show a press, even for a quick tap                                                   |
+| `loading.delay`             | Wait before a loading indicator appears. Override on a container to affect all indicators inside it. |
+| `sweep.rest`                | Pause between passes of `transition.sweep`                                                           |
+| `transcript.reveal.catchUp` | Maximum lag before streamed text speeds up beyond `semantic.number.transcript.reveal.pace`           |
 
 Name primitive easings by shape, never by use: `primitive.cubicBezier.<direction>[.<curve>]`. Directions are `linear`, `easeIn`, `easeOut`, and `easeInOut`. `$root` is the CSS keyword curve. Curve families from gentle to strong are `quad`, `cubic`, `quart`, `quint`, and `expo`, and `back` overshoots. Add only standard curves.
 
@@ -210,7 +226,7 @@ Name primitive easings by shape, never by use: `primitive.cubicBezier.<direction
 
 ### Magic-number scales
 
-Primitive numeric steps identify positions, not usage or literal units. Usually spaced by `100`, they leave room for intermediate steps. `0` may mean absence. Define generated intermediate steps in recipes, never by hand. Opacity, layer, scale, font scale, duration, and font weight are the direct-value exceptions below.
+Primitive numeric steps identify positions, not usage or literal units. Usually spaced by `100`, they leave room for intermediate steps. `0` may mean absence. Define generated intermediate steps in recipes, never by hand. Opacity, layer, scale, pace, duration, and font weight use direct mappings. For example, `primitive.number.pace.300` means 300 characters per second.
 
 A numeric step occupies one `state` part and cannot combine with another state:
 
@@ -288,14 +304,15 @@ semantic.dimension.space.control.padding.inline.large
 
 Use contiguous subsets:
 
-| Scale                                      | Range                  |
-| ------------------------------------------ | ---------------------- |
-| Generic padding                            | `xxxSmall`–`xxxxLarge` |
-| General size                               | `xxxSmall`–`xLarge`    |
-| Generic gap                                | `xxSmall`–`xLarge`     |
-| Breakpoints, flow spacing                  | `xSmall`–`xLarge`      |
-| Control block padding, control gap, radius | `small`–`large`        |
-| Control inline padding                     | `xSmall`–`large`       |
+| Scale                            | Range                  |
+| -------------------------------- | ---------------------- |
+| Generic padding                  | `xxxSmall`–`xxxxLarge` |
+| General size                     | `xxxSmall`–`xLarge`    |
+| Generic gap                      | `xxSmall`–`xxxLarge`   |
+| Breakpoints, flow spacing        | `xSmall`–`xLarge`      |
+| Control block padding and radius | `small`–`large`        |
+| Control gap                      | `small`–`xLarge`       |
+| Control inline padding           | `xSmall`–`large`       |
 
 `semantic.dimension.space.padding.none` is intentional zero below the size scale. Each size aliases a primitive. Mappings may skip steps and change by brand or density without renaming the semantic tokens (`small`/`medium`/`large` might map to `100`/`200`/`400`). Never expose primitive steps in semantic names or force relative sizing onto purpose-specific roles.
 
@@ -326,16 +343,24 @@ semantic.typography.ui.secondary
 semantic.typography.ui.tertiary
 ```
 
-Use ordinals for prose/UI styles, action emphasis, or text colors - not headings, interactions, or physical sizes. Add `quaternary`, `quinary`, or later levels only for stable, documented roles.
+Use ordinals for prose styles, UI styles, action emphasis, or text colors. Avoid them for headings, interactions, or physical sizes. Add `quaternary`, `quinary`, or later levels only for stable, documented roles.
 
 ## Base values with `$root`
 
 Store a base with child variants/states in `$root`, not a `default` child:
 
 ```json
-"selected": {
-  "$root": { "$value": "{primitive.color.cerulianBlue.500}" },
-  "hover": { "$value": "{primitive.color.cerulianBlue.600}" }
+{
+  "selected": {
+    "$root": {
+      "$value": "{primitive.color.cerulianBlue.500}",
+      "$description": "Use for selected controls and progress indicators."
+    },
+    "hover": {
+      "$value": "{primitive.color.cerulianBlue.540}",
+      "$description": "Use when the pointer is over a selected control."
+    }
+  }
 }
 ```
 
@@ -354,17 +379,17 @@ Reference a base as `{semantic.color.focusRing.$root}`. Inside a composite part,
 
 ## Examples
 
-Additional name shapes:
+Examples from the shared tokens:
 
 ```text
 primitive.color.transparent
 primitive.fontFamily.sansSerif
 primitive.fontWeight.700
-semantic.color.background.button.primary.strong.hover
-semantic.color.background.option.selected.hover
-semantic.color.background.menu.primary.trigger.icon.hover
+semantic.color.background.fill.primary.warning.hover
+semantic.color.background.radio.selected.hover
+semantic.color.background.slider.track.endstop
 semantic.color.text.link
-semantic.dimension.radius.button
+semantic.dimension.radius.default
 semantic.fontFamily.prose
 semantic.typography.code.primary
 ```

@@ -7,4 +7,6 @@ import searchUrl from '@earendil-works/elanor-icons-boiled/svg/search.svg';
 import metadata from '@earendil-works/elanor-icons-boiled/metadata.json'; // search tags keyed by public icon name
 ```
 
-The exports match [`@earendil-works/elanor-icons`](../plain/README.md), which has the plain icons. Switch between them by changing the package name. Both come from the [icon sources](../README.md), this one with the boil. See [`LICENSE`](./LICENSE) and [`NOTICE`](./NOTICE).
+To use [plain icons](../plain/README.md), change the package name to `@earendil-works/elanor-icons` and keep the subpath. Both variants use the same [icon sources](../README.md).
+
+See [`LICENSE`](./LICENSE) and [`NOTICE`](./NOTICE).

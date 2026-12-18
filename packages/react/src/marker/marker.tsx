@@ -15,16 +15,11 @@ export interface MarkerRootState {
 }
 
 export interface MarkerRootProps extends useRender.ComponentProps<'div', MarkerRootState> {
-  /**
-   * `center` puts the Label between two rules, for a change to the model's context or a branch.
-   * `start` and `end` put it at that edge without rules, for a change to a turn's course, such as
-   * "Stopped".
-   */
+  /** Defaults to `center` between two lines. `start` and `end` align to an edge without lines. */
   readonly placement?: MarkerPlacement | undefined;
   /**
-   * Whether what the Label says is still going on, such as "Compacting context…". The Label
-   * breathes while it is. Set it to `false` on the same marker when it's over, with the Label's new
-   * words.
+   * Pulses the label while an operation runs. Defaults to `false`. Keep the same `key` when
+   * the operation ends so the marker announces completion.
    */
   readonly active?: boolean | undefined;
 }
@@ -34,15 +29,9 @@ function labelWords(root: Element): string {
 }
 
 /**
- * A point where something happened to the conversation, not in it, such as "Context compacted".
- * Holds a `Marker.Label` and, while `active`, an optional `Marker.Action`. Renders a `div` without
- * a role, with `data-placement` and `data-active`. Screen readers read its words as text.
- *
- * Marker announces the Label's words politely, without a trailing "…": when it mounts active, and
- * when `active` changes. It says nothing when it mounts inactive or while the page hydrates, when
- * only its words change, or when it unmounts. Keep one element, with the same `key`, from
- * "Compacting context…" to "Context compacted", or the end isn't announced. Don't put markers in a
- * live region, such as a `role="log"`: they would be read twice.
+ * A conversation event that needs no response. Renders a `div` without a role, with
+ * `data-placement` and `data-active`. Announces the label on active mount and when `active`
+ * changes, but not during hydration. Keep markers outside live regions.
  */
 export function MarkerRoot({
   ref = null,
@@ -75,10 +64,8 @@ export function MarkerRoot({
 export interface MarkerLabelProps extends useRender.ComponentProps<'span'> {}
 
 /**
- * The words, with an icon before them, on one line that ends in an ellipsis when it's too long.
- * Breathes while the Root is `active`. Name another conversation with a
- * [Link](/components/link/) with `variant="inherit"`: only the link is cut short. Wrap other names,
- * such as a model's, in `bdi`. Renders a `span`.
+ * One line of text with an optional leading icon. Long labels end in an ellipsis. Use a direct
+ * `Link` child with `variant="inherit"` to truncate only the link. Renders a `span`.
  */
 export function MarkerLabel({ref, render, ...props}: MarkerLabelProps) {
   return useRender({
@@ -92,11 +79,9 @@ export function MarkerLabel({ref, render, ...props}: MarkerLabelProps) {
 export interface MarkerActionProps extends useRender.ComponentProps<'button'> {}
 
 /**
- * Something to do about what is still going on, such as "Cancel", after the Label and a dot. Never
- * breathes or shrinks. Name what it does with `aria-label`, such as "Cancel compaction". When it
- * removes the marker, move focus yourself, such as to your composer: Marker can't, as it's gone.
- * Renders a `button` with `type="button"`; with `render`, set `type="button"` on a `button` of
- * yours.
+ * Optional button after the label. Name the action with `aria-label`, such as "Cancel compaction".
+ * If it removes the marker, move focus yourself. Renders a `button` with `type="button"`.
+ * If you supply a button through `render`, set its `type` yourself.
  */
 export function MarkerAction({ref, render, ...props}: MarkerActionProps) {
   return useRender({

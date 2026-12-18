@@ -4,7 +4,7 @@ category: layout
 
 # Stack
 
-Lays out children in a column or a row with even spacing from the gap scale, for most one-dimensional layouts. For columns that align across rows, use [Grid](/components/grid/).
+Arrange children in a column or row with a consistent gap. For columns that align across rows, use [Grid](/components/grid/).
 
 <Demo example="./examples/demo.tsx" />
 
@@ -16,7 +16,7 @@ import {Stack} from '@earendil-works/elanor-react';
 <Stack gap="small">{/* Children */}</Stack>;
 ```
 
-Stack renders a flex `div`. It defaults to a column with `medium` gap and aligns children to the start of the cross axis.
+Stack renders a flex `div`. It defaults to `direction="column"`, `gap="medium"`, `align="start"`, and `wrap="nowrap"`.
 
 ## Row
 

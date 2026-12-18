@@ -1,14 +1,14 @@
 import {ImageGrid} from '@earendil-works/elanor-react';
 
-// Demo only: a picture that can't be decoded. Yours fail when their URL does.
+// Demo only: invalid image data triggers an error. Use your picture's URL.
 const broken = 'data:image/png;base64,AAAA';
 
 export default function ImageGridStatus() {
   return (
     <ImageGrid.Root>
-      {/* Demo only: nothing to press, so each Item is a `div`. Yours are buttons, also when failed. */}
+      {/* Demo only: use a button instead of a `div` if the thumbnail opens a picture. */}
       <ImageGrid.Item render={<div />}>
-        {/* Demo only: a lazy picture that isn't displayed never loads, so the cell keeps loading. Yours load from their URL. */}
+        {/* Demo only: hiding a lazy image keeps it loading. Omit the style for real pictures. */}
         <ImageGrid.Image
           src="/pictures/on-its-way.png"
           width={1600}

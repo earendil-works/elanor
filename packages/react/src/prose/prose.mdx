@@ -4,7 +4,7 @@ category: content
 
 # Prose
 
-A container for long-form content, such as documentation and release notes: it sets the prose text style and spaces its blocks, which need no margins. For app UI, use [Stack](/components/stack/) and the components' own spacing.
+Use Prose to style and space long-form content, such as documentation and release notes. For app UI, use [Stack](/components/stack/) and the components' own spacing.
 
 <Demo example="./examples/demo.tsx" />
 
@@ -19,11 +19,13 @@ import {Heading, Prose, Text} from '@earendil-works/elanor-react';
 </Prose>;
 ```
 
-Prose renders a `div` with `data-text-context="prose"`, so `semantic.typography.primary` resolves to the prose style for [Text](/components/text/), [Link](/components/link/), [List](/components/list/), and [Table](/components/table/) inside. Use `render` for another element, such as `article`. Inside, an element with `data-text-context="ui"` switches back to the UI style and keeps Prose's spacing out of its lists and quotations, such as an interface example in an article.
+`Prose` renders a `div` with `data-text-context="prose"` by default. Pass `render={<article />}` for an article. Inside `Prose`, [Text](/components/text/), [Link](/components/link/), [List](/components/list/), and [Table](/components/table/) use the prose style for `semantic.typography.primary`.
+
+For an interface example inside an article, set `data-text-context="ui"` on the example's wrapper. This restores UI typography and excludes its lists and quotations from prose spacing.
 
 ## Spacing
 
-Prose puts space above each block, from the `semantic.dimension.space.flow` tokens, also between the blocks inside list items and quotations:
+Prose uses `semantic.dimension.space.flow` tokens for the space above each block, including blocks inside list items and quotations. You don't need to add margins:
 
 | Between                                         | Space                                         |
 | ----------------------------------------------- | --------------------------------------------- |
