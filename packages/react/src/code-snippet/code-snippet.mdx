@@ -24,33 +24,45 @@ Props and `ref` apply to the outer `div`. The snippet renders the code in `<pre>
 
 Pass a [Copy button](/components/copy-button/) to `actions`. Set `value` to the text to copy and give the button an `aria-label`.
 
-The Copy button appears over the first line when you hover over the snippet or press Tab to focus the button. When the pointer leaves, the button fades out unless it has keyboard focus.
-
-On devices without hover, the button stays visible beside the code.
+Without a header, the Copy button appears over the first line when you hover over the snippet or focus the button with the keyboard. On devices without hover, the button stays visible beside the code.
 
 <Demo example="./examples/copy.tsx" />
 
+## Language header
+
+Set `languageName="TypeScript"` to show a header in `block` or `line`. Omit `languageName` or pass a blank string for no header.
+
+`CodeSnippet` doesn't detect the language. Pass the display name to `languageName` and the language ID, such as `ts`, to your [highlighter](#syntax-highlighting).
+
+The header follows the page's direction. A thin line separates the name and `actions` from the code. The Copy button stays visible without covering the first line.
+
+Adding or removing the header remounts `actions`, so the Copy button loses focus and clears its feedback.
+
+<Demo example="./examples/language.tsx" />
+
 ## Line
 
-Use `variant="line"` for a single command beside a [Button](/components/button/). The snippet matches the button's height unless the browser reserves space for a horizontal scrollbar.
+Use `variant="line"` for a single command beside a [Button](/components/button/). The snippet matches the button's height unless you add a header or the browser reserves space for a scrollbar.
 
-The Copy button can cover part of the command. If people need to select the entire command, use `variant="block"`.
+Without a header, the Copy button can cover part of the command. If people need to select the entire command, use `variant="block"`.
 
 <Demo example="./examples/line.tsx" />
 
 ## Multiple lines
 
-Use the default `block` variant for multiple lines. The snippet preserves line breaks and aligns actions with the first line.
+Use the default `block` variant for multiple lines. The snippet preserves line breaks.
 
 <Demo example="./examples/multi-line.tsx" />
 
 ## Long lines
 
-Long lines scroll left to right with the browser's own scrollbar. Actions stay in place as you scroll. On right-to-left pages, actions move to the left but the code still reads left to right.
+Long lines scroll horizontally by default. To wrap them instead, set `white-space: pre-wrap` on `code`.
 
-In a block, you can scroll the code clear of the Copy button and its fade.
+To scroll vertically, set `max-block-size` on `CodeSnippet`. The limit includes the header. Only the code scrolls.
 
-To wrap long lines instead, set `white-space: pre-wrap` on `code`. To scroll vertically, limit the snippet's height with `max-block-size`.
+In a block without a header, you can scroll the code clear of the Copy button and its fade.
+
+On right-to-left pages, actions appear on the left, but the code still reads and scrolls left to right.
 
 Safari and other WebKit browsers skip the scrollable code when you press Tab.
 
@@ -95,7 +107,6 @@ import elanorTheme from '@earendil-works/elanor-code-themes/highlights';
 import type {CodeHighlighter} from '@earendil-works/elanor-react';
 
 export const highlighter: CodeHighlighter = async (code, language) => {
-  // Loads Highlights when code first needs it.
   const {codeToTokens, isSupportedLanguage} = await import('@pierre/highlights');
   return isSupportedLanguage(language)
     ? codeToTokens(code, {lang: language, theme: elanorTheme, tokenizeMaxLineLength: 1000}).tokens

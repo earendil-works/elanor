@@ -1,5 +1,4 @@
 @layer elanor.components {
-  /* Code and actions align to the top, so a multi-line block keeps its action on the first line. */
   .root {
     position: relative;
     box-sizing: border-box;
@@ -12,21 +11,51 @@
     color: var(--semantic-color-text-code);
   }
 
-  /*
-   * The scroller spans the snippet's height, so its scrollbar runs along the bottom, and takes the
-   * width the actions leave.
-   */
+  .root:has(> .header) {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .header {
+    position: relative;
+    display: flex;
+    align-self: stretch;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--semantic-dimension-space-control-gap-medium);
+    padding-block: var(--semantic-dimension-space-padding-medium);
+    padding-inline: var(--semantic-dimension-space-padding-x-large);
+    color: var(--semantic-color-text-secondary);
+    font: var(--semantic-typography-ui-tertiary);
+  }
+
+  .header::after {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline: 0;
+    border-block-end: var(--semantic-dimension-border-width-small) solid
+      var(--semantic-color-border-edge);
+    content: '';
+  }
+
+  .root[data-variant='line'] > .header {
+    padding-inline: var(--semantic-dimension-space-control-padding-inline-small);
+  }
+
+  .root[data-variant='line'] > .header:has(> .actions) {
+    padding-block: var(--semantic-dimension-space-control-padding-block-small);
+  }
+
+  .language {
+    overflow-wrap: anywhere;
+  }
+
   .scroller {
     flex: 1;
     align-self: stretch;
     border-radius: inherit;
   }
 
-  /*
-   * The padding scrolls with the code, so a fade covers the padding first. At least as wide as the
-   * longest line, so the padding at its end scrolls into view and a longer line resizes it; code
-   * your CSS wraps still wraps.
-   */
   .content {
     min-inline-size: fit-content;
     margin: 0;
@@ -39,7 +68,7 @@
     padding-inline: var(--semantic-dimension-space-control-padding-inline-small);
   }
 
-  .root[data-variant='line'] .actions {
+  .root[data-variant='line'] > .actions {
     margin-block: var(--semantic-dimension-space-control-padding-block-small);
     margin-inline-end: var(--semantic-dimension-space-control-padding-inline-small);
   }
@@ -55,6 +84,9 @@
     display: inline-flex;
     flex: none;
     align-items: center;
+  }
+
+  .root > .actions {
     block-size: 1lh;
     margin-block: var(--semantic-dimension-space-padding-medium);
     margin-inline-end: var(--semantic-dimension-space-padding-x-large);
@@ -63,6 +95,14 @@
   }
 
   @media (hover: hover) {
+    .header:has(> .actions) {
+      padding-inline-end: var(--semantic-dimension-space-padding-medium);
+    }
+
+    .root[data-variant='line'] > .header:has(> .actions) {
+      padding-inline-end: var(--semantic-dimension-space-control-padding-inline-x-small);
+    }
+
     .root[data-variant='block']:has(> .actions) {
       --code-snippet-copy-clearance: calc(
         var(--semantic-dimension-space-padding-xx-large) +
@@ -78,11 +118,11 @@
       }
     }
 
-    .root:not(:hover, :has(:focus-visible)) .actions {
+    .root:not(:hover, :has(:focus-visible)) > .actions {
       opacity: var(--semantic-number-opacity-hidden);
     }
 
-    .actions {
+    .root > .actions {
       position: absolute;
       inset-block-start: 0;
       inset-inline-end: 0;
@@ -95,7 +135,7 @@
       background: var(--semantic-color-background-fill-secondary);
     }
 
-    .actions::before {
+    .root > .actions::before {
       position: absolute;
       inset-block: 0;
       inset-inline-end: 100%;
@@ -109,14 +149,14 @@
       pointer-events: none;
     }
 
-    .root[data-variant='line'] .actions {
+    .root[data-variant='line'] > .actions {
       block-size: calc(1lh + 2 * var(--semantic-dimension-space-control-padding-block-small));
       margin: 0;
       padding-block: var(--semantic-dimension-space-control-padding-block-small);
       padding-inline-end: var(--semantic-dimension-space-control-padding-inline-x-small);
     }
 
-    .actions:dir(rtl)::before {
+    .root > .actions:dir(rtl)::before {
       background: linear-gradient(
         to left,
         transparent,

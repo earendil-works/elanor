@@ -11,11 +11,20 @@ export interface CodeSnippetProps extends Omit<HTMLAttributes<HTMLDivElement>, '
   readonly ref?: Ref<HTMLDivElement> | undefined;
   /** The code, rendered inside `<pre><code>`. */
   readonly children?: ReactNode;
-  /** Controls such as `CopyButton`. They stay in place as the code scrolls. */
+  /** Controls such as `CopyButton`. With a header, they stay visible opposite the language name. */
   readonly actions?: ReactNode;
-  /** Fades the edges where more code is out of view. Off by default. */
+  /**
+   * Display name above the code, such as `TypeScript`. `CodeSnippet` trims whitespace and
+   * omits the header if the name is missing or blank.
+   */
+  readonly languageName?: string | undefined;
+  /** Fades the edges where more code is out of view.
+   * @default false
+   */
   readonly fade?: boolean | undefined;
-  /** Use `line` for a single command beside a button. Defaults to `block`. */
+  /** Use `line` for a single command beside a button.
+   * @default 'block'
+   */
   readonly variant?: CodeSnippetVariant;
 }
 
@@ -26,11 +35,14 @@ export function CodeSnippet({
   ref,
   children,
   actions,
+  languageName,
   fade,
   variant = 'block',
   className,
   ...props
 }: CodeSnippetProps) {
+  const name = languageName?.trim();
+  const actionsSlot = actions ? <span className={styles.actions}>{actions}</span> : null;
   return (
     <div
       {...props}
@@ -39,7 +51,14 @@ export function CodeSnippet({
       data-variant={variant}
       className={classes(styles.root, className)}
     >
-      {/* Code reads left to right, also on a right-to-left page, and so does its scrolling. */}
+      {name ? (
+        <div className={styles.header}>
+          <span dir="auto" className={styles.language}>
+            {name}
+          </span>
+          {actionsSlot}
+        </div>
+      ) : null}
       <div
         dir="ltr"
         data-fade={fade ? '' : undefined}
@@ -49,7 +68,7 @@ export function CodeSnippet({
           <code className={styles.code}>{children}</code>
         </pre>
       </div>
-      {actions ? <span className={styles.actions}>{actions}</span> : null}
+      {name ? null : actionsSlot}
     </div>
   );
 }
