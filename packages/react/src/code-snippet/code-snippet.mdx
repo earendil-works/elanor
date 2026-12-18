@@ -22,37 +22,43 @@ Props and `ref` apply to the outer `div`. The snippet renders the code in `<pre>
 
 ## Copy action
 
-Pass a [Copy button](/components/copy-button/) to `actions`. The button appears over the first line on hover or keyboard focus. It fades out when the pointer leaves, even after a copy. On touch screens it stays visible beside the code.
+Pass a [Copy button](/components/copy-button/) to `actions`. Set its `value` to the code you want to copy.
+
+- On hover, the button appears over the first line. It fades out when the pointer leaves, even after a click.
+- Press Tab to reach the button. It stays visible while it has keyboard focus.
+- On touch screens, the button stays visible beside the code.
 
 <Demo example="./examples/copy.tsx" />
 
 ## Line
 
-Use `variant="line"` for a single command beside a button. The snippet matches the button's height.
+Use `variant="line"` for a single command beside a [Button](/components/button/). The snippet matches the button's height unless the browser reserves space for a horizontal scrollbar.
+
+On hover, the Copy button can cover part of the command. Use `block` if you need to select the text underneath.
 
 <Demo example="./examples/line.tsx" />
 
 ## Multiple lines
 
-Code keeps its line breaks. Actions stay on the first line.
+The default `block` variant preserves line breaks. Actions align with the first line.
 
 <Demo example="./examples/multi-line.tsx" />
 
 ## Long lines
 
-Long lines scroll horizontally with the browser's own scrollbar. Code reads and scrolls left to right, even on right-to-left pages. Actions stay in place as you scroll.
+Long lines scroll horizontally with the browser's own scrollbar. Code always reads and scrolls left to right. Actions stay in place as you scroll. On right-to-left pages, they sit on the left.
 
-On devices with hover, code can scroll under the actions. A `block` snippet with actions has 56px of padding on that side so you can scroll the text clear of the Copy button and its fade. On right-to-left pages, the padding goes on the left.
+In a block, you can scroll the code clear of the Copy button and its fade.
+
+To wrap long lines instead, set `white-space: pre-wrap` on `code`. To scroll vertically, limit the snippet's height with `max-block-size`.
 
 Safari and other WebKit browsers skip the scrollable code when you press Tab.
-
-By default, the snippet shows every line without wrapping. To wrap long lines, set `white-space: pre-wrap` on `code`. To scroll vertically, limit the snippet's height with `max-block-size`.
 
 <Demo example="./examples/long-line.tsx" />
 
 ## Fade
 
-Set `fade` to soften the edges where more code is out of view. The fade shrinks as you scroll toward an edge and disappears when you reach it.
+Set `fade` to show which edges have more code beyond them. The fade shrinks as you scroll toward an edge and disappears when you reach it.
 
 Scrolling and the fade work without JavaScript. In forced colors or browsers without scroll-driven animations, only the native scrollbar shows.
 
