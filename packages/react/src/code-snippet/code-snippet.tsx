@@ -11,7 +11,7 @@ export interface CodeSnippetProps extends Omit<HTMLAttributes<HTMLDivElement>, '
   readonly ref?: Ref<HTMLDivElement> | undefined;
   /** The code, rendered inside `<pre><code>`. */
   readonly children?: ReactNode;
-  /** Controls such as `CopyButton`. In a language header, they stay visible without hover. */
+  /** Controls such as `CopyButton`. With a header, they stay visible opposite the language name. */
   readonly actions?: ReactNode;
   /**
    * Display name above the code, such as `TypeScript`. `CodeSnippet` trims whitespace and

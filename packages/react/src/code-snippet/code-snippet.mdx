@@ -30,11 +30,11 @@ Without a header, the Copy button appears over the first line when you hover ove
 
 ## Language header
 
-Set `languageName="TypeScript"` to show a header above the code. Omit `languageName` or pass a blank string to hide the header.
+Set `languageName="TypeScript"` to show a header in `block` or `line`. Omit `languageName` or pass a blank string for no header.
 
 `CodeSnippet` doesn't detect the language. Pass the display name to `languageName` and the language ID, such as `ts`, to your [highlighter](#syntax-highlighting).
 
-The header follows the page's direction and keeps `actions` visible opposite the name.
+The header follows the page's direction. A thin line separates the name and `actions` from the code. The Copy button stays visible without covering the first line.
 
 Adding or removing the header remounts `actions`, so the Copy button loses focus and clears its feedback.
 
@@ -56,11 +56,13 @@ Use the default `block` variant for multiple lines. The snippet preserves line b
 
 ## Long lines
 
-Long lines scroll horizontally with the browser's scrollbar. The header and actions stay in place. On right-to-left pages, actions appear on the left, but the code still reads and scrolls left to right.
+Long lines scroll horizontally by default. To wrap them instead, set `white-space: pre-wrap` on `code`.
 
-In a block, you can scroll the code clear of the Copy button and its fade.
+To scroll vertically, set `max-block-size` on `CodeSnippet`. The limit includes the header. Only the code scrolls.
 
-To wrap long lines instead, set `white-space: pre-wrap` on `code`. To scroll vertically, limit the snippet's height with `max-block-size`.
+In a block without a header, you can scroll the code clear of the Copy button and its fade.
+
+On right-to-left pages, actions appear on the left, but the code still reads and scrolls left to right.
 
 Safari and other WebKit browsers skip the scrollable code when you press Tab.
 
