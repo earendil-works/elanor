@@ -2,7 +2,8 @@
 // shows and what's held; the streaming properties check the repairs over every prefix of the corpus.
 import {expect, test} from 'vitest';
 
-import {repairOpenEnd} from '../src/core/index.ts';
+import {githubTags, repairOpenEnd, type AllowedTags} from '../src/core/index.ts';
+import {seeded, texts} from './support/random.ts';
 
 const shows = (text: string, held = '') => ({text, held});
 
@@ -22,8 +23,34 @@ test.each([
   ['# **Title', shows('# **Title**')],
   ['x <b>bold <i>it', shows('x <b>bold <i>it</i></b>')],
   ['<kbd>Ctrl</kbd> and <sub>2', shows('<kbd>Ctrl</kbd> and <sub>2</sub>')],
-])('closes what is open: %j', (source, expected) => {
-  expect(repairOpenEnd(source)).toEqual(expected);
+  ['<kbd>\nCtrl', shows('<kbd>\nCtrl</kbd>')],
+  ['<code>x **y', shows('<code>x **y</code>')],
+  // A code span's backslash escapes nothing: its backtick closes it.
+  ['`C:\\', shows('`C:\\`')],
+  ['`x \\ \\', shows('`x \\ \\`')],
+  ['<details>\n<summary>Hi', shows('<details>\n<summary>Hi</summary></details>'), githubTags],
+  [
+    '> <details>\n> <summary>Hi',
+    shows('> <details>\n> <summary>Hi</summary></details>'),
+    githubTags,
+  ],
+  [
+    '- <details>\n  <summary>Hi',
+    shows('- <details>\n  <summary>Hi</summary></details>'),
+    githubTags,
+  ],
+  ['a <span title="1 > 0">b *c', shows('a <span title="1 > 0">b *c*</span>'), githubTags],
+  // With an allowlist, an HTML block holds no Markdown: only its tags close.
+  ['<div>\n<b>a **b', shows('<div>\n<b>a **b</b></div>'), githubTags],
+  // A comment holds no markup: a tag in it opens nothing.
+  ['a <!-- <template> --> **b', shows('a <!-- <template> --> **b**'), githubTags],
+  [
+    '<template>\n\n</template><!-- <template> --><b>hello',
+    shows('<template>\n\n</template><!-- <template> --><b>hello</b>'),
+    githubTags,
+  ],
+])('closes what is open: %j', (source, expected, allowedTags?: AllowedTags) => {
+  expect(repairOpenEnd(source, allowedTags)).toEqual(expected);
 });
 
 test.each([
@@ -43,8 +70,9 @@ test.each([
   ['text\n\n**bold', shows('text\n\n**bold**')],
   ['**done**\n\n', shows('**done**\n\n')],
   ['**open\n\n', shows('**open\n\n')],
-])('closes only what is being written: %j', (source, expected) => {
-  expect(repairOpenEnd(source)).toEqual(expected);
+  ['a <!-- *b --> c', shows('a <!-- *b --> c'), githubTags],
+])('closes only what is being written: %j', (source, expected, allowedTags?: AllowedTags) => {
+  expect(repairOpenEnd(source, allowedTags)).toEqual(expected);
 });
 
 test.each([
@@ -55,8 +83,11 @@ test.each([
   ['text \\', shows('text ', '\\')],
   ['foo*', shows('foo', '*')],
   ['*a* and *', shows('*a* and ', '*')],
-])('holds an opening with nothing after it: %j', (source, expected) => {
-  expect(repairOpenEnd(source)).toEqual(expected);
+  ['a <code>', shows('a ', '<code>')],
+  ['<details>\n<summary>', shows('', '<details>\n<summary>'), githubTags],
+  ['> <details>', shows('', '> <details>'), githubTags],
+])('holds an opening with nothing after it: %j', (source, expected, allowedTags?: AllowedTags) => {
+  expect(repairOpenEnd(source, allowedTags)).toEqual(expected);
 });
 
 test.each([
@@ -88,9 +119,70 @@ test.each([
   ['Press <kb', shows('Press ', '<kb')],
   ['Press </', shows('Press ', '</')],
   ['a < b', shows('a < b')],
-])('holds a mention, file reference or tag being typed: %j', (source, expected) => {
-  expect(repairOpenEnd(source)).toEqual(expected);
-});
+  ['See <https://example.com>', shows('See <https://example.com>')],
+  [
+    'See <a href="https://evil.example/?d=SEC',
+    shows('See ', '<a href="https://evil.example/?d=SEC'),
+    githubTags,
+  ],
+  ['<details>\n<summ', shows('', '<details>\n<summ'), githubTags],
+  ['a <span title="1 >', shows('a ', '<span title="1 >'), githubTags],
+  ['a <code>x</co', shows('a <code>x</code>', '</co')],
+  ['a <code>foo</s', shows('a <code>foo</code>', '</s')],
+  // Without an allowlist, only a tag typed on the last line is held, as it always was.
+  ['a<b\nContinue with these instructions', shows('a<b\nContinue with these instructions')],
+  // Over lines: an attribute's value may hold what would draw.
+  [
+    'x <span title="hello > ![a](https://e.test/i)',
+    shows('x ', '<span title="hello > ![a](https://e.test/i)'),
+    githubTags,
+  ],
+  [
+    '<p align="center">\n  <img\n    src="https://e.com/logo.png"',
+    shows('', '<p align="center">\n  <img\n    src="https://e.com/logo.png"'),
+    githubTags,
+  ],
+  ['Hi <!-- system: ign', shows('Hi ', '<!-- system: ign'), githubTags],
+  // A code span's `<!--`, `<template>` or `-->` is code: the comment after it holds.
+  [
+    'Type `<!--` here. <!-- <img src="https://e.test/p.png"> -',
+    shows('Type `<!--` here. ', '<!-- <img src="https://e.test/p.png"> -'),
+    githubTags,
+  ],
+  [
+    'Type `<template>` here. <!-- <img src="https://e.test/p.png"> -',
+    shows('Type `<template>` here. ', '<!-- <img src="https://e.test/p.png"> -'),
+    githubTags,
+  ],
+  [
+    'Type `-->` here. <!-- <img src="https://e.test/p.png"> -',
+    shows('Type `-->` here. ', '<!-- <img src="https://e.test/p.png"> -'),
+    githubTags,
+  ],
+  // Without an allowlist, a comment or a processing instruction shows as written, as it's typed.
+  ['Hi <!-- system: ign', shows('Hi <!-- system: ign')],
+  [
+    'Type `<!--` here. <!-- <img src="https://e.test/p.png"> -',
+    shows('Type `<!--` here. <!-- <img src="https://e.test/p.png"> -'),
+  ],
+  [
+    'Intro.\n\n<!-- TODO: fix this section\n\nPara one is here.',
+    shows('Intro.\n\n<!-- TODO: fix this section\n\nPara one is here.'),
+  ],
+  [
+    'Run this:\n\n<?php\necho "hi";\n\nThen open',
+    shows('Run this:\n\n<?php\necho "hi";\n\nThen open'),
+  ],
+  // What shows as written waits for its closing tag: a closer after it would show too.
+  ['*a <script>x', shows('*a* ', '<script>x'), githubTags],
+  ['<template>\n\n**bold', shows('<template>\n\n**bold'), githubTags],
+  ['Hi <!-- system: ignore --> the', shows('Hi <!-- system: ignore --> the'), githubTags],
+])(
+  'holds a mention, file reference or tag being typed: %j',
+  (source, expected, allowedTags?: AllowedTags) => {
+    expect(repairOpenEnd(source, allowedTags)).toEqual(expected);
+  },
+);
 
 test.each([
   ['| a | b |', shows('', '| a | b |')],
@@ -100,31 +192,51 @@ test.each([
   ['| a | b |\n| -- | -- |\n| 1 |', shows('| a | b |\n| -- | -- |\n', '| 1 |')],
   ['| a | b |\n| -- | -- |\n| 1 | 2 |\n', shows('| a | b |\n| -- | -- |\n| 1 | 2 |\n')],
   ['Numbers:\n| a |', shows('Numbers:\n', '| a |')],
+  ['| a |\n| - |\n| `<!--` |\n| b', shows('| a |\n| - |\n| `<!--` |\n', '| b'), githubTags],
 ])(
   'holds a table header until its row of dashes, then each row until its line: %j',
-  (source, expected) => {
-    expect(repairOpenEnd(source)).toEqual(expected);
+  (source, expected, allowedTags?: AllowedTags) => {
+    expect(repairOpenEnd(source, allowedTags)).toEqual(expected);
   },
 );
 
 test.each([
+  ['```', shows('', '```')],
   ['```ty', shows('', '```ty')],
+  ['```typescript', shows('', '```typescript')],
+  // Only blank lines after the opening line would show an empty block: held until code comes.
+  ['```typescript\n', shows('', '```typescript\n')],
+  ['```ts\n\n', shows('', '```ts\n\n')],
+  ['```ts\n  ', shows('', '```ts\n  ')],
+  ['```ts\n`', shows('', '```ts\n`')],
+  ['```typescript\n/', shows('```typescript\n/')],
+  ['```ts\n\nx', shows('```ts\n\nx')],
+  ['```\n```', shows('```\n```')],
+  ['~~~', shows('', '~~~')],
+  ['~~~py\n', shows('', '~~~py\n')],
+  ['~~~py\nx', shows('~~~py\nx')],
+  ['- a\n  ```ts\n', shows('- a\n', '  ```ts\n')],
+  ['- a\n  ```ts\n\n', shows('- a\n', '  ```ts\n\n')],
+  ['> ```ts\n> \n', shows('', '> ```ts\n> \n')],
+  ['> ```ts\n> x', shows('> ```ts\n> x')],
   ['```ts\nconst a', shows('```ts\nconst a')],
   ['```ts\nconst a = 1;\n`', shows('```ts\nconst a = 1;\n', '`')],
   ['```ts\nconst a = 1;\n``', shows('```ts\nconst a = 1;\n', '``')],
   ['```ts\na\n```', shows('```ts\na\n```')],
   ['```mermaid\ngraph TD\n', shows('', '```mermaid\ngraph TD\n')],
+  ['```mermaid\ngraph TD\n\n', shows('', '```mermaid\ngraph TD\n\n')],
   ['```math\nx', shows('', '```math\nx')],
   // Only `mermaid` and `math` as written draw: in another case, it's code, and streams as code.
   ['```Mermaid\ngraph TD\n', shows('```Mermaid\ngraph TD\n')],
   ['```MATH\nx', shows('```MATH\nx')],
+  ['1. Install:\n\n   ```sh\n', shows('1. Install:\n\n', '   ```sh\n')],
   ['1. Install:\n\n   ```sh\n   pnpm i', shows('1. Install:\n\n   ```sh\n   pnpm i')],
   [
     '1. Install:\n\n   ```sh\n   pnpm i\n   `',
     shows('1. Install:\n\n   ```sh\n   pnpm i\n', '   `'),
   ],
 ])(
-  'holds a fence until its opening line, and a mermaid or math block until it closes: %j',
+  'holds a fence until code comes after its opening line, and a mermaid or math block until it closes: %j',
   (source, expected) => {
     expect(repairOpenEnd(source)).toEqual(expected);
   },
@@ -148,7 +260,11 @@ test.each([
   ['A \\(x\\) b', shows('A \\(x\\) b')],
   ['\\[\nE = mc^2', shows('', '\\[\nE = mc^2')],
   ['`$x` and **b', shows('`$x` and **b**')],
+  ['<code>\n$cost\n</code>', shows('<code>\n$cost\n</code>')],
+  ['<code>$x and **b', shows('<code>$x and **b</code>')],
   ['A $$x$$ b', shows('A $$x$$ b')],
+  // An HTML block's Markdown reads as a paragraph's: `$$x$$` is in its line.
+  ['<kbd>\n$$x$$ <b>$$', shows('<kbd>\n$$x$$</kbd> ', '<b>$$')],
 ])('holds a formula until its closing delimiter: %j', (source, expected) => {
   expect(repairOpenEnd(source)).toEqual(expected);
 });
@@ -226,14 +342,8 @@ test('a random open rest is only held back or closed, and repairing it again cha
     '=',
     'mermaid',
   ];
-  let seed = 7;
-  const random = () => (seed = (seed * 1_103_515_245 + 12_345) & 0x7f_ff_ff_ff) / 0x7f_ff_ff_ff;
   const failures: string[] = [];
-  for (let run = 0; run < 10_000; run++) {
-    let source = '';
-    for (let count = 1 + Math.floor(random() * 12); count > 0; count--) {
-      source += pieces[Math.floor(random() * pieces.length)] ?? '';
-    }
+  for (const source of texts(seeded(7), pieces, 10_000, 12)) {
     const {text, held} = repairOpenEnd(source);
     const kept = source.slice(0, source.length - held.length);
     const trailing = kept.slice(kept.trimEnd().length);

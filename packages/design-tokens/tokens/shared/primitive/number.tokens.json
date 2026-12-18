@@ -175,6 +175,14 @@
             }
           }
         },
+        "120": {
+          "$value": 0.12,
+          "$extensions": {
+            "com.earendil-works.generation": {
+              "source": "recipes/shared/primitive/opacity.json"
+            }
+          }
+        },
         "140": {
           "$value": 0.14,
           "$extensions": {
@@ -316,12 +324,6 @@
           "$value": 300
         },
         "$description": "Rates in characters a second."
-      },
-      "fontScale": {
-        "9375": {
-          "$value": 0.9375
-        },
-        "$description": "Font size factors relative to the surrounding text, where 10000 is the same size (a factor of 1), so 9375 is 0.9375."
       }
     }
   }

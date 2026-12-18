@@ -142,7 +142,7 @@ export type {
 } from './chip/chip.tsx';
 
 export {CodeSnippet} from './code-snippet/code-snippet.tsx';
-export type {CodeSnippetProps} from './code-snippet/code-snippet.tsx';
+export type {CodeSnippetProps, CodeSnippetVariant} from './code-snippet/code-snippet.tsx';
 export {HighlightedCode, useHighlightedCode} from './code-snippet/highlighted-code.tsx';
 export type {
   CodeHighlighter,
@@ -504,6 +504,7 @@ export type {
   IconButtonDensity,
   IconButtonHierarchy,
   IconButtonProps,
+  IconButtonSemantic,
 } from './icon-button/icon-button.tsx';
 
 export {Image} from './image/image.tsx';

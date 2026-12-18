@@ -5,17 +5,19 @@ import {readdirSync, readFileSync} from 'node:fs';
 import {expect, test} from 'vitest';
 
 import {
+  githubTags,
   MarkdownBlocks,
   parse,
   parseBlock,
   type BlockNode,
+  type AllowedTags,
   type UrlTransform,
 } from '../src/core/index.ts';
 import {attacks} from './support/attacks.ts';
 import {toHtml} from './support/to-html.ts';
 
-const html = (markdown: string, urlTransform: UrlTransform) =>
-  toHtml(parse(markdown, {urlTransform}));
+const html = (markdown: string, urlTransform: UrlTransform, allowedTags?: AllowedTags) =>
+  toHtml(parse(markdown, {urlTransform, allowedTags}));
 
 const keep: UrlTransform = (_url, _kind, defaultUrl) => defaultUrl;
 
@@ -34,7 +36,7 @@ const proxied: UrlTransform = (url, kind, defaultUrl) =>
 
 const none: UrlTransform = () => null;
 
-test.each<[string, string, UrlTransform, string]>([
+test.each<[string, string, UrlTransform, string, AllowedTags?]>([
   [
     'keeps the default',
     '[a](<https://example.com/a b>) [b](docs/b.md) [c](javascript:alert(1)) ![d](https://example.com/d.png) ![e](e.png)',
@@ -113,8 +115,43 @@ test.each<[string, string, UrlTransform, string]>([
     appPaths,
     '<p><a href="/sessions/42">pi://sessions/42</a> and <a href="https://example.com">https://example.com</a></p>\n',
   ],
-])('%s', (_, markdown, urlTransform, expected) => {
-  expect(html(markdown, urlTransform)).toBe(expected);
+  [
+    'raw HTML an allowlist draws',
+    '<a href="pi://sessions/42">s</a> <img src="out/chart.png" alt="c"> <a href="javascript:x">j</a>',
+    appPaths,
+    '<p><a href="/sessions/42">s</a> <img src="/files/raw?path=out%2Fchart.png" alt="c" /> j</p>\n',
+    githubTags,
+  ],
+  [
+    'every address raw HTML holds: each of a source set, and a quote',
+    '<picture><source srcset="dark.png 2x, javascript:x 1x, https://e.com/d.png" media="(prefers-color-scheme: dark)"><img src="light.png" alt="l"></picture> <q cite="pi://notes/7">q</q>',
+    appPaths,
+    '<p><picture><source srcset="/files/raw?path=dark.png 2x, /files/raw?path=javascript%3Ax 1x, https://e.com/d.png" media="(prefers-color-scheme: dark)" /><img src="/files/raw?path=light.png" alt="l" /></picture> <q cite="/notes/7">q</q></p>\n',
+    githubTags,
+  ],
+  [
+    'every candidate of a source set, its descriptors as a browser reads them',
+    '<picture><source srcset="https://e.com/a.png .5x, https://e.com/b.png 1x, https://e.com/c.png 2e0x, https://e.com/d.png 2x 3x, https://e.com/e.png 100w"><img src="https://e.com/i.png" alt="i"></picture>',
+    keep,
+    '<p><picture><source srcset="https://e.com/a.png .5x, https://e.com/b.png 1x, https://e.com/c.png 2e0x, https://e.com/e.png 100w" /><img src="https://e.com/i.png" alt="i" /></picture></p>\n',
+    githubTags,
+  ],
+  [
+    'narrows the addresses of a tag of the app’s own',
+    '<citation srcset="https://e.com/a.png 1x, https://e.com/b.png 2x" background="https://e.com/c.png">x</citation>',
+    none,
+    '<p><citation>x</citation></p>\n',
+    {...githubTags, citation: ['srcset', 'background']},
+  ],
+  [
+    'narrows raw HTML too',
+    '<a href="https://example.com">a</a> <img src="https://example.com/b.png" alt="b"> <q cite="https://example.com">c</q>',
+    none,
+    '<p>a b <q>c</q></p>\n',
+    githubTags,
+  ],
+])('%s', (_, markdown, urlTransform, expected, allowedTags?: AllowedTags) => {
+  expect(html(markdown, urlTransform, allowedTags)).toBe(expected);
 });
 
 test.each([
@@ -202,4 +239,9 @@ test('a block in parts parses its complete parts once for a transform, and again
   expect(againList.children[0]).toBe(firstList.children[0]);
   expect(links(first.nodes)).toBe(60);
   expect(links(parseBlock(block, {urlTransform: none, open: true}).nodes)).toBe(0);
+  // Its complete part, the 60 items before `- last`, read without `definitions`, the last argument.
+  const complete = (urlTransform: UrlTransform) =>
+    block.parts?.complete.flatMap((part) => part.nodes(false, urlTransform, undefined)) ?? [];
+  expect(links(complete(appPaths))).toBe(60);
+  expect(links(complete(none))).toBe(0);
 });

@@ -65,6 +65,8 @@ export interface ComposerRootProps<T extends ComposerChip = ComposerChip> {
    * puts the caret on the nearer side, and a `select` chip is removed whole.
    */
   readonly chipSelectable?: boolean | ((chip: T) => boolean) | undefined;
+  /** Whether a mouse or pen can start a drag on a chip. Defaults to `true`. */
+  readonly chipDraggable?: boolean | ((chip: T) => boolean) | undefined;
   /** For screen readers, such as "file"; read when the prompt places or selects the chip. */
   readonly getChipDescription?: ((chip: T) => string) | undefined;
   /** Announced when chips are removed. Defaults to "Removed {label}". */
@@ -116,6 +118,7 @@ export function ComposerRoot<T extends ComposerChip = ComposerChip>({
   renderChip,
   chipDeletion = 'whole',
   chipSelectable = true,
+  chipDraggable = true,
   getChipDescription = noDescription,
   getChipRemovedMessage,
   getChipSelectedMessage,
@@ -150,6 +153,7 @@ export function ComposerRoot<T extends ComposerChip = ComposerChip>({
     toText,
     chipDeletion,
     chipSelectable,
+    chipDraggable,
     getChipDescription,
     onSubmit,
     submitShortcut,
@@ -249,6 +253,7 @@ export function ComposerRoot<T extends ComposerChip = ComposerChip>({
   );
   const text = toText(value);
   const hosts = useSyncExternalStore(editor.subscribeHosts, editor.hosts, editor.hosts);
+  useLayoutEffect(() => editor.hostsRendered(hosts), [editor, hosts]);
 
   return (
     <ComposerMetaContext value={meta}>

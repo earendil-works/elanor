@@ -1,6 +1,6 @@
 {
   "name": "@earendil-works/elanor-code-themes",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Shiki and Highlights themes that color code with Elanor's code syntax tokens.",
   "license": "MIT",
   "repository": {

@@ -8,25 +8,22 @@ import {render} from './render.tsx';
 const sentence = 'Rebuild the marketing pages on the new design system with updated copy';
 
 /**
- * A typeface whose bold `0` is wider than its regular one on every system, from two of Elanor's
- * own fonts: Mallos Serif for the regular weight, Commit Mono for the bold.
+ * A typeface whose bold `0` is wider than its regular one on every system: one of Elanor's fonts,
+ * Niphra Mono, with the bold face drawn 10% larger.
  */
 const typeface = 'Measure Test';
 
 beforeAll(async () => {
-  const faces = [
-    new FontFace(
-      typeface,
-      `url(${new URL('../../fonts/files/MallosSerif-Variable.woff2', import.meta.url).href})`,
-      {weight: '400'},
-    ),
-    new FontFace(
-      typeface,
-      `url(${new URL('../../fonts/files/CommitMono-700-Regular.woff2', import.meta.url).href})`,
-      {weight: '700'},
-    ),
-  ];
-  for (const face of faces) document.fonts.add(await face.load());
+  const file = new URL('../../fonts/files/NiphraMono-latin.woff2', import.meta.url).href;
+  const style = document.createElement('style');
+  style.textContent = `
+    @font-face { font-family: "${typeface}"; src: url(${file}); font-weight: 400; }
+    @font-face { font-family: "${typeface}"; src: url(${file}); font-weight: 700; size-adjust: 110%; }
+  `;
+  document.head.append(style);
+  await Promise.all(
+    ['400', '700'].map((weight) => document.fonts.load(`${weight} 16px "${typeface}"`)),
+  );
 });
 
 /** The table's text in that typeface, regular in the body and bold in the header. */
@@ -102,11 +99,14 @@ test('keeps a nowrap column on one line', async () => {
   expect(lines(name)).toBe(1);
 });
 
-test('styles the scroll area that holds the scrollbars, refers to the viewport and names it while the table overflows', async () => {
+test('is one element that scrolls, with its ref, class, style, direction and explicit region name', async () => {
   const ref = createRef<HTMLDivElement>();
   const {container} = render(
     <Table.Container
       ref={ref}
+      role="region"
+      tabIndex={0}
+      data-elanor="report"
       aria-label="Releases"
       className="mine"
       style={{inlineSize: 100}}
@@ -123,13 +123,18 @@ test('styles the scroll area that holds the scrollbars, refers to the viewport a
   );
   const region = page.getByRole('region', {name: 'Releases'});
   await expect.element(region).toBeInTheDocument();
-  const area = container.firstElementChild;
+  expect(container.firstElementChild).toBe(region.element());
   expect(ref.current).toBe(region.element());
-  expect(area?.className).toContain('mine');
-  expect(area?.getAttribute('dir')).toBe('rtl');
-  expect(area?.getBoundingClientRect().width).toBe(100);
-  expect(area?.querySelector(':scope > [data-orientation="horizontal"]')).not.toBeNull();
-  expect(ref.current?.className).not.toContain('mine');
+  expect(ref.current?.className).toContain('mine');
+  expect(ref.current?.getAttribute('dir')).toBe('rtl');
+  expect(ref.current?.getBoundingClientRect().width).toBe(100);
+  expect(ref.current?.firstElementChild?.tagName).toBe('TABLE');
+  await expect.element(region).toHaveAttribute('data-elanor', 'report');
+  await expect.element(region).toHaveAttribute('tabindex', '0');
+  await expect.element(region).toHaveStyle({overflow: 'auto'});
+  const viewport = region.element();
+  viewport.scrollLeft = -50;
+  expect(viewport.scrollLeft).toBe(-50);
 });
 
 test('keeps what a person typed in its cells when it renders again', async () => {

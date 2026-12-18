@@ -1,12 +1,18 @@
 {
   "$schema": "../../../schemas/color.recipe.schema.json",
   "path": ["primitive"],
-  "steps": [25, 50, 100, 200, 300, 400, 500, 600, 700, 800, 900],
+  "steps": [10, 20, 25, 60, 100, 200, 300, 400, 500, 600, 700, 800, 880, 900],
   "interactiveSteps": {
     "distance": 40,
     "states": ["hover", "active"],
-    "lighterFrom": [300, 500, 600, 800, 900],
-    "darkerFrom": [0, 100, 500, 600, 700]
+    "lighterFrom": [500, 600, 900],
+    "darkerFrom": [100, 500, 600],
+    "fromCanvas": {
+      "ratio": 0.4,
+      "rounding": 5,
+      "lighterFrom": {"canvas": 880, "steps": [800]},
+      "darkerFrom": {"canvas": 10, "steps": [60]}
+    }
   },
   "colors": [
     {

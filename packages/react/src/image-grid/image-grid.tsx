@@ -1,6 +1,6 @@
 import {mergeProps} from '@base-ui/react/merge-props';
 import {useRender} from '@base-ui/react/use-render';
-import {BrokenImageIcon} from '@earendil-works/elanor-icons-react';
+import {BrokenImageIcon} from '@earendil-works/elanor-icons-react/broken-image';
 import {useLayoutEffect, useRef, useState, type ImgHTMLAttributes, type Ref} from 'react';
 
 import {useMergedRef} from '../utils/refs.ts';

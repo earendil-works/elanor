@@ -1,7 +1,7 @@
 import {mergeProps} from '@base-ui/react/merge-props';
 import {Popover as BasePopover} from '@base-ui/react/popover';
 import {useRender} from '@base-ui/react/use-render';
-import {KeyboardArrowDownIcon} from '@earendil-works/elanor-icons-react';
+import {KeyboardArrowDownIcon} from '@earendil-works/elanor-icons-react/keyboard-arrow-down';
 import {
   createContext,
   useCallback,

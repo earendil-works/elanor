@@ -78,6 +78,74 @@ test.each<{
 const readme: ComposerChip = {id: 'readme', label: 'README.md'};
 const notes: ComposerChip = {id: 'notes', label: 'notes.md'};
 
+const exceptReadme = (chip: ComposerChip) => chip.id !== 'readme';
+
+test.each<{
+  readonly from: string;
+  readonly chipDraggable?: ComposerRootProps['chipDraggable'];
+  readonly readOnly?: boolean;
+  readonly dropped: string;
+}>([
+  {from: 'notes.md', dropped: '@notes.md'},
+  {from: 'README.md', chipDraggable: false, dropped: ''},
+  {from: 'notes.md', chipDraggable: exceptReadme, readOnly: true, dropped: '@notes.md'},
+  {from: 'README.md', chipDraggable: exceptReadme, readOnly: true, dropped: ''},
+])(
+  'dragging $from with chipDraggable $chipDraggable drops “$dropped”',
+  async ({from, chipDraggable, readOnly, dropped}) => {
+    render(
+      <>
+        <Composer.Root
+          toText={toText}
+          defaultValue={[readme, ' and ', notes]}
+          chipDraggable={chipDraggable}
+          chipSelectable={false}
+          readOnly={readOnly}
+          renderChip={(chip) =>
+            chip.id === 'readme' ? (
+              <a href="/files/readme">{chip.label}</a>
+            ) : (
+              <span>{chip.label}</span>
+            )
+          }
+        >
+          <Composer.Prompt aria-label="Message" />
+        </Composer.Root>
+        <textarea aria-label="Dropped text" />
+      </>,
+    );
+    const target = page.getByRole('textbox', {name: 'Dropped text'});
+    await page.getByText(from, {exact: true}).dropTo(target);
+    await expect.element(target).toHaveValue(dropped);
+  },
+);
+
+test.each([
+  {from: 'chip', transferred: null},
+  {from: 'text', transferred: 'Read @README.md now'},
+])('dragging a mixed selection from $from transfers $transferred', async ({from, transferred}) => {
+  render(
+    <Composer.Root toText={toText} defaultValue={['Read ', readme, ' now']} chipDraggable={false}>
+      <Composer.Prompt aria-label="Message" />
+    </Composer.Root>,
+  );
+  const prompt = page.getByRole('textbox', {name: 'Message'});
+  await prompt.click();
+  await userEvent.keyboard('{ControlOrMeta>}a{/ControlOrMeta}');
+  // The press hits the chip or prompt, but the browser can fire dragstart on selected text.
+  const origin = from === 'chip' ? page.getByText('README.md', {exact: true}) : prompt;
+  origin
+    .element()
+    .dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, pointerType: 'mouse'}));
+  const text = prompt.element().firstChild;
+  if (!(text instanceof Text)) throw new Error('Expected selected text before the chip');
+  const dataTransfer = new DataTransfer();
+  const started = text.dispatchEvent(
+    new DragEvent('dragstart', {bubbles: true, cancelable: true, dataTransfer}),
+  );
+  expect(started ? dataTransfer.getData('text/plain') : null).toBe(transferred);
+});
+
 test.each<{
   readonly case: string;
   readonly value: ComposerValue;
@@ -167,6 +235,39 @@ test('undoes typing a word at a time', async () => {
   }
 });
 
+test('an empty prompt has no children', async () => {
+  render(
+    <Composer.Root toText={toText}>
+      <Composer.Prompt aria-label="Message" />
+    </Composer.Root>,
+  );
+  const prompt = page.getByRole('textbox', {name: 'Message'});
+  await expect.poll(() => prompt.element().hasChildNodes()).toBe(false);
+});
+
+test('an emptied prompt drops the `<br>` the browser left', async () => {
+  render(
+    <Composer.Root toText={toText}>
+      <Composer.Prompt aria-label="Message" />
+    </Composer.Root>,
+  );
+  const prompt = page.getByRole('textbox', {name: 'Message'});
+  await userEvent.type(prompt, 'Hi{Backspace}{Backspace}');
+  await expect.poll(() => prompt.element().hasChildNodes()).toBe(false);
+});
+
+test('Shift+Enter in an emptied prompt inserts a line break', async () => {
+  const {container} = render(
+    <Composer.Root toText={toText}>
+      <Composer.Prompt aria-label="Message" />
+      <Draft />
+    </Composer.Root>,
+  );
+  await userEvent.type(page.getByRole('textbox', {name: 'Message'}), 'Hi{Backspace}{Backspace}');
+  await userEvent.keyboard('{Shift>}{Enter}{/Shift}');
+  await expect.poll(() => draftIn(container).text).toBe('\n');
+});
+
 test.each<{
   readonly shortcut: 'enter' | 'mod-enter';
   readonly keys: string;
@@ -246,4 +347,96 @@ test.each<{
   if (click) await userEvent.click(page.getByRole('option', {name: click}));
   await expect.poll(() => draftIn(container).text).toBe(`Ask @${picks} `);
   await expect.element(page.getByRole('listbox', {name: 'People'})).not.toBeInTheDocument();
+});
+
+function lineShows(prompt: Element, line: DOMRect | undefined) {
+  let scroller = prompt.parentElement;
+  while (scroller && scroller.scrollHeight <= scroller.clientHeight)
+    scroller = scroller.parentElement;
+  const view = scroller?.getBoundingClientRect();
+  return (
+    line !== undefined &&
+    line.height > 0 &&
+    view !== undefined &&
+    line.bottom <= view.bottom + 1 &&
+    line.top >= view.top - 1
+  );
+}
+
+test.each([
+  {where: 'at the end', before: 'one\ntwo\nthree\nfour', after: ''},
+  {where: 'before another break', before: 'one\ntwo\nthree', after: '\nfour\nfive'},
+])('a line break $where scrolls the new line into view', async ({before, after}) => {
+  const actions = createRef<ComposerActions>();
+  render(
+    <Composer.Root
+      toText={toText}
+      actionsRef={actions}
+      defaultValue={[after]}
+      submitShortcut="mod-enter"
+    >
+      <Composer.Prompt aria-label="Message" maxRows={3} />
+    </Composer.Root>,
+  );
+  const prompt = page.getByRole('textbox', {name: 'Message'});
+  await expect.element(prompt).toBeInTheDocument();
+  actions.current?.focus({at: 'start'});
+  await userEvent.keyboard(before.replaceAll('\n', '{Enter}'));
+  for (let press = 1; press <= 2; press++) {
+    await userEvent.keyboard('{Enter}');
+    const typed = before + '\n'.repeat(press);
+    expect(prompt.element().textContent).toBe(typed + after);
+    expect(document.getSelection()?.focusOffset).toBe(typed.length);
+    await expect
+      .poll(() => {
+        const element = prompt.element();
+        // The empty line holds only its terminating break: a newline, or a `<br>` at the end.
+        if (!after) return lineShows(element, element.lastElementChild?.getBoundingClientRect());
+        const line = document.getSelection()?.getRangeAt(0).cloneRange();
+        if (!line) return false;
+        line.setEnd(line.startContainer, line.startOffset + 1);
+        return lineShows(element, line.getBoundingClientRect());
+      })
+      .toBe(true);
+  }
+});
+
+test('inserting a chip that wraps scrolls the caret after it into view', async () => {
+  const actions = createRef<ComposerActions>();
+  const {container} = render(
+    <div style={{width: 220}}>
+      <Composer.Root
+        toText={toText}
+        actionsRef={actions}
+        defaultValue={['one\ntwo\nThis is the third line ']}
+        renderChip={(chip) => (
+          <span style={{display: 'inline-block', width: 120}}>{chip.label}</span>
+        )}
+      >
+        <Composer.Prompt aria-label="Message" maxRows={3} />
+        <Draft />
+      </Composer.Root>
+    </div>,
+  );
+  const prompt = page.getByRole('textbox', {name: 'Message'});
+  await expect.element(prompt).toBeInTheDocument();
+  actions.current?.focus();
+  actions.current?.insert({id: 'a', label: 'README-long.md'}, {space: true});
+  const chip = page.getByText('README-long.md', {exact: true});
+  await expect.element(chip).toBeInTheDocument();
+  const text = document.createRange();
+  text.selectNodeContents(prompt.element().firstChild!);
+  expect(chip.element().getBoundingClientRect().top).toBeGreaterThanOrEqual(
+    text.getBoundingClientRect().bottom,
+  );
+  await expect
+    .poll(() =>
+      lineShows(prompt.element(), document.getSelection()?.getRangeAt(0).getBoundingClientRect()),
+    )
+    .toBe(true);
+  // Check visibility first: typing scrolls the caret into view on its own.
+  await userEvent.keyboard('x');
+  await expect
+    .poll(() => draftIn(container).text)
+    .toBe('one\ntwo\nThis is the third line @README-long.md x');
 });

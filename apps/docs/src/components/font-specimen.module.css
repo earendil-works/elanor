@@ -1,0 +1,45 @@
+@layer components {
+  /* The font family, and a previewed weight or style, are set inline; text inside sets only its size. */
+  .specimen {
+    display: flex;
+    flex-direction: column;
+    gap: var(--semantic-dimension-space-gap-x-large);
+    padding: var(--semantic-dimension-space-padding-x-large);
+    border: var(--semantic-dimension-border-width-default) solid
+      var(--semantic-color-border-secondary);
+    border-radius: var(--semantic-dimension-radius-medium);
+    color: var(--semantic-color-text-primary);
+    font-weight: var(--semantic-typography-prose-primary-font-weight);
+    overflow-wrap: anywhere;
+  }
+
+  .sample,
+  .glyphs {
+    margin: 0;
+  }
+
+  .sample {
+    font-size: var(--semantic-typography-heading-app-3-font-size);
+    line-height: var(--semantic-typography-heading-app-3-line-height);
+  }
+
+  .glyphs {
+    display: flex;
+    flex-direction: column;
+    font-size: var(--semantic-typography-heading-app-5-font-size);
+    line-height: var(--semantic-typography-heading-app-5-line-height);
+  }
+
+  /* `font-family` is the container of each family's section on the fonts page. */
+  @container font-family (width >= 40rem /* token: semantic.dimension.breakpoint.xSmall */) {
+    .sample {
+      font-size: var(--semantic-typography-heading-marketing-3-font-size);
+      line-height: var(--semantic-typography-heading-marketing-3-line-height);
+    }
+
+    .glyphs {
+      font-size: var(--semantic-typography-heading-app-4-font-size);
+      line-height: var(--semantic-typography-heading-app-4-line-height);
+    }
+  }
+}

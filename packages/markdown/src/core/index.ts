@@ -3,21 +3,29 @@ export type {
   MarkdownBlock,
   MarkdownBlockPart,
   MarkdownBlockParts,
+  MarkdownBlocksOptions,
   MarkdownBlocksUpdate,
+  MarkdownBlocksUpdateOptions,
 } from './blocks.ts';
+export type {LinkDefinitions} from './definitions.ts';
+export {githubTags} from './html.ts';
+export type {AllowedTags, AllowedAttribute} from './html.ts';
 export type {
+  BlockAlign,
   BlockNode,
   BlockquoteNode,
   BreakNode,
   BulletListNode,
   CodeBlockNode,
   DiagramNode,
+  ElementNode,
   EmphasisNode,
   FileReferenceNode,
   HeadingDepth,
   HeadingNode,
   HighlightNode,
   ImageNode,
+  ImageSource,
   InlineCodeNode,
   InlineNode,
   KeyboardNode,
@@ -32,6 +40,7 @@ export type {
   MentionNode,
   OrderedListNode,
   ParagraphNode,
+  PhrasingNode,
   SmallNode,
   StrikethroughNode,
   StrongNode,

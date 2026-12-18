@@ -7,6 +7,13 @@
     box-sizing: border-box;
   }
 
+  /* Without this, iOS Safari enlarges long lines that don't wrap, such as some lines of a code snippet. */
+  html {
+    /* stylelint-disable-next-line property-no-vendor-prefix -- Safari only reads the prefixed one. */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
   body {
     position: relative;
     margin: 0;

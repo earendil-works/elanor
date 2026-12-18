@@ -1,64 +1,167 @@
 import {createRef} from 'react';
+import type {HydrationOptions} from 'react-dom/client';
 import {renderToString} from 'react-dom/server';
-import {describe, expect, test} from 'vitest';
+import {describe, expect, onTestFinished, test, vi} from 'vitest';
 import {page} from 'vitest/browser';
 
 import {CodeSnippet} from '../src/code-snippet/code-snippet.tsx';
 import {HighlightedCode} from '../src/code-snippet/highlighted-code.tsx';
-import {createScrollArea} from '../src/scroll-area/scroll-area.behavior.ts';
-import {render, renderHtml} from './render.tsx';
+import {CopyButton} from '../src/copy-button/copy-button.tsx';
+import {hydrate, render, renderHtml} from './render.tsx';
 
 const line = 'pnpm add @earendil-works/elanor-react @earendil-works/elanor-code-themes shiki';
 
 /** Block elements that can't go inside `pre`, whose content is phrasing content. */
 const blocks = 'div, p, ul, ol, table, section, pre';
 
-/** The snippet, its code, the scroll area that holds the code, and the actions beside it. */
 function parts(container: Element) {
   const snippet = container.querySelector<HTMLElement>('[data-code-snippet]');
   const code = snippet?.querySelector('pre > code');
-  const scrollArea = [...(snippet?.children ?? [])].find((child) => child.contains(code ?? null));
-  if (!snippet || !code || !scrollArea) throw new Error('No code snippet.');
-  const actions = [...snippet.children].filter((child) => child !== scrollArea);
-  return {snippet, code, scrollArea, actions};
+  const viewport = [...(snippet?.children ?? [])].find((child) => child.contains(code ?? null));
+  if (!snippet || !code || !viewport) throw new Error('No code snippet.');
+  return {snippet, code, viewport};
 }
 
 describe('CodeSnippet', () => {
   test.each([
-    {fade: undefined, fades: 0},
-    {fade: false, fades: 0},
-    {fade: true, fades: 1},
+    {fade: undefined, fades: 0, languageName: undefined, text: `${line}Copy`},
+    {fade: false, fades: 0, languageName: '', text: `${line}Copy`},
+    {fade: false, fades: 0, languageName: '   ', text: `${line}Copy`},
+    {fade: true, fades: 1, languageName: undefined, text: `${line}Copy`},
+    {fade: true, fades: 1, languageName: 'TypeScript', text: `TypeScriptCopy${line}`},
+    {fade: false, fades: 0, languageName: 'Unknown', text: `UnknownCopy${line}`},
   ])(
-    'renders valid markup on the server: the code in pre, in a static scroll area, actions beside it (fade $fade)',
-    ({fade, fades}) => {
+    'renders code and actions in reading order on the server (language "$languageName", fade $fade)',
+    ({fade, fades, languageName, text}) => {
       const container = renderHtml(
         renderToString(
-          <CodeSnippet id="install" fade={fade} actions={<button type="button">Copy</button>}>
+          <CodeSnippet
+            id="install"
+            fade={fade}
+            languageName={languageName}
+            actions={<button type="button">Copy</button>}
+          >
             {line}
           </CodeSnippet>,
         ),
       );
-      const {snippet, code, scrollArea, actions} = parts(container);
+      const {snippet, code, viewport} = parts(container);
       expect(snippet.tagName).toBe('DIV');
       expect(snippet.id).toBe('install');
       expect(code.textContent).toBe(line);
-      expect(snippet.textContent).toBe(`${line}Copy`);
       expect(snippet.querySelector('pre')?.querySelector(blocks)).toBeNull();
-      expect(scrollArea.getAttribute('data-elanor')).toBe('scroll-area');
-      expect(scrollArea.getAttribute('dir')).toBe('ltr');
-      expect(actions.map((action) => action.textContent)).toEqual(['Copy']);
+      expect(viewport.hasAttribute('data-elanor')).toBe(false);
+      expect(viewport.getAttribute('dir')).toBe('ltr');
+      expect(snippet.textContent).toBe(text);
       expect(container.querySelectorAll('[data-fade]')).toHaveLength(fades);
       expect(container.querySelector('[fade]')).toBeNull();
     },
   );
 
+  test.each(['block', 'line'] as const)(
+    'keeps Copy inside an empty %s snippet',
+    async (variant) => {
+      const container = renderHtml(
+        renderToString(<CodeSnippet variant={variant} actions={<CopyButton value="" />} />),
+      );
+      const {snippet} = parts(container);
+      const copy = snippet.querySelector('button')!;
+      await expect
+        .poll(() => copy.getBoundingClientRect().bottom - snippet.getBoundingClientRect().bottom)
+        .toBeLessThanOrEqual(0);
+    },
+  );
+
   test.each([
-    {lines: 30, languageName: undefined, vertical: true, corner: true},
-    {lines: 1, languageName: undefined, vertical: false, corner: false},
-    {lines: 30, languageName: 'TypeScript', vertical: true, corner: true},
+    {dir: 'ltr', actionEdge: 'right', languageName: undefined, clearance: 56, visible: false},
+    {dir: 'rtl', actionEdge: 'left', languageName: undefined, clearance: 56, visible: false},
+    {dir: 'ltr', actionEdge: 'right', languageName: '', clearance: 56, visible: false},
+    {dir: 'ltr', actionEdge: 'right', languageName: 'TypeScript', clearance: 16, visible: true},
+    {dir: 'rtl', actionEdge: 'left', languageName: 'TypeScript', clearance: 16, visible: true},
+  ] as const)(
+    'leaves $clearance px at the $actionEdge edge for a block with Copy (language "$languageName")',
+    async ({dir, actionEdge, languageName, clearance, visible}) => {
+      const container = renderHtml(
+        renderToString(
+          <CodeSnippet
+            dir={dir}
+            languageName={languageName}
+            style={{inlineSize: 300}}
+            actions={<CopyButton value={line} />}
+          >
+            {line}
+          </CodeSnippet>,
+        ),
+      );
+      const {snippet, viewport, code} = parts(container);
+      viewport.scrollLeft = actionEdge === 'right' ? viewport.scrollWidth : 0;
+      const range = document.createRange();
+      range.selectNodeContents(code);
+      await expect
+        .poll(() => {
+          const box = snippet.getBoundingClientRect();
+          const text = range.getBoundingClientRect();
+          return Math.round(actionEdge === 'right' ? box.right - text.right : text.left - box.left);
+        })
+        .toBe(clearance);
+      const copy = snippet.querySelector('button')!;
+      await expect.poll(() => copy.checkVisibility({opacityProperty: true})).toBe(visible);
+    },
+  );
+
+  test.each([
+    {dir: 'ltr', variant: 'block', actionEdge: 'right'},
+    {dir: 'rtl', variant: 'block', actionEdge: 'left'},
+    {dir: 'ltr', variant: 'line', actionEdge: 'right'},
+  ] as const)(
+    'puts the language and Copy above the $variant code in $dir reading order',
+    async ({dir, variant, actionEdge}) => {
+      const {container} = render(
+        <CodeSnippet
+          dir={dir}
+          variant={variant}
+          languageName="TypeScript"
+          actions={<CopyButton value={line} aria-label="Copy code" />}
+        >
+          {line}
+        </CodeSnippet>,
+      );
+      const label = page.getByText('TypeScript', {exact: true});
+      const copy = page.getByRole('button', {name: 'Copy code'});
+      await expect.element(label).toBeVisible();
+      await expect.element(copy).toBeVisible();
+      const name = label.element().getBoundingClientRect();
+      const button = copy.element().getBoundingClientRect();
+      const {snippet, viewport} = parts(container);
+      const box = snippet.getBoundingClientRect();
+      const center = box.left + box.width / 2;
+      expect(Math.max(name.bottom, button.bottom)).toBeLessThanOrEqual(
+        viewport.getBoundingClientRect().top,
+      );
+      if (actionEdge === 'right') {
+        expect(name.right).toBeLessThan(center);
+        expect(button.left).toBeGreaterThan(center);
+      } else {
+        expect(button.right).toBeLessThan(center);
+        expect(name.left).toBeGreaterThan(center);
+      }
+    },
+  );
+
+  test.each([
+    {lines: 30, languageName: 'TypeScript', wrap: false, shown: 30, overflow: {x: true, y: true}},
+    {lines: 30, wrap: false, shown: 30, overflow: {x: true, y: true}},
+    {lines: 1, wrap: false, shown: 1, overflow: {x: true, y: false}},
+    // Your CSS that wraps the code, such as `white-space: pre-wrap`, wraps it in the scroller.
+    {lines: 1, wrap: true, shown: 4, overflow: {x: false, y: false}},
   ])(
-    'scrolls a snippet capped at 10rem sideways, and down too when its $lines lines are taller (language name "$languageName")',
-    async ({lines, languageName, vertical, corner}) => {
+    'scrolls $lines lines within 10rem (wrap $wrap, language "$languageName")',
+    ({lines, languageName, wrap, shown, overflow}) => {
+      if (wrap) {
+        const style = document.head.appendChild(document.createElement('style'));
+        style.textContent = '[data-code-snippet] code { white-space: pre-wrap; }';
+        onTestFinished(() => style.remove());
+      }
       const container = renderHtml(
         renderToString(
           <div style={{inlineSize: 300}}>
@@ -68,108 +171,54 @@ describe('CodeSnippet', () => {
           </div>,
         ),
       );
-      const {snippet} = parts(container);
-      const scrollArea = container.querySelector<HTMLElement>('[data-elanor="scroll-area"]');
-      if (!scrollArea) throw new Error('No scroll area.');
-      createScrollArea(scrollArea);
-      const shown = (selector: string) => {
-        const part = scrollArea.querySelector<HTMLElement>(`:scope > ${selector}`);
-        return part !== null && getComputedStyle(part).display !== 'none';
-      };
-      await expect
-        .poll(() => ({
-          horizontal: shown('[data-orientation="horizontal"]'),
-          vertical: shown('[data-orientation="vertical"]'),
-          corner: shown('[data-elanor-scroll-area-corner]'),
-        }))
-        .toEqual({horizontal: true, vertical, corner});
-      // The code takes only the room inside the cap, and the header stays put while it scrolls.
-      expect(scrollArea.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      const {snippet, viewport, code} = parts(container);
+      const range = document.createRange();
+      range.selectNodeContents(code);
+      const tops = new Set([...range.getClientRects()].map((rect) => Math.round(rect.top)));
+      expect(tops.size).toBe(shown);
+      expect(getComputedStyle(viewport).overflow).toBe('auto');
+      expect(viewport.scrollWidth > viewport.clientWidth).toBe(overflow.x);
+      expect(viewport.scrollHeight > viewport.clientHeight).toBe(overflow.y);
+      expect(viewport.hasAttribute('tabindex')).toBe(false);
+      expect(viewport.getBoundingClientRect().bottom).toBeLessThanOrEqual(
         snippet.getBoundingClientRect().bottom,
       );
-      const outside = [...snippet.children].filter((child) => child !== scrollArea);
-      const places = () => outside.map((child) => child.getBoundingClientRect().toJSON());
-      const before = places();
-      const viewport = [...scrollArea.querySelectorAll<HTMLElement>('*')].find(
-        (node) =>
-          node.scrollWidth > node.clientWidth && getComputedStyle(node).overflowX !== 'visible',
-      );
-      viewport?.scrollTo({left: 100, top: 100});
-      expect(viewport?.scrollLeft).toBe(100);
-      expect(places()).toEqual(before);
-    },
-  );
-
-  test.each([
-    {languageName: '', text: `${line}Copy`},
-    {languageName: 'TypeScript', text: `TypeScriptCopy${line}`},
-    {languageName: 'Unknown', text: `UnknownCopy${line}`},
-  ])(
-    'shows the language name "$languageName" as text before the code, with the actions after it, on the server',
-    ({languageName, text}) => {
-      const container = renderHtml(
-        renderToString(
-          <CodeSnippet languageName={languageName} actions={<button type="button">Copy</button>}>
-            {line}
-          </CodeSnippet>,
-        ),
-      );
-      const {snippet, code} = parts(container);
-      expect(snippet.textContent).toBe(text);
-      expect(code.textContent).toBe(line);
-    },
-  );
-
-  test.each([{dir: 'ltr'}, {dir: 'rtl'}])(
-    'puts the language name at the inline start of a header above the code, and the actions at its end ($dir)',
-    async ({dir}) => {
-      const {container} = render(
-        <div dir={dir} style={{inlineSize: 400}}>
-          <CodeSnippet languageName="TypeScript" actions={<button type="button">Copy</button>}>
-            {line}
-          </CodeSnippet>
-        </div>,
-      );
-      const label = page.getByText('TypeScript', {exact: true});
-      await expect.element(label).toBeInTheDocument();
-      const {snippet, code} = parts(container);
-      const box = snippet.getBoundingClientRect();
-      const labelBox = label.element().getBoundingClientRect();
-      const buttonBox = page.getByRole('button', {name: 'Copy'}).element().getBoundingClientRect();
-      const codeBox = code.getBoundingClientRect();
-      expect(labelBox.bottom).toBeLessThanOrEqual(codeBox.top);
-      expect(buttonBox.bottom).toBeLessThanOrEqual(codeBox.top);
-      if (dir === 'ltr') {
-        expect(labelBox.left - box.left).toBeLessThan(box.right - labelBox.right);
-        expect(box.right - buttonBox.right).toBeLessThan(buttonBox.left - box.left);
-      } else {
-        expect(box.right - labelBox.right).toBeLessThan(labelBox.left - box.left);
-        expect(buttonBox.left - box.left).toBeLessThan(box.right - buttonBox.right);
+      if (languageName) {
+        const label = page.getByText(languageName, {exact: true}).element();
+        const before = label.getBoundingClientRect().toJSON();
+        viewport.scrollTo(100, 100);
+        expect([viewport.scrollLeft, viewport.scrollTop]).toEqual([100, 100]);
+        expect(label.getBoundingClientRect().toJSON()).toEqual(before);
       }
-      // Code reads left to right on either page.
-      expect(codeBox.left).toBeLessThan(box.left + box.width / 2);
     },
   );
 
-  test.each([
-    {languageName: undefined, shown: false},
-    {languageName: 'TypeScript', shown: true},
-  ])(
-    'shows the actions without hover only in the header (language name "$languageName")',
-    async ({languageName, shown}) => {
-      expect(matchMedia('(hover: hover)').matches).toBe(true);
-      render(
-        <CodeSnippet languageName={languageName} actions={<button type="button">Copy</button>}>
-          {line}
-        </CodeSnippet>,
-      );
-      const button = page.getByRole('button', {name: 'Copy'});
-      await expect.element(button).toBeInTheDocument();
-      expect(button.element().checkVisibility({opacityProperty: true})).toBe(shown);
-    },
-  );
+  test('hydrates a server-rendered snippet in place: the same elements, where they were', async () => {
+    const onRecoverableError = vi.fn<NonNullable<HydrationOptions['onRecoverableError']>>();
+    const ref = createRef<HTMLDivElement>();
+    const {container} = hydrate(
+      <div style={{inlineSize: 300}}>
+        <CodeSnippet ref={ref} fade>
+          {line.repeat(3)}
+        </CodeSnippet>
+      </div>,
+      {onRecoverableError},
+    );
+    // The server's markup: React hydrates it in a later task.
+    const {viewport, code} = parts(container);
+    expect(viewport.hasAttribute('tabindex')).toBe(false);
+    viewport.scrollLeft = 32;
+    const box = code.getBoundingClientRect().toJSON();
+    await expect.poll(() => ref.current).not.toBeNull();
+    expect(viewport.hasAttribute('tabindex')).toBe(false);
+    expect(parts(container).viewport).toBe(viewport);
+    expect(viewport.scrollLeft).toBe(32);
+    expect(parts(container).code).toBe(code);
+    expect(code.getBoundingClientRect().toJSON()).toEqual(box);
+    expect(onRecoverableError).not.toHaveBeenCalled();
+  });
 
-  test('renders the React scroll area in the browser, with highlighted lines and its ref', async () => {
+  test('renders in the browser, with highlighted lines and its ref', async () => {
     const ref = createRef<HTMLDivElement>();
     const {container} = render(
       <CodeSnippet ref={ref}>
@@ -177,12 +226,12 @@ describe('CodeSnippet', () => {
       </CodeSnippet>,
     );
     await expect.poll(() => container.querySelector('[data-code-snippet]')).not.toBeNull();
-    const {snippet, code, scrollArea, actions} = parts(container);
+    const {snippet, code, viewport} = parts(container);
     expect(ref.current).toBe(snippet);
-    expect(scrollArea.hasAttribute('data-elanor')).toBe(false);
-    expect(scrollArea.getAttribute('dir')).toBe('ltr');
+    expect(viewport.hasAttribute('data-elanor')).toBe(false);
+    expect(viewport.getAttribute('dir')).toBe('ltr');
     expect(code.textContent).toBe('const a = 1;');
     expect(snippet.querySelector('pre')?.querySelector(blocks)).toBeNull();
-    expect(actions).toEqual([]);
+    expect(snippet.children).toHaveLength(1);
   });
 });

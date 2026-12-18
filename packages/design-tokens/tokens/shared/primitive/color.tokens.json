@@ -135,6 +135,38 @@
         "$description": "Ordered categorical colors for data visualizations. Numeric steps encode the recommended series order."
       },
       "cerulianBlue": {
+        "10": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.9914,
+              0.0007,
+              231.49
+            ],
+            "hex": "#fcfcfd"
+          },
+          "$extensions": {
+            "com.earendil-works.generation": {
+              "source": "recipes/shared/primitive/color.json"
+            }
+          }
+        },
+        "20": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.9828,
+              0.0015,
+              231.49
+            ],
+            "hex": "#f8f9fa"
+          },
+          "$extensions": {
+            "com.earendil-works.generation": {
+              "source": "recipes/shared/primitive/color.json"
+            }
+          }
+        },
         "25": {
           "$value": {
             "colorSpace": "oklch",
@@ -151,31 +183,15 @@
             }
           }
         },
-        "40": {
+        "60": {
           "$value": {
             "colorSpace": "oklch",
             "components": [
-              0.9657,
-              0.0035,
+              0.9485,
+              0.006,
               231.49
             ],
-            "hex": "#f1f4f6"
-          },
-          "$extensions": {
-            "com.earendil-works.generation": {
-              "source": "recipes/shared/primitive/color.json"
-            }
-          }
-        },
-        "50": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.9571,
-              0.0047,
-              231.49
-            ],
-            "hex": "#eef1f3"
+            "hex": "#eaeff1"
           },
           "$extensions": {
             "com.earendil-works.generation": {
@@ -256,38 +272,6 @@
               231.49
             ],
             "hex": "#adccdd"
-          },
-          "$extensions": {
-            "com.earendil-works.generation": {
-              "source": "recipes/shared/primitive/color.json"
-            }
-          }
-        },
-        "220": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.8109,
-              0.048,
-              231.49
-            ],
-            "hex": "#a3c7db"
-          },
-          "$extensions": {
-            "com.earendil-works.generation": {
-              "source": "recipes/shared/primitive/color.json"
-            }
-          }
-        },
-        "260": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.7765,
-              0.0631,
-              231.49
-            ],
-            "hex": "#8dbed8"
           },
           "$extensions": {
             "com.earendil-works.generation": {
@@ -503,22 +487,6 @@
             }
           }
         },
-        "720": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.3749,
-              0.0479,
-              231.49
-            ],
-            "hex": "#254656"
-          },
-          "$extensions": {
-            "com.earendil-works.generation": {
-              "source": "recipes/shared/primitive/color.json"
-            }
-          }
-        },
         "740": {
           "$value": {
             "colorSpace": "oklch",
@@ -535,31 +503,15 @@
             }
           }
         },
-        "760": {
+        "770": {
           "$value": {
             "colorSpace": "oklch",
             "components": [
-              0.3386,
-              0.0389,
+              0.3294,
+              0.0367,
               231.49
             ],
-            "hex": "#223b48"
-          },
-          "$extensions": {
-            "com.earendil-works.generation": {
-              "source": "recipes/shared/primitive/color.json"
-            }
-          }
-        },
-        "780": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.3202,
-              0.0346,
-              231.49
-            ],
-            "hex": "#203641"
+            "hex": "#213945"
           },
           "$extensions": {
             "com.earendil-works.generation": {
@@ -608,6 +560,22 @@
               231.49
             ],
             "hex": "#172228"
+          },
+          "$extensions": {
+            "com.earendil-works.generation": {
+              "source": "recipes/shared/primitive/color.json"
+            }
+          }
+        },
+        "880": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.2227,
+              0.0162,
+              231.49
+            ],
+            "hex": "#141d21"
           },
           "$extensions": {
             "com.earendil-works.generation": {
@@ -665,6 +633,38 @@
         }
       },
       "coralRed": {
+        "10": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.9914,
+              0.0007,
+              25
+            ],
+            "hex": "#fdfcfc"
+          },
+          "$extensions": {
+            "com.earendil-works.generation": {
+              "source": "recipes/shared/primitive/color.json"
+            }
+          }
+        },
+        "20": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.9828,
+              0.0016,
+              25
+            ],
+            "hex": "#faf9f9"
+          },
+          "$extensions": {
+            "com.earendil-works.generation": {
+              "source": "recipes/shared/primitive/color.json"
+            }
+          }
+        },
         "25": {
           "$value": {
             "colorSpace": "oklch",
@@ -681,31 +681,15 @@
             }
           }
         },
-        "40": {
+        "60": {
           "$value": {
             "colorSpace": "oklch",
             "components": [
-              0.9657,
-              0.0037,
+              0.9485,
+              0.0065,
               25
             ],
-            "hex": "#f6f3f2"
-          },
-          "$extensions": {
-            "com.earendil-works.generation": {
-              "source": "recipes/shared/primitive/color.json"
-            }
-          }
-        },
-        "50": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.9571,
-              0.005,
-              25
-            ],
-            "hex": "#f4f0ef"
+            "hex": "#f2ecec"
           },
           "$extensions": {
             "com.earendil-works.generation": {
@@ -786,38 +770,6 @@
               25
             ],
             "hex": "#e5bbb7"
-          },
-          "$extensions": {
-            "com.earendil-works.generation": {
-              "source": "recipes/shared/primitive/color.json"
-            }
-          }
-        },
-        "220": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.8109,
-              0.0591,
-              25
-            ],
-            "hex": "#e5b3ae"
-          },
-          "$extensions": {
-            "com.earendil-works.generation": {
-              "source": "recipes/shared/primitive/color.json"
-            }
-          }
-        },
-        "260": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.7765,
-              0.0821,
-              25
-            ],
-            "hex": "#e6a29c"
           },
           "$extensions": {
             "com.earendil-works.generation": {
@@ -1033,22 +985,6 @@
             }
           }
         },
-        "720": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.3749,
-              0.0891,
-              25
-            ],
-            "hex": "#682b28"
-          },
-          "$extensions": {
-            "com.earendil-works.generation": {
-              "source": "recipes/shared/primitive/color.json"
-            }
-          }
-        },
         "740": {
           "$value": {
             "colorSpace": "oklch",
@@ -1065,31 +1001,15 @@
             }
           }
         },
-        "760": {
+        "770": {
           "$value": {
             "colorSpace": "oklch",
             "components": [
-              0.3386,
-              0.0687,
+              0.3294,
+              0.064,
               25
             ],
-            "hex": "#562825"
-          },
-          "$extensions": {
-            "com.earendil-works.generation": {
-              "source": "recipes/shared/primitive/color.json"
-            }
-          }
-        },
-        "780": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.3202,
-              0.0594,
-              25
-            ],
-            "hex": "#4d2623"
+            "hex": "#512724"
           },
           "$extensions": {
             "com.earendil-works.generation": {
@@ -1138,6 +1058,22 @@
               25
             ],
             "hex": "#2d1b19"
+          },
+          "$extensions": {
+            "com.earendil-works.generation": {
+              "source": "recipes/shared/primitive/color.json"
+            }
+          }
+        },
+        "880": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.2227,
+              0.0237,
+              25
+            ],
+            "hex": "#251716"
           },
           "$extensions": {
             "com.earendil-works.generation": {
@@ -1195,6 +1131,38 @@
         }
       },
       "creamYellow": {
+        "10": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.9914,
+              0.0041,
+              82.36
+            ],
+            "hex": "#fefcf9"
+          },
+          "$extensions": {
+            "com.earendil-works.generation": {
+              "source": "recipes/shared/primitive/color.json"
+            }
+          }
+        },
+        "20": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.9828,
+              0.0084,
+              82.36
+            ],
+            "hex": "#fcf9f3"
+          },
+          "$extensions": {
+            "com.earendil-works.generation": {
+              "source": "recipes/shared/primitive/color.json"
+            }
+          }
+        },
         "25": {
           "$value": {
             "colorSpace": "oklch",
@@ -1211,31 +1179,15 @@
             }
           }
         },
-        "40": {
+        "60": {
           "$value": {
             "colorSpace": "oklch",
             "components": [
-              0.9657,
-              0.0174,
+              0.9485,
+              0.0271,
               82.36
             ],
-            "hex": "#faf3e7"
-          },
-          "$extensions": {
-            "com.earendil-works.generation": {
-              "source": "recipes/shared/primitive/color.json"
-            }
-          }
-        },
-        "50": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.9571,
-              0.0221,
-              82.36
-            ],
-            "hex": "#f8f0e1"
+            "hex": "#f7edda"
           },
           "$extensions": {
             "com.earendil-works.generation": {
@@ -1316,38 +1268,6 @@
               82.36
             ],
             "hex": "#eac070"
-          },
-          "$extensions": {
-            "com.earendil-works.generation": {
-              "source": "recipes/shared/primitive/color.json"
-            }
-          }
-        },
-        "220": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.8109,
-              0.1192,
-              82.36
-            ],
-            "hex": "#e7ba61"
-          },
-          "$extensions": {
-            "com.earendil-works.generation": {
-              "source": "recipes/shared/primitive/color.json"
-            }
-          }
-        },
-        "260": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.7765,
-              0.1324,
-              82.36
-            ],
-            "hex": "#e0ad45"
           },
           "$extensions": {
             "com.earendil-works.generation": {
@@ -1563,22 +1483,6 @@
             }
           }
         },
-        "720": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.3749,
-              0.0694,
-              82.36
-            ],
-            "hex": "#533d0d"
-          },
-          "$extensions": {
-            "com.earendil-works.generation": {
-              "source": "recipes/shared/primitive/color.json"
-            }
-          }
-        },
         "740": {
           "$value": {
             "colorSpace": "oklch",
@@ -1595,31 +1499,15 @@
             }
           }
         },
-        "760": {
+        "770": {
           "$value": {
             "colorSpace": "oklch",
             "components": [
-              0.3386,
-              0.0601,
+              0.3294,
+              0.0578,
               82.36
             ],
-            "hex": "#47340d"
-          },
-          "$extensions": {
-            "com.earendil-works.generation": {
-              "source": "recipes/shared/primitive/color.json"
-            }
-          }
-        },
-        "780": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.3202,
-              0.0556,
-              82.36
-            ],
-            "hex": "#41300c"
+            "hex": "#44320d"
           },
           "$extensions": {
             "com.earendil-works.generation": {
@@ -1668,6 +1556,22 @@
               82.36
             ],
             "hex": "#291e09"
+          },
+          "$extensions": {
+            "com.earendil-works.generation": {
+              "source": "recipes/shared/primitive/color.json"
+            }
+          }
+        },
+        "880": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.2227,
+              0.0344,
+              82.36
+            ],
+            "hex": "#231a07"
           },
           "$extensions": {
             "com.earendil-works.generation": {
@@ -1725,6 +1629,38 @@
         }
       },
       "calamineBlue": {
+        "10": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.9914,
+              0.0008,
+              202.43
+            ],
+            "hex": "#fcfcfc"
+          },
+          "$extensions": {
+            "com.earendil-works.generation": {
+              "source": "recipes/shared/primitive/color.json"
+            }
+          }
+        },
+        "20": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.9828,
+              0.0017,
+              202.43
+            ],
+            "hex": "#f8fafa"
+          },
+          "$extensions": {
+            "com.earendil-works.generation": {
+              "source": "recipes/shared/primitive/color.json"
+            }
+          }
+        },
         "25": {
           "$value": {
             "colorSpace": "oklch",
@@ -1741,31 +1677,15 @@
             }
           }
         },
-        "40": {
+        "60": {
           "$value": {
             "colorSpace": "oklch",
             "components": [
-              0.9657,
-              0.0039,
+              0.9485,
+              0.0067,
               202.43
             ],
-            "hex": "#f1f4f5"
-          },
-          "$extensions": {
-            "com.earendil-works.generation": {
-              "source": "recipes/shared/primitive/color.json"
-            }
-          }
-        },
-        "50": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.9571,
-              0.0052,
-              202.43
-            ],
-            "hex": "#edf2f2"
+            "hex": "#e9eff0"
           },
           "$extensions": {
             "com.earendil-works.generation": {
@@ -1846,38 +1766,6 @@
               202.43
             ],
             "hex": "#a4d0d4"
-          },
-          "$extensions": {
-            "com.earendil-works.generation": {
-              "source": "recipes/shared/primitive/color.json"
-            }
-          }
-        },
-        "220": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.8109,
-              0.0544,
-              202.43
-            ],
-            "hex": "#98ccd0"
-          },
-          "$extensions": {
-            "com.earendil-works.generation": {
-              "source": "recipes/shared/primitive/color.json"
-            }
-          }
-        },
-        "260": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.7765,
-              0.0676,
-              202.43
-            ],
-            "hex": "#81c4c9"
           },
           "$extensions": {
             "com.earendil-works.generation": {
@@ -2093,22 +1981,6 @@
             }
           }
         },
-        "720": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.3749,
-              0.0435,
-              202.43
-            ],
-            "hex": "#22484b"
-          },
-          "$extensions": {
-            "com.earendil-works.generation": {
-              "source": "recipes/shared/primitive/color.json"
-            }
-          }
-        },
         "740": {
           "$value": {
             "colorSpace": "oklch",
@@ -2125,31 +1997,15 @@
             }
           }
         },
-        "760": {
+        "770": {
           "$value": {
             "colorSpace": "oklch",
             "components": [
-              0.3386,
-              0.0358,
+              0.3294,
+              0.0339,
               202.43
             ],
-            "hex": "#1f3d40"
-          },
-          "$extensions": {
-            "com.earendil-works.generation": {
-              "source": "recipes/shared/primitive/color.json"
-            }
-          }
-        },
-        "780": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.3202,
-              0.032,
-              202.43
-            ],
-            "hex": "#1e383a"
+            "hex": "#1f3a3d"
           },
           "$extensions": {
             "com.earendil-works.generation": {
@@ -2198,6 +2054,22 @@
               202.43
             ],
             "hex": "#162324"
+          },
+          "$extensions": {
+            "com.earendil-works.generation": {
+              "source": "recipes/shared/primitive/color.json"
+            }
+          }
+        },
+        "880": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.2227,
+              0.0154,
+              202.43
+            ],
+            "hex": "#131d1e"
           },
           "$extensions": {
             "com.earendil-works.generation": {
@@ -2255,6 +2127,38 @@
         }
       },
       "turquoiseGreen": {
+        "10": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.9914,
+              0.0008,
+              158.68
+            ],
+            "hex": "#fcfcfc"
+          },
+          "$extensions": {
+            "com.earendil-works.generation": {
+              "source": "recipes/shared/primitive/color.json"
+            }
+          }
+        },
+        "20": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.9828,
+              0.0017,
+              158.68
+            ],
+            "hex": "#f8faf9"
+          },
+          "$extensions": {
+            "com.earendil-works.generation": {
+              "source": "recipes/shared/primitive/color.json"
+            }
+          }
+        },
         "25": {
           "$value": {
             "colorSpace": "oklch",
@@ -2271,31 +2175,15 @@
             }
           }
         },
-        "40": {
+        "60": {
           "$value": {
             "colorSpace": "oklch",
             "components": [
-              0.9657,
-              0.0041,
+              0.9485,
+              0.0072,
               158.68
             ],
-            "hex": "#f1f4f3"
-          },
-          "$extensions": {
-            "com.earendil-works.generation": {
-              "source": "recipes/shared/primitive/color.json"
-            }
-          }
-        },
-        "50": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.9571,
-              0.0056,
-              158.68
-            ],
-            "hex": "#eef2ef"
+            "hex": "#eaefec"
           },
           "$extensions": {
             "com.earendil-works.generation": {
@@ -2376,38 +2264,6 @@
               158.68
             ],
             "hex": "#a9d2ba"
-          },
-          "$extensions": {
-            "com.earendil-works.generation": {
-              "source": "recipes/shared/primitive/color.json"
-            }
-          }
-        },
-        "220": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.8109,
-              0.0639,
-              158.68
-            ],
-            "hex": "#9fceb2"
-          },
-          "$extensions": {
-            "com.earendil-works.generation": {
-              "source": "recipes/shared/primitive/color.json"
-            }
-          }
-        },
-        "260": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.7765,
-              0.0808,
-              158.68
-            ],
-            "hex": "#89c6a3"
           },
           "$extensions": {
             "com.earendil-works.generation": {
@@ -2623,22 +2479,6 @@
             }
           }
         },
-        "720": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.3749,
-              0.0524,
-              158.68
-            ],
-            "hex": "#274a37"
-          },
-          "$extensions": {
-            "com.earendil-works.generation": {
-              "source": "recipes/shared/primitive/color.json"
-            }
-          }
-        },
         "740": {
           "$value": {
             "colorSpace": "oklch",
@@ -2655,31 +2495,15 @@
             }
           }
         },
-        "760": {
+        "770": {
           "$value": {
             "colorSpace": "oklch",
             "components": [
-              0.3386,
-              0.0425,
+              0.3294,
+              0.0401,
               158.68
             ],
-            "hex": "#233e2f"
-          },
-          "$extensions": {
-            "com.earendil-works.generation": {
-              "source": "recipes/shared/primitive/color.json"
-            }
-          }
-        },
-        "780": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.3202,
-              0.0377,
-              158.68
-            ],
-            "hex": "#22392c"
+            "hex": "#233c2e"
           },
           "$extensions": {
             "com.earendil-works.generation": {
@@ -2735,6 +2559,22 @@
             }
           }
         },
+        "880": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.2227,
+              0.0174,
+              158.68
+            ],
+            "hex": "#141e18"
+          },
+          "$extensions": {
+            "com.earendil-works.generation": {
+              "source": "recipes/shared/primitive/color.json"
+            }
+          }
+        },
         "900": {
           "$value": {
             "colorSpace": "oklch",
@@ -2769,6 +2609,38 @@
         }
       },
       "graphite": {
+        "10": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.9914,
+              0,
+              0
+            ],
+            "hex": "#fcfcfc"
+          },
+          "$extensions": {
+            "com.earendil-works.generation": {
+              "source": "recipes/shared/primitive/color.json"
+            }
+          }
+        },
+        "20": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.9828,
+              0,
+              0
+            ],
+            "hex": "#f9f9f9"
+          },
+          "$extensions": {
+            "com.earendil-works.generation": {
+              "source": "recipes/shared/primitive/color.json"
+            }
+          }
+        },
         "25": {
           "$value": {
             "colorSpace": "oklch",
@@ -2785,31 +2657,15 @@
             }
           }
         },
-        "40": {
+        "60": {
           "$value": {
             "colorSpace": "oklch",
             "components": [
-              0.9657,
+              0.9485,
               0,
               0
             ],
-            "hex": "#f4f4f4"
-          },
-          "$extensions": {
-            "com.earendil-works.generation": {
-              "source": "recipes/shared/primitive/color.json"
-            }
-          }
-        },
-        "50": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.9571,
-              0,
-              0
-            ],
-            "hex": "#f1f1f1"
+            "hex": "#eeeeee"
           },
           "$extensions": {
             "com.earendil-works.generation": {
@@ -2890,38 +2746,6 @@
               0
             ],
             "hex": "#c6c6c6"
-          },
-          "$extensions": {
-            "com.earendil-works.generation": {
-              "source": "recipes/shared/primitive/color.json"
-            }
-          }
-        },
-        "220": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.8109,
-              0,
-              0
-            ],
-            "hex": "#c1c1c1"
-          },
-          "$extensions": {
-            "com.earendil-works.generation": {
-              "source": "recipes/shared/primitive/color.json"
-            }
-          }
-        },
-        "260": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.7765,
-              0,
-              0
-            ],
-            "hex": "#b6b6b6"
           },
           "$extensions": {
             "com.earendil-works.generation": {
@@ -3137,22 +2961,6 @@
             }
           }
         },
-        "720": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.3749,
-              0,
-              0
-            ],
-            "hex": "#414141"
-          },
-          "$extensions": {
-            "com.earendil-works.generation": {
-              "source": "recipes/shared/primitive/color.json"
-            }
-          }
-        },
         "740": {
           "$value": {
             "colorSpace": "oklch",
@@ -3169,31 +2977,15 @@
             }
           }
         },
-        "760": {
+        "770": {
           "$value": {
             "colorSpace": "oklch",
             "components": [
-              0.3386,
+              0.3294,
               0,
               0
             ],
-            "hex": "#373737"
-          },
-          "$extensions": {
-            "com.earendil-works.generation": {
-              "source": "recipes/shared/primitive/color.json"
-            }
-          }
-        },
-        "780": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.3202,
-              0,
-              0
-            ],
-            "hex": "#333333"
+            "hex": "#353535"
           },
           "$extensions": {
             "com.earendil-works.generation": {
@@ -3242,6 +3034,22 @@
               0
             ],
             "hex": "#202020"
+          },
+          "$extensions": {
+            "com.earendil-works.generation": {
+              "source": "recipes/shared/primitive/color.json"
+            }
+          }
+        },
+        "880": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.2227,
+              0,
+              0
+            ],
+            "hex": "#1b1b1b"
           },
           "$extensions": {
             "com.earendil-works.generation": {
@@ -3363,6 +3171,38 @@
         }
       },
       "amethystViolet": {
+        "10": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.9914,
+              0.0007,
+              295
+            ],
+            "hex": "#fcfcfd"
+          },
+          "$extensions": {
+            "com.earendil-works.generation": {
+              "source": "recipes/shared/primitive/color.json"
+            }
+          }
+        },
+        "20": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.9828,
+              0.0015,
+              295
+            ],
+            "hex": "#f9f9fa"
+          },
+          "$extensions": {
+            "com.earendil-works.generation": {
+              "source": "recipes/shared/primitive/color.json"
+            }
+          }
+        },
         "25": {
           "$value": {
             "colorSpace": "oklch",
@@ -3379,31 +3219,15 @@
             }
           }
         },
-        "40": {
+        "60": {
           "$value": {
             "colorSpace": "oklch",
             "components": [
-              0.9657,
-              0.0035,
+              0.9485,
+              0.006,
               295
             ],
-            "hex": "#f4f3f6"
-          },
-          "$extensions": {
-            "com.earendil-works.generation": {
-              "source": "recipes/shared/primitive/color.json"
-            }
-          }
-        },
-        "50": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.9571,
-              0.0047,
-              295
-            ],
-            "hex": "#f1f0f4"
+            "hex": "#eeedf2"
           },
           "$extensions": {
             "com.earendil-works.generation": {
@@ -3484,38 +3308,6 @@
               295
             ],
             "hex": "#c8c2df"
-          },
-          "$extensions": {
-            "com.earendil-works.generation": {
-              "source": "recipes/shared/primitive/color.json"
-            }
-          }
-        },
-        "220": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.8109,
-              0.0493,
-              295
-            ],
-            "hex": "#c3bbde"
-          },
-          "$extensions": {
-            "com.earendil-works.generation": {
-              "source": "recipes/shared/primitive/color.json"
-            }
-          }
-        },
-        "260": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.7765,
-              0.0672,
-              295
-            ],
-            "hex": "#b9aedd"
           },
           "$extensions": {
             "com.earendil-works.generation": {
@@ -3731,22 +3523,6 @@
             }
           }
         },
-        "720": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.3749,
-              0.0846,
-              295
-            ],
-            "hex": "#453769"
-          },
-          "$extensions": {
-            "com.earendil-works.generation": {
-              "source": "recipes/shared/primitive/color.json"
-            }
-          }
-        },
         "740": {
           "$value": {
             "colorSpace": "oklch",
@@ -3763,31 +3539,15 @@
             }
           }
         },
-        "760": {
+        "770": {
           "$value": {
             "colorSpace": "oklch",
             "components": [
-              0.3386,
-              0.0643,
+              0.3294,
+              0.0597,
               295
             ],
-            "hex": "#3a3055"
-          },
-          "$extensions": {
-            "com.earendil-works.generation": {
-              "source": "recipes/shared/primitive/color.json"
-            }
-          }
-        },
-        "780": {
-          "$value": {
-            "colorSpace": "oklch",
-            "components": [
-              0.3202,
-              0.0553,
-              295
-            ],
-            "hex": "#352d4c"
+            "hex": "#382f51"
           },
           "$extensions": {
             "com.earendil-works.generation": {
@@ -3836,6 +3596,22 @@
               295
             ],
             "hex": "#211e2c"
+          },
+          "$extensions": {
+            "com.earendil-works.generation": {
+              "source": "recipes/shared/primitive/color.json"
+            }
+          }
+        },
+        "880": {
+          "$value": {
+            "colorSpace": "oklch",
+            "components": [
+              0.2227,
+              0.0218,
+              295
+            ],
+            "hex": "#1c1924"
           },
           "$extensions": {
             "com.earendil-works.generation": {

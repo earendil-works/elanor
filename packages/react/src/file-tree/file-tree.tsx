@@ -1,10 +1,8 @@
 import {useRender} from '@base-ui/react/use-render';
-import {
-  ChevronRightIcon,
-  DescriptionIcon,
-  FolderIcon,
-  FolderOpenIcon,
-} from '@earendil-works/elanor-icons-react';
+import {ChevronRightIcon} from '@earendil-works/elanor-icons-react/chevron-right';
+import {DescriptionIcon} from '@earendil-works/elanor-icons-react/description';
+import {FolderIcon} from '@earendil-works/elanor-icons-react/folder';
+import {FolderOpenIcon} from '@earendil-works/elanor-icons-react/folder-open';
 import {
   createContext,
   memo,

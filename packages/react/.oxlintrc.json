@@ -39,8 +39,16 @@
           {
             "paths": [
               {
+                "name": "@earendil-works/elanor-icons-react",
+                "message": "Import each icon from its own path, such as @earendil-works/elanor-icons-react/search."
+              },
+              {
                 "name": "@earendil-works/elanor-react",
                 "message": "Import a component entry point or implementation file, not the package-wide entry point."
+              },
+              {
+                "name": "@earendil-works/elanor-icons-react",
+                "message": "Import each icon from its own module, such as @earendil-works/elanor-icons-react/close: the entry re-exports thousands of icons, which bundlers of apps using Elanor would all have to read."
               }
             ],
             "patterns": [
@@ -95,8 +103,16 @@
           {
             "paths": [
               {
+                "name": "@earendil-works/elanor-icons-react",
+                "message": "Import each icon from its own path, such as @earendil-works/elanor-icons-react/search."
+              },
+              {
                 "name": "@earendil-works/elanor-react",
                 "message": "Import a component entry point or implementation file, not the package-wide entry point."
+              },
+              {
+                "name": "@earendil-works/elanor-icons-react",
+                "message": "Import each icon from its own module, such as @earendil-works/elanor-icons-react/close: the entry re-exports thousands of icons, which bundlers of apps using Elanor would all have to read."
               }
             ],
             "patterns": [

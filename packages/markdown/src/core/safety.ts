@@ -81,10 +81,13 @@ function transformed(url: string | null, schemes: ReadonlySet<string>): SafeHref
 
 /**
  * An app's say in each address of a text: a link's (written, from a reference definition, or an
- * autolink) or a picture's. `url`: the address as the text has it, its character references
- * decoded; a bare `www.…` as `http://www.…`, an email address as `mailto:…`. `defaultUrl`: what
- * Elanor would make of it, or `null` when it would make no link or picture of it. Return `defaultUrl` to keep it, another address in its place, or `null` for none:
- * a link then shows its label, a picture its description, and a local link stays local.
+ * autolink) or a picture's. In raw HTML an allowlist draws, any other address too: one a page
+ * loads, such as a `<source>`'s, as an `image`, and one it opens, such as a `cite`, as a `link`.
+ * `url`: the address as the text has it, its character references decoded; a bare `www.…` as
+ * `http://www.…`, an email address as `mailto:…`. `defaultUrl`: what Elanor would make of it, or
+ * `null` when it would make no link or picture of it. Return `defaultUrl` to keep it, another
+ * address in its place, or `null` for none: a link then shows its label, a picture its description,
+ * and a local link stays local.
  *
  * Elanor checks what it returns as it checks the text's addresses: a link goes only to a web or mail
  * address, a picture loads only from a web address, and either may go to a path on the page's own
@@ -114,9 +117,21 @@ export function safeHref(href: string): SafeHref | null {
  * a mail address. With `urlTransform`, the address it gives, checked.
  */
 export function safeSrc(src: string, urlTransform?: UrlTransform): SafeHref | null {
-  const source = checked(src, webSchemes);
-  if (urlTransform === undefined) return source;
-  return transformed(urlTransform(src, 'image', source), webSchemes);
+  return safeAddress(src, 'image', urlTransform);
+}
+
+/**
+ * `url`, an address in raw HTML other than a link's, percent-encoded; or `null` when it isn't a web
+ * address. With `urlTransform`, the address it gives for `kind`, checked.
+ */
+export function safeAddress(
+  url: string,
+  kind: 'link' | 'image',
+  urlTransform?: UrlTransform,
+): SafeHref | null {
+  const address = checked(url, webSchemes);
+  if (urlTransform === undefined) return address;
+  return transformed(urlTransform(url, kind, address), webSchemes);
 }
 
 /**

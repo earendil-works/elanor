@@ -1,29 +1,19 @@
 // @vitest-environment jsdom
 // A text the server rendered, hydrated in the page: the same text and the same ids, no mismatch,
-// also for diagrams and formulas the engines draw at once and for task items.
+// also for diagrams and formulas the provider's engines draw at once and for task items.
 import {act} from 'react';
 import {hydrateRoot, type HydrationOptions} from 'react-dom/client';
 import {renderToString} from 'react-dom/server';
 import {expect, test, vi} from 'vitest';
 
 import {diagramEngine, mathEngine} from '../../src/engines/index.ts';
-import {
-  Diagram,
-  Formula,
-  Markdown,
-  type MarkdownDiagramProps,
-  type MarkdownMathProps,
-} from '../../src/react/index.ts';
+import {Markdown, MarkdownEnginesProvider} from '../../src/react/index.ts';
 import './client.tsx';
 
 const formulas = mathEngine(async () => (tex) => `<b>${tex}</b>`);
 const diagrams = diagramEngine(
   async () => '<svg id="m" aria-labelledby="t"><title id="t">Flow</title></svg>',
 );
-const components = {
-  math: (props: MarkdownMathProps) => <Formula {...props} engine={formulas} />,
-  diagram: (props: MarkdownDiagramProps) => <Diagram {...props} engine={diagrams} />,
-};
 
 const text = [
   '# Steps',
@@ -37,7 +27,11 @@ test('a text the server rendered hydrates without a mismatch, the same text and 
   // Drawn before, as an engine the server shares with the page has them at once.
   await formulas.draw('\\pi r^2', 'inline');
   await diagrams.draw('graph TD');
-  const element = <Markdown text={text} components={components} />;
+  const element = (
+    <MarkdownEnginesProvider engines={{math: formulas, diagram: diagrams}}>
+      <Markdown text={text} />
+    </MarkdownEnginesProvider>
+  );
   const served = renderToString(element);
 
   const page = document.createElement('div');

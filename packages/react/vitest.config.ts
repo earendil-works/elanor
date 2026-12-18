@@ -39,8 +39,6 @@ export default defineConfig({
       'react-dom/client',
       'react-dom/server',
       'react/jsx-runtime',
-      // Vite skips linked workspace packages, and this entry re-exports thousands of modules.
-      '@earendil-works/elanor-icons-react',
     ],
   },
   test: {

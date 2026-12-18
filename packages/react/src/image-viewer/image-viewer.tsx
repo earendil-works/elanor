@@ -4,12 +4,10 @@ import type {DialogRootChangeEventReason} from '@base-ui/react/dialog';
 import {mergeProps} from '@base-ui/react/merge-props';
 import type {BaseUIChangeEventDetails} from '@base-ui/react/types';
 import {useRender} from '@base-ui/react/use-render';
-import {
-  BrokenImageIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  CloseIcon,
-} from '@earendil-works/elanor-icons-react';
+import {BrokenImageIcon} from '@earendil-works/elanor-icons-react/broken-image';
+import {ChevronLeftIcon} from '@earendil-works/elanor-icons-react/chevron-left';
+import {ChevronRightIcon} from '@earendil-works/elanor-icons-react/chevron-right';
+import {CloseIcon} from '@earendil-works/elanor-icons-react/close';
 import {
   use,
   useCallback,

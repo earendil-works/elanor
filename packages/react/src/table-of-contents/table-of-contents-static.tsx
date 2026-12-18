@@ -1,4 +1,4 @@
-import {KeyboardArrowDownIcon} from '@earendil-works/elanor-icons-react';
+import {KeyboardArrowDownIcon} from '@earendil-works/elanor-icons-react/keyboard-arrow-down';
 import type {HTMLAttributes, ReactNode, Ref} from 'react';
 
 import * as Popover from '../popover/index.ts';

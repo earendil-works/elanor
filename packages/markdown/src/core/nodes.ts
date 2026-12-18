@@ -12,7 +12,8 @@ export type BlockNode =
   | CodeBlockNode
   | MathNode<'display'>
   | DiagramNode
-  | BreakNode;
+  | BreakNode
+  | ElementNode<BlockNode | PhrasingNode>;
 
 export type InlineNode =
   | TextNode
@@ -31,19 +32,27 @@ export type InlineNode =
   | HighlightNode
   | SmallNode
   | MentionNode
-  | FileReferenceNode;
+  | FileReferenceNode
+  | ElementNode;
 
+/** `align`: a raw `<p align>`'s, which a browser honours. */
 export interface ParagraphNode {
   readonly type: 'paragraph';
+  readonly align?: BlockAlign | undefined;
   readonly children: readonly InlineNode[];
 }
+
+/** A raw `<p>`'s or heading's `align`, as HTML has it. */
+export type BlockAlign = 'left' | 'center' | 'right' | 'justify';
 
 /** The number of `#`, or 1 and 2 for a heading underlined with `=` and `-`. */
 export type HeadingDepth = 1 | 2 | 3 | 4 | 5 | 6;
 
+/** `align`: a raw `<h1 align>`'s, which a browser honours. */
 export interface HeadingNode {
   readonly type: 'heading';
   readonly depth: HeadingDepth;
+  readonly align?: BlockAlign | undefined;
   readonly children: readonly InlineNode[];
 }
 
@@ -155,7 +164,7 @@ export interface DiagramNode {
   readonly source: string;
 }
 
-/** Text as it reads: escapes and character references decoded, raw HTML as written. */
+/** Text as it reads: escapes and character references decoded, raw HTML not drawn as written. */
 export interface TextNode {
   readonly type: 'text';
   readonly value: string;
@@ -208,12 +217,25 @@ export interface LocalLinkTarget {
   readonly raw: string;
 }
 
-/** `alt`: the picture's description, as plain text. */
+/**
+ * `alt`: the picture's description, as plain text. `width` and `height`: as a raw `<img>` has them.
+ * `sources`: a raw `<picture>`'s, which a browser picks from, such as for a dark theme.
+ */
 export interface ImageNode {
   readonly type: 'image';
   readonly src: SafeHref;
   readonly alt: string;
   readonly title: string | null;
+  readonly width?: string | undefined;
+  readonly height?: string | undefined;
+  readonly sources?: readonly ImageSource[] | undefined;
+}
+
+/** A `<source>`: `srcset`, its candidates whose addresses Elanor allows. */
+export interface ImageSource {
+  readonly srcset: string;
+  readonly media: string | null;
+  readonly type: string | null;
 }
 
 /**
@@ -224,8 +246,10 @@ export interface BreakNode {
   readonly type: 'break';
 }
 
-// Raw HTML stays text, except these tags without attributes. `<b>`, `<i>`, `<s>`, `<del>`, `<em>`,
-// `<strong>` and `<code>` become the nodes Markdown writes them as.
+// Raw HTML tags an allowlist draws (`parse`'s `allowedTags`): `<b>`, `<i>`, `<s>`, `<del>`, `<em>`,
+// `<strong>`, `<code>`, `<a>`, `<img>` and `<br>` become the nodes Markdown writes them as, and among
+// blocks `<p>`, `<h1>` to `<h6>`, `<blockquote>`, `<hr>`, and `<ul>` and `<ol>` of `<li>`s too, where
+// what they hold fits; these few their own, and any other an `element`.
 
 /** `<kbd>` */
 export interface KeyboardNode {
@@ -260,6 +284,26 @@ export interface HighlightNode {
 /** `<small>` */
 export interface SmallNode {
   readonly type: 'small';
+  readonly children: readonly InlineNode[];
+}
+
+/**
+ * A raw HTML tag an allowlist draws, other than those with a node of their own. `name`: in lower
+ * case. `attributes`: those the allowlist keeps, as written, an address as Elanor checks it, and
+ * `id`, `name` and the ids in `aria-describedby` and `aria-labelledby` with the prefix
+ * `user-content-`. In a paragraph, it holds inline nodes; in an HTML block, a block element (`<div>`,
+ * `<details>`) holds blocks, and runs of inline nodes as `phrasing`, as a browser lays them out.
+ */
+export interface ElementNode<Child extends BlockNode | PhrasingNode | InlineNode = InlineNode> {
+  readonly type: 'element';
+  readonly name: string;
+  readonly attributes: Readonly<Record<string, string>>;
+  readonly children: readonly Child[];
+}
+
+/** Inline nodes in a block element, outside a paragraph: text and tags as HTML lays them out. */
+export interface PhrasingNode {
+  readonly type: 'phrasing';
   readonly children: readonly InlineNode[];
 }
 

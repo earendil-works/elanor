@@ -1,6 +1,6 @@
 # `@earendil-works/elanor-markdown`
 
-Markdown for Elanor: text an agent or a person writes, shown with Elanor's components while it streams in and once it's complete. It reads CommonMark with GitHub's tables, task lists, strikethrough and autolinks, plus formulas and Mermaid diagrams. Raw HTML shows as text and only web and mail addresses become links, so the text may come from anyone.
+Markdown for Elanor: text an agent or a person writes, shown with Elanor's components while it streams in and once it's complete. It reads CommonMark with GitHub's tables, task lists, strikethrough and autolinks, plus formulas and Mermaid diagrams. By default, raw HTML shows as text and only web and mail addresses become links, so the text may come from anyone. Pass `allowedTags={githubTags}` to draw the HTML tags of GitHub's allowlist, such as `<details>`, `<picture>` and tables: as Elanor's components and React elements, the way a browser lays them out.
 
 The package is in development and not published yet.
 
@@ -23,6 +23,24 @@ import '@earendil-works/elanor-markdown/markdown.css';
 import {Markdown} from '@earendil-works/elanor-markdown/react';
 
 <Markdown text={answer.text} writing={answer.streaming} breaks />;
+```
+
+To color code and draw formulas and diagrams, make the engines once and give them to every text with `MarkdownEnginesProvider`. Install the libraries yourself: Markdown depends on none.
+
+```tsx
+import {shikiHighlighter} from '@earendil-works/elanor-code-themes/shiki';
+import {highlighterEngine, katexMath, peleDiagrams} from '@earendil-works/elanor-markdown/engines';
+import {MarkdownEnginesProvider} from '@earendil-works/elanor-markdown/react';
+
+const engines = {
+  math: katexMath(() => import('katex').then((module) => module.default)),
+  diagram: peleDiagrams(() => import('pele/lazy')),
+  highlighter: highlighterEngine(shikiHighlighter(() => import('shiki/bundle/web'), ['ts'])),
+};
+
+<MarkdownEnginesProvider engines={engines}>
+  <App />
+</MarkdownEnginesProvider>;
 ```
 
 ## Subpaths

@@ -1,6 +1,6 @@
 import {Toggle} from '@base-ui/react/toggle';
 import {useRender} from '@base-ui/react/use-render';
-import {DockToLeftIcon} from '@earendil-works/elanor-icons-react';
+import {DockToLeftIcon} from '@earendil-works/elanor-icons-react/dock-to-left';
 import {createContext, useContext, useState, type ReactNode} from 'react';
 
 import * as ScrollArea from '../scroll-area/index.ts';

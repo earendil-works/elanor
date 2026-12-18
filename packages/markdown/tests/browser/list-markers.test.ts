@@ -3,7 +3,7 @@
 // two-digit one does in Elanor's gutter, and a bullet not at all; on the item's own side, right to
 // left too; the items' text stays aligned.
 import '@earendil-works/design-tokens/elanor.css';
-import '@earendil-works/elanor-fonts/mallos-serif.css';
+import '@earendil-works/elanor-fonts/niphra-serif.css';
 import {createElement} from 'react';
 import {flushSync} from 'react-dom';
 import {createRoot} from 'react-dom/client';
@@ -15,7 +15,7 @@ import {Markdown} from '../../src/react/index.ts';
 const gutter = 24;
 
 beforeAll(async () => {
-  await document.fonts.load('16px "Mallos Serif"');
+  await document.fonts.load('16px "Niphra Serif"');
 });
 
 /** `count` numbered items from `start`, each line led by `indent`, with `more` under each. */
@@ -98,7 +98,8 @@ test.each([
       // From the list's start edge, on the item's side, to where the item's text starts.
       const start = rtl ? box.right - own.right : own.left - box.left;
       const out = markerWidth(item, number) - start;
-      // Within a tenth of a pixel: a digit's `ch` is a proportional 0, 0.03px narrower in Mallos.
+      // Within a tenth of a pixel: `ch` is a proportional 0, 0.03px narrower than a marker's
+      // tabular digit in Niphra Serif.
       return {number, start: Math.round(start), out: out <= allowed + 0.1 ? 'in' : out};
     });
     expect(placed).toEqual(

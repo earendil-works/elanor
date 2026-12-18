@@ -9,8 +9,9 @@
 // The shape follows what the three browser engines need: text nodes; a host per chip,
 // `span[contenteditable=false]`; a zero-width space on both sides of every host, without which
 // Firefox can't place the caret between two chips or after a final one; and a trailing `<br>` when
-// the text is empty or ends in a new line or a chip, which gives the last line its height. Offsets
-// skip the zero-width spaces.
+// the text ends in a new line or a chip, which gives the last line its height. An empty value
+// renders no children: Chromium on a touch screen shows its caret handle for a tap into an
+// editable with children. Offsets skip the zero-width spaces.
 import {
   isChip,
   type ComposerChip,
@@ -47,7 +48,7 @@ function layout<T extends ComposerChip>(value: ComposerValue<T>): Layout<T> {
     } else appendText(segment);
   }
   const last = value.at(-1);
-  if (last === undefined || isChip(last) || last.endsWith('\n')) nodes.push(END);
+  if (last !== undefined && (isChip(last) || last.endsWith('\n'))) nodes.push(END);
   return nodes;
 }
 
@@ -219,6 +220,12 @@ export class EditorView<T extends ComposerChip> {
     return host && this.#element.contains(host) ? host : null;
   }
 
+  /** The chip host under a pointer, including a press on its rendered content. */
+  chipHostAt(target: EventTarget | null): Host<T> | undefined {
+    const id = target instanceof Node ? this.#hostOf(target)?.getAttribute(HOST) : null;
+    return id == null ? undefined : this.#hosts.get(id);
+  }
+
   inHost(node: Node | null): boolean {
     return this.#hostOf(node) !== null;
   }
@@ -374,34 +381,35 @@ export class EditorView<T extends ComposerChip> {
     document.getSelection()?.extend(node, index);
   }
 
-  select({start, end}: ComposerTextRange): void {
+  /** Whether the editor had to set the selection itself. */
+  select({start, end}: ComposerTextRange): boolean {
     const selection = document.getSelection();
-    if (!selection) return;
+    if (!selection) return false;
     const [startNode, startOffset] = this.#pointAt(start);
     const [endNode, endOffset] = start === end ? [startNode, startOffset] : this.#pointAt(end);
     const current = selection.rangeCount ? selection.getRangeAt(0) : null;
+    // In an empty element the selection is set even where it already is: once a render removed the
+    // node under the caret, WebKit's range reads as the element's start, but a line break fires no
+    // `beforeinput` until the selection is set again.
     if (
+      this.#element.hasChildNodes() &&
       current?.startContainer === startNode &&
       current.startOffset === startOffset &&
       current.endContainer === endNode &&
       current.endOffset === endOffset
     )
-      return;
+      return false;
     selection.setBaseAndExtent(startNode, startOffset, endNode, endOffset);
+    return true;
   }
 
   /**
-   * The caret's rectangle at an offset, 1px wide toward the line's end. A collapsed range in a
-   * non-empty text node measures in every engine; an empty line or a point next to a host measures
-   * zero, so the neighbouring character or host stands in, else the element's first line.
+   * The caret's rectangle at an offset, 1px wide toward the line's end. Where a collapsed range
+   * doesn't measure the caret, the neighbouring character or host stands in, else the first line.
    */
   rectAt(offset: number): Rect | null {
     if (!this.#element.isConnected) return null;
     const [node, index] = this.#pointAt(offset);
-    const range = document.createRange();
-    range.setStart(node, index);
-    range.collapse(true);
-    const rect = range.getBoundingClientRect();
     const style = getComputedStyle(this.#element);
     const rtl = style.direction === 'rtl';
     // Floating UI's `hide` counts a rect without width at the clip's edge as outside, as at the
@@ -412,7 +420,24 @@ export class EditorView<T extends ComposerChip> {
       width: 1,
       height,
     });
-    if (rect.height) return caret(rect.x, rect.y, rect.height);
+    // After a newline a collapsed range can measure the previous line, even with nonzero height.
+    // Measure the start of the next character (itself possibly a newline), or the final `<br>`.
+    const next =
+      node instanceof Text
+        ? index === node.length
+          ? node.nextSibling
+          : null
+        : node.childNodes[index];
+    if (next instanceof HTMLElement && next.hasAttribute(SENTINEL)) {
+      const line = next.getBoundingClientRect();
+      if (line.height) return caret(rtl ? line.right : line.left, line.y, line.height);
+    }
+    const range = document.createRange();
+    range.setStart(node, index);
+    if (node instanceof Text && node.data[index - 1] === '\n' && index < node.length)
+      range.setEnd(node, index + 1);
+    const rect = range.getBoundingClientRect();
+    if (rect.height) return caret(rtl ? rect.right : rect.left, rect.y, rect.height);
     // The caret stands after what precedes it: at its right, or at its left in right-to-left text.
     const after = (box: DOMRect): Rect => caret(rtl ? box.left : box.right, box.y, box.height);
     if (node instanceof Text && index > 0) {
@@ -433,6 +458,24 @@ export class EditorView<T extends ComposerChip> {
       box.top + px(style.borderTopWidth) + px(style.paddingTop),
       px(style.lineHeight) || box.height,
     );
+  }
+
+  /**
+   * Scrolls the nearest ancestor that scrolls so the caret at `offset` shows, as the browser does
+   * after its own edits.
+   */
+  reveal(offset: number): void {
+    const box = this.rectAt(offset);
+    if (!box) return;
+    for (let parent = this.#element.parentElement; parent; parent = parent.parentElement) {
+      if (parent.scrollHeight <= parent.clientHeight) continue;
+      if (getComputedStyle(parent).overflowY === 'visible') continue;
+      const view = parent.getBoundingClientRect();
+      if (box.y < view.top) parent.scrollTop -= view.top - box.y;
+      else if (box.y + box.height > view.bottom)
+        parent.scrollTop += box.y + box.height - view.bottom;
+      return;
+    }
   }
 
   /** The box of the character or chip at `offset`. */

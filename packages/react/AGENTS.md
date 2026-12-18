@@ -49,6 +49,7 @@ Agents read each page as `/components/<id>.md`. Its first paragraph is the `llms
 ## Imports and exports
 
 - Within a component, import implementation files directly, never its own barrel. Across components, use their local entry point when present, otherwise a direct file. Never import the package-wide entry point from library implementations. Examples and documentation are exempt.
+- Import each icon from its own module, such as `@earendil-works/elanor-icons-react/close`, never from the icons package's entry. The entry re-exports every icon, so the bundler of an app using Elanor would read them all. Lint enforces it outside examples.
 - Keep runtime dependencies between components acyclic.
 - Expose JavaScript and types through the package root (`src/index.ts`). Keep component subpaths private.
 - Use explicit value and type exports. For compounds, export named parts from a local `index.ts` barrel and re-export it with `export * as Name` from the package root. Do not use wildcard re-exports (`export * from`) or assemble runtime compound objects.

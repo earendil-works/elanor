@@ -1,5 +1,5 @@
 import {Menu as BaseMenu} from '@base-ui/react/menu';
-import {KeyboardArrowDownIcon} from '@earendil-works/elanor-icons-react';
+import {KeyboardArrowDownIcon} from '@earendil-works/elanor-icons-react/keyboard-arrow-down';
 import type {ReactNode} from 'react';
 
 import {mergeClassName} from '../utils/class-names.ts';

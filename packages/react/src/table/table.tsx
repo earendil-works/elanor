@@ -7,47 +7,29 @@ import type {
   Ref,
 } from 'react';
 
-import {useScrollAreaParts} from '../scroll-area/scroll-area-parts.ts';
 import {classes} from '../utils/class-names.ts';
 
+import scroll from '../utils/native-scroll.module.css';
 import styles from './table.module.css';
 
 export interface TableContainerProps extends HTMLAttributes<HTMLDivElement> {
-  /** The element that scrolls: the scroll area's Viewport. */
+  /** The element that scrolls. */
   readonly ref?: Ref<HTMLDivElement> | undefined;
-  /** Fades the table out at each edge with more to scroll to, as `ScrollArea.Viewport`'s `fade`. */
+  /**
+   * Fades the table out at each edge with more to scroll to, in browsers with scroll-driven
+   * animations.
+   */
   readonly fade?: boolean | undefined;
 }
 
-/**
- * Scrolls a table wider than its room sideways, in a scroll area with its own scrollbar.
- * `className`, `style` and `dir` go to the scroll area's Root, which holds the scrollbars; `ref`
- * and the other props go to its Viewport, the element that scrolls. While the table overflows, the
- * Viewport is focusable and, named with `aria-label` or `aria-labelledby`, a region.
- */
-export function TableContainer({
-  ref,
-  fade,
-  className,
-  style,
-  dir,
-  children,
-  ...props
-}: TableContainerProps) {
-  const ScrollArea = useScrollAreaParts();
+/** A `div` that scrolls wide tables sideways. It takes every prop and `ref`. */
+export function TableContainer({fade, className, ...props}: TableContainerProps) {
   return (
-    <ScrollArea.Root className={classes(styles.container, className)} style={style} dir={dir}>
-      <ScrollArea.Viewport {...props} ref={ref} fade={fade}>
-        <ScrollArea.Content className={styles.content}>{children}</ScrollArea.Content>
-      </ScrollArea.Viewport>
-      <ScrollArea.Scrollbar orientation="horizontal">
-        <ScrollArea.Thumb />
-      </ScrollArea.Scrollbar>
-      <ScrollArea.Scrollbar>
-        <ScrollArea.Thumb />
-      </ScrollArea.Scrollbar>
-      <ScrollArea.Corner />
-    </ScrollArea.Root>
+    <div
+      {...props}
+      data-fade={fade ? '' : undefined}
+      className={classes(scroll.viewport, styles.container, className)}
+    />
   );
 }
 

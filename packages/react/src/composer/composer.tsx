@@ -1,6 +1,8 @@
 import {mergeProps} from '@base-ui/react/merge-props';
 import {useRender} from '@base-ui/react/use-render';
-import {AddIcon, ArrowUpwardIcon, StopIcon} from '@earendil-works/elanor-icons-react';
+import {AddIcon} from '@earendil-works/elanor-icons-react/add';
+import {ArrowUpwardIcon} from '@earendil-works/elanor-icons-react/arrow-upward';
+import {StopIcon} from '@earendil-works/elanor-icons-react/stop';
 import {
   useCallback,
   useEffect,
@@ -314,16 +316,16 @@ export function ComposerAttach({
 
 export interface ComposerSubmitProps extends Omit<
   IconButtonProps,
-  'density' | 'hierarchy' | 'type'
+  'density' | 'hierarchy' | 'semantic' | 'type'
 > {
   /** The icon. Defaults to an upward arrow. */
   readonly children?: ReactNode;
 }
 
 /**
- * The send button: a primary `IconButton` with `density="default"`, labelled "Send". In a form it
- * submits the form; otherwise it calls Root's `onSubmit` with the click. Disabled while the
- * composer is disabled or read-only.
+ * The send button: a tertiary `IconButton` with `semantic="information"` and `density="default"`,
+ * labelled "Send". In a form it submits the form; otherwise it calls Root's `onSubmit` with the
+ * click. Disabled while the composer is disabled or read-only.
  */
 export function ComposerSubmit({
   ref,
@@ -342,7 +344,8 @@ export function ComposerSubmit({
       ref={handOff}
       type="submit"
       density="default"
-      hierarchy="primary"
+      hierarchy="tertiary"
+      semantic="information"
       disabled={disabled || settings.disabled || settings.readOnly}
       onClick={(event) => {
         onClick?.(event);

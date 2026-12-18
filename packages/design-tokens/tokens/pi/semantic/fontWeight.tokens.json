@@ -1,0 +1,22 @@
+{
+  "$schema": "https://designtokens.org/schemas/2025.10/format.json",
+  "semantic": {
+    "fontWeight": {
+      "$type": "fontWeight",
+      "emphasis": {
+        "$value": "{primitive.fontWeight.600}",
+        "$description": "Use for strongly emphasized text in any context, such as important words in running text."
+      },
+      "ui": {
+        "emphasis": {
+          "$value": "{primitive.fontWeight.600}",
+          "$description": "Use for emphasized interface text."
+        },
+        "selected": {
+          "$value": "{primitive.fontWeight.500}",
+          "$description": "Use for the label of the selected or current item, such as the current page in navigation and the section that contains it."
+        }
+      }
+    }
+  }
+}
