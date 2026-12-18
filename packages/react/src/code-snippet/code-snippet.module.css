@@ -64,18 +64,17 @@
 
   @media (hover: hover) {
     .root[data-variant='block']:has(> .actions) {
+      --code-snippet-copy-clearance: calc(
+        var(--semantic-dimension-space-padding-xx-large) +
+          var(--semantic-dimension-space-padding-xxx-large)
+      );
+
       &:dir(ltr) .content {
-        padding-inline-end: calc(
-          var(--semantic-dimension-space-padding-xx-large) +
-            var(--semantic-dimension-space-padding-xxx-large)
-        );
+        padding-inline-end: var(--code-snippet-copy-clearance);
       }
 
       &:dir(rtl) .content {
-        padding-inline-start: calc(
-          var(--semantic-dimension-space-padding-xx-large) +
-            var(--semantic-dimension-space-padding-xxx-large)
-        );
+        padding-inline-start: var(--code-snippet-copy-clearance);
       }
     }
 

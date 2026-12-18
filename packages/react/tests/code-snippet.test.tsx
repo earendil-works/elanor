@@ -65,9 +65,12 @@ describe('CodeSnippet', () => {
     },
   );
 
-  test.each(['ltr', 'rtl'] as const)(
-    'keeps the code clear of Copy and its fade at the action edge (%s)',
-    async (dir) => {
+  test.each([
+    {dir: 'ltr', actionEdge: 'right'},
+    {dir: 'rtl', actionEdge: 'left'},
+  ] as const)(
+    'keeps the code clear of Copy and its fade at the $actionEdge edge ($dir)',
+    async ({dir, actionEdge}) => {
       const container = renderHtml(
         renderToString(
           <CodeSnippet dir={dir} style={{inlineSize: 300}} actions={<CopyButton value={line} />}>
@@ -76,14 +79,14 @@ describe('CodeSnippet', () => {
         ),
       );
       const {snippet, viewport, code} = parts(container);
-      if (dir === 'ltr') viewport.scrollLeft = viewport.scrollWidth;
+      viewport.scrollLeft = actionEdge === 'right' ? viewport.scrollWidth : 0;
       const range = document.createRange();
       range.selectNodeContents(code);
       await expect
         .poll(() => {
           const box = snippet.getBoundingClientRect();
           const text = range.getBoundingClientRect();
-          return Math.round(dir === 'ltr' ? box.right - text.right : text.left - box.left);
+          return Math.round(actionEdge === 'right' ? box.right - text.right : text.left - box.left);
         })
         .toBe(56);
     },

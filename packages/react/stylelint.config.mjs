@@ -87,6 +87,7 @@ const strictConfig = createStrictConfig({
     '--icon-button-fill',
     '--icon-button-fill-hover',
     '--icon-button-fill-active',
+    '--code-snippet-copy-clearance',
     // Internal: the inline direction of ScrollArea.Viewport's `fade`.
     '--scroll-area-fade-x-direction',
     // Internal: the native scroll fade size on each axis and the fraction at each edge.
