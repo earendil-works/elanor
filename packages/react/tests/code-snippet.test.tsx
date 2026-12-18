@@ -114,22 +114,31 @@ describe('CodeSnippet', () => {
     {dir: 'rtl', variant: 'block', actionEdge: 'left'},
     {dir: 'ltr', variant: 'line', actionEdge: 'right'},
   ] as const)(
-    'puts the language and Copy above the $variant code in $dir reading order',
+    'keeps C# legible and places Copy at the $actionEdge of the $variant header ($dir)',
     async ({dir, variant, actionEdge}) => {
       const {container} = render(
         <CodeSnippet
           dir={dir}
           variant={variant}
-          languageName="TypeScript"
+          languageName="C#"
           actions={<CopyButton value={line} aria-label="Copy code" />}
         >
           {line}
         </CodeSnippet>,
       );
-      const label = page.getByText('TypeScript', {exact: true});
+      const label = page.getByText('C#', {exact: true});
       const copy = page.getByRole('button', {name: 'Copy code'});
       await expect.element(label).toBeVisible();
       await expect.element(copy).toBeVisible();
+      const text = label.element().firstChild!;
+      const glyph = document.createRange();
+      glyph.setStart(text, 0);
+      glyph.setEnd(text, 1);
+      const c = glyph.getBoundingClientRect();
+      glyph.setStart(text, 1);
+      glyph.setEnd(text, 2);
+      expect(c.left).toBeLessThan(glyph.getBoundingClientRect().left);
+
       const name = label.element().getBoundingClientRect();
       const button = copy.element().getBoundingClientRect();
       const {snippet, viewport} = parts(container);
