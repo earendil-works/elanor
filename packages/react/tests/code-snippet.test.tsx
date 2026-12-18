@@ -51,6 +51,20 @@ describe('CodeSnippet', () => {
     },
   );
 
+  test.each(['block', 'line'] as const)(
+    'keeps Copy inside an empty %s snippet',
+    async (variant) => {
+      const container = renderHtml(
+        renderToString(<CodeSnippet variant={variant} actions={<CopyButton value="" />} />),
+      );
+      const {snippet} = parts(container);
+      const copy = snippet.querySelector('button')!;
+      await expect
+        .poll(() => copy.getBoundingClientRect().bottom - snippet.getBoundingClientRect().bottom)
+        .toBeLessThanOrEqual(0);
+    },
+  );
+
   test.each(['ltr', 'rtl'] as const)(
     'keeps the code clear of Copy and its fade at the action edge (%s)',
     async (dir) => {
