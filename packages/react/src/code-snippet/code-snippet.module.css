@@ -38,11 +38,6 @@
     border-radius: inherit;
   }
 
-  /*
-   * The padding scrolls with the code, so a fade covers the padding first. At least as wide as the
-   * longest line, so the padding at its end scrolls into view and a longer line resizes it; code
-   * your CSS wraps still wraps.
-   */
   .content {
     min-inline-size: fit-content;
     margin: 0;

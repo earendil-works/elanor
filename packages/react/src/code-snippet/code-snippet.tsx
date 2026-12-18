@@ -11,13 +11,20 @@ export interface CodeSnippetProps extends Omit<HTMLAttributes<HTMLDivElement>, '
   readonly ref?: Ref<HTMLDivElement> | undefined;
   /** The code, rendered inside `<pre><code>`. */
   readonly children?: ReactNode;
-  /** Controls such as `CopyButton`. They stay visible in the header when you pass `languageName`. */
+  /** Controls such as `CopyButton`. In a language header, they stay visible without hover. */
   readonly actions?: ReactNode;
-  /** Display name above the code, such as `TypeScript`. Omit it or pass a blank name for no header. */
+  /**
+   * Display name above the code, such as `TypeScript`. `CodeSnippet` trims whitespace and
+   * omits the header if the name is missing or blank.
+   */
   readonly languageName?: string | undefined;
-  /** Fades the edges where more code is out of view. Off by default. */
+  /** Fades the edges where more code is out of view.
+   * @default false
+   */
   readonly fade?: boolean | undefined;
-  /** Use `line` for a single command beside a button. Defaults to `block`. */
+  /** Use `line` for a single command beside a button.
+   * @default 'block'
+   */
   readonly variant?: CodeSnippetVariant;
 }
 
@@ -52,7 +59,6 @@ export function CodeSnippet({
           {actionsSlot}
         </div>
       ) : null}
-      {/* Code reads left to right, also on a right-to-left page, and so does its scrolling. */}
       <div
         dir="ltr"
         data-fade={fade ? '' : undefined}

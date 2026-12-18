@@ -11,7 +11,6 @@ import {hydrate, render, renderHtml} from './render.tsx';
 
 const line = 'pnpm add @earendil-works/elanor-react @earendil-works/elanor-code-themes shiki';
 
-/** Block elements that can't go inside `pre`, whose content is phrasing content. */
 const blocks = 'div, p, ul, ol, table, section, pre';
 
 function parts(container: Element) {
@@ -161,7 +160,6 @@ describe('CodeSnippet', () => {
     {lines: 30, languageName: 'TypeScript', wrap: false, shown: 30, overflow: {x: true, y: true}},
     {lines: 30, wrap: false, shown: 30, overflow: {x: true, y: true}},
     {lines: 1, wrap: false, shown: 1, overflow: {x: true, y: false}},
-    // Your CSS that wraps the code, such as `white-space: pre-wrap`, wraps it in the scroller.
     {lines: 1, wrap: true, shown: 4, overflow: {x: false, y: false}},
   ])(
     'scrolls $lines lines within 10rem (wrap $wrap, language "$languageName")',
