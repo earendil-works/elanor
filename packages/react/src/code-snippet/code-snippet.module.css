@@ -17,6 +17,7 @@
   }
 
   .header {
+    position: relative;
     display: flex;
     align-self: stretch;
     align-items: center;
@@ -28,12 +29,13 @@
     font: var(--semantic-typography-ui-tertiary);
   }
 
-  .header:has(> .actions) {
-    padding-block-end: 0;
-
-    @media (hover: hover) {
-      padding-inline-end: var(--semantic-dimension-space-padding-medium);
-    }
+  .header::after {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline: 0;
+    border-block-end: var(--semantic-dimension-border-width-small) solid
+      var(--semantic-color-border-edge);
+    content: '';
   }
 
   .root[data-variant='line'] > .header {
@@ -42,10 +44,6 @@
 
   .root[data-variant='line'] > .header:has(> .actions) {
     padding-block: var(--semantic-dimension-space-control-padding-block-small);
-
-    @media (hover: hover) {
-      padding-inline-end: var(--semantic-dimension-space-control-padding-inline-x-small);
-    }
   }
 
   .language {
@@ -97,6 +95,14 @@
   }
 
   @media (hover: hover) {
+    .header:has(> .actions) {
+      padding-inline-end: var(--semantic-dimension-space-padding-medium);
+    }
+
+    .root[data-variant='line'] > .header:has(> .actions) {
+      padding-inline-end: var(--semantic-dimension-space-control-padding-inline-x-small);
+    }
+
     .root[data-variant='block']:has(> .actions) {
       --code-snippet-copy-clearance: calc(
         var(--semantic-dimension-space-padding-xx-large) +
