@@ -1,25 +1,26 @@
 import {createRef} from 'react';
+import type {HydrationOptions} from 'react-dom/client';
 import {renderToString} from 'react-dom/server';
-import {describe, expect, test} from 'vitest';
+import {describe, expect, onTestFinished, test, vi} from 'vitest';
 
 import {CodeSnippet} from '../src/code-snippet/code-snippet.tsx';
 import {HighlightedCode} from '../src/code-snippet/highlighted-code.tsx';
-import {createScrollArea} from '../src/scroll-area/scroll-area.behavior.ts';
-import {render, renderHtml} from './render.tsx';
+import {CopyButton} from '../src/copy-button/copy-button.tsx';
+import {hydrate, render, renderHtml} from './render.tsx';
 
 const line = 'pnpm add @earendil-works/elanor-react @earendil-works/elanor-code-themes shiki';
 
 /** Block elements that can't go inside `pre`, whose content is phrasing content. */
 const blocks = 'div, p, ul, ol, table, section, pre';
 
-/** The snippet, its code, the scroll area that holds the code, and the actions beside it. */
+/** The snippet, its code, the scroller that holds the code, and the actions beside it. */
 function parts(container: Element) {
   const snippet = container.querySelector<HTMLElement>('[data-code-snippet]');
   const code = snippet?.querySelector('pre > code');
-  const scrollArea = [...(snippet?.children ?? [])].find((child) => child.contains(code ?? null));
-  if (!snippet || !code || !scrollArea) throw new Error('No code snippet.');
-  const actions = [...snippet.children].filter((child) => child !== scrollArea);
-  return {snippet, code, scrollArea, actions};
+  const viewport = [...(snippet?.children ?? [])].find((child) => child.contains(code ?? null));
+  if (!snippet || !code || !viewport) throw new Error('No code snippet.');
+  const actions = [...snippet.children].filter((child) => child !== viewport);
+  return {snippet, code, viewport, actions};
 }
 
 describe('CodeSnippet', () => {
@@ -28,7 +29,7 @@ describe('CodeSnippet', () => {
     {fade: false, fades: 0},
     {fade: true, fades: 1},
   ])(
-    'renders valid markup on the server: the code in pre, in a static scroll area, actions beside it (fade $fade)',
+    'renders valid markup on the server: the code in pre, in a scroller, actions beside it (fade $fade)',
     ({fade, fades}) => {
       const container = renderHtml(
         renderToString(
@@ -37,25 +38,73 @@ describe('CodeSnippet', () => {
           </CodeSnippet>,
         ),
       );
-      const {snippet, code, scrollArea, actions} = parts(container);
+      const {snippet, code, viewport, actions} = parts(container);
       expect(snippet.tagName).toBe('DIV');
       expect(snippet.id).toBe('install');
       expect(code.textContent).toBe(line);
       expect(snippet.querySelector('pre')?.querySelector(blocks)).toBeNull();
-      expect(scrollArea.getAttribute('data-elanor')).toBe('scroll-area');
-      expect(scrollArea.getAttribute('dir')).toBe('ltr');
+      expect(viewport.hasAttribute('data-elanor')).toBe(false);
+      expect(viewport.getAttribute('dir')).toBe('ltr');
       expect(actions.map((action) => action.textContent)).toEqual(['Copy']);
       expect(container.querySelectorAll('[data-fade]')).toHaveLength(fades);
       expect(container.querySelector('[fade]')).toBeNull();
     },
   );
 
+  test.each(['block', 'line'] as const)(
+    'keeps Copy inside an empty %s snippet',
+    async (variant) => {
+      const container = renderHtml(
+        renderToString(<CodeSnippet variant={variant} actions={<CopyButton value="" />} />),
+      );
+      const {snippet} = parts(container);
+      const copy = snippet.querySelector('button')!;
+      await expect
+        .poll(() => copy.getBoundingClientRect().bottom - snippet.getBoundingClientRect().bottom)
+        .toBeLessThanOrEqual(0);
+    },
+  );
+
   test.each([
-    {lines: 30, vertical: true, corner: true},
-    {lines: 1, vertical: false, corner: false},
+    {dir: 'ltr', actionEdge: 'right'},
+    {dir: 'rtl', actionEdge: 'left'},
+  ] as const)(
+    'keeps the code clear of Copy and its fade at the $actionEdge edge ($dir)',
+    async ({dir, actionEdge}) => {
+      const container = renderHtml(
+        renderToString(
+          <CodeSnippet dir={dir} style={{inlineSize: 300}} actions={<CopyButton value={line} />}>
+            {line}
+          </CodeSnippet>,
+        ),
+      );
+      const {snippet, viewport, code} = parts(container);
+      viewport.scrollLeft = actionEdge === 'right' ? viewport.scrollWidth : 0;
+      const range = document.createRange();
+      range.selectNodeContents(code);
+      await expect
+        .poll(() => {
+          const box = snippet.getBoundingClientRect();
+          const text = range.getBoundingClientRect();
+          return Math.round(actionEdge === 'right' ? box.right - text.right : text.left - box.left);
+        })
+        .toBe(56);
+    },
+  );
+
+  test.each([
+    {lines: 30, wrap: false, shown: 30, overflow: {x: true, y: true}},
+    {lines: 1, wrap: false, shown: 1, overflow: {x: true, y: false}},
+    // Your CSS that wraps the code, such as `white-space: pre-wrap`, wraps it in the scroller.
+    {lines: 1, wrap: true, shown: 4, overflow: {x: false, y: false}},
   ])(
-    'scrolls a snippet capped at 10rem sideways, and down too when its $lines lines are taller',
-    async ({lines, vertical, corner}) => {
+    'scrolls a static snippet capped at 10rem as its $lines lines need, wrapped ($wrap) on $shown lines',
+    ({lines, wrap, shown, overflow}) => {
+      if (wrap) {
+        const style = document.head.appendChild(document.createElement('style'));
+        style.textContent = '[data-code-snippet] code { white-space: pre-wrap; }';
+        onTestFinished(() => style.remove());
+      }
       const container = renderHtml(
         renderToString(
           <div style={{inlineSize: 300}}>
@@ -65,24 +114,44 @@ describe('CodeSnippet', () => {
           </div>,
         ),
       );
-      const scrollArea = container.querySelector<HTMLElement>('[data-elanor="scroll-area"]');
-      if (!scrollArea) throw new Error('No scroll area.');
-      createScrollArea(scrollArea);
-      const shown = (selector: string) => {
-        const part = scrollArea.querySelector<HTMLElement>(`:scope > ${selector}`);
-        return part !== null && getComputedStyle(part).display !== 'none';
-      };
-      await expect
-        .poll(() => ({
-          horizontal: shown('[data-orientation="horizontal"]'),
-          vertical: shown('[data-orientation="vertical"]'),
-          corner: shown('[data-elanor-scroll-area-corner]'),
-        }))
-        .toEqual({horizontal: true, vertical, corner});
+      const {viewport, code} = parts(container);
+      const range = document.createRange();
+      range.selectNodeContents(code);
+      const tops = new Set([...range.getClientRects()].map((rect) => Math.round(rect.top)));
+      expect(tops.size).toBe(shown);
+      expect(getComputedStyle(viewport).overflow).toBe('auto');
+      expect(viewport.scrollWidth > viewport.clientWidth).toBe(overflow.x);
+      expect(viewport.scrollHeight > viewport.clientHeight).toBe(overflow.y);
+      expect(viewport.hasAttribute('tabindex')).toBe(false);
     },
   );
 
-  test('renders the React scroll area in the browser, with highlighted lines and its ref', async () => {
+  test('hydrates a server-rendered snippet in place: the same elements, where they were', async () => {
+    const onRecoverableError = vi.fn<NonNullable<HydrationOptions['onRecoverableError']>>();
+    const ref = createRef<HTMLDivElement>();
+    const {container} = hydrate(
+      <div style={{inlineSize: 300}}>
+        <CodeSnippet ref={ref} fade>
+          {line.repeat(3)}
+        </CodeSnippet>
+      </div>,
+      {onRecoverableError},
+    );
+    // The server's markup: React hydrates it in a later task.
+    const {viewport, code} = parts(container);
+    expect(viewport.hasAttribute('tabindex')).toBe(false);
+    viewport.scrollLeft = 32;
+    const box = code.getBoundingClientRect().toJSON();
+    await expect.poll(() => ref.current).not.toBeNull();
+    expect(viewport.hasAttribute('tabindex')).toBe(false);
+    expect(parts(container).viewport).toBe(viewport);
+    expect(viewport.scrollLeft).toBe(32);
+    expect(parts(container).code).toBe(code);
+    expect(code.getBoundingClientRect().toJSON()).toEqual(box);
+    expect(onRecoverableError).not.toHaveBeenCalled();
+  });
+
+  test('renders in the browser, with highlighted lines and its ref', async () => {
     const ref = createRef<HTMLDivElement>();
     const {container} = render(
       <CodeSnippet ref={ref}>
@@ -90,10 +159,10 @@ describe('CodeSnippet', () => {
       </CodeSnippet>,
     );
     await expect.poll(() => container.querySelector('[data-code-snippet]')).not.toBeNull();
-    const {snippet, code, scrollArea, actions} = parts(container);
+    const {snippet, code, viewport, actions} = parts(container);
     expect(ref.current).toBe(snippet);
-    expect(scrollArea.hasAttribute('data-elanor')).toBe(false);
-    expect(scrollArea.getAttribute('dir')).toBe('ltr');
+    expect(viewport.hasAttribute('data-elanor')).toBe(false);
+    expect(viewport.getAttribute('dir')).toBe('ltr');
     expect(code.textContent).toBe('const a = 1;');
     expect(snippet.querySelector('pre')?.querySelector(blocks)).toBeNull();
     expect(actions).toEqual([]);

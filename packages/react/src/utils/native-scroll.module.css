@@ -1,0 +1,148 @@
+/* Each edge fades from 0 to 1 as it scrolls out of view. Animate numbers rather than
+   token lengths so Firefox interpolates the values instead of switching halfway. */
+@property --scroller-fade-x-start {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --scroller-fade-x-end {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --scroller-fade-y-start {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --scroller-fade-y-end {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+@layer elanor.components {
+  /*
+   * Its content may be wider than the screen, which iPhone Safari would set in larger text: `100%`
+   * keeps the text its size and still lets a person zoom and change the text size.
+   */
+  .viewport {
+    box-sizing: border-box;
+    min-inline-size: 0;
+    min-block-size: 0;
+    overflow: auto;
+    text-size-adjust: 100%;
+  }
+
+  .viewport:focus-visible {
+    outline: var(--semantic-dimension-border-width-focus-halo) solid
+      var(--semantic-color-focus-halo);
+    outline-offset: calc(-1 * var(--semantic-dimension-border-width-focus-halo));
+  }
+
+  /* A short animation can keep its last value when the content fits again. Set the fade
+     size with a full-range animation without fill. Its range extends to 101%
+     to keep it active at the last pixel. Otherwise Firefox keeps the fade after a resize. */
+  @supports (animation-timeline: scroll(self inline)) {
+    @media (forced-colors: none) {
+      .viewport[data-fade] {
+        --scroller-fade-x: 0px;
+        --scroller-fade-y: 0px;
+        --scroller-fade-left: var(--scroller-fade-x-start);
+        --scroller-fade-right: var(--scroller-fade-x-end);
+
+        scroll-padding: var(--semantic-dimension-size-scroll-area-fade);
+        /* Longhands: the build's minifier moves an `animation` shorthand after `animation-timeline`, which it resets. */
+        animation-name:
+          scroller-fade-x-start, scroller-fade-x-end, scroller-fade-x, scroller-fade-y-start,
+          scroller-fade-y-end, scroller-fade-y;
+        /* stylelint-disable-next-line design-tokens/no-hardcoded-token-values -- Each fade follows the scroll position, not time. */
+        animation-timing-function: linear;
+        animation-fill-mode: both, both, none;
+        animation-timeline:
+          scroll(self inline), scroll(self inline), scroll(self inline), scroll(self block),
+          scroll(self block), scroll(self block);
+        animation-range:
+          0 var(--semantic-dimension-size-scroll-area-fade),
+          calc(100% - var(--semantic-dimension-size-scroll-area-fade)) 100%,
+          0 101%;
+        /*
+         * The content, less a band at each edge. The bands stay inside the padding box, so a
+         * scrollbar beside it doesn't fade; the rest reaches past the border box, so the focus
+         * ring shows whole. A mask uses only the alpha; the color is arbitrary.
+         */
+        mask:
+          linear-gradient(
+              var(--semantic-color-background-canvas),
+              var(--semantic-color-background-canvas)
+            )
+            no-clip subtract,
+          linear-gradient(to right, var(--semantic-color-background-canvas), transparent) left /
+            calc(var(--scroller-fade-x) * var(--scroller-fade-left)) 100% no-repeat padding-box,
+          linear-gradient(to left, var(--semantic-color-background-canvas), transparent) right /
+            calc(var(--scroller-fade-x) * var(--scroller-fade-right)) 100% no-repeat padding-box,
+          linear-gradient(var(--semantic-color-background-canvas), transparent) top / 100%
+            calc(var(--scroller-fade-y) * var(--scroller-fade-y-start)) no-repeat padding-box,
+          linear-gradient(to top, var(--semantic-color-background-canvas), transparent) bottom /
+            100% calc(var(--scroller-fade-y) * var(--scroller-fade-y-end)) no-repeat padding-box;
+      }
+
+      .viewport[data-fade]:dir(rtl) {
+        --scroller-fade-left: var(--scroller-fade-x-end);
+        --scroller-fade-right: var(--scroller-fade-x-start);
+      }
+
+      /* Outside the box, past every band, so the fade doesn't cover the focus ring. */
+      .viewport[data-fade]:focus-visible {
+        outline-offset: 0;
+      }
+    }
+  }
+
+  @media (forced-colors: active) {
+    .viewport:focus-visible {
+      outline-color: Highlight;
+    }
+  }
+}
+
+@keyframes scroller-fade-x-start {
+  to {
+    --scroller-fade-x-start: 1;
+  }
+}
+
+@keyframes scroller-fade-x-end {
+  from {
+    --scroller-fade-x-end: 1;
+  }
+}
+
+@keyframes scroller-fade-y-start {
+  to {
+    --scroller-fade-y-start: 1;
+  }
+}
+
+@keyframes scroller-fade-y-end {
+  from {
+    --scroller-fade-y-end: 1;
+  }
+}
+
+@keyframes scroller-fade-x {
+  from,
+  to {
+    --scroller-fade-x: var(--semantic-dimension-size-scroll-area-fade);
+  }
+}
+
+@keyframes scroller-fade-y {
+  from,
+  to {
+    --scroller-fade-y: var(--semantic-dimension-size-scroll-area-fade);
+  }
+}

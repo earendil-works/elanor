@@ -23,6 +23,8 @@ For another brand, replace `radius.css` with `pi.css`, `earendil.css`, `lefos.cs
 
 Colors follow the system setting by default. To override it, set `data-color-scheme="light"` or `data-color-scheme="dark"` on `<html>`. Remove the attribute to follow the system again. Don't set it to `auto`.
 
+Safari on iPhone can enlarge text in blocks wider than the screen. Elanor sets `text-size-adjust: 100%` on code snippets and tables to keep their text at the intended size.
+
 ### Cascade layers
 
 Elanor puts `elanor.components` before `elanor.prose` so long-form spacing overrides component resets. Your unlayered styles override both layers without extra selector specificity, including styles you apply with `className`.
@@ -104,7 +106,7 @@ For static HTML or a policy such as `style-src 'self'`, use `disableStyleElement
 </CSPProvider>
 ```
 
-Elanor's stylesheet still hides native scrollbars. Style `.base-ui-disable-scrollbar` only for Base UI scroll areas or selects you render yourself.
+Elanor's stylesheet still hides the native scrollbars for Scroll area and Dropdown. Style `.base-ui-disable-scrollbar` only for Base UI scroll areas or selects you render yourself.
 
 Check scripts and style attributes separately:
 
@@ -120,7 +122,6 @@ Elanor declares no client boundaries. With React Server Components, import inter
 On pages without React in the browser, render the component's static parts on the server, such as `Modal.StaticRoot`. If the component has no static parts, render the component itself. Each guide lists the parts and behaviors you need:
 
 - [Collapsible](/components/collapsible/#static-pages)
-- [Code snippet](/components/code-snippet/#static-pages)
 - [Copy button](/components/copy-button/#static-pages)
 - [Linked heading](/components/linked-heading/#static-pages)
 - [Modal](/components/modal/#static-pages)
@@ -128,7 +129,6 @@ On pages without React in the browser, render the component's static parts on th
 - [Scroll area](/components/scroll-area/#static-pages)
 - [Search dialog](/components/search-dialog/#static-pages)
 - [Side navigation](/components/side-navigation/#static-pages)
-- [Table container](/components/table/#static-pages)
 - [Table of contents](/components/table-of-contents/#static-pages)
 - [Top navigation menu](/components/top-navigation/#static-pages)
 

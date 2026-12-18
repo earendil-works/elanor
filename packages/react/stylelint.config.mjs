@@ -87,8 +87,18 @@ const strictConfig = createStrictConfig({
     '--icon-button-fill',
     '--icon-button-fill-hover',
     '--icon-button-fill-active',
+    '--code-snippet-copy-clearance',
     // Internal: the inline direction of ScrollArea.Viewport's `fade`.
     '--scroll-area-fade-x-direction',
+    // Internal: the native scroll fade size on each axis and the fraction at each edge.
+    '--scroller-fade-x',
+    '--scroller-fade-y',
+    '--scroller-fade-x-start',
+    '--scroller-fade-x-end',
+    '--scroller-fade-y-start',
+    '--scroller-fade-y-end',
+    '--scroller-fade-left',
+    '--scroller-fade-right',
     // Internal: Table.Cell's and Table.HeaderCell's `measure` prop, in `ch`.
     '--table-cell-measure',
   ],

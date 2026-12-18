@@ -4,7 +4,7 @@ category: layout
 
 # Scroll area
 
-Use a scroll area for native scrolling with custom scrollbars inside a bounded panel. For the whole page, keep browser scrolling.
+Use a scroll area for native scrolling with custom scrollbars inside a bounded panel. Don't use it for whole pages or virtualized lists.
 
 <Demo example="./examples/demo.tsx" />
 
@@ -36,7 +36,7 @@ Name the Viewport with `aria-label` or `aria-labelledby` for a distinct part of 
 
 On the server, `ScrollArea.Viewport` omits the region role and name until React hydrates and measures the content. To include the region in the server markup, use the [static parts](#static-pages).
 
-Don't name every scroll area. Each named one adds a landmark, and a page with many landmarks is harder to move around in. Leave the Viewport unnamed when its content speaks for itself, such as a [code snippet](/components/code-snippet/), or when it sits inside a named container, such as a dialog.
+Don't name every scroll area. Each named one adds a landmark, and a page with many landmarks is harder to move around in. Leave the Viewport unnamed when its content speaks for itself, such as a long line of code, or when it sits inside a named container, such as a dialog.
 
 ## Both axes
 
@@ -55,6 +55,12 @@ Keep `visibility="always"` on the Scrollbar with `fade` so people can tell the a
 With `fade`, the Root's `::after` draws the focus ring, so don't style an `::after` on the Root yourself. In React, `overflowEdgeThreshold` on the Root turns the whole fade on or off. The remaining distance to each edge determines its fade.
 
 <Demo example="./examples/fade.tsx" />
+
+## Tables
+
+For custom scrollbars, put [`Table.Root`](/components/table/) directly inside `ScrollArea.Content` instead of `Table.Container`. Set `padding` on Content to `0` because the cells already have padding.
+
+<Demo example="./examples/table.tsx" />
 
 ## Scrolling from code
 
@@ -88,7 +94,7 @@ The thumb is `semantic.color.border.primary` in every state, including while hov
 
 `data-scrolling` is Base UI's guess at a person scrolling and also marks some scrolls from code. `data-reader-scrolling` marks only a person's own scrolling.
 
-Don't use ScrollArea for virtualized lists or wrap an element that already has `overflow: auto`. [Sidebar](/components/sidebar/) uses its own scrollbar visibility and overflow cues.
+Avoid nested scrollbars. Don't wrap an element that already has `overflow: auto`. Let the content grow so only the Viewport scrolls. [Sidebar](/components/sidebar/) uses its own scrollbar visibility and overflow cues.
 
 ## Static pages
 

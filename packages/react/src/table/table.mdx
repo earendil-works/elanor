@@ -29,24 +29,19 @@ import {Table} from '@earendil-works/elanor-react';
 </Table.Container>;
 ```
 
-The parts render native table elements, inside Container's [scroll area](/components/scroll-area/). Name the table with `aria-label` or a caption, and set `scope` on header cells. Align numbers with `align="end"` on both the header cell and the column's cells, so the header lines up with its values.
+`Table.Container` wraps the native table elements in a scrolling `div`. Name the table with `aria-label` or a caption, and set `scope` on header cells. Align numbers with `align="end"` on both the header cell and the column's cells, so the header lines up with its values.
 
 Cells align to the top, so short cells line up with the first line of taller ones. Table text uses `semantic.typography.primary`, the UI style by default and the prose style inside long-form content (`data-text-context="prose"`), like [Text](/components/text/).
 
 ## Scrolling
 
-Wrap `Table.Root` in `Table.Container` to let a wide table scroll horizontally. When the table overflows, the Viewport becomes a tab stop so people can scroll with the keyboard.
+`Table.Container` scrolls wide tables horizontally with the browser's own scrollbar. All props and `ref` apply to the scrolling `div`. Set `max-block-size` to limit its height and scroll vertically.
 
-- `className`, `style`, and `dir` go to the scroll area's Root, which includes the scrollbars. Set the size, margin, border, or maximum height here.
-- `ref` and other props go to the Viewport, the element that scrolls.
+Safari and other WebKit browsers skip Container when you press Tab. Set `tabIndex={0}` to make it a tab stop even when the table fits. To make Container a landmark, set `role="region"` and name it with `aria-label` or `aria-labelledby`. Otherwise, name only the table.
 
-To help people find a report as a [region](/components/scroll-area/#region), give `Table.Container` an `aria-label` or `aria-labelledby`. The Viewport keeps that role and name only while the table overflows. For tables in running text, leave Container unnamed. Keyboard scrolling still works.
+Set `fade` to show which edges have more content. The fade follows the scroll direction, including on right-to-left pages. It works without JavaScript and stays off in forced colors and browsers without scroll-driven animations.
 
-If Container and the table use the same heading, screen readers announce the name twice on focus, once for each. Name Container only when the landmark helps people find the table.
-
-Set `fade` on Container to [fade edges with more content](/components/scroll-area/#fade).
-
-For right-to-left tables, set `DirectionProvider` to the same direction as `dir`. Without it, the scroll area measures its scroll position and fades as if left to right.
+For custom scrollbars, [use Scroll area instead of Container](/components/scroll-area/#tables).
 
 <Demo example="./examples/scrolling.tsx" />
 
@@ -76,17 +71,3 @@ Elanor doesn't measure the text. Choose `measure` based on your data. If rows ar
 By default, the first and last cells in a row drop their outer padding. When a cell with `rowSpan` occupies an edge in later rows, set `spannedEdges` on each of those `Table.Row` elements. Use `"start"`, `"end"`, or `"both"` to keep the padding on the cells next to the spanning cells.
 
 <Demo example="./examples/spanning-rows.tsx" />
-
-## Static pages
-
-On [static pages](/application-setup/#static-pages), Container renders the scroll area's static parts, and the table scrolls with the browser's scrollbar. Bind the scroll area's behavior to draw its own:
-
-```ts
-import {createScrollArea, enhance} from '@earendil-works/elanor-react';
-
-enhance({'scroll-area': createScrollArea});
-```
-
-A named Container renders as a region on the server. Once `createScrollArea` runs, Container keeps the region role and name only while the table overflows.
-
-If you hydrate server HTML, Container switches from static to React parts after hydration. The switch remounts the table once. Cells lose focus and any text or selections people entered before hydration, even in controlled inputs. If you render only in the browser, Container uses the React parts immediately and skips the remount.

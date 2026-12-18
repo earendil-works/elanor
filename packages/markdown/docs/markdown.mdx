@@ -150,7 +150,7 @@ Pass a `highlighter` to the provider's `engines` or to `CodeBlock`. Wrap a `Code
 
 List each language name and alias in lowercase, such as `ts` and `typescript`. A fence with `TS` matches `ts`. Only lowercase `mermaid` and `math` fences produce diagrams and formulas. A fence with `Mermaid` displays code.
 
-While a block grows, `CodeBlock` highlights complete lines only. It sends one request at a time and includes any new lines in the next request.
+While a block grows, `CodeBlock` highlights complete lines only. It sends one request at a time and includes any new lines in the next request. New colors appear with the next text update or after 100 ms if the stream pauses.
 
 ### Formulas
 

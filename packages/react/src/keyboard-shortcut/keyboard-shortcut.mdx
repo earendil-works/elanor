@@ -18,11 +18,13 @@ import {KeyboardKey, KeyboardShortcut} from '@earendil-works/elanor-react';
 </KeyboardShortcut>;
 ```
 
-`KeyboardShortcut` and `KeyboardKey` both render `kbd`. Nest keys inside `KeyboardShortcut` and write the separator as text between them. The components display the shortcut but don't register a key handler. Handle the keystrokes in your code.
+Wrap each key in `KeyboardKey`. Write the separator as plain text between keys. Both `KeyboardShortcut` and `KeyboardKey` render `kbd`. They display the shortcut but don't register a key handler. Handle the keystrokes in your code.
 
-The separator uses `semantic.color.text.secondary`. Keys use `semantic.typography.code.secondary` on `semantic.color.background.surface`. Pressing an on-screen key moves it down by `semantic.dimension.travel.keyboardKey`, the depth of its thicker bottom border.
+Use key names such as `Shift`, `Ctrl`, and `Esc`. Symbols such as ⌘ and ⇧ vary by platform and font.
 
-Write key names as text, such as `Shift`, `Ctrl`, and `Esc`. Symbols such as ⌘ and ⇧ are specific to one platform and vary between fonts.
+Keys and separators use `semantic.typography.code.secondary`, which matches the size and line height of `semantic.typography.ui.secondary`.
+
+Separators use `semantic.color.text.secondary`. Keys use `semantic.color.background.surface` for the background. When you press a key, it moves down by `semantic.dimension.travel.keyboardKey`.
 
 ## Single key
 

@@ -99,11 +99,14 @@ test('keeps a nowrap column on one line', async () => {
   expect(lines(name)).toBe(1);
 });
 
-test('styles the scroll area that holds the scrollbars, refers to the viewport and names it while the table overflows', async () => {
+test('is one element that scrolls, with its ref, class, style, direction and explicit region name', async () => {
   const ref = createRef<HTMLDivElement>();
   const {container} = render(
     <Table.Container
       ref={ref}
+      role="region"
+      tabIndex={0}
+      data-elanor="report"
       aria-label="Releases"
       className="mine"
       style={{inlineSize: 100}}
@@ -120,13 +123,18 @@ test('styles the scroll area that holds the scrollbars, refers to the viewport a
   );
   const region = page.getByRole('region', {name: 'Releases'});
   await expect.element(region).toBeInTheDocument();
-  const area = container.firstElementChild;
+  expect(container.firstElementChild).toBe(region.element());
   expect(ref.current).toBe(region.element());
-  expect(area?.className).toContain('mine');
-  expect(area?.getAttribute('dir')).toBe('rtl');
-  expect(area?.getBoundingClientRect().width).toBe(100);
-  expect(area?.querySelector(':scope > [data-orientation="horizontal"]')).not.toBeNull();
-  expect(ref.current?.className).not.toContain('mine');
+  expect(ref.current?.className).toContain('mine');
+  expect(ref.current?.getAttribute('dir')).toBe('rtl');
+  expect(ref.current?.getBoundingClientRect().width).toBe(100);
+  expect(ref.current?.firstElementChild?.tagName).toBe('TABLE');
+  await expect.element(region).toHaveAttribute('data-elanor', 'report');
+  await expect.element(region).toHaveAttribute('tabindex', '0');
+  await expect.element(region).toHaveStyle({overflow: 'auto'});
+  const viewport = region.element();
+  viewport.scrollLeft = -50;
+  expect(viewport.scrollLeft).toBe(-50);
 });
 
 test('keeps what a person typed in its cells when it renders again', async () => {

@@ -94,12 +94,26 @@ Keep static breakpoints in `semantic/dimension.tokens.json`. CSS media-query con
 
 ## Resolver files
 
-Read `resolutionOrder` in `tokens/<brand>.resolver.json`. Shared primitives load first, then shared semantics, then the modifiers `colorScheme`, `textContext`, and `motion`. Brand sources follow their shared equivalents. Later definitions of the same path win.
+Each `tokens/<brand>.resolver.json` lists its sets and modifiers in `resolutionOrder`. If two sources define the same token, the later definition wins.
 
-Add a shared file to the appropriate set or modifier context in every brand resolver. If you add a set or modifier, reference it in `resolutionOrder`. Don't register an empty placeholder. Before adding tokens to one, move any root `$type` to the typed group.
+1. Shared primitives, then any brand primitives.
+2. Mode-independent semantic tokens, shared first and then brand-specific.
+3. The `colorScheme`, `textContext`, and `motion` modifiers, in that order.
+
+Within each modifier context, brand sources follow shared sources. For example, [Elanor](../tokens/elanor.resolver.json) loads its dark colors after the shared dark colors and shadows.
+
+Register new shared files in the appropriate set or modifier in every brand resolver. Add new sets and modifiers to `resolutionOrder`. Before you register a placeholder, add tokens and move any root `$type` to the typed group.
 
 ## Brand overrides
 
-Radius, Pi, and Earendil use the shared baseline. Lefos overrides colors and font families. Elanor overrides page backgrounds and wordmark color.
+Each brand has its own resolver and CSS entry point. Brand overrides require no changes to components.
 
-Under `tokens/<brand>/`, define only values that differ. For a brand set, place its reference after the corresponding shared set in `resolutionOrder`. For a context override, append the file to the context's source list, as in [Elanor's `colorScheme` modifier](../tokens/elanor.resolver.json).
+| Brand    | Overrides                                                                                |
+| -------- | ---------------------------------------------------------------------------------------- |
+| Earendil | None                                                                                     |
+| Elanor   | Page backgrounds and wordmark color                                                      |
+| Lefos    | Colors and font families                                                                 |
+| Pi       | Lighter font weights for headings, labels, supporting text, selected items, and emphasis |
+| Radius   | None                                                                                     |
+
+Add only values that differ from the shared defaults under `tokens/<brand>/`. In `resolutionOrder`, place each brand set after its shared set. For context-specific overrides, list the brand source after the shared sources in that context.

@@ -7,46 +7,29 @@ import type {
   Ref,
 } from 'react';
 
-import {useScrollAreaParts} from '../scroll-area/scroll-area-parts.ts';
 import {classes} from '../utils/class-names.ts';
 
+import scroll from '../utils/native-scroll.module.css';
 import styles from './table.module.css';
 
 export interface TableContainerProps extends HTMLAttributes<HTMLDivElement> {
-  /** The element that scrolls: the scroll area's Viewport. */
+  /** The element that scrolls. */
   readonly ref?: Ref<HTMLDivElement> | undefined;
-  /** Fades the table out at each edge with more to scroll to, as `ScrollArea.Viewport`'s `fade`. */
+  /**
+   * Fades the table out at each edge with more to scroll to, in browsers with scroll-driven
+   * animations.
+   */
   readonly fade?: boolean | undefined;
 }
 
-/**
- * Scrolls wide tables horizontally. `className`, `style`, and `dir` go to `ScrollArea.Root`.
- * `ref` and other props go to `ScrollArea.Viewport`. On overflow, the Viewport becomes a tab
- * stop and, with `aria-label` or `aria-labelledby`, a named region.
- */
-export function TableContainer({
-  ref,
-  fade,
-  className,
-  style,
-  dir,
-  children,
-  ...props
-}: TableContainerProps) {
-  const ScrollArea = useScrollAreaParts();
+/** A `div` that scrolls wide tables sideways. It takes every prop and `ref`. */
+export function TableContainer({fade, className, ...props}: TableContainerProps) {
   return (
-    <ScrollArea.Root className={classes(styles.container, className)} style={style} dir={dir}>
-      <ScrollArea.Viewport {...props} ref={ref} fade={fade}>
-        <ScrollArea.Content className={styles.content}>{children}</ScrollArea.Content>
-      </ScrollArea.Viewport>
-      <ScrollArea.Scrollbar orientation="horizontal">
-        <ScrollArea.Thumb />
-      </ScrollArea.Scrollbar>
-      <ScrollArea.Scrollbar>
-        <ScrollArea.Thumb />
-      </ScrollArea.Scrollbar>
-      <ScrollArea.Corner />
-    </ScrollArea.Root>
+    <div
+      {...props}
+      data-fade={fade ? '' : undefined}
+      className={classes(scroll.viewport, styles.container, className)}
+    />
   );
 }
 
