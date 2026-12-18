@@ -109,13 +109,13 @@ describe('CodeSnippet', () => {
   );
 
   test.each([
-    {dir: 'ltr', variant: 'block', inset: 8, labelInset: 16},
-    {dir: 'rtl', variant: 'block', inset: 8, labelInset: 16},
-    {dir: 'ltr', variant: 'line', inset: 4, labelInset: 8},
-    {dir: 'rtl', variant: 'line', inset: 4, labelInset: 8},
+    {dir: 'ltr', variant: 'block', inset: 8, labelInset: 16, headerHeight: 40},
+    {dir: 'rtl', variant: 'block', inset: 8, labelInset: 16, headerHeight: 40},
+    {dir: 'ltr', variant: 'line', inset: 4, labelInset: 8, headerHeight: 32},
+    {dir: 'rtl', variant: 'line', inset: 4, labelInset: 8, headerHeight: 32},
   ] as const)(
     'keeps C# legible and aligns Copy in the $variant header ($dir)',
-    async ({dir, variant, inset, labelInset}) => {
+    async ({dir, variant, inset, labelInset, headerHeight}) => {
       const {container} = render(
         <CodeSnippet
           dir={dir}
@@ -152,7 +152,7 @@ describe('CodeSnippet', () => {
       });
       const codeTop = viewport.getBoundingClientRect().top;
       expect(Math.max(name.bottom, button.bottom)).toBeLessThanOrEqual(codeTop);
-      expect(codeTop - box.top).toBeCloseTo(32, 0);
+      expect(codeTop - box.top).toBeCloseTo(headerHeight, 0);
     },
   );
 
