@@ -28,6 +28,26 @@
     font: var(--semantic-typography-ui-tertiary);
   }
 
+  .header:has(> .actions) {
+    padding-block-end: 0;
+
+    @media (hover: hover) {
+      padding-inline-end: var(--semantic-dimension-space-padding-medium);
+    }
+  }
+
+  .root[data-variant='line'] > .header {
+    padding-inline: var(--semantic-dimension-space-control-padding-inline-small);
+  }
+
+  .root[data-variant='line'] > .header:has(> .actions) {
+    padding-block: var(--semantic-dimension-space-control-padding-block-small);
+
+    @media (hover: hover) {
+      padding-inline-end: var(--semantic-dimension-space-control-padding-inline-x-small);
+    }
+  }
+
   .language {
     overflow-wrap: anywhere;
   }
@@ -66,10 +86,10 @@
     display: inline-flex;
     flex: none;
     align-items: center;
-    block-size: 1lh;
   }
 
   .root > .actions {
+    block-size: 1lh;
     margin-block: var(--semantic-dimension-space-padding-medium);
     margin-inline-end: var(--semantic-dimension-space-padding-x-large);
     font: var(--semantic-typography-code-primary);
