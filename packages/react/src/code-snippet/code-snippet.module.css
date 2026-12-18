@@ -49,6 +49,7 @@
 
   .code {
     display: block;
+    min-block-size: 1lh;
     font: var(--semantic-typography-code-primary);
     white-space: pre;
   }
