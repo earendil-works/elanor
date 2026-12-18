@@ -97,15 +97,15 @@
     block-size: 100%;
   }
 
-  /* Long labels wrap to two lines, then truncate. */
+  /* A label that handles its own truncation can turn off the two-line limit. */
   .label {
     display: -webkit-box;
     flex: 1;
     min-inline-size: 0;
     overflow: hidden;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
+    -webkit-line-clamp: var(--side-navigation-label-clamp, 2);
+    line-clamp: var(--side-navigation-label-clamp, 2);
   }
 
   .collapsible {

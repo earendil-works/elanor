@@ -6,7 +6,24 @@ import {createCollapsible} from '../src/collapsible/collapsible.behavior.ts';
 import * as SideNavigation from '../src/side-navigation/index.ts';
 import {createSideNavigation} from '../src/side-navigation/side-navigation.behavior.ts';
 import {enhance} from '../src/utils/enhance.ts';
-import {renderHtml} from './render.tsx';
+import {render, renderHtml} from './render.tsx';
+
+test('a link limits its label to two lines unless the link turns the limit off', async () => {
+  render(
+    <SideNavigation.Link href="#guides" style={{lineHeight: '20px', paddingBlock: 0}}>
+      Guides
+      <br />
+      Deployments
+      <br />
+      Rollbacks
+    </SideNavigation.Link>,
+  );
+  const link = page.getByRole('link');
+  await expect.element(link).toHaveStyle({height: '40px'});
+
+  link.element().style.setProperty('--side-navigation-label-clamp', 'none');
+  await expect.element(link).toHaveStyle({height: '60px'});
+});
 
 const sections = [
   {name: 'guides', title: 'Guides', open: true, pages: ['Deploying', 'Rollbacks', 'Domains']},

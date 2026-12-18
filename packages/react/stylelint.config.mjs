@@ -37,6 +37,8 @@ const strictConfig = createStrictConfig({
     // FileTree.Item sets its depth; FileTree.Root exposes the indentation guide image for overriding.
     '--file-tree-level',
     '--file-tree-guide',
+    // Set on SideNavigation.Link when its content handles truncation.
+    '--side-navigation-label-clamp',
     // Composer.Panel's distance from the frame's edge to the text, for hanging the panel by it.
     '--composer-text-inset',
     // Set by you on Composer.Panel to hang it out of its container.
