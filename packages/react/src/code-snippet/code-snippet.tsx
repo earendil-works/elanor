@@ -46,7 +46,9 @@ export function CodeSnippet({
     >
       {name ? (
         <div className={styles.header}>
-          <span className={styles.language}>{name}</span>
+          <span dir="auto" className={styles.language}>
+            {name}
+          </span>
           {actionsSlot}
         </div>
       ) : null}
