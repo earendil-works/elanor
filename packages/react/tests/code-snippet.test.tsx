@@ -76,7 +76,6 @@ describe('CodeSnippet', () => {
         ),
       );
       const {snippet, viewport, code} = parts(container);
-      // Code always scrolls left to right. In RTL the action covers the start of the line.
       if (dir === 'ltr') viewport.scrollLeft = viewport.scrollWidth;
       const range = document.createRange();
       range.selectNodeContents(code);
