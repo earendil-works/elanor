@@ -31,7 +31,7 @@ ControlAndLabel is shorthand for these [Field](/components/field/) parts. Use Fi
 
 ## Error
 
-`error` appears when the control fails native validation, such as `required` or `type="email"`. Here, validation runs when focus leaves the field: focus it, then press Tab.
+Pass `error` for a custom message when the control fails a validation rule such as `required` or `type="email"`. Validation runs on submit by default. Set `validationMode="onBlur"` to validate when focus leaves the field. In the demo, focus the field and press Tab.
 
 <Demo example="./examples/error.tsx" />
 

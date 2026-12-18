@@ -67,7 +67,11 @@ The `Prompts` and `ai-tells` rules are errors too.
 
 ## Exceptions
 
-Fix every error. Where the rule's fix would be wrong or worse, a one-time exception turns off one rule for one paragraph. `packages/react/AGENTS.md` lists when that's allowed. Vale reads nothing after `= NO` in its comment, so the reason goes in a second comment on the same line. `apps/docs/scripts/check-wording.ts` fails `vale off` anywhere, an exception that turns off a whole style, one without a reason, one without a matching `= YES` right after its paragraph, and one around a list or table. It reads the comments as Vale does, with or without spaces.
+Fix every error. If a fix would make the text incorrect or harder to read, check the [exception criteria](../packages/react/AGENTS.md#writing-docs). `apps/docs/scripts/check-wording.ts` enforces these limits:
+
+- Disable one rule for one paragraph. Don't use `vale off` or disable a whole style.
+- Give the reason in a second comment on the same line. Vale ignores anything after `= NO` in the first comment.
+- Restore the rule with `= YES` immediately after the paragraph. Don't wrap a list or table in an exception.
 
 In MDX:
 
@@ -88,8 +92,8 @@ Press "Click on me".
 
 The docs pages drop these comments from the Markdown they serve.
 
-## Vale
+## Version updates
 
-`config.valeVersion` in the root `package.json` pins the Vale version, and `scripts/vale.mjs` holds the SHA-256 of each release archive and of the binary in it, for that version. The script refuses a version without hashes. It downloads Vale to `node_modules/.cache/vale/`, checks both hashes, and checks the cached binary against its pinned hash on every run.
+`config.valeVersion` in the root `package.json` pins the Vale version. `scripts/vale.mjs` pins the SHA-256 hashes of each release archive and its binary. The script refuses versions without hashes. It checks both hashes on download and verifies the cached binary in `node_modules/.cache/vale/` on every run.
 
 To bump Vale, run `node scripts/vale.mjs --update <version>`. It refuses releases younger than 7 days, downloads and extracts each platform's archive, and writes the hashes and `config.valeVersion`. Review that diff and the release notes before you commit.

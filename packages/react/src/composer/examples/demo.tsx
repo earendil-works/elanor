@@ -139,7 +139,7 @@ function DictateButton() {
       density="default"
       aria-label="Dictate"
       onClick={() => {
-        // Demo only: a fixed sentence; insert the text your speech recognition hears.
+        // Demo only: insert the transcript from your speech recognition service.
         insert('Summarize the open pull requests.', {space: true});
         focus({at: 'caret'});
       }}

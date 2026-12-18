@@ -25,7 +25,7 @@ export type ModalHandle<Payload = unknown> = BaseDialog.Handle<Payload>;
 export type ModalBackdropVariant = 'default' | 'blur';
 
 export interface ModalBackdropProps extends BaseDialog.Backdrop.Props {
-  /** `blur` blurs the page behind the backdrop. */
+  /** Defaults to `default` for dimming. Use `blur` to blur the page too. */
   readonly variant?: ModalBackdropVariant | undefined;
 }
 export type ModalViewportProps = BaseDialog.Viewport.Props;
@@ -33,7 +33,7 @@ export type ModalPopupProps = BaseDialog.Popup.Props;
 export type ModalTitleProps = BaseDialog.Title.Props;
 export type ModalDescriptionProps = BaseDialog.Description.Props;
 
-/** Renders `data-variant`. */
+/** Dims the page behind the dialog. Renders `data-variant`. */
 export function ModalBackdrop({ref, variant = 'default', className, ...props}: ModalBackdropProps) {
   return (
     <BaseDialog.Backdrop

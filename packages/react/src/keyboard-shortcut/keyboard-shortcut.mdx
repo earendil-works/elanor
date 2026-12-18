@@ -18,7 +18,7 @@ import {KeyboardKey, KeyboardShortcut} from '@earendil-works/elanor-react';
 </KeyboardShortcut>;
 ```
 
-Wrap each key in `KeyboardKey`. Write the separator as plain text between keys. Both `KeyboardShortcut` and `KeyboardKey` render `kbd`.
+Wrap each key in `KeyboardKey`. Write the separator as plain text between keys. Both `KeyboardShortcut` and `KeyboardKey` render `kbd`. They display the shortcut but don't register a key handler. Handle the keystrokes in your code.
 
 Use key names such as `Shift`, `Ctrl`, and `Esc`. Symbols such as ⌘ and ⇧ vary by platform and font.
 

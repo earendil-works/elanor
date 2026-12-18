@@ -14,7 +14,7 @@ export interface ScrollAreaStaticRootProps extends ScrollAreaStaticPartProps {
   readonly 'data-elanor'?: string;
 }
 
-/** A scroll area for static pages; `createScrollArea` makes it work. */
+/** A scroll area for static pages. Bind `createScrollArea` for custom scrollbars. */
 export function ScrollAreaStaticRoot({
   'data-elanor': pageBehaviors,
   ref,
@@ -47,8 +47,8 @@ export interface ScrollAreaStaticViewportProps extends ScrollAreaStaticPartProps
 }
 
 /**
- * Named with `aria-label` or `aria-labelledby`, it renders as a `region` landmark with that name;
- * once `createScrollArea` runs, only while its content overflows, as `ScrollArea.Viewport`.
+ * With `aria-label` or `aria-labelledby`, renders a named `region` on the server.
+ * `createScrollArea` keeps the role and name only while content overflows.
  */
 export function ScrollAreaStaticViewport({
   ref,
@@ -150,7 +150,7 @@ export function ScrollAreaStaticThumb({
   );
 }
 
-/** Where the two scrollbars meet, shown while both are. */
+/** Fills the corner where the scrollbars meet while both are visible. */
 export function ScrollAreaStaticCorner({ref, style, ...props}: ScrollAreaStaticPartProps) {
   return (
     <div

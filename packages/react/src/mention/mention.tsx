@@ -6,9 +6,8 @@ import styles from './mention.module.css';
 export interface MentionProps extends useRender.ComponentProps<'span'> {}
 
 /**
- * A person or an agent named in text, such as "@ann", in the information fill. Renders a `span`
- * with `data-mention`, as tall as its text and centred in the line. Stays on one line, at most
- * three quarters of its container, and its text is cut with an ellipsis.
+ * A person or agent in text. Include the `@` in the name. Renders a `span` with `data-mention`,
+ * centered on the line. Names wider than 75% of the container end in an ellipsis.
  */
 export function Mention({ref, render, children, ...props}: MentionProps) {
   return useRender({

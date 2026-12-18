@@ -20,7 +20,7 @@ Container caps content at `semantic.dimension.size.maxWidth.content.large` (1216
 
 ## Full width
 
-`width="full"` removes the cap and keeps the gutters. The difference shows only in parents wider than 1216px, so there is no live preview. A capped Container caps a [Grid](/components/grid/) inside it too. Use `width="full"` to give it more room.
+`width="full"` removes the cap and keeps the gutters. Use it when a [Grid](/components/grid/) needs more room. With the default gutters, the difference appears only in parents wider than 1248px (1216px plus two 16px gutters), so there's no live preview.
 
 ```tsx
 <Container width="full">{/* Uncapped content */}</Container>
@@ -30,7 +30,7 @@ For edge-to-edge content, omit Container, or combine `width="full"` with `style=
 
 ## Custom element and width
 
-`render` changes the element. `maxInlineSize` includes the gutters (`box-sizing: border-box`).
+Use `render` to change the element. A custom `style.maxInlineSize` includes the gutters (`box-sizing: border-box`).
 
 <Demo example="./examples/custom-element.tsx" />
 

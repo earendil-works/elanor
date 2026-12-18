@@ -52,11 +52,11 @@ export type SearchableDropdownRootProps<
   Multiple extends boolean | undefined = false,
   Item = Value,
 > = BaseCombobox.Root.Props<Value, Multiple, Item> & {
-  /** Only list navigation is supported; grid layouts are not. */
+  /** Use list navigation. `SearchableDropdown` doesn't support grids. */
   readonly grid?: false;
   /**
-   * The value Clear sets, such as a filter's default. Clear shows while the value differs from
-   * it. Compared as Base UI compares items, with `isItemEqualToValue`.
+   * The value `Clear` restores. `Clear` hides when the selection matches this value.
+   * Comparison uses `isItemEqualToValue` and ignores order with `multiple`.
    * @default null, or [] with `multiple`
    */
   readonly clearValue?: SearchableDropdownRootChangedValue<Value, Multiple> | undefined;
@@ -104,7 +104,7 @@ export interface SearchableDropdownInputProps extends Omit<BaseCombobox.Input.Pr
 export type SearchableDropdownListProps = BaseCombobox.List.Props;
 export type SearchableDropdownItemProps = BaseCombobox.Item.Props;
 export interface SearchableDropdownItemIndicatorProps extends BaseCombobox.ItemIndicator.Props {
-  /** The check by default. `null` renders nothing; the item keeps its room. */
+  /** Defaults to a check. Pass `null` to hide the check but keep its space. */
   readonly children?: ReactNode;
 }
 export type SearchableDropdownGroupProps = BaseCombobox.Group.Props;
@@ -113,7 +113,7 @@ export interface SearchableDropdownSeparatorProps extends Omit<
   BaseCombobox.Separator.Props,
   'orientation'
 > {
-  /** Only horizontal is supported. */
+  /** Separators must be horizontal. */
   readonly orientation?: 'horizontal';
 }
 export type SearchableDropdownEmptyProps = BaseCombobox.Empty.Props;
@@ -301,9 +301,8 @@ export function SearchableDropdownInputGroup({
 }
 
 /**
- * The icon and placeholder overlay the input's start, so typed text lines up with the items. Put it
- * directly inside `InputGroup`, which lays the overlay over it. Name it with a label or `aria-label`;
- * don't rely on the placeholder to name it.
+ * Put the input directly inside `InputGroup` to align typed text with the items.
+ * Give it a label or `aria-label`. The placeholder doesn't replace a label.
  */
 export function SearchableDropdownInput({
   ref,

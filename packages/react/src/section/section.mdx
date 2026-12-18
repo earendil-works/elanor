@@ -4,7 +4,7 @@ category: layout
 
 # Section
 
-A named part of a page, with an optional separator line `semantic.dimension.space.gap.large` (24px) below its content. Section adds no border, padding, or width cap.
+Group related content under a heading with an optional separator below it. For a line between groups without a new section, use [Separator](/components/separator/).
 
 <Demo example="./examples/demo.tsx" />
 
@@ -23,7 +23,7 @@ import {Heading, Section} from '@earendil-works/elanor-react';
 </Section.Root>;
 ```
 
-Root renders a `section`. Name it with its heading through `aria-labelledby`. Content renders a `div`. Lay out its children with [Stack](/components/stack/) or [Grid](/components/grid/). Leave out Separator for no line.
+Root renders a `section`. Name it with its heading through `aria-labelledby`. Content renders a `div`. Lay out its children with [Stack](/components/stack/) or [Grid](/components/grid/). Section adds no border, padding, or width limit. Add `Section.Separator` for a line `semantic.dimension.space.gap.large` (24px) below Content.
 
 ## Separator span
 

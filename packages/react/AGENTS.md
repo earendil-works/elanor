@@ -19,9 +19,9 @@ For Base UI changes, consult [the documentation index](https://base-ui.com/llms.
 Each component directory has a `<component>.mdx` page and an `examples/` directory. The docs site renders the page at `/components/<component>/` and as Markdown for agents at `/components/<component>.md`.
 
 - Start with front matter that sets `category`, one of the categories in `apps/docs/src/lib/component-categories.ts`. The docs group the sidebar and the components overview by it.
-- Then an H1 (the directory name in sentence case) and a first paragraph that stands alone: what it is, when to use it, and the alternative ("For X, use Y.").
-- Then a hero demo (`examples/demo.tsx`), `## Usage` with the import and a minimal snippet or anatomy, and one `##` section per variant or state. Add notes only where needed.
-- Don't write an API section. It's generated from the props types. Document props with JSDoc on Elanor's declarations, and parts with JSDoc on the component.
+- Use the directory name in sentence case as the H1. The first paragraph becomes the `llms.txt` entry. In at most two sentences and 35 words, say when to use the component and name an alternative ("For X, use Y.").
+- Show the hero demo (`examples/demo.tsx`). Follow it with `## Usage`, the import, and a minimal snippet or anatomy. Give each variant or state its own `##` section.
+- Don't write an API section. The docs build reads Elanor's declarations. Put prop descriptions in JSDoc on the props, part descriptions on the components, and function descriptions on the functions.
 - Write live previews as `<Demo example="./examples/<name>.tsx" />` on one line. MDX contains no other JSX or imports. Use code fences for code that can't render on a page.
 - Each example file default-exports one component and imports from `@earendil-works/elanor-react`, as code using the package does. Show one concept per focused demo. Local imports, such as a CSS Module or a part of a full example, appear in the demo's code panel.
 - A complex component gets one full example. Sections quote it in fences such as ` ```tsx from="./examples/demo.tsx" `, which the docs build checks against the file. Add a focused demo only for a concept the full example can't show (a state, a width, a field in a form).
@@ -29,7 +29,7 @@ Each component directory has a `<component>.mdx` page and an `examples/` directo
 
 ## Writing docs
 
-Agents read each page as `/components/<id>.md`. Its first paragraph is the `llms.txt` line. These rules cover MDX and JSDoc.
+Write MDX and JSDoc for agents that read one `/components/<id>.md` page at a time. Use exact imports, part names, and prop values.
 
 - Address the developer as "you", in imperatives. Say "your code", "your router", "your state".
 - When a component leaves a job to you, say so: "X doesn't do Y. Do Y with Z."
@@ -42,9 +42,9 @@ Agents read each page as `/components/<id>.md`. Its first paragraph is the `llms
 - Write `examples/` files that run as-is: complete, with realistic data and no `...`.
 - Start demo-only comments with `Demo only:` and say what to do instead.
 - Name headings after the variant, state or task (`## Disabled`), not a claim.
-- `pnpm check` runs Vale (`.vale.ini`) on component MDX, `packages/react/docs`, every README.md and AGENTS.md, `docs/releases.md` and `packages/design-tokens/docs`. `apps/docs/scripts/check-wording.ts` checks JSDoc and example comments, component pages' first paragraphs (at most two sentences and 35 words) and Vale's exception comments.
+- `pnpm check` runs Vale on the files in `.vale.ini`. `apps/docs/scripts/check-wording.ts` checks JSDoc, example comments, first paragraphs, and Vale exceptions.
 - Run `pnpm lint:vale` and fix every error. Use a one-time exception ([`.vale/README.md`](../../.vale/README.md#exceptions)) only where the rule's fix would be wrong or worse: an API or prop name such as `disabled`, quoted UI or external text, a term of art, or passive voice where the actor is unknown or irrelevant. Give each one a short reason, and never use one only to get a check to pass.
-- Before finishing, run `pnpm dev` and read `/components/<id>.md` and its line in `/llms.txt` on their own.
+- Run `pnpm dev`. Read the entry in `/llms.txt` on its own, then check the examples and API in `/components/<id>.md`. Restart the server after JSDoc changes to refresh the cached API.
 
 ## Imports and exports
 

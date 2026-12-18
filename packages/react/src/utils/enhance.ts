@@ -8,10 +8,11 @@ export type BehaviorFactory = (element: HTMLElement) => Behavior;
 const attachedBehaviors = new WeakMap<Element, Set<string>>();
 
 /**
- * Attaches each behavior once to the elements in `scope` that name it in `data-elanor`. Its
- * `destroy()` detaches it, so `enhance` can attach it again; a second `destroy()` does nothing. The
- * returned behaviors keep their elements until you destroy them, also once the elements leave the
- * page: destroy the behaviors of markup you remove.
+ * Attaches each behavior once to descendants of `scope` that name it in `data-elanor`.
+ * Defaults to `document`. Returns only the behaviors this call attached.
+ *
+ * Call `destroy()` on each returned behavior before removing its markup. Otherwise it keeps
+ * a reference to the element. A second `destroy()` does nothing. Call `enhance` again to reattach.
  */
 export function enhance(
   behaviors: Readonly<Record<string, BehaviorFactory>>,

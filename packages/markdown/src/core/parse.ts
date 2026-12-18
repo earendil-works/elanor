@@ -49,21 +49,18 @@ import {linkTarget, safeSrc, type UrlTransform} from './safety.ts';
 import {textWidth} from './text-width.ts';
 
 export interface ParseOptions {
-  /**
-   * A single line break in a paragraph breaks the line, as people expect in chat. Else, as by
-   * default, it's a space.
-   */
+  /** Preserve single line breaks in paragraphs. By default, they appear as spaces. */
   readonly breaks?: boolean | undefined;
   /**
-   * How many task items come before `text` in the whole text, when `text` is one of its blocks:
-   * `text`'s task items are numbered from there. 0, the default, for a whole text.
+   * Number of tasks before this block. Task indices start here. Defaults to zero for a whole
+   * document.
    */
   readonly taskOffset?: number | undefined;
-  /** Decides each link's and picture's address: see `UrlTransform`. */
+  /** Keep, replace, or block an address. `parse` propagates errors from this function. */
   readonly urlTransform?: UrlTransform | undefined;
   /**
-   * The raw HTML drawn, such as `githubTags`: see `AllowedTags`. Without it, raw HTML shows as
-   * written, but for a few formatting tags, such as `<kbd>` and `<sub>`, without their attributes.
+   * Allowed HTML tags and attributes, such as `githubTags`. By default, only a few formatting tags
+   * such as `<kbd>` and `<sub>` render, without attributes.
    */
   readonly allowedTags?: AllowedTags | undefined;
 }
@@ -921,10 +918,10 @@ export const readable = (text: string, {allowedTags}: ParseOptions): string =>
   allowedTags === undefined ? text : text.replaceAll('\0', '\uFFFD');
 
 /**
- * `text`'s blocks: CommonMark with GitHub's tables, task lists, strikethrough and autolinks, and
- * formulas and Mermaid diagrams. Raw HTML shows as written, except the tags `allowedTags` draws (by
- * default a few formatting tags), and only web and mail addresses become links, and the paths on
- * the page's own site a `urlTransform` gives.
+ * Parses Markdown into Elanor block nodes. Supports CommonMark, GitHub tables, task lists,
+ * strikethrough, autolinks, formulas, and Mermaid diagrams. Most raw HTML stays text unless you
+ * supply `allowedTags`. Links accept web and mail addresses. `urlTransform` can also return paths
+ * on your site.
  */
 export function parse(text: string, options: ParseOptions = {}): readonly BlockNode[] {
   return parseIn(topLevel, text, options);

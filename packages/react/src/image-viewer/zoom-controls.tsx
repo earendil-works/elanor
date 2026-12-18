@@ -110,8 +110,8 @@ export interface ImageViewerZoomLevelProps extends Omit<
   'children'
 > {
   /**
-   * Formats the zoom, a percentage of the fitted size. Defaults to "150%". Returns a string, not
-   * elements: the viewer writes it as text in every frame of a zoom, outside React.
+   * Formats the percentage of the fitted size, such as "150%". Return a string, not elements.
+   * The viewer writes it as text on every frame outside React.
    */
   readonly children?: ((percent: number) => string) | undefined;
 }
@@ -121,9 +121,8 @@ const defaultLevel = (percent: number) => `${percent}%`;
 const percentOf = (scale: number) => Math.round(scale * 100);
 
 /**
- * The zoom as a percentage of the fitted size, such as "150%". It follows a pinch or a wheel in
- * every frame, and screen readers read it, as a status, once the zoom has settled. Renders a
- * `span`, or nothing while zoom is off.
+ * Shows the zoom percentage as a `span` with a status announcement when zooming ends.
+ * Renders nothing when zoom is off.
  */
 export function ImageViewerZoomLevel({
   ref,

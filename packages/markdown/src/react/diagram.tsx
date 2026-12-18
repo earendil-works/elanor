@@ -12,15 +12,13 @@ import styles from './markdown.module.css';
 
 export interface DiagramProps extends MarkdownDiagramProps {
   /**
-   * Draws the diagram's source as SVG, such as with Pele: make it with `diagramEngine`, once,
-   * outside components. It keeps its drawings, so a diagram drawn before shows at once, also on
-   * mount. Without it, the diagram draws with the nearest `MarkdownEnginesProvider`'s `diagram`,
-   * and without that, the source shows as a code block.
+   * Overrides the nearest provider's `diagram`. Create one engine with `peleDiagrams` or
+   * `diagramEngine` to reuse cached SVG.
    */
   readonly engine?: DiagramEngine | undefined;
   /**
-   * The diagram's name for assistive technology when its drawing names itself nothing, such as a
-   * diagram without `accTitle`: `Diagram` by default.
+   * Accessible name if the drawing has none, such as a diagram without `accTitle`. Defaults to
+   * "Diagram". Use the page's language.
    */
   readonly label?: string | undefined;
 }
@@ -128,13 +126,9 @@ function useFitting(
 const contained = {contain: 'paint'} as const;
 
 /**
- * A Mermaid diagram, drawn by its engine. Until the engine has drawn it, and when it can't, its
- * source shows as a `CodeBlock`. So does a drawing that could run or load something, such as one
- * with a script, an event handler, `foreignObject`, a link that isn't to a web or mail address, or
- * a `style` element: the engine draws what a text says, and the text may come from anyone. The
- * drawing's ids get a prefix of their own, so they name nothing outside it, and its links
- * `rel="noopener noreferrer"`. Renders `data-state` (`loading`, `drawn` or `source`) and,
- * drawn, `data-reveal="whole"`.
+ * Renders Mermaid as SVG. Shows a `CodeBlock` while loading, without a result, or if the SVG could
+ * run code or load resources. Prefixes IDs and adds `rel="noopener noreferrer"` to links. Sets
+ * `data-state` to `loading`, `drawn`, or `source`, and `data-reveal="whole"` on the drawing.
  */
 export function Diagram({source, engine: own, label = 'Diagram'}: DiagramProps) {
   const engine = own ?? use(MarkdownEnginesContext).diagram;

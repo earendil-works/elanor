@@ -62,7 +62,7 @@ export interface SearchDialogStaticTriggerProps extends Omit<
   readonly ref?: Ref<HTMLButtonElement> | undefined;
   /** The trigger's text, such as "Search documentation". */
   readonly children?: ReactNode;
-  /** A keyboard shortcut shown at the end on devices that hover, such as a `KeyboardShortcut`. */
+  /** Displays keys on devices that support hover. Bind the shortcut yourself. */
   readonly shortcut?: ReactNode;
 }
 
@@ -225,8 +225,8 @@ export type SearchDialogStaticMessageState = 'idle' | 'short' | 'loading' | 'emp
 export interface SearchDialogStaticMessageProps extends HTMLAttributes<HTMLDivElement> {
   readonly ref?: Ref<HTMLDivElement> | undefined;
   /**
-   * When it shows: no query yet, a query too short to search, while the source loads, no
-   * results, or a source that failed to load.
+   * `idle` means no query. `short` means one character. Use `loading` and `error` for the
+   * source and `empty` for no matches.
    */
   readonly state: SearchDialogStaticMessageState;
 }
@@ -263,7 +263,7 @@ export interface SearchDialogStaticListProps extends HTMLAttributes<HTMLDivEleme
   readonly 'aria-label': string;
 }
 
-/** The results, filled by the behavior: each has its context, title, and excerpt. */
+/** `createSearchDialog` adds up to ten results with context, title, and excerpt. */
 export function SearchDialogStaticList({ref, className, ...props}: SearchDialogStaticListProps) {
   const {listId} = useStaticSearchDialog('StaticList');
   return (

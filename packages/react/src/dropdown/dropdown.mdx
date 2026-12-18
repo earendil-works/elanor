@@ -4,7 +4,7 @@ category: forms
 
 # Dropdown
 
-A button that opens a list of options to choose from, like a native select. Use it for one or more choices from a known list, and add search when the list is long.
+A button for selecting one or more options from a known list. Use `SearchableDropdown` for long lists and [Menu](/components/menu/) for actions.
 
 <Demo example="./examples/demo.tsx" />
 
@@ -34,17 +34,21 @@ import {Dropdown} from '@earendil-works/elanor-react';
 </Dropdown.Root>;
 ```
 
-`Value` shows the selected value. When values differ from their labels, pass `items` to Root, such as `items={[{value: 'alpha', label: 'Alpha'}]}`.
+`Dropdown.Root` allows one selection by default. Set `defaultValue` for an initial selection or control the selection with `value` and `onValueChange`.
+
+`Dropdown.Value` shows the selection. When values differ from their labels, pass `items` to `Dropdown.Root`, such as `items={[{value: 'alpha', label: 'Alpha'}]}`.
 
 The trigger stays on one line and truncates long values. Wrap its text in `Value` or an element, such as a `span`. Bare text doesn't truncate and hides the icon.
 
 Name the dropdown with `Label`, or with [`Prefix`](#prefix) inside the trigger. Without either, set `aria-label` on the trigger and include the value.
 
-The popup opens just below the trigger, aligned to its start edge, and repositions when space runs short. Set `alignItemWithTrigger` on Positioner to overlap the trigger with the selected item instead. The popup is at least as wide as the trigger and `semantic.dimension.size.minWidth.dropdown`. Its list scrolls once it's taller than about ten items. With `alignItemWithTrigger`, the popup isn't capped at ten items: Base UI sizes it to the window.
+The popup opens below the trigger at its start edge and repositions when space runs short. It's at least as wide as both the trigger and `semantic.dimension.size.minWidth.dropdown`. The list scrolls after about ten items.
+
+To overlap the trigger with the selected item, set `alignItemWithTrigger` on `Dropdown.Positioner`. Base UI then sizes the popup to the window instead of limiting it to ten items.
 
 ## Density
 
-Use `compact` on the trigger in dense layouts, such as a filter beside a heading. The target keeps the default height. `SearchableDropdown.Trigger` takes the same `density`.
+Set `density="compact"` on `Dropdown.Trigger` or `SearchableDropdown.Trigger` for dense layouts, such as a filter beside a heading. The target keeps the default height.
 
 <Demo example="./examples/density.tsx" />
 
@@ -58,21 +62,21 @@ Use Prefix instead of `Label`, or instead of `Field.Label` inside a `Field`. It 
 
 ## Ghost
 
-Use `variant="ghost"` on the trigger in toolbars and rows where a field for every choice is too heavy, such as a sort order beside icon buttons. The trigger has no fill or border until it's hovered or open, and is as wide as its content, with the icon next to the value. Keep the default variant in forms.
+Use `variant="ghost"` on `Dropdown.Trigger` or `SearchableDropdown.Trigger` for toolbar controls, such as a sort order beside icon buttons. The trigger fits its content and places the icon next to the value. It has no fill or border until hover or open. Keep the default variant in forms.
 
-A ghost trigger usually has no `Label`. Name it with `Prefix`, or with an `aria-label` that includes the value. `Control` and `Clear` don't support `ghost` yet: Control stretches the trigger to its width and Clear keeps the default fill. Use them with the default variant. `SearchableDropdown.Trigger` takes the same `variant`.
+If you omit `Label`, use `Prefix` or an `aria-label` that includes the value. Keep the default variant with `Control` and `Clear`. `Control` stretches the trigger to its width, and `Clear` keeps the default fill.
 
 <Demo example="./examples/ghost.tsx" />
 
 ## Clear
 
-`Clear` is a button after the trigger that clears the value and moves focus back to the trigger. It renders only while there's something to clear. Put the trigger and Clear in `Control`, which joins them in one fill. Clear is the next tab stop after the trigger.
+Use `Clear` for optional filters. Omit it for controls that always need a value, such as a date range or sort order.
 
-Use Clear on filters, where no value means no filter, not on view controls that always have a value, such as a date range or a sort order.
+Put `Trigger` and `Clear` inside `Control`, in that order. They share a fill and have matching target sizes. `Clear` appears as the next Tab stop only when there's something to clear. A disabled or read-only `Root`, or a disabled `Field` or `Fieldset`, disables `Clear`.
 
-Name Clear with `aria-label`, such as "Clear Status filter", and show the empty value with `Value`'s `placeholder`, such as "All". Clear calls `onValueChange` with `null`, or `[]` with `multiple`, and the reason `clear-press`. A disabled or read-only Root, or a disabled `Field` or `Fieldset`, disables it. Its target matches the trigger's.
+Give `Clear` an `aria-label` such as "Clear Status filter". Set `placeholder` on `Value` to describe the empty selection, such as "All". Pressing `Clear` calls `onValueChange` with the empty value and `eventDetails.reason` set to `clear-press`. Focus returns to the trigger unless you cancel the change.
 
-When you control Root, pass `null` for no value, or `[]` with `multiple`, such as `value={search.status ?? null}`. `undefined` makes Root uncontrolled.
+For a controlled `Root`, use `null` for no selection, as in `value={search.status ?? null}`. With `multiple`, use `[]`. Passing `undefined` makes `Root` uncontrolled.
 
 <Demo example="./examples/clear.tsx" />
 
@@ -82,13 +86,15 @@ With `multiple`, Clear empties the array.
 
 ### Clear to a default
 
-For a filter that starts at a value, such as API keys that show only active ones, pass the default to Root as `clearValue`. Clear then shows while the value differs from it, including with no selection, and sets it back. Name it for what it does, such as "Reset Status filter to Active".
+To reset a filter to a specific value, pass `clearValue` to `Root`. For example, an API key filter can reset to active keys. Name the button "Reset Status filter to Active".
+
+`clearValue` doesn't set the initial selection. Supply `defaultValue` or `value` too. `Clear` appears whenever the selection differs from `clearValue`, even for an empty selection. With `multiple`, the comparison ignores order.
 
 <Demo example="./examples/clear-default.tsx" />
 
 ## Value count
 
-`ValueCount` shows how many more selected values there are, such as "Groups: developers +2". Render the first selected value with `Value`'s children and put ValueCount after it. It counts from Root unless you pass `count`, and stays whole while the value truncates. Screen readers read "developers and 2 more". Pass `label` to translate it.
+To show "Groups: developers +2", render the first selection with `Value`'s children and put `ValueCount` after it. `ValueCount` counts selections after the first unless you pass `count`. It hides counts below 1 and stays visible when the first label truncates. Screen readers read "developers and 2 more". Pass a `label` function to translate the count.
 
 <Demo example="./examples/value-count.tsx" />
 
@@ -118,12 +124,14 @@ Put `ScrollUpArrow` before `List` and `ScrollDownArrow` after it in long lists. 
 
 ## Searchable
 
-`SearchableDropdown` adds a filter input to the popup, aligned like Dropdown's. Keep `Status` outside the popup so screen readers announce the selection after it closes. For a list that is always visible, see [Searchable list](/components/searchable-list/).
+Use `SearchableDropdown` instead of `Dropdown` to filter options in the popup. Pass `items` to `SearchableDropdown.Root` and render matches with `SearchableDropdown.List`. Keep `SearchableDropdown.Status` outside the popup so screen readers can announce the selection after it closes. For a list that stays visible, use [Searchable list](/components/searchable-list/).
 
-`Input` goes directly inside `InputGroup`. Name it with `aria-label`, such as "Search models", because the popup shows no label. Give it a `placeholder` with the same words, so people who use voice control can say what they see. With a visible label, as in Searchable list, use `Field.Label`. The search icon and the placeholder lie over the start of the input and go with the first character, so the caret and the typed text start where the items' text does. While a person types, the popup keeps its largest size, so the input doesn't move as the list narrows, even in a popup that opens upward, as it often does on a phone with the keyboard up. `Empty` shows where the first item would be.
+Put `SearchableDropdown.Input` directly inside `SearchableDropdown.InputGroup`. Give the input an `aria-label` such as "Search models". Match the `placeholder` to that label so people who use voice control can say what they see. For a visible label, use `Field.Label`.
+
+The search icon and placeholder disappear on the first keystroke. The caret and typed text line up with the items. The popup keeps its largest size while open so the input stays in place as results narrow, even above a phone keyboard. `SearchableDropdown.Empty` appears in place of the first item.
 
 <Demo example="./examples/searchable.tsx" />
 
-`SearchableDropdown` has the same `Prefix`, `ValueCount`, `Control` and `Clear`. Its `Value` renders no element, so wrap it in a `span` to truncate it.
+`SearchableDropdown` shares `Prefix`, `ValueCount`, `Control`, and `Clear` with `Dropdown`. Unlike `Dropdown.Value`, `SearchableDropdown.Value` renders no element. Wrap it in a `span` to truncate long values.
 
 <Demo example="./examples/searchable-filter.tsx" />

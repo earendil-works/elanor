@@ -25,25 +25,29 @@ const renderItem = ({node}: FileTreeItemState) => (
 </FileTree.Root>;
 ```
 
-`items` is the nested data: each node has a unique `id` and a `name`, and a folder has `children`, even if empty. Keep the `items` reference stable between renders. Root calls its children once per visible row with the row's `node`, `level`, `isFolder`, `expanded`, and `current`. Wrap the function in `useCallback`, because rows re-render when it changes. Name the tree with `aria-label`.
+Name `FileTree.Root` with `aria-label`. Pass nested data to `items`. Give every node a unique, stable `id` and a `name`. Include `children` on folders, even empty ones. Omit `children` on files.
+
+`FileTree.Root` calls its child function for each visible row with `node`, `level`, `isFolder`, `expanded`, and `current`. Levels start at 1. Keep the `items` reference stable between renders and wrap the row function in `useCallback`. Changing the function re-renders the rows.
 
 `ItemIcon` shows a chevron and a folder icon on folders, and a file icon on files. Pass an icon as its children to replace the folder or file icon. Each level indents by one icon width plus a small gap, with a guide line under the parent's chevron.
 
 ## Open folders
 
-Clicking a folder opens or closes it, instantly. Only its chevron turns, with `semantic.transition.movement.disclosure`. Pass `defaultExpanded` with the ids of folders open at first, or control them with `expanded` and `onExpandedChange`.
+Click a folder to toggle it immediately. Only the chevron animates, using `semantic.transition.movement.disclosure`. Pass the initial folder IDs to `defaultExpanded`, or control the open folders with `expanded` and `onExpandedChange`.
 
 <Demo example="./examples/controlled.tsx" />
 
 ## Links and the current file
 
-Render a file's `Item` as a link with `render={<a href="…" />}`, so it opens with a click, Enter, or the browser's link menu. `currentId` marks that file with `aria-current="page"` and the `semantic.color.background.fill.ghost.neutral.active` fill. When it changes, the file's folders open, without closing others, and the file scrolls into view. Without a controlled `expanded`, its folders are open from the first render, also on the server.
+Render a file's `FileTree.Item` as a link with `render={<a href="…" />}`. People can open it with a click, Enter, or the browser's link menu. Set `currentId` to mark the current file with `aria-current="page"` and the `semantic.color.background.fill.ghost.neutral.active` fill.
+
+When `currentId` changes, FileTree opens the file's parent folders without closing others and scrolls the file into view. If you control `expanded`, apply the IDs from `onExpandedChange` to reveal the file. Otherwise, its folders open on the first render, even on the server.
 
 Names that don't fit end with an ellipsis. Hovering or focusing the row with the keyboard shows the full name over it.
 
 ## Keyboard
 
-The tree is one Tab stop: the current file, or else the first row.
+The tree has one Tab stop. It starts at the current file or the first row. If you close a folder that contains the Tab stop, the nearest visible parent becomes the Tab stop.
 
 | Key       | Action                                                |
 | --------- | ----------------------------------------------------- |
@@ -70,4 +74,4 @@ Change the guide with `--file-tree-guide` on Root: an image one indent step wide
 
 ## Large trees
 
-File tree renders every visible row, without virtualization. Moving between rows takes one frame at any size. First render takes about 45ms for 1,000 rows and 300ms for 10,000.
+`FileTree` renders every visible row without virtualization. As a guide, allow about 45ms for 1,000 rows and 300ms for 10,000 on first render. Moving between rows takes about one frame. Measure with your data and target devices.

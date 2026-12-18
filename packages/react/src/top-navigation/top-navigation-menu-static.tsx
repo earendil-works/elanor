@@ -171,7 +171,7 @@ export interface TopNavigationStaticMenuLinkProps extends AnchorHTMLAttributes<H
   readonly active?: boolean;
 }
 
-/** A link in the menu. Choosing it closes the menu. */
+/** A plain click closes the menu. A click with a modifier key leaves it open. */
 export function TopNavigationStaticMenuLink({
   ref,
   active = false,

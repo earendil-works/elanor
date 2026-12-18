@@ -4,7 +4,7 @@ category: overlays
 
 # Collapsible
 
-A trigger that shows and hides a panel, unstyled, so you style both yourself. For a styled one, use [Progressive disclosure](/components/progressive-disclosure/).
+An unstyled trigger and panel for content people can show or hide. For a styled version, use [Progressive disclosure](/components/progressive-disclosure/).
 
 <Demo example="./examples/demo.tsx" />
 
@@ -19,7 +19,9 @@ import {Collapsible} from '@earendil-works/elanor-react';
 </Collapsible.Root>;
 ```
 
-`defaultOpen` starts the panel open. `open` and `onOpenChange` control it. To animate the panel, give it `height: var(--collapsible-panel-height)`, `overflow: hidden`, and a height transition, and a height of 0 with `data-starting-style` and `data-ending-style`, as the demo's stylesheet does.
+Give `Collapsible.Trigger` a label that describes the panel. The panel starts closed. Set `defaultOpen` on `Collapsible.Root` to start open, or control it with `open` and `onOpenChange`.
+
+To animate `Collapsible.Panel`, set `height: var(--collapsible-panel-height)` and `overflow: hidden`. Add a height transition. Set `height: 0` for `[data-starting-style]` and `[data-ending-style]`, as in the demo's stylesheet.
 
 ## Find in page
 

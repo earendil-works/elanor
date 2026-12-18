@@ -20,8 +20,8 @@ export interface KatexOptions {
   readonly output: 'htmlAndMathml';
   readonly throwOnError: true;
   /**
-   * Trusts no `\href`, `\url`, `\includegraphics` or `\html…`: a formula reaches nothing outside.
-   * KaTeX asks it for each such command; a formula with one stays as its TeX.
+   * Rejects commands such as `\href`, `\url`, `\includegraphics`, and `\html…`. The whole formula
+   * then appears as TeX.
    */
   readonly trust: () => false;
   /** TeX that LaTeX would warn about draws without warnings in the console. */
@@ -30,17 +30,16 @@ export interface KatexOptions {
   readonly maxExpand: number;
 }
 
-/** What `katexMath` uses of KaTeX: its default export. Tested with KaTeX 0.19. */
+/** Subset of the KaTeX default export that `katexMath` needs. Tests use KaTeX 0.19. */
 export interface Katex {
   readonly ParseError: abstract new (...args: never) => Error;
   readonly renderToString: (tex: string, options: KatexOptions) => string;
 }
 
 /**
- * A math engine drawing with KaTeX, which `load` loads when a formula first needs it, such as
- * `() => import('katex').then((module) => module.default)`. TeX that KaTeX can't parse stays as
- * written, as does a formula with a command that reaches outside it, such as `\href`; any other
- * error is reported. Load KaTeX's CSS on the page: `katex/dist/katex.min.css`.
+ * Loads KaTeX on first use. Pass `() => import('katex').then((module) => module.default)` and load
+ * `katex/dist/katex.min.css` on the page. Parse errors and untrusted commands such as `\href` leave
+ * the TeX visible. Other errors propagate to `Formula`.
  */
 export function katexMath(load: () => Promise<Katex>, options?: TrustedTypesOptions): MathEngine {
   return mathEngine(async () => {

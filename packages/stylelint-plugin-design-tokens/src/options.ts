@@ -7,12 +7,19 @@ import type {LoadedCatalogue} from './catalogue.js';
 import {loadCatalogue} from './catalogue.js';
 
 export interface RuleOptions {
+  /** Filesystem path to the brand's generated `tokens.catalog.json`. */
   catalogue: string;
+  /** Third-party custom property names or globs such as `--vendor-*`. */
   allowCustomProperties?: string[];
+  /** File globs to skip in addition to the default ignores. */
   ignoreFiles?: string[];
+  /** File globs for token definitions. All design token rules skip these files. */
   foundationFiles?: string[];
+  /** Allow unitless zero except for `opacity`. Defaults to `true`. */
   allowUnitlessZero?: boolean;
+  /** Allowed DTCG types by CSS property. Each entry replaces that property's defaults. */
   propertyTypes?: Record<string, string[]>;
+  /** Allowed token path prefixes by CSS property. Each entry replaces that property's defaults. */
   semanticRoles?: Record<string, string[]>;
 }
 

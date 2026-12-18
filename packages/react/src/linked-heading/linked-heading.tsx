@@ -8,13 +8,13 @@ import {useHydrating} from '../utils/use-hydrating.ts';
 import styles from './linked-heading.module.css';
 
 export type LinkedHeadingProps = HeadingProps & {
-  /** The heading's id, the target of its link. */
+  /** Unique, stable ID for the link target. */
   readonly id: string;
   /** Accessible name of the link button, such as "Copy link to Billing". */
   readonly linkLabel: string;
-  /** Announced after the link is copied. */
+  /** Copy confirmation. Defaults to "Link copied." */
   readonly copiedLabel?: string;
-  /** More `enhance` names for the wrapper, space-separated; they run after the linked heading's own. */
+  /** Space-separated `enhance` names to run after the linked heading behavior on the wrapper. */
   readonly 'data-elanor'?: string;
 };
 

@@ -39,9 +39,9 @@ export interface ComposerPromptProps extends Omit<
   useRender.ComponentProps<'div', ComposerPromptState>,
   'children'
 > {
-  /** Shown while nothing is written. */
+  /** Hint for an empty prompt. Keep it to one line. It doesn't replace the accessible name. */
   readonly placeholder?: string | undefined;
-  /** The most lines of text, a whole number, the prompt grows to before it scrolls. */
+  /** Maximum lines before scrolling. Use a positive integer. Defaults to 10. */
   readonly maxRows?: number | undefined;
 }
 
@@ -53,13 +53,14 @@ const scrollStyle = (maxRows: number): CSSProperties & {'--composer-prompt-max-r
 });
 
 /**
- * The text of the message, with chips in it. Grows from one line to `maxRows`, at most 40% of the
- * viewport, then scrolls. Name it with `aria-label` or a `Field.Label`. Its `onKeyDown` runs before
- * the composer's keys; call `preventDefault()` to handle a key yourself. Inside a `Field.Root` it
- * is the field's control, through a hidden form value that a form submits and validates. `render`,
- * `className` and `ref` go to the editable element, which renders `data-empty`, `data-disabled`,
- * `data-readonly` and the field's states. While `Composer.Suggestions` is mounted and the prompt
- * is editable, it has `aria-haspopup="listbox"`, and while the popup shows, `aria-controls` and
+ * Edits text and chips. Name it with `aria-label` or `Field.Label`. Grows to `maxRows` or 40% of
+ * the viewport height, then scrolls. Call `preventDefault()` in `onKeyDown` to handle a key before
+ * Composer does.
+ *
+ * Inside `Field.Root`, the prompt acts as the field control through a hidden form value for
+ * validation and submission. `render`, `className`, and `ref` target the editable element. It
+ * exposes `data-empty`, `data-disabled`, `data-readonly`, and field states. An editable prompt with
+ * `Composer.Suggestions` has `aria-haspopup="listbox"`. Opening the popup adds `aria-controls` and
  * `data-popup-open`.
  */
 export function ComposerPrompt({

@@ -18,11 +18,11 @@ import {Link} from '@earendil-works/elanor-react';
 <Link href="/guides/onboarding">Onboarding guide</Link>;
 ```
 
-Write link text that makes sense out of context. Avoid "click here".
+Pass a destination in `href`. Write link text that makes sense out of context. Avoid "click here".
 
 ## New tab
 
-Open a new tab only when leaving would interrupt a task. Say so in the link text and set `rel="noreferrer"`.
+Open a new tab only when leaving would interrupt a task. Say so in the link text and set `target="_blank"` and `rel="noreferrer"`.
 
 <Demo example="./examples/external.tsx" />
 

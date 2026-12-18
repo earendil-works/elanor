@@ -36,13 +36,13 @@ export default function ImageViewerControlled() {
         handle={viewer}
         open={open}
         onOpenChange={(next, details) => {
-          // Your app decides; this demo always agrees.
+          // Demo only: accept every request. Check `details.reason` to decide which to allow.
           setOpen(next);
           setLog(`${next ? 'Opened' : 'Closed'} by ${details.reason}.`);
         }}
         index={index}
         onIndexChange={(next, details) => {
-          // Push a history entry for the reader's steps, replace it for your code's.
+          // Add history entries for manual steps and replace them for programmatic changes.
           setIndex(next);
           setLog(`Picture ${next + 1} by ${details.reason}.`);
         }}

@@ -18,24 +18,20 @@ export type ChipSemantic = 'neutral' | 'positive' | 'warning' | 'negative';
 
 export interface ChipRootProps extends useRender.ComponentProps<'span'> {
   /**
-   * `outline`: a bordered box on the canvas.
-   * `soft`: a filled pill with a faint edge.
+   * `outline` adds a border. `soft` fills the chip and rounds the ends.
    */
   readonly variant?: ChipVariant | undefined;
-  /** `default`: 24px tall, for lists. `compact`: as tall as its text, centred in its line. */
+  /** Use `default` for lists (24px tall) and `compact` for running text (20px tall). */
   readonly density?: ChipDensity | undefined;
   /** Tints the fill of `soft` or the edge of `outline`; say the state in words too. */
   readonly semantic?: ChipSemantic | undefined;
 }
 
 /**
- * A small box or pill for one item, such as a file, a quotation or a filter. Renders a `span`; use
- * `render` for an `li`. To open the item when the chip is pressed, render a `button` with
- * `type="button"` that opens it in `onClick`, or an `a` whose `href` is the item's address.
- * Buttons, links and `role="button"` show their fill a step stronger on hover and press. Stays on
- * one line, at most as wide as its container. Renders `data-variant`, `data-density` and
- * `data-semantic`; in a composer's prompt also `data-selected`, in the information fill, while it
- * is selected there.
+ * A single-line `span` no wider than its container. Use `render` for a list item, a link, or
+ * a `button` with `type="button"` and an `onClick` handler. Buttons, links, and `role="button"`
+ * show a stronger fill on hover and press. Renders `data-variant`, `data-density`, and
+ * `data-semantic`. Selected chips in a composer also render `data-selected` with the information fill.
  */
 export function ChipRoot({
   ref,
@@ -63,8 +59,7 @@ export function ChipRoot({
 export interface ChipIconProps extends useRender.ComponentProps<'span'> {}
 
 /**
- * A decorative icon, 16px, hidden from assistive technology: what the item is, or where it is,
- * before its label. For the arrow between a place and a name, use `Chip.Separator`.
+ * A decorative 16px icon before the label. Use `Chip.Separator` between labels.
  */
 export function ChipIcon({ref, render, ...props}: ChipIconProps) {
   return useRender({
@@ -78,10 +73,9 @@ export function ChipIcon({ref, render, ...props}: ChipIconProps) {
 export interface ChipLabelProps extends useRender.ComponentProps<'span'> {}
 
 /**
- * Text on one line, cut with an ellipsis. A label before another is the place, such as "devbox":
- * in the secondary text color, it keeps its width, up to half the chip, and the last label, the
- * name, takes the ellipsis. With `render={<q />}` the quotation marks stay and the ellipsis falls
- * inside them.
+ * Single-line text. A leading label uses the secondary text color and keeps up to half the
+ * chip's width. The last label truncates first. With `render={<q />}`, the ellipsis stays
+ * inside the quotation marks.
  */
 export function ChipLabel({ref, render, children, ...props}: ChipLabelProps) {
   return useRender({
@@ -125,12 +119,9 @@ export interface ChipProgressProps extends Omit<
 > {}
 
 /**
- * A 2px bar at the chip's foot for an item on its way, such as a file uploading, filled to `value`
- * between `min` and `max` (0 and 100 by default), or pulsing while `value` is `null`. Name it
- * with `aria-label`, such as "Uploading crash.log". While it is in the chip, the name is in the
- * secondary text color; remove it when the item is done, or set `semantic="negative"` when it
- * failed. A [Base UI Progress](https://base-ui.com/react/components/progress) bar; renders a
- * `span` with `role="progressbar"`.
+ * A 2px [Base UI Progress](https://base-ui.com/react/components/progress) bar along the bottom
+ * of the chip. Renders a `span` with `role="progressbar"`. Give it an `aria-label`. Pass `value`
+ * between `min` and `max` (0 and 100 by default), or `null` to pulse the bar.
  */
 export function ChipProgress({ref, render = <span />, className, ...props}: ChipProgressProps) {
   return (

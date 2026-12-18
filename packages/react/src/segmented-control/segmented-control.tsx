@@ -11,7 +11,7 @@ export type SegmentedControlRootProps<Value extends string = string> =
   BaseToggleGroup.Props<Value> & {
     /** Only horizontal is supported. */
     readonly orientation?: 'horizontal';
-    /** One item is pressed at a time. */
+    /** At most one item can be pressed. Pressing it again clears the selection. */
     readonly multiple?: false;
     /** `compact` removes the items' block padding but keeps their default target height. */
     readonly density?: SegmentedControlDensity;

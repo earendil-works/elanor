@@ -112,10 +112,10 @@ export function useStatus(): ComposerState {
 }
 
 /**
- * What `selector` picks from the value, rendering again only when that changes by `isEqual`
- * (`Object.is` by default); an equal result keeps the previous reference. `selector` runs on every
- * edit: keep it cheap. Type `selector`'s parameter to name your chip type; with type arguments,
- * name both, as `useValue<MyChip, boolean>`. Throws outside `Composer.Root`.
+ * Subscribes to `selector(value)`. The default `isEqual` is `Object.is`. Equal results reuse the
+ * previous reference. Keep `selector` inexpensive because it runs on every edit. Type its parameter
+ * to specify the chip type or supply both type arguments, as in `useValue<MyChip, boolean>`. Throws
+ * outside `Composer.Root`.
  */
 export function useValue<T extends ComposerChip, Selected>(
   selector: (value: ComposerValue<T>) => Selected,

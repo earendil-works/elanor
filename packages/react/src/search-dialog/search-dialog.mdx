@@ -4,7 +4,7 @@ category: search
 
 # Search dialog
 
-A modal search for a site or its docs: the field at the top, results as you type, key hints at the bottom. For filtering a list on the page, use [Search](/components/search/).
+Search a site or its docs in a modal that shows your results as people type. To filter a list on the page, use [Search](/components/search/).
 
 <Demo example="./examples/demo.tsx" />
 
@@ -17,7 +17,7 @@ import {SearchDialog} from '@earendil-works/elanor-react';
   <SearchDialog.Trigger>Search documentation</SearchDialog.Trigger>
   <SearchDialog.Popup aria-label="Search documentation" value={query} onValueChange={setQuery}>
     <SearchDialog.Form action="/search">
-      <SearchDialog.Input name="q" />
+      <SearchDialog.Input name="q" aria-label="Search documentation" />
       <SearchDialog.Close aria-label="Close search" />
     </SearchDialog.Form>
     <SearchDialog.Results>
@@ -38,17 +38,27 @@ import {SearchDialog} from '@earendil-works/elanor-react';
 </SearchDialog.Root>;
 ```
 
-The dialog doesn't search. Find the results yourself and render them. Control the query with `value` and `onValueChange` on the Popup, render a `Result` per match, and show a `Message`, such as an [Empty state](/components/empty-state/), when there are none. `Status` announces the count to assistive technology. Clear the query when the dialog opens, in Root's `onOpenChange`, so each search starts empty.
+Control the query with `value` and `onValueChange` on `SearchDialog.Popup`. To start each search empty, clear the query in `SearchDialog.Root`'s `onOpenChange` when `open` is `true`. Name `Popup`, `Input`, `Close`, and `List` separately with `aria-label`.
 
-The field is a combobox that controls the list. The dialog selects the first result as results arrive. The arrow keys move the selection, and Enter or a click follows the selected result's link and closes the dialog. A click with a modifier key, such as opening the link in a new tab, leaves it open, and so does ⌘, Ctrl, or Alt with Enter, which opens the selected result in a new tab. Without results, Enter submits the form, so set `action` and the field's `name` for a search page.
+The dialog doesn't search. Find the matches yourself and render a `Result` for each one. Put the result count in `Status` for screen readers. When there are no matches, show a `Message`, such as an [Empty state](/components/empty-state/).
+
+`Input` is a combobox that controls `List`. The dialog selects the first result as results arrive. The arrow keys move the selection.
+
+- Enter or a click follows the result's link and closes the dialog.
+- A click with a modifier key leaves the dialog open. Pressing ⌘, Ctrl, or Alt with Enter opens the selected result in a new tab and leaves the dialog open.
+- Without results, Enter submits the form. Set `action` on `Form` and `name` on `Input` to submit to a search page.
 
 Results are `a` elements. For a router's link component, pass it as `render`, such as `render={<Link />}`. It receives the Result's `href`.
 
-The dialog sits `semantic.dimension.space.padding.xxxxLarge` from the top, so results grow downward without moving the field, and it is as wide as [Modal](/components/modal/). It grows with its results up to `semantic.dimension.size.maxHeight.searchDialog`, or the window if shorter. Only the results scroll, in a [Scroll area](/components/scroll-area/), so the scrollbar overlays them instead of narrowing them. The query uses `semantic.typography.ui.searchDialog.input`, one step above the UI text.
+The dialog matches the width of [Modal](/components/modal/). It starts `semantic.dimension.space.padding.xxxxLarge` from the top and grows downward so the field stays in place. Its maximum height is `semantic.dimension.size.maxHeight.searchDialog` or the window height, whichever is smaller.
+
+Only the results scroll. The [Scroll area](/components/scroll-area/) scrollbar overlays them instead of narrowing them. The query uses `semantic.typography.ui.searchDialog.input`, one step above the UI text.
 
 ## Keyboard shortcut
 
-The Trigger looks like a search field. The dialog binds no shortcut. To add one, create a handle with `SearchDialog.createHandle()`, pass it to Root, and call `open(null)` from a key listener. Show the keys in the Trigger with `shortcut`, such as a [Keyboard shortcut](/components/keyboard-shortcut/), and name them in `aria-keyshortcuts`. The shortcut and the Footer's hints show only on devices that hover, which usually have a keyboard.
+The dialog binds no shortcut. To add one, pass a handle from `SearchDialog.createHandle()` to `SearchDialog.Root` as `handle`. Call `handle.open(null)` from your key listener.
+
+The Trigger looks like a search field. Show the keys with its `shortcut` prop, for example with [Keyboard shortcut](/components/keyboard-shortcut/). Set `aria-keyshortcuts` on the Trigger too. The shortcut and the Footer's hints appear only on devices that support hover.
 
 <Demo example="./examples/keyboard-shortcut.tsx" />
 
@@ -69,7 +79,11 @@ On [static pages](/application-setup/#static-pages), use the static parts. `Form
   <SearchDialog.StaticTrigger>Search documentation</SearchDialog.StaticTrigger>
   <SearchDialog.StaticPopup aria-label="Search documentation">
     <SearchDialog.Form action="/search">
-      <SearchDialog.StaticInput name="q" placeholder="Search documentation" />
+      <SearchDialog.StaticInput
+        name="q"
+        aria-label="Search documentation"
+        placeholder="Search documentation"
+      />
       <SearchDialog.StaticClose aria-label="Close search" />
     </SearchDialog.Form>
     <SearchDialog.StaticResults>
@@ -118,4 +132,8 @@ enhance({
 });
 ```
 
-The popup is a native modal dialog, opened and closed like [Modal](/components/modal/)'s static parts. Each opening starts with an empty query. The source loads when the dialog first opens, and up to ten results show once the query has two characters, the first selected. `StaticMessage`s show per state: `idle`, `short`, `loading`, `empty`, and `error`. The static dialog binds no shortcut either: from your key listener, open it by clicking its trigger, such as with `trigger.click()`, so it animates like any other opening. Give `StaticRoot` an `id` to open the dialog from other buttons too, with `commandfor` and `command="show-modal"`, and pass your own behavior names to `StaticPopup` in `data-elanor`.
+`StaticPopup` uses a native modal dialog, like the [static Modal parts](/components/modal/#static-pages). Each opening starts with an empty query. `createSearchDialog` calls `source.load()` on the first opening. If loading fails, the behavior can try again.
+
+Once the trimmed query has at least two characters, `source.search(query)` must return matches in order of relevance. The dialog shows up to ten results and selects the first. Use `StaticMessage` with `state` to show separate messages for `idle`, `short`, `loading`, `empty`, and `error`.
+
+For a keyboard shortcut, call `trigger.click()` from your key listener to keep the opening animation. To open the dialog from other buttons, give `StaticRoot` an `id` and set `commandfor` to that ID with `command="show-modal"` on each button. Pass additional behavior names to `StaticPopup` in `data-elanor`.

@@ -31,14 +31,13 @@ const plugin = [
 ];
 
 export interface StrictConfigOptions extends RuleOptions {
+  /** Report disable comments that suppress no warnings. Defaults to `true`. */
   reportNeedlessDisables?: boolean;
 }
 
 /**
- * Creates the shared strict configuration for one generated brand catalogue.
- *
- * @param options The catalogue path and rule configuration.
- * @returns A Stylelint configuration with every design-token rule enabled.
+ * Enables all design token rules for one brand catalogue. Stylelint also reports
+ * invalid disable scopes and disable comments without descriptions.
  */
 export function createStrictConfig(options: StrictConfigOptions): Config {
   const {reportNeedlessDisables = true, ...ruleOptions} = options;

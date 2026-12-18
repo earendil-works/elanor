@@ -1,10 +1,34 @@
 # `@earendil-works/elanor-code-themes`
 
-Themes whose colors are Elanor's code syntax tokens: plain code in `semantic.color.text.code`, the eight syntax roles (comment, punctuation, keyword, function, variable, string, number, type) in its children, on `semantic.color.background.fill.secondary`. The colors are CSS variables, so one theme covers light and dark and every brand. Load a brand's token CSS from `@earendil-works/design-tokens` on the page.
+Use Elanor's syntax colors with Shiki or Highlights. Install the library you use alongside `@earendil-works/elanor-code-themes`. Neither library ships with the package.
 
-Each highlighter has its own subpath. Neither highlighter is a dependency: install the one you use.
+Load one brand stylesheet on the page, for example `@earendil-works/design-tokens/radius.css`. The themes use CSS variables, so the colors follow the brand and light or dark mode. Use `semantic.color.background.fill.secondary` behind the code. `semantic.color.text.code` sets the plain text color. Its children set the colors for comments, punctuation, keywords, functions, variables, strings, numbers, and types.
 
-## Shiki
+## Use a highlighter
+
+Pass a highlighter to `useHighlightedCode(code, language, highlighter)` in React or `highlighterEngine(highlighter)` in Markdown. Choose one of these imports:
+
+```ts
+import {shikiHighlighter} from '@earendil-works/elanor-code-themes/shiki';
+
+const highlighter = shikiHighlighter(() => import('shiki/bundle/web'), ['tsx', 'css', 'json']);
+```
+
+```ts
+import {highlightsHighlighter} from '@earendil-works/elanor-code-themes/highlights';
+
+const highlighter = highlightsHighlighter(() => import('@pierre/highlights'), ['tsx', 'css']);
+```
+
+List the exact language names your code blocks use. For example, include both `ts` and `typescript` if you accept both. For other names, the highlighter returns `null` without loading the library. Lines longer than 1,000 characters stay plain.
+
+Reuse the highlighter across calls. Both adapters load the library on first use. Shiki also loads each language on demand. When you append whole lines to a recent block, Shiki can resume from its saved grammar state and tokenize only the new lines. Highlights processes the entire block each time.
+
+## Generate HTML directly
+
+Import the default theme for your library. The examples use Shiki 4 and Highlights 0.6, the versions this package tests. Neither library reports its version at runtime.
+
+### Shiki
 
 ```ts
 import elanorTheme from '@earendil-works/elanor-code-themes/shiki';
@@ -13,19 +37,7 @@ import {codeToHtml} from 'shiki';
 const html = await codeToHtml(code, {lang: 'tsx', theme: elanorTheme});
 ```
 
-`shikiHighlighter` makes a highlighter for Elanor's `useHighlightedCode` and Markdown's `highlighterEngine`. It loads a Shiki bundle when code first needs it, and each language when code in it first comes. Code in a language you don't list shows plain. It's tested with Shiki 4.
-
-```ts
-import {shikiHighlighter} from '@earendil-works/elanor-code-themes/shiki';
-
-const highlighter = shikiHighlighter(() => import('shiki/bundle/web'), ['tsx', 'css', 'json']);
-```
-
-A highlighter colors a language only by a name you list, as the code block names it: list each name the code may use, such as both `ts` and `typescript`.
-
-Code that goes on from code the Shiki highlighter colored lately, such as a block an answer is still writing, colors from where that code ended: only its new lines tokenize. Highlights is fast enough to color all of it again.
-
-## Highlights
+### Highlights
 
 ```ts
 import elanorTheme from '@earendil-works/elanor-code-themes/highlights';
@@ -34,14 +46,8 @@ import {codeToHtml} from '@pierre/highlights';
 const html = new TextDecoder().decode(codeToHtml(code, {lang: 'tsx', theme: elanorTheme}));
 ```
 
-`highlightsHighlighter` makes a highlighter the same way, with Highlights. It's tested with Highlights 0.6.
+[Highlights](https://diffs.com/docs#highlights) accepts only literal colors in theme styles. The theme uses a CSS palette so Highlights writes `var(--semantic-color-text-code-…)` for each syntax role.
 
-```ts
-import {highlightsHighlighter} from '@earendil-works/elanor-code-themes/highlights';
+## Type compatibility
 
-const highlighter = highlightsHighlighter(() => import('@pierre/highlights'), ['tsx', 'css']);
-```
-
-[Highlights](https://diffs.com/docs#highlights) takes only literal colors in a theme, so this theme is a CSS palette: the highlighter writes `var(--semantic-color-text-code-…)` itself.
-
-The build checks the themes against Shiki's `ThemeRegistration` and Highlights' `Theme` types. Their type declarations and the highlighters' import neither package: the highlighters describe the part of each library they use. Neither library reports its version, so check yours against the tested one.
+The build checks the themes against Shiki's `ThemeRegistration` and Highlights' `Theme`. The published types describe only the methods the adapters call, so you don't need both libraries for type checking.

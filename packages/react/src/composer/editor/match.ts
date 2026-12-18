@@ -14,7 +14,7 @@ export type ComposerSuggestionTrigger = {
   readonly character: string;
   /** Defaults to `word-start`. */
   readonly position?: ComposerSuggestionPosition | undefined;
-  /** Single spaces the query may hold: a whole number, or `true` for any. Defaults to `false`. */
+  /** Maximum single spaces in a query. Use `true` for any number. Defaults to `false`. */
   readonly spaces?: boolean | number | undefined;
 };
 

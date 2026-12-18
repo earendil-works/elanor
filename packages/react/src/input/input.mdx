@@ -4,7 +4,7 @@ category: forms
 
 # Input
 
-A single-line text field. Always pair it with a visible label, using [Field](/components/field/) or [Control and label](/components/control-and-label/).
+Use Input for one line of text, such as an email address or password. For multiple lines, use [Text area](/components/text-area/).
 
 <Demo example="./examples/demo.tsx" />
 
@@ -19,7 +19,9 @@ import {Field, Input} from '@earendil-works/elanor-react';
 </Field.Root>;
 ```
 
-`type` accepts `text`, `email`, `password`, `tel`, and `url`. For search, use [Search](/components/search/). For multiple lines, use [Text area](/components/text-area/). For other native types, use [`Field.Control`](/components/field/#other-controls).
+Pair `Input` with a visible label using [Field](/components/field/) or [Control and label](/components/control-and-label/).
+
+`type` defaults to `text` and also accepts `email`, `password`, `tel`, and `url`. Other values throw an error. For search, use [Search](/components/search/). For other native types, use [`Field.Control`](/components/field/#other-controls).
 
 ## Read-only
 

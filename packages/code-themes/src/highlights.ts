@@ -55,7 +55,7 @@ export interface HighlightsTokensOptions<Language extends string> {
   readonly tokenizeMaxLineLength: number;
 }
 
-/** What `highlightsHighlighter` uses of Highlights: its main module. Tested with Highlights 0.6. */
+/** The Highlights module that `highlightsHighlighter` loads. Tested with Highlights 0.6. */
 export interface Highlights<Language extends string> {
   readonly codeToTokens: (
     code: string,
@@ -64,9 +64,9 @@ export interface Highlights<Language extends string> {
 }
 
 /**
- * A highlighter coloring `languages` with Highlights and this theme. `load` loads Highlights when
- * code first needs it, such as `() => import('@pierre/highlights')`; code in another language
- * resolves to `null`. Lines past 1,000 characters stay plain.
+ * Creates a highlighter that loads Highlights on the first exact match in `languages`.
+ * Pass a loader such as `() => import('@pierre/highlights')`.
+ * Unlisted names resolve to `null`. Lines longer than 1,000 characters stay plain.
  */
 export function highlightsHighlighter<Language extends string>(
   load: () => Promise<Highlights<Language>>,

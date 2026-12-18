@@ -10,6 +10,7 @@ export interface PaginationRootProps extends HTMLAttributes<HTMLElement> {
   readonly summary?: string;
 }
 
+/** Navigation landmark named "Pagination" by default. Set `aria-label` to identify the list. */
 export function Pagination({ref, summary, children, className, ...props}: PaginationRootProps) {
   return (
     <nav
@@ -63,6 +64,7 @@ export interface PaginationSeparatorProps extends HTMLAttributes<HTMLSpanElement
   readonly ref?: Ref<HTMLSpanElement> | undefined;
 }
 
+/** Decorative separator between links. Defaults to `|`. Screen readers skip it. */
 export function PaginationSeparator({
   ref,
   className,

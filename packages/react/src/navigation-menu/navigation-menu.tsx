@@ -24,7 +24,7 @@ export interface NavigationMenuRootProps<Value = any> extends Omit<
   BaseNavigationMenu.Root.Props<Value>,
   'orientation'
 > {
-  /** Only horizontal is supported. */
+  /** Navigation menus are always horizontal. */
   readonly orientation?: 'horizontal';
 }
 
@@ -80,6 +80,7 @@ export function NavigationMenuTrigger({ref, className, ...props}: NavigationMenu
   );
 }
 
+/** Shows a down arrow by default. Pass children to replace it. */
 export function NavigationMenuIcon({ref, className, children, ...props}: NavigationMenuIconProps) {
   return (
     <BaseNavigationMenu.Icon

@@ -148,36 +148,32 @@ function OwnViewer({handle}: {readonly handle: ImageViewerHandle}) {
 export interface MarkdownRootProps {
   /** The text's `MarkdownBlock`s. */
   readonly children?: ReactNode;
-  /**
-   * A single line break in a paragraph breaks the line, as people expect in chat. Without it, it's
-   * a space, as Markdown has it.
-   */
+  /** Preserve single line breaks in paragraphs. By default, they appear as spaces. */
   readonly breaks?: boolean | undefined;
   /**
-   * Components of yours in place of the defaults (`markdownComponents`), by construct. Define the
-   * object outside your component: a new one renders every block again.
+   * Override `markdownComponents` by node type. Define the object outside your component to avoid
+   * rendering every block again.
    */
   readonly components?: Partial<MarkdownComponents> | undefined;
   /**
-   * The ticks of the text's task items, if you keep them, such as per reader. Without it, the
-   * text keeps them while it's shown. Pass a new object only when a tick changes.
+   * Control task checkboxes with `ticked` and `onChange`. Pass a new object only when a checkbox
+   * changes. By default, changes last until unmount.
    */
   readonly tasks?: MarkdownTasks | undefined;
   /**
-   * The viewer a press on a picture opens, from `ImageViewer.createHandle()`. Pass one for a whole
-   * conversation, with its `ImageViewer.Root`. Without it, the text renders a viewer of its own.
+   * Share an `ImageViewer.createHandle()` with `ImageViewer.Root` across messages. By default, each
+   * document with pictures has its own viewer.
    */
   readonly viewer?: ImageViewerHandle | undefined;
   /**
-   * Decides each link's and picture's address, within Elanor's checks: see `UrlTransform`. What it
-   * throws is reported, and makes no address. Define the function outside your component: a new
-   * one renders every block again.
+   * Keep, replace, or block link and image addresses. Markdown checks the result and blocks the
+   * address on error. Keep the function stable to avoid rendering every block again.
    */
   readonly urlTransform?: UrlTransform | undefined;
   /**
-   * The raw HTML drawn, such as `githubTags`: see `AllowedTags`. Without it, raw HTML shows as
-   * written, but for a few formatting tags, such as `<kbd>` and `<sub>`, without their attributes.
-   * Define the object outside your component: a new one parses every block again.
+   * Allow HTML tags and attributes, for example with `githubTags`. By default, only a few
+   * formatting tags such as `<kbd>` and `<sub>` render, without attributes. Keep the object stable
+   * to avoid parsing every block again.
    */
   readonly allowedTags?: AllowedTags | undefined;
 }
@@ -201,8 +197,8 @@ function useUndrawnWarning(allowedTags: AllowedTags | undefined) {
 }
 
 /**
- * A text in Markdown: holds what its blocks share (the components, the raw HTML drawn, the task
- * items' ticks and the pictures) and renders the `root` component around them, `Prose` by default.
+ * Wraps blocks in `components.root`, which defaults to `Prose`. Shares components, HTML rules, task
+ * state, and pictures across the blocks.
  */
 export function MarkdownRoot({
   breaks = false,
@@ -275,15 +271,14 @@ interface BlocksState {
 }
 
 /**
- * A text's blocks as it grows (an answer being written): settled blocks keep their identity in
- * later updates, and so do open blocks until they change, so a memoized `MarkdownBlock` renders
- * each once. A block that shows otherwise once a definition its reference link finds arrives or
- * changes gets a new identity, so it renders again. Render settled and open blocks in one list
- * keyed by `start`: a block keeps its element from open to settled. Pass `writing` while more text
- * arrives, and `open` to the block the update gives as `growing`: a definition being typed reaches
- * the other blocks once its line ends. It cuts the text with the `allowedTags` of the
- * `MarkdownRoot` it's in, none outside one, and starts over when that changes, as with a text that
- * doesn't continue the last one.
+ * Splits the full text so far into `settled` and `open` blocks. Render both in one list keyed by
+ * `block.start`. Blocks keep their identity until they change, including when a reference
+ * definition changes the rendered content.
+ *
+ * Pass `writing` during streaming. Set `open` on `MarkdownBlock` only for `growing`. Reference
+ * definitions take effect once their lines end. Call the hook inside `MarkdownRoot` to use its
+ * `allowedTags`. Outside a root, the hook uses no allowlist. Changing the allowlist or replacing
+ * rather than appending text restarts parsing.
  */
 export function useMarkdownBlocks(
   text: string,
@@ -310,10 +305,9 @@ export interface MarkdownBlockProps {
   /** A block from `useMarkdownBlocks`. */
   readonly block: Block;
   /**
-   * The block is where a text being written grows: the `growing` of `useMarkdownBlocks(text,
-   * {writing})`. Its end is repaired so Markdown's markers never show, and what can't show yet is
-   * held back, after a `data-reveal="hold"` marker. Its last paragraph doesn't keep its last two
-   * words together yet. Its components read it with `useMarkdownBlockOpen`.
+   * Set to `block === growing` while streaming. Markdown repairs incomplete syntax, marks withheld
+   * content with `data-reveal="hold"`, and lets the last two words wrap. Read this flag with
+   * `useMarkdownBlockOpen`.
    */
   readonly open?: boolean | undefined;
 }
@@ -348,8 +342,8 @@ function useWritingWarning(block: Block, open: boolean, root: MarkdownBlocksCont
 }
 
 /**
- * One block of a text, inside `MarkdownRoot`. Renders again only when it gets another block, so
- * a settled block renders once.
+ * Renders one block inside `MarkdownRoot`. Reuses the previous render when the block, `open`, and
+ * root settings stay the same.
  */
 export const MarkdownBlock = memo(function MarkdownBlock({
   block,
@@ -377,11 +371,10 @@ export const MarkdownBlock = memo(function MarkdownBlock({
 });
 
 /**
- * Whether the block a component renders in still grows: its `MarkdownBlock`'s `open`, in every part
- * of it, such as a list item or what a `<details>` holds. `false` once the next block starts or the
- * text is complete, and outside a block, such as in `root`; on the server as in the page. Only the
- * block given `open` grows: the other blocks in `useMarkdownBlocks().open` read `false`. While it's
- * `true`, show as written what the next characters may change, such as a mention.
+ * Returns the enclosing `MarkdownBlock`'s `open` prop throughout the block, including list items
+ * and `<details>` content. Only `growing` should return `true`. Other blocks and components outside
+ * a block, including `root`, return `false` on the server and in the browser. Use it to delay
+ * formatting incomplete mentions.
  */
 export function useMarkdownBlockOpen(): boolean {
   return use(MarkdownBlockOpenContext);
@@ -391,8 +384,8 @@ export interface MarkdownProps extends Omit<MarkdownRootProps, 'children'> {
   /** The Markdown: CommonMark with GitHub's tables, task lists, strikethrough and autolinks. */
   readonly text: string;
   /**
-   * More text is on its way, as while an answer is written. The last block is then repaired as it
-   * grows. Each block renders again only when it changes, writing or not.
+   * Set while text streams in to repair incomplete syntax in the growing block. Defaults to
+   * `false`.
    */
   readonly writing?: boolean | undefined;
 }
@@ -406,9 +399,9 @@ function MarkdownText({text, writing}: {readonly text: string; readonly writing:
 }
 
 /**
- * Markdown text rendered with Elanor's components: `MarkdownRoot`, `useMarkdownBlocks` and a
- * `MarkdownBlock` for each block. By default, raw HTML shows as text and only web and mail
- * addresses become links, so the text may come from anyone; `allowedTags` draws the tags it allows.
+ * Renders Markdown with Elanor components. Pass the full `text` on each update. By default, links
+ * accept web and mail addresses. Restrict image hosts with `urlTransform` or use `imageLinks` to
+ * avoid loading pictures.
  */
 export function Markdown({text, writing = false, ...props}: MarkdownProps) {
   return (

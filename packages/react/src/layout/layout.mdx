@@ -24,15 +24,15 @@ import {Layout} from '@earendil-works/elanor-react';
 </Layout.Root>;
 ```
 
-Use one `Main` per document. Inside an existing main landmark, use `<Layout.Main render={<div />}>`. A page without asides doesn't need `Body`.
+Use one `main` landmark per page. Inside an existing main landmark, pass `render={<div />}` to `Layout.Main`. Give each `Layout.Aside` a distinct `aria-label`. Without asides, you can omit `Layout.Body`.
 
-In the demo, the outer Container centers Body and the inner one caps the reading width at `semantic.dimension.size.maxWidth.content.small`. Asides are `semantic.dimension.size.sidebar` wide by default.
+In the demo, the outer `Container` centers `Layout.Body`. The inner `Container` limits the reading width to `semantic.dimension.size.maxWidth.content.small`. Each `Layout.Aside` defaults to `semantic.dimension.size.sidebar` wide.
 
 ## With sidebars
 
 Put sidebars outside the content Grid. [Container](/components/container/) then centers content in the remaining space, capped at `semantic.dimension.size.maxWidth.content.large` (1216px).
 
-To use another component as the aside, pass Aside to its `render` prop instead of wrapping it, so there is one landmark: `<Sidebar.Root render={<Layout.Aside aria-label="Workspace" />}>`. See [Sidebar](/components/sidebar/).
+To avoid nested landmarks, pass `render={<Layout.Aside aria-label="Workspace" />}` to [`Sidebar.Root`](/components/sidebar/) instead of wrapping it in `Layout.Aside`.
 
 ```tsx
 <Layout.Root>
@@ -69,9 +69,9 @@ To use another component as the aside, pass Aside to its `render` prop instead o
 
 ## Narrow screens and sticky asides
 
-From `semantic.dimension.breakpoint.medium` (64rem), Body is a row and each Aside sticks to the top, scrolling within `100dvh`. Below it, regions stack in source order. Asides are not turned into overlays. For a mobile navigation overlay, use [Drawer](/components/drawer/).
+At `semantic.dimension.breakpoint.medium` (64rem) and wider, `Layout.Body` arranges its children in a row. Each `Layout.Aside` sticks to the top and scrolls within `100dvh`. Below 64rem, regions stack in source order. For a mobile navigation overlay, use [Drawer](/components/drawer/).
 
-Ancestors with `overflow` or `contain` change the sticky scroll container. Avoid them. Aside has no padding, so leave room for focus outlines.
+Avoid `overflow` or `contain` on ancestors that interfere with sticky positioning. `Layout.Aside` has no padding, so leave room for focus outlines.
 
 To disable stickiness, set `position: 'static'`, `maxBlockSize: 'none'`, and `overflow: 'visible'` on Aside.
 

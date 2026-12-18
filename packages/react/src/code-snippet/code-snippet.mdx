@@ -22,7 +22,7 @@ Props and `ref` apply to the outer `div`. The snippet renders the code in `<pre>
 
 ## Copy action
 
-Pass a [Copy button](/components/copy-button/) to `actions`. Set `value` to the text to copy.
+Pass a [Copy button](/components/copy-button/) to `actions`. Set `value` to the text to copy and give the button an `aria-label`.
 
 The Copy button appears over the first line when you hover over the snippet or press Tab to focus the button. When the pointer leaves, the button fades out unless it has keyboard focus.
 
@@ -66,7 +66,7 @@ Scrolling and the fade work without JavaScript. In forced colors or browsers wit
 
 ## Syntax highlighting
 
-Pass highlighted lines to `HighlightedCode` as the snippet's content. Elanor includes no highlighter: use [Shiki](https://shiki.style) or [Highlights](https://diffs.com/docs#highlights) with a theme from `@earendil-works/elanor-code-themes`. The themes use the code syntax tokens, so colors follow the brand and the color scheme. Leave commands, keys and codes plain.
+Elanor doesn't include a highlighter. Use [Shiki](https://shiki.style) or [Highlights](https://diffs.com/docs#highlights) with a theme from `@earendil-works/elanor-code-themes`. The themes use code syntax tokens, so colors follow the brand and color scheme. Pass the token lines to `HighlightedCode` inside `CodeSnippet`. Leave commands, keys, and codes plain.
 
 On a server-rendered page, highlight on the server. The page then shows the colors without JavaScript:
 
@@ -82,7 +82,9 @@ const lines = await codeToTokensBase(code, {lang: 'tsx', theme: elanorTheme});
 </CodeSnippet>;
 ```
 
-In the browser, `useHighlightedCode(code, language, highlighter)` highlights after the component mounts. The snippet shows plain code until then, and for languages the highlighter doesn't support. This demo's highlighter uses Shiki and loads each language on first use:
+In the browser, call `useHighlightedCode(code, language, highlighter)`. Define the highlighter outside the component. A new function starts highlighting again.
+
+The hook starts highlighting after mount. Render the plain code when the hook returns `undefined`, including on the server, while you wait for tokens, and for unsupported languages. The demo loads each Shiki language on first use:
 
 <Demo example="./examples/syntax-highlighting.tsx" />
 

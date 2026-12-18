@@ -65,8 +65,7 @@ export const getPastedValue = (text: string): Message => {
   return [{kind: 'paste', id: crypto.randomUUID(), label: `${lines} lines`, text}];
 };
 
-// A pasted text is costly to lose: the first Backspace selects it. A mention or a file turns back
-// into its text, where the suggestions list opens on it again.
+// Select long pastes before deletion. Restore mentions and files as text to reopen suggestions.
 export const chipDeletion = (chip: MessageChip) =>
   chip.kind === 'paste'
     ? 'select'
@@ -74,7 +73,7 @@ export const chipDeletion = (chip: MessageChip) =>
       ? 'revert'
       : 'whole';
 
-// A mention is quick to type again, so it's never selected: the caret moves past it in one press.
+// Let one arrow press move past a mention without selecting it.
 export const chipSelectable = (chip: MessageChip) => chip.kind !== 'mention';
 
 // What a chip is, for screen readers: tooltips open for a pointer only.
@@ -133,8 +132,7 @@ function UploadChip({chip}: {chip: Extract<MessageChip, {kind: 'upload'}>}) {
         <Chip.Progress value={upload.progress} aria-label={`Uploading ${chip.label}`} />
       ) : null}
       {upload?.state === 'failed' ? (
-        // Here, not in `getChipDescription`: the prompt reads that when it places the chip in the
-        // text, which a failure doesn't do.
+        // Report errors here. A failed upload doesn't trigger `getChipDescription`.
         <span className={styles.visuallyHidden}>{`, ${upload.error}`}</span>
       ) : null}
     </>

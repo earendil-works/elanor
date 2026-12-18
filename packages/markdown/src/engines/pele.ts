@@ -12,9 +12,8 @@ export interface PeleOptions {
 }
 
 /**
- * What `peleDiagrams` uses of Pele: its `pele/lazy` module. Tested with Pele 1.13. `maxWidth`: the
- * column's width, which Pele fits the drawing to its own way, such as turning a diagram that runs
- * left to right to run top to bottom, below its breakpoint of 640 pixels.
+ * Subset of `pele/lazy` that `peleDiagrams` needs. Tests use Pele 1.13. Below a `maxWidth` of 640
+ * pixels, Pele can switch a horizontal diagram to a vertical layout.
  */
 export interface Pele {
   readonly renderAsync: (
@@ -31,10 +30,9 @@ const options: PeleOptions = {
 };
 
 /**
- * A diagram engine drawing with Pele, which `load` loads when a diagram first needs it, such as
- * `() => import('pele/lazy')`. Pele loads each kind of diagram when one first needs it. A source
- * Pele can't draw stays as written; any other error is reported. Pele's CSS variables
- * (`--pele-fg`, …) color the drawing.
+ * Pass `() => import('pele/lazy')` to load Pele and each diagram type on first use. `PeleError`
+ * leaves the source visible. Other errors propagate to `Diagram`. Pele variables such as
+ * `--pele-fg` control colors.
  */
 export function peleDiagrams(
   load: () => Promise<Pele>,

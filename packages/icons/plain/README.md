@@ -7,22 +7,19 @@ import searchUrl from '@earendil-works/elanor-icons/svg/search.svg';
 import metadata from '@earendil-works/elanor-icons/metadata.json'; // search tags keyed by public icon name
 ```
 
-Icons are 20px, Material's own size, including its margin around the glyph.
+The 20px size includes Material's margin around the glyph.
 
 ## Plain or boiled
 
-[`@earendil-works/elanor-icons-boiled`](../boiled/README.md) has the same icons with a hand-drawn "boil", and [`@earendil-works/elanor-icons-boiled-react`](../boiled/react/README.md) their React components. The packages have the same exports, so switching is a matter of the package name. To switch the icons inside `@earendil-works/elanor-react` too, redirect the dependency in your application, for example with pnpm:
+For the same icons with a hand-drawn "boil", change the package name to [`@earendil-works/elanor-icons-boiled`](../boiled/README.md) or [`@earendil-works/elanor-icons-boiled-react`](../boiled/react/README.md). Keep the subpath.
 
-```json
-{
-  "pnpm": {
-    "overrides": {
-      "@earendil-works/elanor-icons-react": "npm:@earendil-works/elanor-icons-boiled-react@^0.1.0"
-    }
-  }
-}
+To switch the icons inside `@earendil-works/elanor-react` too, override its React icon dependency. For pnpm, add this entry to `pnpm-workspace.yaml` at the workspace root:
+
+```yaml
+overrides:
+  '@earendil-works/elanor-icons-react': 'npm:@earendil-works/elanor-icons-boiled-react@^0.1.0'
 ```
 
-npm uses `overrides` and Yarn `resolutions` the same way. A bundler alias (such as Vite's `resolve.alias`) works too if it points at the boiled package's files, since `@earendil-works/elanor-react` cannot resolve the boiled package by name.
+For npm, use `overrides` in `package.json`. For Yarn, use `resolutions`. If you use a bundler alias such as Vite's `resolve.alias`, point it at the boiled package's files. `@earendil-works/elanor-react` can't resolve the boiled package by name.
 
 See [`LICENSE`](./LICENSE) and [`NOTICE`](./NOTICE).

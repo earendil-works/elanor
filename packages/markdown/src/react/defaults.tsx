@@ -80,9 +80,9 @@ function ImageLinkRun({children}: MarkdownContentProps) {
 }
 
 /**
- * Pictures as links to them, each named by its description, or by its address without one, and
- * inside a link its description alone: for a text whose pictures you don't load, such as those
- * from other sites. Spread it into your `components`, such as `{...imageLinks, heading: ChatHeading}`.
+ * Spread into `components` to show links without loading pictures, for example `{...imageLinks,
+ * heading: ChatHeading}`. Links use the description or, if empty, the address. Inside another link,
+ * only that text appears.
  */
 export const imageLinks: Pick<MarkdownComponents, 'image' | 'images'> = {
   image: ImageLink,
@@ -321,7 +321,7 @@ const onOff: ReadonlySet<string> = new Set(['autofocus', 'hidden', 'inert', 'ite
 
 const reactsOwn: ReadonlySet<string> = new Set(['key', 'ref', 'children']);
 
-/** A raw HTML tag as itself, with the attributes the allowlist keeps, as React spells them. */
+/** Renders an allowed HTML tag and maps its attributes to React prop names. */
 export function MarkdownElement({name, attributes, children}: MarkdownElementProps) {
   const props = Object.fromEntries(
     Object.entries(attributes)
@@ -352,8 +352,8 @@ function MarkdownDetails({open, summary, children}: MarkdownDetailsProps) {
 const aligned = (align: MarkdownParagraphProps['align']) => (align === undefined ? {} : {align});
 
 /**
- * Markdown's constructs as Elanor's components, inside `Prose`: `Markdown`'s defaults. Wrap one to
- * change it, such as `heading`, whose level and size are its depth, as in a document.
+ * Default components for `Markdown` inside `Prose`. Wrap a component to change its behavior, such
+ * as the default `heading` that uses depth for both size and level.
  */
 export const markdownComponents: MarkdownComponents = {
   root: ({children, onCopy}: MarkdownRootComponentProps) => (

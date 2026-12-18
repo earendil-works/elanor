@@ -10,12 +10,13 @@ export interface CodeToken {
 export type HighlightedLines = readonly (readonly CodeToken[])[];
 
 /**
- * Highlights code in the browser. Resolves to null for code it can't highlight, such as an unknown
- * language. Create it once, outside components: a new function highlights again.
+ * Highlights code in the browser. Resolves to `null` for code it can't highlight, such as an unknown
+ * language. Define it outside components. A new function starts highlighting again.
  */
 export type CodeHighlighter = (code: string, language: string) => Promise<HighlightedLines | null>;
 
 export interface HighlightedCodeProps {
+  /** One array of tokens per line. `HighlightedCode` inserts the line breaks. */
   readonly lines: HighlightedLines;
 }
 
@@ -41,9 +42,8 @@ interface Highlighted {
 }
 
 /**
- * Highlights code after the component mounts. Returns undefined until the lines are ready, on the
- * server, and for code the highlighter can't highlight; show the plain code then. Failures are
- * reported, and the code stays plain.
+ * Highlights code after mount. Show plain code when the hook returns `undefined`: on the server,
+ * while waiting for tokens, or when highlighting fails. The hook sends errors to `reportError`.
  */
 export function useHighlightedCode(
   code: string,

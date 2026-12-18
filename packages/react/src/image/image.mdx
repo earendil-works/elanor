@@ -4,7 +4,7 @@ category: content
 
 # Image
 
-A picture in content, such as a screenshot or an illustration in documentation. It scales down to fit its container, keeps its aspect ratio, and centers when it's narrower.
+Displays a screenshot or illustration at its original aspect ratio and scales it down to fit its container. For message thumbnails, use [Image grid](/components/image-grid/).
 
 <Demo example="./examples/demo.tsx" />
 
@@ -21,7 +21,7 @@ import {Image} from '@earendil-works/elanor-react';
 />;
 ```
 
-Image renders an `img` with `semantic.dimension.radius.default` corners. Image requires `alt`: describe what the image shows, or pass `""` when it's decorative. Set `width` and `height` to the image's own size, so the page reserves its space before it loads. It decodes off the main thread (`decoding="async"`) unless you pass `decoding`.
+`Image` renders an `img` with `semantic.dimension.radius.default` corners. Supply `alt` text that describes the picture, or pass `alt=""` for a decorative image. Set `width` and `height` to the image's own dimensions so the page reserves space before it loads. `decoding` defaults to `"async"`, which asks the browser to decode the image asynchronously.
 
 ## Narrower than its container
 

@@ -4,7 +4,7 @@ category: data
 
 # Key value
 
-Shows labeled values, such as the details of a record. Renders a description list (`<dl>`).
+Use KeyValue for labeled values in one record. For several records with the same fields, use [Table](/components/table/).
 
 <Demo example="./examples/demo.tsx" />
 
@@ -19,7 +19,7 @@ import {KeyValue} from '@earendil-works/elanor-react';
 </KeyValue.Grid>;
 ```
 
-`KeyValue.Grid` aligns keys and values in two columns. Keys get a trailing colon. Don't add your own.
+`KeyValue.Grid` renders a description list (`dl`) with keys and values in two columns. Keys get a trailing colon. Don't add your own.
 
 ## Inline
 

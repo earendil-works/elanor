@@ -25,11 +25,10 @@ function scrollerOf(element: HTMLElement): HTMLElement | null {
 }
 
 /**
- * Marks the link of the section in view in a server-rendered `TableOfContents.StaticRoot`, and
- * moves its `Indicator` there. A section is in view once its heading reaches the
- * `scroll-padding-top` of the headings' scroll container, the document or a scrolling ancestor;
- * at the end of it, the last one is. Dispatches
- * `tableOfContentsChangeEvent` with the link as `detail`.
+ * Matches links in `TableOfContents.StaticRoot` to headings by fragment ID. Marks each
+ * section as its heading reaches the scroll container's `scroll-padding-top`, and the last
+ * section at the end of the container. Moves the `Indicator` and dispatches
+ * `tableOfContentsChangeEvent` with the active link as `detail`.
  */
 export function createTableOfContents(root: HTMLElement): Behavior {
   const ownerDocument = root.ownerDocument;

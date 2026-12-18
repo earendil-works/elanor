@@ -24,7 +24,7 @@ import {Checkbox, SelectionControlAndLabel} from '@earendil-works/elanor-react';
 </SelectionControlAndLabel>;
 ```
 
-[Selection control and label](/components/selection-control-and-label/) makes the whole label clickable.
+Name each checkbox. [Selection control and label](/components/selection-control-and-label/) makes the whole label clickable.
 
 ## Group
 
@@ -34,7 +34,7 @@ import {Checkbox, SelectionControlAndLabel} from '@earendil-works/elanor-react';
 
 ## Indeterminate
 
-In a group, a `parent` checkbox checks or clears every option and is indeterminate while the group's value holds only some of `allValues`. Pass every option to the group's `allValues`. Outside a group, set `indeterminate` yourself.
+Pass every option's value to `Checkbox.Group` in `allValues`. Set `parent` on the checkbox that checks or clears the entire group. It becomes indeterminate when the selection includes some but not all options. Outside a group, set `indeterminate` yourself.
 
 <Demo example="./examples/indeterminate.tsx" />
 

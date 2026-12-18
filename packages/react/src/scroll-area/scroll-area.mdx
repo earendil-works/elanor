@@ -4,7 +4,7 @@ category: layout
 
 # Scroll area
 
-A bounded region with native scrolling and custom scrollbars, such as a long list inside a panel. Not for page scrolling or virtualized lists.
+Use a scroll area for native scrolling with custom scrollbars inside a bounded panel. Don't use it for whole pages or virtualized lists.
 
 <Demo example="./examples/demo.tsx" />
 
@@ -24,7 +24,7 @@ import {ScrollArea} from '@earendil-works/elanor-react';
 ```
 
 - **Root** needs a bounded height, set directly or by a flex or grid parent.
-- **Viewport** is the element that scrolls. Put `ref`, `onScroll`, and scroll calls here. It's focusable only while content overflows, so keyboard users can scroll it. [Name it](#region) when it holds a distinct part of the page.
+- **Viewport** is the element that scrolls. Put `ref`, `onScroll`, and scroll calls here. It becomes a tab stop when content overflows so people can scroll with the keyboard. [Name it](#region) when it holds a distinct part of the page.
 - **Content** has padding by default, so scrollbars don't cover text or focus outlines. Add `style={{minWidth: 0}}` when content should shrink or truncate instead of growing wider.
 - **Scrollbar** appears only when content overflows.
 
@@ -32,27 +32,27 @@ For right-to-left layouts, set `dir` on the element and `DirectionProvider` to t
 
 ## Region
 
-Name the Viewport with `aria-label` or `aria-labelledby` when it holds a distinct part of the page that people look for, such as a log, release notes or a list of results. While its content overflows, a named Viewport is a `region` landmark with that name, so a person using a screen reader can find it and hears what it holds when it takes focus. While the content fits, it has no role or name. A Viewport with another `role` keeps that role and its name.
+Name the Viewport with `aria-label` or `aria-labelledby` for a distinct part of the page, such as a log, release notes, or search results. While content overflows, screen readers can find the named `region` landmark and announce its name on focus. When the content fits, the Viewport has no role or name. If you set a different `role`, the Viewport keeps that role and its name.
 
-On the server, a named `ScrollArea.Viewport` renders without role or name: it becomes a region once React hydrates it and measures the content. For pages that render on the server first, the [static parts](#static-pages) render the region in the server markup.
+On the server, `ScrollArea.Viewport` omits the region role and name until React hydrates and measures the content. To include the region in the server markup, use the [static parts](#static-pages).
 
 Don't name every scroll area. Each named one adds a landmark, and a page with many landmarks is harder to move around in. Leave the Viewport unnamed when its content speaks for itself, such as a long line of code, or when it sits inside a named container, such as a dialog.
 
 ## Both axes
 
-Add a horizontal Scrollbar and a Corner where the two scrollbars meet.
+The default scrollbar is vertical. Add a second `ScrollArea.Scrollbar` with `orientation="horizontal"` and a `ScrollArea.Corner` where the two scrollbars meet.
 
 <Demo example="./examples/both-axes.tsx" />
 
 ## Fade
 
-Add `fade` to the Viewport to fade the content out at each edge with more to scroll to, such as a wide table or a long line of code. Each fade is `semantic.dimension.size.scrollArea.fade` deep and shrinks as a person scrolls to that end. Content that fits doesn't fade.
+Set `fade` on the Viewport to fade content at edges where more content lies out of view. Use it for a wide table or a long line of code. Each fade extends `semantic.dimension.size.scrollArea.fade` into the Viewport and shrinks as you approach that edge. Content that fits doesn't fade.
 
 The scrollbars don't fade. The fade would clip the Viewport's focus ring, so the Root draws it. Focused content scrolls clear of the fade. In forced colors, nothing fades.
 
-The fade only adds to the scrollbar, which still shows that the area scrolls. Keep the Scrollbar's default `visibility` with `fade`, not `visibility="scrolling"`. The fade also covers the Viewport's own border and background, so set them on the Root.
+Keep `visibility="always"` on the Scrollbar with `fade` so people can tell the area scrolls. The fade also covers the Viewport's own border and background, so set them on the Root.
 
-With `fade`, the Root's `::after` draws the focus ring, so don't style an `::after` on the Root yourself. `overflowEdgeThreshold` on the Root (React only) turns the whole fade on or off, not one edge: each edge fades by its distance to the end of the content.
+With `fade`, the Root's `::after` draws the focus ring, so don't style an `::after` on the Root yourself. In React, `overflowEdgeThreshold` on the Root turns the whole fade on or off. The remaining distance to each edge determines its fade.
 
 <Demo example="./examples/fade.tsx" />
 
@@ -70,7 +70,9 @@ Call scroll methods on the Viewport.
 
 ## Visibility
 
-By default the scrollbar shows whenever content overflows. With `visibility="scrolling"` on `ScrollArea.Scrollbar`, it shows only while a person scrolls the area or points at the scrollbar, then fades out. Use it for a large area that people read more than scroll, such as a conversation. Scrolling from code, new content and resizes don't show it. In forced colors it always shows. Only the React parts have `visibility`. `StaticScrollbar` always shows.
+By default, `ScrollArea.Scrollbar` uses `visibility="always"` and appears whenever content overflows. For a large area that people read more than scroll, such as a conversation, set `visibility="scrolling"`. The scrollbar appears while a person scrolls or points at it, then fades out. Scrolling from code, new content, and resizes don't show it.
+
+In forced colors, the scrollbar always appears when content overflows. `StaticScrollbar` also always appears on overflow and has no `visibility` prop.
 
 <Demo example="./examples/visibility.tsx" />
 
@@ -92,7 +94,7 @@ The thumb is `semantic.color.border.primary` in every state, including while hov
 
 `data-scrolling` is Base UI's guess at a person scrolling and also marks some scrolls from code. `data-reader-scrolling` marks only a person's own scrolling.
 
-Avoid nested scrollbars. Let the content grow so only the Viewport scrolls. [Sidebar](/components/sidebar/) uses its own scrollbar visibility and overflow cues.
+Avoid nested scrollbars. Don't wrap an element that already has `overflow: auto`. Let the content grow so only the Viewport scrolls. [Sidebar](/components/sidebar/) uses its own scrollbar visibility and overflow cues.
 
 ## Static pages
 
@@ -121,6 +123,6 @@ enhance({'scroll-area': createScrollArea});
 
 The behavior hides the native scrollbar and draws the custom one with the same states as the React parts. Without it, the viewport keeps its native scrollbar.
 
-A named `StaticViewport` renders as a `region` on the server, before the behavior runs. The behavior then keeps it one only while its content overflows, as the React parts do. It makes the viewport a tab stop only while its content overflows, and keeps a `tabIndex` you set, such as `-1`.
+A named `StaticViewport` renders as a `region` on the server. Once `createScrollArea` runs, the Viewport keeps its region role and name only while content overflows. The behavior also makes the Viewport a tab stop only while content overflows, unless you set `tabIndex` yourself, such as `-1`.
 
 `StaticViewport` takes `fade` too. The behavior measures how far the content goes past each edge, so nothing fades until it runs.

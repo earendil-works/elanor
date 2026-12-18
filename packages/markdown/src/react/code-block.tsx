@@ -15,11 +15,9 @@ import {useDrawing} from './drawing.ts';
 export interface CodeBlockProps
   extends MarkdownCodeBlockProps, Omit<CodeSnippetProps, 'children' | 'actions'> {
   /**
-   * Colors the code by its `language`, such as with Shiki: make it with `highlighterEngine`, once,
-   * outside components. While the block is open, only its complete lines. It keeps the colors of
-   * finished blocks, so a block colored before shows them at once, also on mount. Without it, the
-   * block colors with the nearest `MarkdownEnginesProvider`'s `highlighter`, and without that, it
-   * stays plain.
+   * Overrides the nearest provider's `highlighter`. Create it once with `highlighterEngine` to
+   * reuse finished blocks. Only complete lines get highlighting in an open block. Without a
+   * highlighter, code stays plain.
    */
   readonly highlighter?: HighlighterEngine<HighlightedLines> | undefined;
 }
@@ -211,9 +209,9 @@ function Highlighted({lines, open, language, highlighter}: HighlightedLinesProps
 }
 
 /**
- * A code block: `CodeSnippet` with a `CopyButton`, colored by a `highlighter` if it has one. A
- * long line scrolls sideways, fading at an edge with more.
- * Its root renders `data-reveal="with-next"`: its fill comes with its first line.
+ * Renders a `CodeSnippet` with a `CopyButton`. Long lines scroll horizontally with a fade where
+ * more text remains. The root has `data-reveal="with-next"` so its background appears with the
+ * first line.
  */
 export function CodeBlock({code, language, open, highlighter: own, ...props}: CodeBlockProps) {
   const highlighter = own ?? use(MarkdownEnginesContext).highlighter;

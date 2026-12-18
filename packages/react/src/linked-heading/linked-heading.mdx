@@ -18,7 +18,7 @@ import {LinkedHeading} from '@earendil-works/elanor-react';
 </LinkedHeading>;
 ```
 
-Linked heading takes Heading's props plus a required `id` and `linkLabel`. The button follows the heading's last word, `semantic.dimension.space.gap.small` away. Pressing it copies the heading's absolute URL and moves the page to the heading, so the address bar shows the link too.
+`LinkedHeading` takes `Heading` props plus a required `id` and `linkLabel`. Use a unique, stable `id` so shared links keep working. Include the heading text in `linkLabel`. The button follows the last word by `semantic.dimension.space.gap.small`. Pressing it copies the absolute URL and navigates to the heading, updating the address bar.
 
 The button shows on hover, on keyboard focus, after a person taps or clicks the heading, and while it confirms a copy, on every device. The heading takes focus without joining the tab order (`tabIndex={-1}`).
 
@@ -30,7 +30,7 @@ Inside [Prose](/components/prose/), a linked heading gets the same space as a pl
 
 ## Static pages
 
-On [static pages](/application-setup/#static-pages), the same component works with two behaviors: the copy button's, which copies the heading's absolute URL, and the linked heading's, which moves the page to the heading.
+On [static pages](/application-setup/#static-pages), register both behaviors. `createCopyButton` copies the absolute URL and `createLinkedHeading` navigates to the heading.
 
 ```ts
 import {createCopyButton, createLinkedHeading, enhance} from '@earendil-works/elanor-react';
