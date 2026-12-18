@@ -22,11 +22,11 @@ Props and `ref` apply to the outer `div`. The snippet renders the code in `<pre>
 
 ## Copy action
 
-Pass a [Copy button](/components/copy-button/) to `actions`. Set its `value` to the code you want to copy.
+Pass a [Copy button](/components/copy-button/) to `actions`. Set `value` to the text to copy.
 
-- On hover, the button appears over the first line. It fades out when the pointer leaves, even after a click.
-- Press Tab to reach the button. It stays visible while it has keyboard focus.
-- On touch screens, the button stays visible beside the code.
+The Copy button appears over the first line when you hover over the snippet or press Tab to focus the button. When the pointer leaves, the button fades out unless it has keyboard focus.
+
+On devices without hover, the button stays visible beside the code.
 
 <Demo example="./examples/copy.tsx" />
 
@@ -34,19 +34,19 @@ Pass a [Copy button](/components/copy-button/) to `actions`. Set its `value` to 
 
 Use `variant="line"` for a single command beside a [Button](/components/button/). The snippet matches the button's height unless the browser reserves space for a horizontal scrollbar.
 
-On hover, the Copy button can cover part of the command. Use `block` if you need to select the text underneath.
+The Copy button can cover part of the command. If people need to select the entire command, use `variant="block"`.
 
 <Demo example="./examples/line.tsx" />
 
 ## Multiple lines
 
-The default `block` variant preserves line breaks. Actions align with the first line.
+Use the default `block` variant for multiple lines. The snippet preserves line breaks and aligns actions with the first line.
 
 <Demo example="./examples/multi-line.tsx" />
 
 ## Long lines
 
-Long lines scroll horizontally with the browser's own scrollbar. Code always reads and scrolls left to right. Actions stay in place as you scroll. On right-to-left pages, they sit on the left.
+Long lines scroll left to right with the browser's own scrollbar. Actions stay in place as you scroll. On right-to-left pages, actions move to the left but the code still reads left to right.
 
 In a block, you can scroll the code clear of the Copy button and its fade.
 
@@ -58,7 +58,7 @@ Safari and other WebKit browsers skip the scrollable code when you press Tab.
 
 ## Fade
 
-Set `fade` to show which edges have more code beyond them. The fade shrinks as you scroll toward an edge and disappears when you reach it.
+Set `fade` to show where more code is out of view. The fade shrinks as you scroll toward an edge and disappears when you reach it.
 
 Scrolling and the fade work without JavaScript. In forced colors or browsers without scroll-driven animations, only the native scrollbar shows.
 
