@@ -56,6 +56,31 @@
     border-radius: inherit;
   }
 
+  /*
+   * The Copy button covers part of the scroller's own outline, and in WebKit the mask of `fade`
+   * hides it, so the root draws the ring.
+   */
+  .root > .scroller:focus-visible {
+    outline: none;
+  }
+
+  .root:has(> .scroller:focus-visible)::after {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    outline: var(--semantic-dimension-border-width-focus-halo) solid
+      var(--semantic-color-focus-halo);
+    outline-offset: calc(-1 * var(--semantic-dimension-border-width-focus-halo));
+    content: '';
+    pointer-events: none;
+  }
+
+  @media (forced-colors: active) {
+    .root:has(> .scroller:focus-visible)::after {
+      outline-color: Highlight;
+    }
+  }
+
   .content {
     min-inline-size: fit-content;
     margin: 0;
