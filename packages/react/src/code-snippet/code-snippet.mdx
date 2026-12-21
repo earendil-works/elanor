@@ -24,7 +24,7 @@ Props and `ref` apply to the outer `div`. The snippet renders the code in `<pre>
 
 Pass a [Copy button](/components/copy-button/) to `actions`. Set `value` to the text to copy and give the button an `aria-label`.
 
-Without a header, the Copy button appears over the first line when you hover over the snippet or focus the button with the keyboard. On devices without hover, the button stays visible beside the code.
+Without a header, the Copy button appears over the first line when you hover over the snippet. It also appears when you focus the code or the button with the keyboard. On devices without hover, the button stays visible beside the code.
 
 <Demo example="./examples/copy.tsx" />
 
@@ -64,7 +64,9 @@ In a block without a header, you can scroll the code clear of the Copy button an
 
 On right-to-left pages, actions appear on the left, but the code still reads and scrolls left to right.
 
-Safari and other WebKit browsers skip the scrollable code when you press Tab.
+People can focus the code with Tab and scroll it with the arrow keys. The code is a tab stop in every browser, even when it fits, so the tab order doesn't change with the page's width. The tab stop is in the server-rendered markup and needs no JavaScript.
+
+Don't set `tabIndex` on `CodeSnippet`. It applies to the outer `div` and adds a second tab stop.
 
 <Demo example="./examples/long-line.tsx" />
 
