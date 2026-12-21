@@ -19,6 +19,9 @@
   "sideEffects": false,
   "files": [
     "dist",
+    "LICENSE",
+    "NOTICE",
+    "provenance.json",
     "README.md"
   ],
   "exports": {

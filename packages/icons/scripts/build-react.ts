@@ -2,7 +2,7 @@
 // the icon package given as the first argument (plain/ or boiled/). The output
 // goes to dist/ in the package that runs the build. The component the modules
 // use, src/create-icon.tsx, is compiled by the React package's tsc afterwards.
-import {copyFile, mkdir, readdir, readFile, rm, writeFile} from 'node:fs/promises';
+import {mkdir, readdir, readFile, rm, writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 
 const iconsArgument = process.argv[2];
@@ -14,11 +14,6 @@ const svgPattern = /^<!-- (.+) -->\n<svg [^>]*viewBox="([^"]+)"><path d="([^"]+)
 
 await rm(outputDirectory, {recursive: true, force: true});
 await mkdir(outputDirectory, {recursive: true});
-await Promise.all([
-  copyFile(resolve(iconsDirectory, 'LICENSE'), resolve(outputDirectory, 'LICENSE')),
-  copyFile(resolve(iconsDirectory, 'NOTICE'), resolve(outputDirectory, 'NOTICE')),
-  copyFile(resolve(iconsDirectory, 'provenance.json'), resolve(outputDirectory, 'provenance.json')),
-]);
 
 const svgFiles = (await readdir(svgDirectory).catch(() => []))
   .filter((name) => name.endsWith('.svg'))

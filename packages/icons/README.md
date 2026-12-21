@@ -16,9 +16,9 @@ Use a per-icon import such as `@earendil-works/elanor-icons-react/search` in Rea
 Run these commands in `packages/icons/`, the private source package:
 
 ```sh
-pnpm check    # validate SVGs, complete search tags, and the packages' LICENSE and provenance.json copies
+pnpm check    # validate SVGs, complete search tags, and the packages' copies of LICENSE, NOTICE, and provenance.json
 pnpm test     # pipeline, geometry, metadata, and React output tests
-pnpm refresh  # update sources and the copies of provenance.json in plain/ and boiled/
+pnpm refresh  # update sources and the packages' copies of provenance.json
 pnpm --filter @earendil-works/elanor-icons... build   # build one package and what it depends on
 ```
 

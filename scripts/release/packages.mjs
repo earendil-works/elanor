@@ -16,12 +16,12 @@ export const packages = [
   [
     '@earendil-works/elanor-icons-react',
     'packages/icons/plain/react',
-    ['dist/LICENSE', 'dist/NOTICE', 'dist/provenance.json'],
+    ['LICENSE', 'NOTICE', 'provenance.json'],
   ],
   [
     '@earendil-works/elanor-icons-boiled-react',
     'packages/icons/boiled/react',
-    ['dist/LICENSE', 'dist/NOTICE', 'dist/provenance.json'],
+    ['LICENSE', 'NOTICE', 'provenance.json'],
   ],
   ['@earendil-works/elanor-logos-react', 'packages/logos/react', []],
   [
