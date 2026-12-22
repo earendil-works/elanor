@@ -3,7 +3,7 @@
   "semantic": {
     "fontFamily": {
       "$type": "fontFamily",
-      "$description": "Choose a font family by content role: long-form prose, application interface text, or code.",
+      "$description": "Choose a font family by content role: long-form prose, application interface text, marketing headings, or code.",
       "prose": {
         "$value": "{primitive.fontFamily.serif}",
         "$description": "Use for long-form reading content, such as articles and documentation. Do not use for application controls or code."
@@ -11,6 +11,12 @@
       "ui": {
         "$value": "{primitive.fontFamily.serif}",
         "$description": "Use for text in application interfaces, including controls, labels, and navigation. Do not use for long-form reading or code."
+      },
+      "heading": {
+        "marketing": {
+          "$value": "{primitive.fontFamily.serif}",
+          "$description": "Use for marketing headings and the display style above them. Do not use for application headings, which use the UI font family."
+        }
       },
       "code": {
         "$value": "{primitive.fontFamily.mono}",
