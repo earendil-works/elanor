@@ -32,6 +32,7 @@
     "pi-semantic": {
       "description": "Pi mode-independent semantic tokens grouped by DTCG type.",
       "sources": [
+        {"$ref": "./pi/semantic/fontFamily.tokens.json"},
         {"$ref": "./pi/semantic/fontWeight.tokens.json"},
         {"$ref": "./pi/semantic/typography.tokens.json"}
       ]

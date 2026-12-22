@@ -108,12 +108,12 @@ Register new shared files in the appropriate set or modifier in every brand reso
 
 Each brand has its own resolver and CSS entry point. Brand overrides require no changes to components.
 
-| Brand    | Overrides                                                                                |
-| -------- | ---------------------------------------------------------------------------------------- |
-| Earendil | None                                                                                     |
-| Elanor   | Page backgrounds and wordmark color                                                      |
-| Lefos    | Colors and font families                                                                 |
-| Pi       | Lighter font weights for headings, labels, supporting text, selected items, and emphasis |
-| Radius   | None                                                                                     |
+| Brand    | Overrides                                                                                                          |
+| -------- | ------------------------------------------------------------------------------------------------------------------ |
+| Earendil | None                                                                                                               |
+| Elanor   | Page backgrounds and wordmark color                                                                                |
+| Lefos    | Colors and font families                                                                                           |
+| Pi       | Interface font family and lighter font weights for headings, labels, supporting text, selected items, and emphasis |
+| Radius   | Interface and prose font families                                                                                  |
 
 Add only values that differ from the shared defaults under `tokens/<brand>/`. In `resolutionOrder`, place each brand set after its shared set. For context-specific overrides, list the brand source after the shared sources in that context.
