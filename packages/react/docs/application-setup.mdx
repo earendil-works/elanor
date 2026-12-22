@@ -22,9 +22,9 @@ import '@earendil-works/elanor-react/elanor.min.css';
 
 For another brand, replace `radius.css` with `pi.css`, `earendil.css`, `lefos.css`, or `elanor.css`. For Lefos, also replace `niphra-mono.css` with `departure-mono.css`.
 
-The brand stylesheets don't use Niphra Sans. Browsers download a font only for text set in it, so the import costs only the stylesheet until you use the font. Without `niphra-sans.css`, text set in Niphra Sans falls back to Helvetica Neue, Arial, or the browser's default sans-serif font.
+`radius.css` sets interface and prose text in Niphra Sans. `pi.css` sets interface text in Niphra Sans. Without `niphra-sans.css`, text set in Niphra Sans falls back to Helvetica Neue, Arial, or the browser's default sans-serif font. With the other brands, no text uses Niphra Sans, so browsers download only its stylesheet.
 
-To use Niphra Sans for the interface, add a `:root` rule outside any cascade layer, after the brand stylesheet. A rule inside a layer loses to the brand stylesheet.
+To use Niphra Sans where your brand doesn't, add a `:root` rule outside any cascade layer, after the brand stylesheet. A rule inside a layer loses to the brand stylesheet. This rule sets the interface in Niphra Sans:
 
 ```css
 :root {
@@ -32,7 +32,7 @@ To use Niphra Sans for the interface, add a `:root` rule outside any cascade lay
 }
 ```
 
-To use it for prose too, also set `--semantic-font-family-prose` to the same value. Marketing headings use the prose typeface, so they change with it.
+For prose, also set `--semantic-font-family-prose` to the same value. Marketing headings keep their typeface, `--semantic-font-family-heading-marketing`.
 
 Colors follow the system setting by default. To override it, set `data-color-scheme="light"` or `data-color-scheme="dark"` on `<html>`. Remove the attribute to follow the system again. Don't set it to `auto`.
 

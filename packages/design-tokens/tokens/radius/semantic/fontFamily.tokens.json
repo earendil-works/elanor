@@ -1,0 +1,16 @@
+{
+  "$schema": "https://designtokens.org/schemas/2025.10/format.json",
+  "semantic": {
+    "fontFamily": {
+      "$type": "fontFamily",
+      "prose": {
+        "$value": "{primitive.fontFamily.sansSerif}",
+        "$description": "Use for long-form reading content, such as articles and documentation. Do not use for application controls or code."
+      },
+      "ui": {
+        "$value": "{primitive.fontFamily.sansSerif}",
+        "$description": "Use for text in application interfaces, including controls, labels, and navigation. Do not use for long-form reading or code."
+      }
+    }
+  }
+}

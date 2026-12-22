@@ -75,7 +75,7 @@ The first category selects the type vocabulary:
 | `semantic`  | `color`        | `background`, `border`, `focusHalo`, `focusRing`, `icon`, `logo`, `text` |
 | `semantic`  | `dimension`    | `blur`, `borderWidth`, `breakpoint`, `radius`, `size`, `space`, `travel` |
 | `semantic`  | `number`       | `opacity`, `layer`, `scale`, `transcript`                                |
-| `semantic`  | `fontFamily`   | `prose`, `ui`, `code`                                                    |
+| `semantic`  | `fontFamily`   | `prose`, `ui`, `heading`, `code`                                         |
 | `semantic`  | `fontWeight`   | `emphasis`, `ui`                                                         |
 | `semantic`  | `typography`   | `code`, `heading`, `primary`, `prose`, `secondary`, `ui`                 |
 | `semantic`  | `transition`   | `feedback`, `fade`, `movement`, `pulse`, `spin`, `stale`, `sweep`        |

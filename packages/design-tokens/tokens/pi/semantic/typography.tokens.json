@@ -7,7 +7,7 @@
         "marketing": {
           "display": {
             "$value": {
-              "fontFamily": "{semantic.fontFamily.prose}",
+              "fontFamily": "{semantic.fontFamily.heading.marketing}",
               "fontSize": "{primitive.dimension.fontSize.1700}",
               "fontWeight": "{primitive.fontWeight.400}",
               "letterSpacing": "{primitive.dimension.letterSpacing.normal}",
@@ -17,7 +17,7 @@
           },
           "1": {
             "$value": {
-              "fontFamily": "{semantic.fontFamily.prose}",
+              "fontFamily": "{semantic.fontFamily.heading.marketing}",
               "fontSize": "{primitive.dimension.fontSize.1500}",
               "fontWeight": "{primitive.fontWeight.400}",
               "letterSpacing": "{primitive.dimension.letterSpacing.normal}",
@@ -27,7 +27,7 @@
           },
           "2": {
             "$value": {
-              "fontFamily": "{semantic.fontFamily.prose}",
+              "fontFamily": "{semantic.fontFamily.heading.marketing}",
               "fontSize": "{primitive.dimension.fontSize.1300}",
               "fontWeight": "{primitive.fontWeight.400}",
               "letterSpacing": "{primitive.dimension.letterSpacing.normal}",
@@ -37,7 +37,7 @@
           },
           "3": {
             "$value": {
-              "fontFamily": "{semantic.fontFamily.prose}",
+              "fontFamily": "{semantic.fontFamily.heading.marketing}",
               "fontSize": "{primitive.dimension.fontSize.1100}",
               "fontWeight": "{primitive.fontWeight.400}",
               "letterSpacing": "{primitive.dimension.letterSpacing.normal}",
@@ -47,7 +47,7 @@
           },
           "4": {
             "$value": {
-              "fontFamily": "{semantic.fontFamily.prose}",
+              "fontFamily": "{semantic.fontFamily.heading.marketing}",
               "fontSize": "{primitive.dimension.fontSize.900}",
               "fontWeight": "{primitive.fontWeight.450}",
               "letterSpacing": "{primitive.dimension.letterSpacing.normal}",
@@ -57,7 +57,7 @@
           },
           "5": {
             "$value": {
-              "fontFamily": "{semantic.fontFamily.prose}",
+              "fontFamily": "{semantic.fontFamily.heading.marketing}",
               "fontSize": "{primitive.dimension.fontSize.700}",
               "fontWeight": "{primitive.fontWeight.450}",
               "letterSpacing": "{primitive.dimension.letterSpacing.normal}",
@@ -67,7 +67,7 @@
           },
           "6": {
             "$value": {
-              "fontFamily": "{semantic.fontFamily.prose}",
+              "fontFamily": "{semantic.fontFamily.heading.marketing}",
               "fontSize": "{primitive.dimension.fontSize.500}",
               "fontWeight": "{primitive.fontWeight.500}",
               "letterSpacing": "{primitive.dimension.letterSpacing.normal}",
