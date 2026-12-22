@@ -17,6 +17,16 @@ test.each([
   expect(html(markdown)).toBe(expected);
 });
 
+test.each([
+  ['**bold**', '<p><strong>bold</strong></p>\n'],
+  ['*emphasis*', '<p><em>emphasis</em></p>\n'],
+  ['__bold__', '<p><strong>bold</strong></p>\n'],
+  ['_emphasis_', '<p><em>emphasis</em></p>\n'],
+  ['**bold** and *emphasis*', '<p><strong>bold</strong> and <em>emphasis</em></p>\n'],
+])('emphasis away from CJK uses the ordinary rule: %s', (markdown, expected) => {
+  expect(html(markdown)).toBe(expected);
+});
+
 test('CommonMark flanking rules stay for other text', () => {
   expect(html('**end.**Then next')).toBe('<p>**end.**Then next</p>\n');
 });

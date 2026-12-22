@@ -48,15 +48,17 @@ export const cjkEmphasis: MarkedExtension = {
       if (!opening?.slice(1).some(Boolean) || !budget.canSearch()) return undefined;
       const end = Math.min(source.length, maxEmphasisLength);
       const maskedEnd = maskedSource.length - source.length + end;
+      const clipped = source.slice(0, end);
+      const clippedMasked = maskedSource.slice(0, maskedEnd);
+      const matched = cjkEmStrong.call(this, clipped, clippedMasked, previousCharacter);
+      // `false` asks marked to fall back to its own rule; `undefined` means no match. Run the
+      // fallback here, on the clipped source, so it stays within `maxEmphasisLength`.
       const token =
-        cjkEmStrong.call(
-          this,
-          source.slice(0, end),
-          maskedSource.slice(0, maskedEnd),
-          previousCharacter,
-        ) || undefined;
+        matched === false
+          ? Tokenizer.prototype.emStrong.call(this, clipped, clippedMasked, previousCharacter)
+          : matched;
       budget.spend(token?.raw.length ?? end);
-      return token;
+      return token ?? undefined;
     },
   },
 };
