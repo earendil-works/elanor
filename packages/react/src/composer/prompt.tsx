@@ -55,7 +55,8 @@ const scrollStyle = (maxRows: number): CSSProperties & {'--composer-prompt-max-r
 /**
  * Edits text and chips. Name it with `aria-label` or `Field.Label`. Grows to `maxRows` or 40% of
  * the viewport height, then scrolls. Call `preventDefault()` in `onKeyDown` to handle a key before
- * Composer does.
+ * Composer does. Skip input method keys there: `nativeEvent.isComposing` is `true` or
+ * `nativeEvent.keyCode` is 229.
  *
  * Inside `Field.Root`, the prompt acts as the field control through a hidden form value for
  * validation and submission. `render`, `className`, and `ref` target the editable element. It

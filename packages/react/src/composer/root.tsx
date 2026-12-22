@@ -85,8 +85,16 @@ export interface ComposerRootProps<T extends ComposerChip = ComposerChip> {
   readonly onSubmit?:
     | ((value: ComposerValue<T>, details: ComposerSubmitDetails) => void)
     | undefined;
-  /** Defaults to `enter` for Enter or Alt+Enter. Use `mod-enter` to require Cmd or Ctrl. */
-  readonly submitShortcut?: ComposerSubmitShortcut | undefined;
+  /**
+   * Defaults to `enter` for Enter or Alt+Enter. Use `mod-enter` to require Cmd or Ctrl. For other
+   * keys, pass a function that returns `true` when a native key press submits. `onSubmit` receives
+   * the same event. Composer skips the function for input method keys and keys that open
+   * suggestions use.
+   */
+  readonly submitShortcut?:
+    | ComposerSubmitShortcut
+    | ((event: KeyboardEvent) => boolean)
+    | undefined;
   /**
    * Receives files from the picker, paste, drop, or `attach()`. Validate files yourself and call
    * `details.insert` to add chips.
@@ -232,7 +240,7 @@ export function ComposerRoot<T extends ComposerChip = ComposerChip>({
       ...options,
       // Without `onSubmit`, the shortcut and `submit()` submit the form the prompt belongs to,
       // found when submitting: the prompt may mount later, or its `form` change. Outside a form
-      // there is nothing to submit, and the shortcut adds a line.
+      // there is nothing to submit, and Enter adds a line.
       get onSubmit() {
         const form = owner();
         return (

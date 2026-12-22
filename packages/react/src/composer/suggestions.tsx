@@ -215,10 +215,10 @@ export interface ComposerSuggestionsProps<I> {
  * `Composer.Root`. A second instance throws. Stale items stay visible but unavailable until new
  * results arrive. With no matches, the popup opens only for `Composer.SuggestionEmpty`.
  *
- * Focus stays in the prompt. Arrow keys move the highlight. Enter or Tab picks an item. Enter never
- * submits while items show. Escape calls `preventDefault()` and closes the list until the next
- * trigger. Suggestions stay closed for disabled or read-only prompts and for recalled messages
- * until the next edit.
+ * Focus stays in the prompt. Arrow keys move the highlight. Enter or Tab picks an item. While items
+ * show, Enter submits only with a modifier that `submitShortcut` accepts. Escape calls
+ * `preventDefault()` and closes the list until the next trigger. Suggestions stay closed for
+ * disabled or read-only prompts and for recalled messages until the next edit.
  */
 export function ComposerSuggestions<I>({
   match,
