@@ -2,7 +2,7 @@ import {createRef} from 'react';
 import type {HydrationOptions} from 'react-dom/client';
 import {renderToString} from 'react-dom/server';
 import {describe, expect, onTestFinished, test, vi} from 'vitest';
-import {page} from 'vitest/browser';
+import {page, userEvent} from 'vitest/browser';
 
 import {CodeSnippet} from '../src/code-snippet/code-snippet.tsx';
 import {HighlightedCode} from '../src/code-snippet/highlighted-code.tsx';
@@ -162,8 +162,8 @@ describe('CodeSnippet', () => {
     {lines: 1, wrap: false, shown: 1, overflow: {x: true, y: false}},
     {lines: 1, wrap: true, shown: 4, overflow: {x: false, y: false}},
   ])(
-    'scrolls $lines lines within 10rem (wrap $wrap, language "$languageName")',
-    ({lines, languageName, wrap, shown, overflow}) => {
+    'scrolls $lines lines within 10rem and takes focus from Tab (wrap $wrap, language "$languageName")',
+    async ({lines, languageName, wrap, shown, overflow}) => {
       if (wrap) {
         const style = document.head.appendChild(document.createElement('style'));
         style.textContent = '[data-code-snippet] code { white-space: pre-wrap; }';
@@ -186,7 +186,10 @@ describe('CodeSnippet', () => {
       expect(getComputedStyle(viewport).overflow).toBe('auto');
       expect(viewport.scrollWidth > viewport.clientWidth).toBe(overflow.x);
       expect(viewport.scrollHeight > viewport.clientHeight).toBe(overflow.y);
-      expect(viewport.hasAttribute('tabindex')).toBe(false);
+      await userEvent.tab();
+      await expect.poll(() => document.activeElement).toBe(viewport);
+      await userEvent.keyboard('{ArrowRight}');
+      await expect.poll(() => viewport.scrollLeft > 0).toBe(overflow.x);
       expect(viewport.getBoundingClientRect().bottom).toBeLessThanOrEqual(
         snippet.getBoundingClientRect().bottom,
       );
@@ -213,11 +216,9 @@ describe('CodeSnippet', () => {
     );
     // The server's markup: React hydrates it in a later task.
     const {viewport, code} = parts(container);
-    expect(viewport.hasAttribute('tabindex')).toBe(false);
     viewport.scrollLeft = 32;
     const box = code.getBoundingClientRect().toJSON();
     await expect.poll(() => ref.current).not.toBeNull();
-    expect(viewport.hasAttribute('tabindex')).toBe(false);
     expect(parts(container).viewport).toBe(viewport);
     expect(viewport.scrollLeft).toBe(32);
     expect(parts(container).code).toBe(code);

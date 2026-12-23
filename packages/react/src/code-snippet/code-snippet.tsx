@@ -29,7 +29,8 @@ export interface CodeSnippetProps extends Omit<HTMLAttributes<HTMLDivElement>, '
 }
 
 /**
- * Long lines scroll left to right. The outer `div` carries `data-code-snippet` for spacing in Prose.
+ * Long lines scroll left to right. The code is a tab stop, so people can scroll it with the arrow
+ * keys. The outer `div` carries `data-code-snippet` for spacing in Prose.
  */
 export function CodeSnippet({
   ref,
@@ -60,6 +61,8 @@ export function CodeSnippet({
         </div>
       ) : null}
       <div
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- WebKit doesn't focus scrollers, so Tab would skip cut-off code.
+        tabIndex={0}
         dir="ltr"
         data-fade={fade ? '' : undefined}
         className={classes(scroll.viewport, styles.scroller)}
