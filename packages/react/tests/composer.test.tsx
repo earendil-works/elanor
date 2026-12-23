@@ -268,8 +268,14 @@ test('Shift+Enter in an emptied prompt inserts a line break', async () => {
   await expect.poll(() => draftIn(container).text).toBe('\n');
 });
 
+type SubmitShortcut = NonNullable<ComposerRootProps['submitShortcut']>;
+
+const modS = (event: KeyboardEvent) => event.key === 's' && (event.metaKey || event.ctrlKey);
+/** The editor's own key for Undo. */
+const modZ = (event: KeyboardEvent) => event.key === 'z' && (event.metaKey || event.ctrlKey);
+
 test.each<{
-  readonly shortcut: 'enter' | 'mod-enter';
+  readonly shortcut: SubmitShortcut;
   readonly keys: string;
   readonly submits: boolean;
 }>([
@@ -278,16 +284,80 @@ test.each<{
   {shortcut: 'enter', keys: '{ControlOrMeta>}{Enter}{/ControlOrMeta}', submits: false},
   {shortcut: 'mod-enter', keys: '{Enter}', submits: false},
   {shortcut: 'mod-enter', keys: '{ControlOrMeta>}{Enter}{/ControlOrMeta}', submits: true},
+  {shortcut: modS, keys: '{ControlOrMeta>}s{/ControlOrMeta}', submits: true},
+  {shortcut: modS, keys: '{Enter}', submits: false},
+  {shortcut: modS, keys: '{ControlOrMeta>}{Enter}{/ControlOrMeta}', submits: false},
+  {shortcut: modZ, keys: '{ControlOrMeta>}z{/ControlOrMeta}', submits: true},
 ])('with submitShortcut $shortcut, $keys submits: $submits', async ({shortcut, keys, submits}) => {
   const onSubmit = vi.fn<NonNullable<ComposerRootProps['onSubmit']>>();
+  let pressed: KeyboardEvent | undefined;
   render(
     <Composer.Root toText={toText} submitShortcut={shortcut} onSubmit={onSubmit}>
-      <Composer.Prompt aria-label="Message" />
+      <Composer.Prompt
+        aria-label="Message"
+        onKeyDown={(event) => {
+          pressed = event.nativeEvent;
+        }}
+      />
     </Composer.Root>,
   );
   await userEvent.type(page.getByRole('textbox', {name: 'Message'}), 'Ship it');
   await userEvent.keyboard(keys);
-  expect(onSubmit.mock.calls.map(([value]) => value)).toEqual(submits ? [['Ship it']] : []);
+  expect(onSubmit.mock.calls.map(([value, {event}]) => [value, event === pressed])).toEqual(
+    submits ? [[['Ship it'], true]] : [],
+  );
+});
+
+test.each<{readonly when: string; readonly init: KeyboardEventInit}>([
+  {when: 'during a composition', init: {isComposing: true}},
+  {when: 'WebKit sends after compositionend', init: {keyCode: 229}},
+])('an Enter $when neither submits nor reaches submitShortcut', async ({init}) => {
+  const submitShortcut = vi.fn<(event: KeyboardEvent) => boolean>(() => true);
+  const onSubmit = vi.fn<NonNullable<ComposerRootProps['onSubmit']>>();
+  render(
+    <Composer.Root
+      toText={toText}
+      defaultValue={['ni hao']}
+      submitShortcut={submitShortcut}
+      onSubmit={onSubmit}
+    >
+      <Composer.Prompt aria-label="Message" />
+    </Composer.Root>,
+  );
+  const prompt = page.getByRole('textbox', {name: 'Message'});
+  await expect.element(prompt).toBeInTheDocument();
+  const press = (more: KeyboardEventInit) =>
+    prompt
+      .element()
+      .dispatchEvent(
+        new KeyboardEvent('keydown', {key: 'Enter', bubbles: true, cancelable: true, ...more}),
+      );
+  press(init);
+  expect(submitShortcut).not.toHaveBeenCalled();
+  expect(onSubmit).not.toHaveBeenCalled();
+  press({keyCode: 13});
+  expect(onSubmit).toHaveBeenCalledOnce();
+});
+
+test('a new submitShortcut function applies without remounting the prompt', async () => {
+  const onSubmit = vi.fn<NonNullable<ComposerRootProps['onSubmit']>>();
+  const sendingWith = (key: string) => (
+    <Composer.Root
+      toText={toText}
+      submitShortcut={(event) => event.key === key}
+      onSubmit={onSubmit}
+    >
+      <Composer.Prompt aria-label={`Message, ${key} sends`} />
+    </Composer.Root>
+  );
+  const {rerender} = render(sendingWith('F8'));
+  await userEvent.type(page.getByRole('textbox', {name: 'Message, F8 sends'}), 'Ship it');
+  rerender(sendingWith('F9'));
+  await expect.element(page.getByRole('textbox', {name: 'Message, F9 sends'})).toHaveFocus();
+  await userEvent.keyboard('{F8}');
+  expect(onSubmit).not.toHaveBeenCalled();
+  await userEvent.keyboard('{F9}');
+  expect(onSubmit.mock.calls.map(([value]) => value)).toEqual([['Ship it']]);
 });
 
 const people = ['Ann', 'Max', 'Mia', 'Mo'];
@@ -348,6 +418,32 @@ test.each<{
   await expect.poll(() => draftIn(container).text).toBe(`Ask @${picks} `);
   await expect.element(page.getByRole('listbox', {name: 'People'})).not.toBeInTheDocument();
 });
+
+test.each<{readonly keys: string; readonly text: string; readonly sent: ComposerValue[]}>([
+  {keys: '{Enter}', text: 'Ask @Max ', sent: []},
+  {keys: '{Alt>}{Enter}{/Alt}', text: 'Ask @m', sent: [['Ask @m']]},
+])(
+  'with suggestions open and submitShortcut taking any Enter, $keys leaves “$text”',
+  async ({keys, text, sent}) => {
+    const onSubmit = vi.fn<NonNullable<ComposerRootProps['onSubmit']>>();
+    const {container} = render(
+      <Composer.Root
+        toText={toText}
+        submitShortcut={(event) => event.key === 'Enter'}
+        onSubmit={onSubmit}
+      >
+        <Composer.Prompt aria-label="Message" />
+        <People />
+        <Draft />
+      </Composer.Root>,
+    );
+    await userEvent.type(page.getByRole('textbox', {name: 'Message'}), 'Ask @m');
+    await expect.element(page.getByRole('option', {name: 'Mia'})).toBeVisible();
+    await userEvent.keyboard(keys);
+    await expect.poll(() => draftIn(container).text).toBe(text);
+    expect(onSubmit.mock.calls.map(([value]) => value)).toEqual(sent);
+  },
+);
 
 function lineShows(prompt: Element, line: DOMRect | undefined) {
   let scroller = prompt.parentElement;

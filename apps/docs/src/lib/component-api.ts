@@ -504,6 +504,7 @@ function formatType(checker: ts.TypeChecker, type: ts.Type, declaration: ts.Decl
   if (node) {
     return node
       .getText()
+      .replace(/^\|\s*/, '')
       .replace(/\s*\|\s*undefined\b/g, '')
       .replace(/\s+/g, ' ')
       .replaceAll('"', "'");
