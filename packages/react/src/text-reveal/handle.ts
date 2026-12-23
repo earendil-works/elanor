@@ -27,6 +27,7 @@ export class RevealState implements TextRevealHandle {
   readonly [handleBrand] = true as const;
   /** Where the reveal is, in characters of the text; `undefined` before it started. */
   point: number | undefined = undefined;
+  shown: WeakSet<HTMLElement> | undefined;
   /** The reveal ended: the text was complete and all of it showed. */
   done: boolean;
   /** Whether it was revealing when it was made: what the server rendered with. */

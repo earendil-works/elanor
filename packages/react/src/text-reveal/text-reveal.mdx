@@ -22,7 +22,7 @@ const handle = TextReveal.createHandle();
 </TextReveal.Root>;
 ```
 
-- Render the text inside `TextReveal.Root` as it arrives. You can use any elements, including Markdown output.
+- Render each message in its own `TextReveal.Root` as the text arrives. You can nest Markdown elements inside a Root. Don't nest one `TextReveal.Root` inside another.
 - Call `TextReveal.createHandle()` once per message to keep its progress outside Root.
 - Use `TextReveal.useRevealing(handle)` to wait for the reveal to finish.
 
@@ -90,11 +90,11 @@ For a list item, `with-next` keeps the marker hidden until the first letter appe
 
 A table row with `data-reveal="whole"` uses `visibility: collapse` until it appears. The browser uses every row that has arrived to size the columns, including rows that aren't visible yet.
 
-During the reveal, Root sets `data-revealing` on itself and `data-reveal-shown` on each marked element it reaches. Use `data-reveal-shown="fade"` or `data-reveal-shown="instant"` in your CSS to distinguish animated and existing content. Root removes both attributes when the reveal ends.
+During the reveal, Root sets `data-revealing` on itself and `data-reveal-shown` on each marked element it reaches. Use `data-reveal-shown="fade"` or `data-reveal-shown="instant"` in your CSS to distinguish elements that fade in from those that appear immediately. Root removes both attributes when the reveal ends.
 
 ## Reduced motion
 
-When a person prefers reduced motion, TextReveal waits for `complete` before showing new text. The new text and the footer then appear together.
+With reduced motion, TextReveal shows each chunk as it arrives, even with `from="start"`. It skips the pacing and fades but still waits at holds and loading drawings. `TextReveal.useRevealing` stays `true` until the stream ends and all the content appears.
 
 ## Browser support
 
