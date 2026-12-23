@@ -19,12 +19,13 @@ Import the fonts, your brand's tokens, and the component styles once in your app
 
 ```ts
 import '@earendil-works/elanor-fonts/niphra-serif.css';
+import '@earendil-works/elanor-fonts/niphra-sans.css';
 import '@earendil-works/elanor-fonts/niphra-mono.css';
 import '@earendil-works/design-tokens/radius.css';
 import '@earendil-works/elanor-react/elanor.min.css';
 ```
 
-For other brands, portals, cascade layers, right-to-left text, content security policy, and server rendering, see [Application setup](https://elanor.earendil.com/application-setup.md).
+For other brands, Niphra Sans, portals, cascade layers, right-to-left text, content security policy, and server rendering, see [Application setup](https://elanor.earendil.com/application-setup.md).
 
 ## Browser support
 
