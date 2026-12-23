@@ -51,7 +51,6 @@ export function TextRevealRoot({
       new Revealer(element, highlights, kept, from, complete),
   );
 
-  // Before the browser paints: text that arrives is hidden in the frame React adds it.
   useLayoutEffect(() => {
     const highlights = highlightRegistry();
     if (!root.current || !highlights || stateOf(kept).done) return undefined;

@@ -1,14 +1,16 @@
-import {Profiler, type CSSProperties, type ReactNode} from 'react';
+import {Activity, Profiler, type CSSProperties, type ReactNode} from 'react';
+import {flushSync} from 'react-dom';
 import {hydrateRoot} from 'react-dom/client';
 import {renderToString} from 'react-dom/server';
 import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
-import {commands} from 'vitest/browser';
+import {commands, page} from 'vitest/browser';
 
 import type {TextRevealHandle} from '../src/text-reveal/handle.ts';
 import * as TextReveal from '../src/text-reveal/index.ts';
 import type {TextRevealRootProps} from '../src/text-reveal/text-reveal.tsx';
 import {hydrate, render, renderHtml} from './render.tsx';
 
+const visibilityChecks = {opacityProperty: true, visibilityProperty: true};
 const sentence =
   'The build fails because scripts/build.mjs still imports ./theme.css, which moved last week. ';
 
@@ -110,6 +112,16 @@ test('takes only a handle from createHandle', () => {
   expect(() => TextReveal.useRevealing(forged)).toThrow('TextReveal.createHandle()');
 });
 
+async function enableReducedMotion() {
+  const change = new Promise((resolve) => {
+    matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', resolve, {
+      once: true,
+    });
+  });
+  await commands.emulateReducedMotion('reduce');
+  await change;
+}
+
 describe('with motion', () => {
   fakeClock();
   beforeEach(async () => {
@@ -180,49 +192,93 @@ describe('with motion', () => {
     expect(hiddenText()).toBe('');
   });
 
-  test('waits at a hold until the text is complete', async () => {
-    const text = (
-      <p>
-        Shown first. <span data-reveal="hold" />
-        Held back.
-      </p>
-    );
-    const {container, update} = mount(text, {from: 'start'});
-    await committed(container, 'Held back.');
-    await frames(1000);
-    expect(hiddenText()).toBe('Held back.');
-    update(text, {complete: true});
-    await settled(() => container.querySelector('[data-revealing]') !== null);
-    await framesUntil(() => hiddenText() === '');
-  });
+  test.each(['no-preference', 'reduce'])(
+    'waits at a hold until the text is complete (%s)',
+    async (motion) => {
+      if (motion === 'reduce') await enableReducedMotion();
+      const text = (
+        <p>
+          Shown first. <span data-reveal="hold" />
+          Held back.
+        </p>
+      );
+      const {container, update} = mount(text, {from: 'start'});
+      await committed(container, 'Held back.');
+      if (motion === 'no-preference') vi.runAllTimers();
+      expect(hiddenText()).toBe('Held back.');
+      flushSync(() => update(text, {complete: true}));
+      await framesUntil(() => hiddenText() === '');
+    },
+  );
 
-  test('brings a whole element in at once, never part of it', async () => {
-    const before = prose(120);
-    const {container} = mount(
-      <p>
-        {before}
-        <a href="https://esbuild.github.io/api/#resolve-extensions" data-reveal="whole">
-          the bundler&apos;s docs on resolving paths
-        </a>
-        {prose(120)}
-      </p>,
-      {from: 'start', complete: true},
-    );
-    await committed(container, prose(120));
-    const link = container.querySelector('a')!;
-    const total = (container.textContent ?? '').length;
-    const linkEnd = before.length + link.textContent!.length;
-    const seen: number[] = [];
-    const shownAs = new Set<string | null>();
-    await framesUntil(() => {
-      seen.push(total - hiddenText().length);
-      shownAs.add(link.getAttribute('data-reveal-shown'));
-      return container.querySelector('[data-revealing]') === null;
-    });
-    expect(seen.some((shown) => shown < before.length)).toBe(true);
-    expect(seen.some((shown) => shown > before.length && shown < linkEnd)).toBe(false);
-    expect(shownAs).toContain('fade');
-  });
+  test.each(['fresh', 'open', 'complete', 'unmarked', 'resumed', 'empty'])(
+    'reveals the whole link at once (%s)',
+    async (scenario) => {
+      const message = (label: string, marked = true) => (
+        <p>
+          Read about{' '}
+          <a href="https://esbuild.github.io/" data-reveal={marked ? 'whole' : undefined}>
+            {label}
+          </a>
+          {label && ' today.'}
+        </p>
+      );
+      const handle = TextReveal.createHandle();
+      const answer = (
+        <TextReveal.Root handle={handle} from="start" complete>
+          {message('Documentation on resolving paths')}
+        </TextReveal.Root>
+      );
+      const {container, rerender} = render(null);
+      const link = page.getByRole('link');
+      let paused: string | undefined;
+      if (scenario === 'empty') {
+        await enableReducedMotion();
+        rerender(
+          <TextReveal.Root handle={handle} from="start" complete={false}>
+            {message('')}
+          </TextReveal.Root>,
+        );
+        await committed(container, 'Read about ');
+        await commands.emulateReducedMotion('no-preference');
+      } else if (scenario !== 'fresh') {
+        if (scenario === 'resumed') {
+          flushSync(() => rerender(answer));
+          await framesUntil(() => !hiddenText().startsWith('Read'));
+          paused = hiddenText();
+        }
+        rerender(
+          <TextReveal.Root
+            complete={scenario === 'complete'}
+            from={scenario === 'unmarked' ? 'start' : 'now'}
+          >
+            {message('Old')}
+          </TextReveal.Root>,
+        );
+        await committed(container, 'Old today.');
+        if (scenario === 'complete') {
+          expect(link.element().hasAttribute('data-reveal-shown')).toBe(false);
+        }
+        if (scenario === 'unmarked') {
+          await framesUntil(() => link.element().getAnimations().length > 0);
+          rerender(<TextReveal.Root complete={false}>{message('Updated', false)}</TextReveal.Root>);
+          await committed(container, 'Updated today.');
+          expect(link.element().getAnimations()).toEqual([]);
+        }
+      }
+      rerender(answer);
+      await committed(container, 'Documentation on resolving paths today.');
+      expect(link.element().checkVisibility(visibilityChecks)).toBe(scenario === 'empty');
+      if (scenario !== 'empty') {
+        expect(hiddenText()).toBe(paused ?? 'Read about Documentation on resolving paths today.');
+        await framesUntil(() => !hiddenText().includes('Documentation'));
+      }
+      expect(hiddenText()).toBe(' today.');
+      expect(link.element().getAttribute('data-reveal-shown')).toBe(
+        scenario === 'empty' ? 'instant' : 'fade',
+      );
+    },
+  );
 
   test('fades in what starts the text when it comes in from the start', async () => {
     const {container} = mount(
@@ -248,45 +304,66 @@ describe('with motion', () => {
     expect(link.getAttribute('data-reveal-shown')).toBe('fade');
   });
 
-  test('fades in nothing again once the reveal ended', async () => {
-    const {container} = mount(
-      <p>
-        Read{' '}
-        <a href="https://esbuild.github.io/" data-reveal="whole">
-          esbuild&apos;s notes
-        </a>{' '}
-        on paths.
-      </p>,
-      {from: 'start', complete: true},
-    );
-    await committed(container, 'on paths.');
-    await framesUntil(() => container.querySelector('[data-revealing]') === null);
-    const root = container.querySelector('div')!;
-    root.style.display = 'none';
-    root.getBoundingClientRect();
-    root.style.removeProperty('display');
-    expect(container.querySelector('a')!.getAnimations()).toEqual([]);
-  });
+  test.each(['completion', 'switching to history'])(
+    'does not replay the link fade after %s',
+    async (end) => {
+      const text = (
+        <p>
+          Read{' '}
+          <a href="https://esbuild.github.io/" data-reveal="whole">
+            esbuild&apos;s notes
+          </a>{' '}
+          on paths.
+        </p>
+      );
+      const {container, update} = mount(text, {from: 'start', complete: true});
+      await committed(container, 'on paths.');
+      const link = page.getByRole('link');
+      if (end === 'switching to history') {
+        await framesUntil(() => link.element().getAnimations().length > 0);
+        flushSync(() => update(text, {handle: TextReveal.createHandle({revealed: true})}));
+      } else {
+        await framesUntil(() => container.querySelector('[data-revealing]') === null);
+      }
+      const root = container.querySelector('div')!;
+      root.style.display = 'none';
+      root.getBoundingClientRect();
+      root.style.removeProperty('display');
+      expect(link.element().getAnimations()).toEqual([]);
+    },
+  );
 
-  test('waits at a drawing until it is drawn', async () => {
-    const text = (state: string) => (
-      <p>
-        The sort is{' '}
-        <span data-reveal="whole" data-state={state}>
-          O(n log n)
-        </span>{' '}
-        on average.
-      </p>
-    );
-    const {container, update} = mount(text('loading'), {from: 'start', complete: true});
-    await committed(container, 'on average.');
-    await frames(1000);
-    expect(hiddenText()).toBe('O(n log n) on average.');
-    update(text('drawn'), {complete: true});
-    await settled(() => container.querySelector('[data-state="drawn"]') !== null);
-    await framesUntil(() => hiddenText() === '');
-    expect(container.querySelector('[data-state]')?.getAttribute('data-reveal-shown')).toBe('fade');
-  });
+  test.each(['new', 'reused'])(
+    'waits for a drawing in a %s element until it is drawn',
+    async (element) => {
+      const text = (state?: 'loading' | 'drawn') => (
+        <p>
+          The sort is{' '}
+          <span data-reveal={state ? 'whole' : 'with-next'} data-state={state}>
+            {state && 'O(n log n)'}
+          </span>
+          {state && ' on average.'}
+        </p>
+      );
+      const initial = element === 'new' ? text('loading') : text();
+      const {container, update} = mount(initial, {from: 'start', complete: element === 'new'});
+      if (element === 'reused') {
+        await committed(container, 'The sort is ');
+        await framesUntil(() => container.querySelector('span')!.hasAttribute('data-reveal-shown'));
+        update(text('loading'), {complete: true});
+      }
+      await committed(container, 'on average.');
+      await frames(1000);
+      expect(hiddenText()).toBe('O(n log n) on average.');
+      expect(container.querySelector('span')!.checkVisibility(visibilityChecks)).toBe(false);
+      update(text('drawn'), {complete: true});
+      await settled(() => container.querySelector('[data-state="drawn"]') !== null);
+      await framesUntil(() => hiddenText() === '');
+      expect(container.querySelector('[data-state]')?.getAttribute('data-reveal-shown')).toBe(
+        'fade',
+      );
+    },
+  );
 
   test('keeps the rows that arrived collapsed, their columns already as wide', async () => {
     const {container} = mount(
@@ -377,8 +454,59 @@ describe('with motion', () => {
     // React commits the text, and the footer with it, in one task before the page paints.
     await settled(() => container.textContent !== '');
     expect(container.querySelector('footer')).not.toBeNull();
+    expect(container.querySelector('[data-revealing]')).toBeNull();
     expect(hiddenText()).toBe('');
   });
+
+  test.each([
+    {phase: 'catching up', text: prose(400)},
+    {phase: 'fading', text: 'Hi'},
+    {phase: 'idle', text: 'Hi'},
+  ])(
+    'switching to reduced motion while $phase shows the text without replaying it',
+    async ({phase, text}) => {
+      const view = (tail: string, mode: 'visible' | 'hidden' = 'visible') => (
+        <Activity mode={mode}>
+          <TextReveal.Root from="start" complete={false}>
+            <span data-reveal="with-next">{text}</span>
+            {phase === 'idle' && tail}
+            <hr data-reveal="with-next" />
+            {phase !== 'idle' && tail}
+          </TextReveal.Root>
+        </Activity>
+      );
+      const {container, rerender} = render(view(''));
+      await committed(container, text);
+      await frames(16);
+      const mark = container.querySelector('span')!;
+      expect(hiddenText().length > 0).toBe(phase === 'catching up');
+      expect(fadingText()).not.toBe('');
+      if (phase === 'idle') vi.runAllTimers();
+
+      await enableReducedMotion();
+      expect(hiddenText()).toBe('');
+      expect(fadingText()).toBe('');
+      const rule = page.getByRole('separator');
+      expect(rule.element().getAttribute('data-reveal-shown')).toBe('instant');
+      expect(mark.getAnimations()).toEqual([]);
+
+      await commands.emulateReducedMotion('no-preference');
+      if (phase === 'fading') flushSync(() => rerender(view('', 'hidden')));
+      rerender(view(' More.'));
+      await committed(container, ' More.');
+      if (phase === 'idle') {
+        flushSync(() => rerender(view(' More.', 'hidden')));
+        flushSync(() => rerender(view(' More.')));
+      }
+      expect(rule.element().checkVisibility(visibilityChecks)).toBe(true);
+      expect(hiddenText()).toBe(' More.');
+      expect(fadingText()).toBe('');
+      await frames(16);
+      expect(fadingText()).toMatch(/^ M/);
+      await framesUntil(() => hiddenText() === '');
+      expect(rule.element().getAnimations()).toEqual([]);
+    },
+  );
 
   test('shows what arrived meanwhile at once when the page comes back', async () => {
     const {container, update} = mount('Before. ');
@@ -438,19 +566,105 @@ describe('with motion', () => {
 describe('with reduced motion', () => {
   fakeClock();
 
-  test('shows nothing new while the text is written, and all of it once complete', async () => {
-    const text = prose(400);
-    const {container, update} = mount('Before. ');
-    await committed(container, 'Before. ');
-    update(`Before. ${text}`);
-    await committed(container, text);
-    await frames(1000);
-    expect(hiddenText()).toBe(text);
-    update(`Before. ${text}`, {complete: true});
-    const took = await framesUntil(() => container.querySelector('[data-revealing]') === null);
-    expect(took).toBeLessThanOrEqual(32);
-    expect(CSS.highlights.has('elanor-reveal-fade-0')).toBe(false);
-  });
+  test.each(['now', 'start'] as const)(
+    'from %s shows each chunk immediately but waits for completion to show the footer',
+    async (from) => {
+      const handle = TextReveal.createHandle();
+      const {Footer} = footerOf(handle);
+      const chunk = (
+        <>
+          More <span data-reveal="whole">text.</span>
+        </>
+      );
+      const answer = (text: ReactNode, complete = false) => (
+        <>
+          <TextReveal.Root handle={handle} from={from} complete={complete}>
+            Before. {text}
+          </TextReveal.Root>
+          <Footer />
+        </>
+      );
+      const {container, rerender} = render(answer(''));
+      await committed(container, 'Before. ');
+      expect(hiddenText()).toBe('');
+      rerender(answer('More '));
+      await committed(container, 'More ');
+      expect(hiddenText()).toBe('');
+      rerender(answer(chunk));
+      await committed(container, 'More text.');
+      expect(hiddenText()).toBe('');
+      expect(fadingText()).toBe('');
+      const span = container.querySelector('span')!;
+      expect(span.checkVisibility(visibilityChecks)).toBe(true);
+      expect(span.getAnimations()).toEqual([]);
+      expect(container.querySelector('footer')).toBeNull();
+      flushSync(() => rerender(answer(chunk, true)));
+      await frames(16);
+      expect(handle.revealing).toBe(false);
+      expect(CSS.highlights.has('elanor-reveal-fade-0')).toBe(false);
+      await expect.element(page.getByText('14:32')).toBeVisible();
+    },
+  );
+
+  test.each(['before streaming', 'while loading', 'after the last chunk', 'after resuming'])(
+    'waits for a nested drawing with reduced motion enabled %s',
+    async (when) => {
+      if (when !== 'before streaming') await commands.emulateReducedMotion('no-preference');
+      const handle = TextReveal.createHandle();
+      const view = (
+        state: 'hold' | 'streaming' | 'complete' | 'drawn',
+        mode: 'visible' | 'hidden' = 'visible',
+      ) => {
+        const complete = state === 'complete' || state === 'drawn';
+        return (
+          <Activity mode={mode}>
+            <TextReveal.Root from="start" handle={handle} complete={complete}>
+              <p>
+                Ready. {state === 'hold' && <span data-reveal="hold" />}
+                <span data-reveal="whole">
+                  Next.{' '}
+                  <span data-reveal="whole" data-state={state === 'drawn' ? 'drawn' : 'loading'}>
+                    Drawing.
+                  </span>{' '}
+                  Result.
+                </span>
+                {state !== 'hold' && ' First.'}
+                {complete && ' Last.'}
+              </p>
+            </TextReveal.Root>
+          </Activity>
+        );
+      };
+      const {container, rerender} = render(view('hold'));
+      await committed(container, 'Result.');
+      await framesUntil(() => hiddenText() === 'Next. Drawing. Result.');
+      rerender(view('streaming'));
+      await committed(container, ' First.');
+      if (when === 'before streaming') expect(hiddenText()).toBe('Drawing. Result. First.');
+      else await framesUntil(() => hiddenText() === ' First.');
+      if (when === 'while loading') await enableReducedMotion();
+      rerender(view('complete'));
+      await committed(container, ' Last.');
+      if (when === 'after resuming') {
+        flushSync(() => rerender(view('complete', 'hidden')));
+        flushSync(() => rerender(view('complete')));
+      }
+      if (when === 'after the last chunk' || when === 'after resuming') await enableReducedMotion();
+      await frames(16);
+      const drawing = page.getByText('Drawing.');
+      expect(drawing.element().checkVisibility(visibilityChecks)).toBe(false);
+      expect(hiddenText()).toBe(
+        when === 'before streaming' ? 'Drawing. Result. First. Last.' : ' First. Last.',
+      );
+      expect(handle.revealing).toBe(true);
+      rerender(view('drawn'));
+      await settled(() => drawing.element().getAttribute('data-state') === 'drawn');
+      expect(drawing.element().checkVisibility(visibilityChecks)).toBe(true);
+      expect(hiddenText()).toBe('');
+      expect(fadingText()).toBe('');
+      await framesUntil(() => !handle.revealing);
+    },
+  );
 });
 
 describe('without the CSS Custom Highlight API', () => {

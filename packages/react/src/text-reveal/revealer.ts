@@ -7,8 +7,7 @@
 //   from its first letter, and nothing moves. The letters shown in the last fade are six more
 //   ranges, six steps of transparency. It adds no element to the text: wrapping letters would
 //   split React's text nodes, and React's next update would write the text twice.
-// - Finding new text: a MutationObserver, whose callback runs before the browser paints what React
-//   added, so new text never shows before it's hidden.
+// - Finding new text: a MutationObserver runs before the browser paints what React added.
 // - The reveal point is a count of characters: text that changes before it moves what it points
 //   at.
 
@@ -90,13 +89,20 @@ export class Revealer {
     this.#pace = paceOf(getComputedStyle(root));
     this.#speed = this.#pace.least;
     this.#index();
-    this.#cursor = this.#state.point ?? (from === 'now' ? this.#total : 0);
-    if (this.#reduced.matches) this.#cursor = this.#limit();
-    // What shows when the reveal starts shows without fading; a mark where it starts fades in.
-    this.#passMarks(this.#complete && this.#visible >= this.#total);
+    this.#state.shown = undefined;
+    this.#wholeEnd = this.#state.point ?? 0;
+    if (this.#reduced.matches) {
+      this.#catchUp();
+    } else {
+      if (this.#state.point !== undefined)
+        this.#cursor = Math.min(this.#state.point, this.#limit());
+      else if (from === 'now') this.#cursor = this.#total;
+      // What shows when the reveal starts shows without fading; a mark where it starts fades in.
+      this.#passMarks(this.#complete && this.#cursor >= this.#total);
+    }
     if (this.#over(performance.now())) {
       // Nothing to reveal, such as a complete text there before: it shows as it is.
-      this.#state.finish();
+      this.#finish();
       return;
     }
     this.#observer.observe(root, {
@@ -109,6 +115,7 @@ export class Revealer {
     addTo(highlights, HIDDEN, this.#hidden);
     for (const [step, range] of this.#fades.entries()) addTo(highlights, FADES[step]!, range);
     document.addEventListener('visibilitychange', this.#returned);
+    this.#reduced.addEventListener('change', this.#motionChanged);
     root.setAttribute('data-revealing', '');
     this.#attached = true;
     this.#paint(performance.now());
@@ -126,31 +133,46 @@ export class Revealer {
   stop(): void {
     if (!this.#attached) return;
     this.#state.point = this.#visible;
-    this.#detach();
+    this.#state.shown = new WeakSet();
+    this.#detach(this.#state.shown);
   }
 
   /** React changed the text: index it again and paint before the browser paints the change. */
   #changed(): void {
     this.#index();
     this.#passMarks(false);
-    this.#showMarks(this.#motion());
+    if (this.#reduced.matches) this.#catchUp();
+    else this.#showMarks('fade');
     this.#paint(performance.now());
     this.#schedule();
+  }
+
+  readonly #motionChanged = (): void => {
+    if (!this.#reduced.matches) return;
+    for (let index = 0; index < this.#next; index++) {
+      this.#marks[index]!.element.setAttribute('data-reveal-shown', 'instant');
+    }
+    this.#catchUp();
+    this.#paint(performance.now());
+  };
+
+  #catchUp(): void {
+    this.#cursor = Math.max(this.#cursor, this.#limit());
+    this.#showMarks('instant');
+    this.#history.length = 0;
+    this.#painted = -1;
   }
 
   /** The page came back from the background: what arrived meanwhile shows at once. */
   readonly #returned = (): void => {
     if (document.visibilityState !== 'visible') return;
-    this.#cursor = Math.max(this.#cursor, this.#limit());
-    this.#showMarks('instant');
-    this.#history.length = 0;
-    this.#painted = -1;
+    this.#catchUp();
     this.#paint(performance.now());
     this.#schedule();
   };
 
   #schedule(): void {
-    if (this.#frame !== 0 || this.#state.done) return;
+    if (this.#frame !== 0 || this.#state.done || (this.#reduced.matches && !this.#complete)) return;
     this.#last = performance.now();
     this.#frame = requestAnimationFrame(this.#tick);
   }
@@ -159,16 +181,15 @@ export class Revealer {
     this.#frame = 0;
     const elapsed = Math.min(Math.max(now - this.#last, 0), LONGEST_FRAME);
     this.#last = now;
-    this.#advance(elapsed);
-    this.#showMarks(this.#motion());
+    if (this.#reduced.matches) this.#catchUp();
+    else {
+      this.#advance(elapsed);
+      this.#showMarks('fade');
+    }
     this.#paint(now);
     if (this.#over(now)) this.#finish();
     else if (!this.#settled(now)) this.#frame = requestAnimationFrame(this.#tick);
   };
-
-  #motion(): 'fade' | 'instant' {
-    return this.#reduced.matches ? 'instant' : 'fade';
-  }
 
   /** Whether the cursor waits where it may go, and no letter is still fading in. */
   #settled(now: number): boolean {
@@ -185,12 +206,7 @@ export class Revealer {
     );
   }
 
-  /**
-   * How far the reveal may go now: what arrived, up to a hold while the text is written or a
-   * drawing still loading. With reduced motion, nothing new until the text is complete.
-   */
   #limit(): number {
-    if (this.#reduced.matches && !this.#complete) return this.#cursor;
     for (let index = this.#next; index < this.#marks.length; index++) {
       const mark = this.#marks[index]!;
       if (this.#waits(mark)) return mark.start;
@@ -203,13 +219,8 @@ export class Revealer {
     return mark.drawing && mark.element.getAttribute('data-state') === 'loading';
   }
 
-  /** Moves the cursor at the pace, or to where it may go with reduced motion. */
   #advance(elapsed: number): void {
     const limit = this.#limit();
-    if (this.#reduced.matches) {
-      this.#cursor = Math.max(this.#cursor, limit);
-      return;
-    }
     const left = this.#deadline - performance.now();
     this.#speed = nextSpeed(this.#pace, this.#speed, limit - this.#cursor, left, elapsed);
     this.#cursor = Math.max(
@@ -218,20 +229,18 @@ export class Revealer {
     );
   }
 
-  /**
-   * Shows the marks the cursor reached, in order. A whole element shows at once: a drawing's
-   * characters are passed at once, any other's at the pace.
-   */
   #showMarks(how: 'fade' | 'instant'): void {
     while (this.#next < this.#marks.length) {
       const mark = this.#marks[this.#next]!;
       if (mark.start > this.#cursor || this.#waits(mark)) break;
-      mark.element.setAttribute('data-reveal-shown', how);
-      if (mark.kind === 'whole') {
+      this.#next += 1;
+      if (mark.element.getAttribute('data-reveal-shown') !== 'instant') {
+        mark.element.setAttribute('data-reveal-shown', how);
+      }
+      if (how === 'fade' && mark.kind === 'whole') {
         if (mark.drawing) this.#cursor = Math.max(this.#cursor, mark.end);
         else this.#wholeEnd = Math.max(this.#wholeEnd, mark.end);
       }
-      this.#next += 1;
     }
   }
 
@@ -241,7 +250,7 @@ export class Revealer {
    */
   #passMarks(all: boolean): void {
     let next = 0;
-    while (next < this.#marks.length && (all || this.#marks[next]!.start < this.#visible)) {
+    while (next < this.#marks.length && (all || this.#marks[next]!.start < this.#cursor)) {
       const element = this.#marks[next]!.element;
       if (!element.hasAttribute('data-reveal-shown')) {
         element.setAttribute('data-reveal-shown', 'instant');
@@ -272,15 +281,26 @@ export class Revealer {
       if (!(node instanceof HTMLElement)) continue;
       // The reveal contract, read from markup anyone may render: other values are no mark.
       const kind = node.getAttribute('data-reveal');
-      if (kind !== 'whole' && kind !== 'with-next' && kind !== 'hold') continue;
+      if (kind !== 'whole' && kind !== 'with-next' && kind !== 'hold') {
+        if (node.hasAttribute('data-reveal-shown')) node.removeAttribute('data-reveal-shown');
+        continue;
+      }
       const end = kind === 'whole' ? offset + (node.textContent?.length ?? 0) : offset;
-      marks.push({
+      const mark: Mark = {
         element: node,
         kind,
         start: offset,
         end,
         drawing: node.hasAttribute('data-state'),
-      });
+      };
+      marks.push(mark);
+      const waiting = this.#waits(mark);
+      if (this.#attached && !waiting) continue;
+      if (!waiting && this.#state.shown?.has(node)) {
+        node.setAttribute('data-reveal-shown', 'instant');
+      } else {
+        node.removeAttribute('data-reveal-shown');
+      }
     }
     this.#texts = texts;
     this.#starts = starts;
@@ -302,8 +322,7 @@ export class Revealer {
   /** Paints the reveal: the hidden rest, and a range for each step of the fade. */
   #paint(now: number): void {
     const history = this.#history;
-    if (this.#reduced.matches) history.length = 0;
-    else if (history.at(-1)?.point !== this.#visible)
+    if (!this.#reduced.matches && history.at(-1)?.point !== this.#visible)
       history.push({time: now, point: this.#visible});
     while (history.length > 1 && history[1]!.time <= now - this.#pace.fade) history.shift();
     if (this.#painted === this.#visible && now - this.#lastMoved() >= this.#pace.fade) return;
@@ -380,26 +399,31 @@ export class Revealer {
   /** All of the text shows and it's complete: the reveal is over, now and when shown again. */
   #finish(): void {
     this.#detach();
-    // Its marks faded in already: without the attribute, one shown again, such as after
-    // `display: none`, doesn't fade in again.
-    for (const mark of this.#marks) mark.element.removeAttribute('data-reveal-shown');
     this.#state.finish();
   }
 
-  /** Stops the loop and takes back what it painted: its ranges, tints and attribute. */
-  #detach(): void {
+  #detach(shown?: WeakSet<HTMLElement>): void {
+    this.#root.removeAttribute('data-revealing');
+    for (const {element} of this.#marks) {
+      if (!element.hasAttribute('data-reveal-shown') || element.closest('[data-revealing]')) {
+        continue;
+      }
+      shown?.add(element);
+      element.removeAttribute('data-reveal-shown');
+    }
+    if (!this.#attached) return;
     this.#attached = false;
     cancelAnimationFrame(this.#frame);
     this.#frame = 0;
     this.#observer.disconnect();
     document.removeEventListener('visibilitychange', this.#returned);
+    this.#reduced.removeEventListener('change', this.#motionChanged);
     removeFrom(this.#highlights, HIDDEN, this.#hidden);
     for (const [step, range] of this.#fades.entries()) {
       removeFrom(this.#highlights, FADES[step]!, range);
     }
     for (const element of this.#tinted) element.style.removeProperty('--text-reveal-color');
     this.#tinted.clear();
-    this.#root.removeAttribute('data-revealing');
   }
 }
 
