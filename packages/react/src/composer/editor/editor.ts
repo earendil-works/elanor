@@ -1618,10 +1618,14 @@ export class Editor<T extends ComposerChip> implements EditorBinding {
 
     // Focus from Tab or code restores the last caret; a pointer press places its own.
     const onFocus = () => {
-      const restore = !this.#pressing;
+      const restore = !this.#pressing && !this.#composing;
       this.#pressing = false;
       this.#focused = true;
-      if (restore && this.#selection) view()?.select(this.#clamp(this.#selection));
+      const current = view();
+      // WebKit types into a blurred prompt whose selection stayed, and focuses it before `input`:
+      // the last caret is then the one before the character, and the browser's is right.
+      if (restore && this.#selection && current && this.#shows(current.read()))
+        current.select(this.#clamp(this.#selection));
       this.#emit();
     };
 

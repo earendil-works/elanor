@@ -220,6 +220,26 @@ test.each<{
   expect(onValueChange).toHaveBeenLastCalledWith(result, expect.anything());
 });
 
+test('keeps the caret after a character typed just before the prompt gets the focus', async () => {
+  render(
+    <Composer.Root toText={toText}>
+      <Composer.Prompt aria-label="Message" />
+    </Composer.Root>,
+  );
+  const prompt = page.getByRole('textbox', {name: 'Message'});
+  await prompt.click();
+  const element = prompt.element();
+  // WebKit types into a blurred prompt and focuses it between the insertion and `input`. Chromium
+  // doesn't, so the test sends the events in that order.
+  element.dispatchEvent(new FocusEvent('blur'));
+  element.addEventListener('input', () => element.dispatchEvent(new FocusEvent('focus')), {
+    capture: true,
+    once: true,
+  });
+  await userEvent.keyboard('Cool');
+  await expect.poll(() => element.textContent).toBe('Cool');
+});
+
 test('undoes typing a word at a time', async () => {
   const {container} = render(
     <Composer.Root toText={toText}>
