@@ -18,6 +18,19 @@ export function validatePackage(manifest, files, [name, directory, notices]) {
   assert.equal(manifest.repository?.directory, directory);
   assert.ok(manifest.license, 'Missing license declaration');
   for (const file of ['README.md', ...notices]) assert.ok(files.has(file), `Missing ${file}`);
+  if (manifest.license !== 'UNLICENSED') {
+    // Vite's build.license reads a LICENSE, LICENCE, or COPYING file at the package root.
+    // The fonts ship one OFL file per family in licenses/ instead, as their README tells
+    // redistributors.
+    const licenseFile =
+      name === '@earendil-works/elanor-fonts'
+        ? /^licenses\/[^/]+\.txt$/
+        : /^(licen[cs]e|copying)[^/]*$/i;
+    assert.ok(
+      [...files].some((file) => licenseFile.test(file)),
+      `Missing license file matching ${licenseFile}`,
+    );
+  }
   for (const file of files) {
     assert.ok(
       !/(^|\/)(src|node_modules|\.[^/]*)(\/|$)|Plantin|\.map$|\.tgz$/i.test(file),

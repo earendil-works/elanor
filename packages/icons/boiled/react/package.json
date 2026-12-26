@@ -19,6 +19,9 @@
   "sideEffects": false,
   "files": [
     "dist",
+    "LICENSE",
+    "NOTICE",
+    "provenance.json",
     "README.md"
   ],
   "exports": {
@@ -26,6 +29,8 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./LICENSE": "./LICENSE",
+    "./NOTICE": "./NOTICE",
     "./*": {
       "types": "./dist/*.d.ts",
       "import": "./dist/*.js"

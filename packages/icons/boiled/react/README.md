@@ -20,4 +20,4 @@ For a decorative icon next to a text label, use `<SearchIcon />`. Icons default 
 
 The exports match `@earendil-works/elanor-icons-react`, which has the plain icons.
 
-Apache-2.0. See `dist/LICENSE`, `dist/NOTICE`, and `dist/provenance.json` for licensing, modifications, attribution, and upstream revision.
+Apache-2.0. See [`LICENSE`](./LICENSE), [`NOTICE`](./NOTICE), and [`provenance.json`](./provenance.json) for licensing, modifications, attribution, and upstream revision.

@@ -66,8 +66,8 @@ try {
     // The published packages carry a copy; scripts/check.ts keeps them identical.
     for (const path of [
       provenancePath,
-      ...['plain', 'boiled'].map((variant) =>
-        resolve(packageDirectory, variant, 'provenance.json'),
+      ...['plain', 'boiled', 'plain/react', 'boiled/react'].map((directory) =>
+        resolve(packageDirectory, directory, 'provenance.json'),
       ),
     ])
       await writeFile(path, contents);

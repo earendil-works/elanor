@@ -43,15 +43,20 @@ if (
   throw new Error('provenance.json does not describe a pinned regular, unfilled 20px source');
 }
 
-// Both published packages carry the same license and source revision.
-for (const variant of ['plain', 'boiled']) {
-  for (const file of ['LICENSE', 'provenance.json']) {
-    const [own, copy] = await Promise.all([
-      readFile(resolve(packageDirectory, file), 'utf8'),
-      readFile(resolve(packageDirectory, variant, file), 'utf8'),
-    ]);
-    if (own !== copy) throw new Error(`${variant}/${file} differs from ${file}; copy it over`);
-  }
+const copies = ['plain', 'boiled'].flatMap((variant): [string, string][] => [
+  ['LICENSE', `${variant}/LICENSE`],
+  ['provenance.json', `${variant}/provenance.json`],
+  ['LICENSE', `${variant}/react/LICENSE`],
+  [`${variant}/NOTICE`, `${variant}/react/NOTICE`],
+  ['provenance.json', `${variant}/react/provenance.json`],
+]);
+for (const [source, copy] of copies) {
+  const [sourceText, copyText] = await Promise.all([
+    readFile(resolve(packageDirectory, source), 'utf8'),
+    readFile(resolve(packageDirectory, copy), 'utf8'),
+  ]);
+  if (sourceText !== copyText)
+    throw new Error(`${copy} differs from ${source}. Copy ${source} to ${copy}.`);
 }
 
 console.log(`Checked ${files.length} vendored SVGs.`);
