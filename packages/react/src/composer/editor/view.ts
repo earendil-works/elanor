@@ -397,6 +397,9 @@ export class EditorView<T extends ComposerChip> {
     )
       return null;
     const range = selection.getRangeAt(0);
+    // Firefox can give a readable anchor and focus while the range's ends are the native
+    // anonymous node itself, such as the text of the empty prompt's placeholder.
+    if (!readable(range.startContainer) || !readable(range.endContainer)) return null;
     const start = this.offsetAt(range.startContainer, range.startOffset);
     const end = this.offsetAt(range.endContainer, range.endOffset, !range.collapsed);
     return {start: Math.min(start, end), end: Math.max(start, end)};

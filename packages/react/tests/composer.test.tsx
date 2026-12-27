@@ -203,7 +203,60 @@ test('ignores a selection that extends outside the prompt', async () => {
   }
 });
 
-test('ignores a selection endpoint Firefox cannot read', async () => {
+// Firefox can put a native anonymous node (CSS generated content, media controls) in a selection;
+// reading its properties throws "Permission denied".
+const deniedProperties = [
+  'nodeType',
+  'parentNode',
+  'parentElement',
+  'childNodes',
+  'previousSibling',
+  'nextSibling',
+  'nodeValue',
+  'data',
+] as const;
+const deny = (node: Node) => {
+  const denied = () => {
+    throw new Error('Permission denied to access property "parentElement"');
+  };
+  for (const name of deniedProperties)
+    Object.defineProperty(node, name, {configurable: true, get: denied});
+};
+const allow = (node: Node) => {
+  for (const name of deniedProperties) Reflect.deleteProperty(node, name);
+};
+
+test.each<{
+  readonly case: string;
+  /** Makes the selection on `text`, collapsed after its first character, unreadable. */
+  readonly unreadable: (text: Text, selection: Selection) => () => void;
+}>([
+  {
+    case: 'its anchor and focus',
+    unreadable: (text) => {
+      deny(text);
+      return () => allow(text);
+    },
+  },
+  {
+    // The anchor and focus stay readable, but the range's ends are the native node itself, as
+    // with the text of the empty prompt's placeholder.
+    case: "its range's ends",
+    unreadable: (_text, selection) => {
+      const native = document.createTextNode('Placeholder');
+      deny(native);
+      const range = {
+        startContainer: native,
+        startOffset: 0,
+        endContainer: native,
+        endOffset: 0,
+        collapsed: true,
+      } as unknown as Range;
+      Object.defineProperty(selection, 'getRangeAt', {configurable: true, value: () => range});
+      return () => Reflect.deleteProperty(selection, 'getRangeAt');
+    },
+  },
+])('ignores a selection when Firefox cannot read $case', async ({unreadable}) => {
   render(
     <Composer.Root toText={toText} defaultValue={['Read ', readme, ' now']}>
       <Composer.Prompt aria-label="Message" />
@@ -226,17 +279,9 @@ test('ignores a selection endpoint Firefox cannot read', async () => {
   await expect
     .poll(() => prompt.element().querySelector('[data-chip-id]')?.hasAttribute('data-selected'))
     .toBe(true);
-  // Firefox can put a native anonymous node (CSS generated content, media controls) at a
-  // selection endpoint; reading its properties throws "Permission denied".
-  const denied = () => {
-    throw new Error('Permission denied to access property "parentElement"');
-  };
-  Object.defineProperties(text, {
-    nodeType: {configurable: true, get: denied},
-    parentElement: {configurable: true, get: denied},
-    parentNode: {configurable: true, get: denied},
-    data: {configurable: true, get: denied},
-  });
+  const selection = document.getSelection();
+  if (!selection) throw new Error('Expected a selection');
+  const restore = unreadable(text, selection);
   const errors: string[] = [];
   const onError = (event: ErrorEvent) => {
     errors.push(event.message);
@@ -258,10 +303,7 @@ test('ignores a selection endpoint Firefox cannot read', async () => {
       .toBe(false);
   } finally {
     window.removeEventListener('error', onError);
-    Reflect.deleteProperty(text, 'nodeType');
-    Reflect.deleteProperty(text, 'parentElement');
-    Reflect.deleteProperty(text, 'parentNode');
-    Reflect.deleteProperty(text, 'data');
+    restore();
   }
 });
 
