@@ -33,7 +33,7 @@ import {
   withNewIds,
 } from './model.ts';
 import {withSpaces} from './spacing.ts';
-import {EditorView, type Rect} from './view.ts';
+import {EditorView, readable, type Rect} from './view.ts';
 
 /**
  * Backspace and Delete remove an adjacent chip with `whole`. With `select`, the first press
@@ -744,7 +744,8 @@ export class Editor<T extends ComposerChip> implements EditorBinding {
   ): {readonly range: ComposerTextRange; readonly empty: boolean} | null {
     const [target] = event.getTargetRanges();
     const view = this.#view;
-    if (!target || !view) return null;
+    if (!target || !view || !readable(target.startContainer) || !readable(target.endContainer))
+      return null;
     const start = view.offsetAt(target.startContainer, target.startOffset);
     const end = view.offsetAt(target.endContainer, target.endOffset);
     return {
@@ -1604,9 +1605,13 @@ export class Editor<T extends ComposerChip> implements EditorBinding {
     const onSelectionChange = () => {
       const selection = document.getSelection();
       const current = view();
-      if (!current || !selection?.rangeCount || !element.contains(selection.anchorNode)) return;
+      if (!current || !selection?.rangeCount) return;
       const range = current.selection();
-      if (!range) return;
+      if (!range) {
+        this.#armed = undefined;
+        this.#setSelected(new Set());
+        return;
+      }
       if (current.inHost(selection.anchorNode) || current.inHost(selection.focusNode))
         current.select(range);
       if (this.#armed && !(range.start === range.end && range.start === this.#armed.caret))

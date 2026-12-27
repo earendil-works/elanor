@@ -66,6 +66,27 @@ function realLength(text: string, end = text.length): number {
   return length;
 }
 
+/**
+ * Whether `node`'s properties can be read. Firefox can put a native anonymous node (CSS
+ * generated content, media controls; Bugzilla 1035749 and 841553) at a selection endpoint,
+ * whose properties throw "Permission denied".
+ */
+export function readable(node: Node | null): node is Node {
+  if (node === null) return false;
+  try {
+    void node.nodeType;
+    void node.parentNode;
+    void node.parentElement;
+    void node.childNodes;
+    void node.previousSibling;
+    void node.nextSibling;
+    void node.nodeValue;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 const isHost = (node: Node | null | undefined): node is HTMLElement =>
   node instanceof HTMLElement && node.hasAttribute(HOST);
 
@@ -215,7 +236,8 @@ export class EditorView<T extends ComposerChip> {
   }
 
   #hostOf(node: Node | null): HTMLElement | null {
-    const element = node instanceof Element ? node : (node?.parentElement ?? null);
+    if (!readable(node)) return null;
+    const element = node instanceof Element ? node : (node.parentElement ?? null);
     const host = element?.closest<HTMLElement>(`[${HOST}]`) ?? null;
     return host && this.#element.contains(host) ? host : null;
   }
@@ -299,7 +321,7 @@ export class EditorView<T extends ComposerChip> {
       Number.parseFloat(style.borderBottomWidth) -
       Number.parseFloat(style.paddingBottom);
     const point = y > bottom ? null : caretFromPoint(x, y);
-    if (!point || !this.#element.contains(point[0])) return null;
+    if (!point || !readable(point[0]) || !this.#element.contains(point[0])) return null;
     // Chromium gives a point inside a host for one beside it, such as after a final chip.
     const beside = this.#hostOf(point[0]);
     return beside ? this.#sideAt(beside, x) : this.offsetAt(...point);
@@ -315,7 +337,7 @@ export class EditorView<T extends ComposerChip> {
   caretBesideHost(): boolean {
     const selection = document.getSelection();
     const node = selection?.isCollapsed ? selection.anchorNode : null;
-    if (!selection || !node || !this.#element.contains(node)) return false;
+    if (!selection || !readable(node) || !this.#element.contains(node)) return false;
     if (this.#hostOf(node)) return true;
     const offset = selection.anchorOffset;
     if (node instanceof Text)
@@ -361,7 +383,19 @@ export class EditorView<T extends ComposerChip> {
 
   selection(): ComposerTextRange | null {
     const selection = document.getSelection();
-    if (!selection?.rangeCount || !this.#element.contains(selection.anchorNode)) return null;
+    if (
+      selection?.rangeCount !== 1 ||
+      !readable(selection.anchorNode) ||
+      !readable(selection.focusNode)
+    )
+      return null;
+    // A selection that reaches outside the prompt is not the prompt's selection, as one that
+    // starts outside it isn't; ignoring it keeps offsets and chip marks from counting other nodes.
+    if (
+      !this.#element.contains(selection.anchorNode) ||
+      !this.#element.contains(selection.focusNode)
+    )
+      return null;
     const range = selection.getRangeAt(0);
     const start = this.offsetAt(range.startContainer, range.startOffset);
     const end = this.offsetAt(range.endContainer, range.endOffset, !range.collapsed);
@@ -371,7 +405,12 @@ export class EditorView<T extends ComposerChip> {
   /** The selection's moving end, which Shift and an arrow move. */
   focusOffset(): number | null {
     const selection = document.getSelection();
-    if (!selection?.focusNode || !this.#element.contains(selection.focusNode)) return null;
+    if (
+      !selection?.focusNode ||
+      !readable(selection.focusNode) ||
+      !this.#element.contains(selection.focusNode)
+    )
+      return null;
     return this.offsetAt(selection.focusNode, selection.focusOffset);
   }
 

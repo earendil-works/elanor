@@ -146,6 +146,125 @@ test.each([
   expect(started ? dataTransfer.getData('text/plain') : null).toBe(transferred);
 });
 
+test('ignores a selection that extends outside the prompt', async () => {
+  render(
+    <Composer.Root toText={toText} defaultValue={['Read ', readme, ' now']}>
+      <Composer.Prompt aria-label="Message" />
+    </Composer.Root>,
+  );
+  const prompt = page.getByRole('textbox', {name: 'Message'});
+  await expect.element(prompt).toBeInTheDocument();
+  const text = prompt.element().firstChild;
+  if (!(text instanceof Text)) throw new Error('Expected text before the chip');
+  const outside = document.createElement('div');
+  outside.textContent = 'Outside text';
+  document.body.append(outside);
+  const outsideText = outside.firstChild;
+  if (!(outsideText instanceof Text)) throw new Error('Expected text outside the prompt');
+  try {
+    const changed = new Promise<void>((resolve) => {
+      document.addEventListener('selectionchange', () => {
+        const selection = document.getSelection();
+        if (selection?.anchorNode === text && selection.focusNode === outsideText) resolve();
+      });
+    });
+    document.getSelection()?.setBaseAndExtent(text, 0, outsideText, 2);
+    await changed;
+    await expect
+      .poll(() => prompt.element().querySelector('[data-chip-id]')?.hasAttribute('data-selected'))
+      .toBe(false);
+    const after = prompt.element().lastChild;
+    if (!(after instanceof Text)) throw new Error('Expected text after the chip');
+    const selected = new Promise<void>((resolve) => {
+      document.addEventListener('selectionchange', () => {
+        const selection = document.getSelection();
+        if (selection?.anchorNode === text && selection.focusNode === after) resolve();
+      });
+    });
+    document.getSelection()?.setBaseAndExtent(text, 0, after, 4);
+    await selected;
+    await expect
+      .poll(() => prompt.element().querySelector('[data-chip-id]')?.hasAttribute('data-selected'))
+      .toBe(true);
+    const left = new Promise<void>((resolve) => {
+      document.addEventListener('selectionchange', () => {
+        const selection = document.getSelection();
+        if (selection?.anchorNode === text && selection.focusNode === outsideText) resolve();
+      });
+    });
+    document.getSelection()?.setBaseAndExtent(text, 0, outsideText, 2);
+    await left;
+    await expect
+      .poll(() => prompt.element().querySelector('[data-chip-id]')?.hasAttribute('data-selected'))
+      .toBe(false);
+  } finally {
+    document.getSelection()?.removeAllRanges();
+    outside.remove();
+  }
+});
+
+test('ignores a selection endpoint Firefox cannot read', async () => {
+  render(
+    <Composer.Root toText={toText} defaultValue={['Read ', readme, ' now']}>
+      <Composer.Prompt aria-label="Message" />
+    </Composer.Root>,
+  );
+  const prompt = page.getByRole('textbox', {name: 'Message'});
+  await expect.element(prompt).toBeInTheDocument();
+  const text = prompt.element().firstChild;
+  if (!(text instanceof Text)) throw new Error('Expected text before the chip');
+  const after = prompt.element().lastChild;
+  if (!(after instanceof Text)) throw new Error('Expected text after the chip');
+  const selected = new Promise<void>((resolve) => {
+    document.addEventListener('selectionchange', () => {
+      const selection = document.getSelection();
+      if (selection?.anchorNode === text && selection.focusNode === after) resolve();
+    });
+  });
+  document.getSelection()?.setBaseAndExtent(text, 0, after, 4);
+  await selected;
+  await expect
+    .poll(() => prompt.element().querySelector('[data-chip-id]')?.hasAttribute('data-selected'))
+    .toBe(true);
+  // Firefox can put a native anonymous node (CSS generated content, media controls) at a
+  // selection endpoint; reading its properties throws "Permission denied".
+  const denied = () => {
+    throw new Error('Permission denied to access property "parentElement"');
+  };
+  Object.defineProperties(text, {
+    nodeType: {configurable: true, get: denied},
+    parentElement: {configurable: true, get: denied},
+    parentNode: {configurable: true, get: denied},
+    data: {configurable: true, get: denied},
+  });
+  const errors: string[] = [];
+  const onError = (event: ErrorEvent) => {
+    errors.push(event.message);
+    event.preventDefault();
+  };
+  window.addEventListener('error', onError);
+  try {
+    const changed = new Promise<void>((resolve) => {
+      document.addEventListener('selectionchange', () => {
+        const selection = document.getSelection();
+        if (selection?.anchorNode === text && selection.focusNode === text) resolve();
+      });
+    });
+    document.getSelection()?.setBaseAndExtent(text, 0, text, 1);
+    await changed;
+    await expect.poll(() => errors).toEqual([]);
+    await expect
+      .poll(() => prompt.element().querySelector('[data-chip-id]')?.hasAttribute('data-selected'))
+      .toBe(false);
+  } finally {
+    window.removeEventListener('error', onError);
+    Reflect.deleteProperty(text, 'nodeType');
+    Reflect.deleteProperty(text, 'parentElement');
+    Reflect.deleteProperty(text, 'parentNode');
+    Reflect.deleteProperty(text, 'data');
+  }
+});
+
 test.each<{
   readonly case: string;
   readonly value: ComposerValue;
