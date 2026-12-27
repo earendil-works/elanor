@@ -14,12 +14,25 @@ Import the fonts, one brand stylesheet, and the component styles in your app's e
 
 ```ts
 import '@earendil-works/elanor-fonts/niphra-serif.css';
+import '@earendil-works/elanor-fonts/niphra-sans.css';
 import '@earendil-works/elanor-fonts/niphra-mono.css';
 import '@earendil-works/design-tokens/radius.css';
 import '@earendil-works/elanor-react/elanor.min.css';
 ```
 
 For another brand, replace `radius.css` with `pi.css`, `earendil.css`, `lefos.css`, or `elanor.css`. For Lefos, also replace `niphra-mono.css` with `departure-mono.css`.
+
+The brand stylesheets don't use Niphra Sans. Browsers download a font only for text set in it, so the import costs only the stylesheet until you use the font. Without `niphra-sans.css`, text set in Niphra Sans falls back to Helvetica Neue, Arial, or the browser's default sans-serif font.
+
+To use Niphra Sans for the interface, add a `:root` rule outside any cascade layer, after the brand stylesheet. A rule inside a layer loses to the brand stylesheet.
+
+```css
+:root {
+  --semantic-font-family-ui: var(--primitive-font-family-sans-serif);
+}
+```
+
+To use it for prose too, also set `--semantic-font-family-prose` to the same value. Marketing headings use the prose typeface, so they change with it.
 
 Colors follow the system setting by default. To override it, set `data-color-scheme="light"` or `data-color-scheme="dark"` on `<html>`. Remove the attribute to follow the system again. Don't set it to `auto`.
 
