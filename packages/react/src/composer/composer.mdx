@@ -59,7 +59,7 @@ If you load plugins separately, share one copy of `@earendil-works/elanor-react`
 
 For chat, pass `onSubmit` to `Composer.Root`. By default, Enter and Alt+Enter submit, and Shift+Enter adds a line. Outside a form, `Composer.Submit` calls `onSubmit` directly. In a form, it submits the [form](#in-a-field). Without a form or `onSubmit`, Enter adds a line.
 
-Set `submitShortcut="mod-enter"` to send with Cmd+Enter or Ctrl+Enter and add a line with Enter. Alt also works with either combination. Enter doesn't send while suggestions show items or an input method composes text. On some Android keyboards, Enter adds a line and only `Submit` sends.
+Set `submitShortcut="mod-enter"` to send with Cmd+Enter or Ctrl+Enter and add a line with Enter. Alt also works with either combination. For other keys, [pass a function](#custom-submit-keys). No key sends while an input method composes text. Enter alone doesn't send while suggestions show items. On some Android keyboards, Enter adds a line and only `Submit` sends.
 
 Composer doesn't reject empty messages. Disabling `Submit` doesn't block the keyboard shortcut. Check the message in `onSubmit`, then clear the prompt and its undo history:
 
@@ -73,7 +73,35 @@ onSubmit={(message) => {
 }}
 ```
 
-To give Alt+Enter its own action, such as queuing a follow-up, check `details.event instanceof KeyboardEvent` and `details.event.altKey`. To handle a key yourself, call `preventDefault()` in the prompt's `onKeyDown`, which runs first.
+To give Alt+Enter its own action, such as queuing a follow-up, check `details.event instanceof KeyboardEvent` and `details.event.altKey`.
+
+### Custom submit keys
+
+To send with other keys, such as shortcuts people choose, pass a function to `submitShortcut`. Return `true` for each key press that submits. `onSubmit` receives the same event, so you can choose the action there:
+
+```tsx
+const isSend = (event: KeyboardEvent) => event.key === 'Enter' && event.ctrlKey;
+const isQueue = (event: KeyboardEvent) => event.key === 'F2';
+
+<Composer.Root
+  toText={toText}
+  submitShortcut={(event) => isSend(event) || isQueue(event)}
+  onSubmit={(message, {event}) => {
+    if (event instanceof KeyboardEvent && isQueue(event)) queueMessage(message);
+    else sendMessage(message);
+  }}
+>
+```
+
+- The function replaces both presets and receives the native `KeyboardEvent`. You can define it inline.
+- It runs before Composer's own shortcuts, such as undo, so any key can submit.
+- It doesn't run for input method keys or keys that your `onKeyDown` prevented.
+- Open suggestions handle keys first, such as Enter to pick an item. The function receives the keys they leave, including Enter with a modifier, or Enter alone when no items show.
+- If it returns `false`, the key keeps its usual behavior. Enter and Shift+Enter add a line. With Alt, Ctrl, or Cmd, the browser decides whether Enter adds a line.
+
+### Other keys
+
+To handle a key yourself, call `preventDefault()` in the prompt's `onKeyDown`, which runs first. Unlike `submitShortcut`, it also receives input method keys. Skip a key when `event.nativeEvent.isComposing` is `true` or `event.nativeEvent.keyCode` is 229. In Safari, the Enter that confirms composed text has only the key code.
 
 ## Stop
 
@@ -341,7 +369,7 @@ To render from the value, such as a warning or a token count, use `Composer.useV
 - Queries stop at spaces by default. To match `@Sam Altman`, set `spaces: 1` for one space or `spaces: true` for any number. When no items match, pass `match={null}` to dismiss `SuggestionEmpty`.
 - Inside a [Modal](/components/modal/), pass the modal's popup element to `SuggestionPortal` as `container`.
 
-Focus stays in the prompt. Arrow keys skip `disabled` items. Enter or Tab picks the highlighted item. While items show, Enter never submits. Tab moves focus on if there's nothing to pick. A tap picks on release. Results for an earlier query can stay visible but aren't selectable.
+Focus stays in the prompt. Arrow keys skip `disabled` items. Enter or Tab picks the highlighted item. While items show, Enter submits only with a modifier that `submitShortcut` accepts. Tab moves focus on if there's nothing to pick. A tap picks on release. Results for an earlier query can stay visible but aren't selectable.
 
 Escape closes the list until the person types a new trigger. If you also handle Escape on the page, listen in the bubbling phase and skip events with `defaultPrevented`. The list calls `preventDefault()` when Escape closes it. In the prompt's own `onKeyDown`, which runs first, skip keys while the prompt has `data-popup-open`.
 

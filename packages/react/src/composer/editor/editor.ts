@@ -239,12 +239,13 @@ export interface EditorOptions<T extends ComposerChip> {
    * 229 after it) or the key handler takes Enter, such as while suggestion items show; and for
    * `submit()`.
    * `submit()` skips those checks and submits empty values too; check the value in `onSubmit`.
-   * Without it, the submit shortcut adds a line. Never called while not `editable`.
+   * Without it, the shortcut's keys edit the text: Enter adds a line. Never called while not
+   * `editable`.
    */
   readonly onSubmit:
     | ((value: ComposerValue<T>, details: ComposerSubmitDetails) => void)
     | undefined;
-  readonly submitShortcut: ComposerSubmitShortcut;
+  readonly submitShortcut: ComposerSubmitShortcut | ((event: KeyboardEvent) => boolean);
   /**
    * Before the submit shortcut calls `onSubmit`: `false`, once the form showed what's invalid,
    * stops it. `submit()` doesn't ask.
@@ -318,6 +319,14 @@ function allowsChip<T>(policy: ChipPolicy<T>, chip: T): boolean {
   if (policy === true || policy === false) return policy;
   return policy(chip);
 }
+
+const isMod = (event: KeyboardEvent): boolean => (isApple() ? event.metaKey : event.ctrlKey);
+
+// Alt is allowed with either; `onSubmit` reads `event.altKey`.
+const SUBMIT_SHORTCUTS = {
+  enter: (event) => event.key === 'Enter' && !event.shiftKey && !event.ctrlKey && !event.metaKey,
+  'mod-enter': (event) => event.key === 'Enter' && !event.shiftKey && isMod(event),
+} satisfies Record<ComposerSubmitShortcut, (event: KeyboardEvent) => boolean>;
 
 /** Create one per `Composer.Root`. */
 export class Editor<T extends ComposerChip> implements EditorBinding {
@@ -985,15 +994,22 @@ export class Editor<T extends ComposerChip> implements EditorBinding {
     // before the key's keyup, which clears it. With Alt too, as Safari's Paste and Match Style
     // (⌥⇧⌘V), whose `key` is a symbol, so the key's place counts as well.
     this.#plainPaste =
-      (isApple() ? event.metaKey : event.ctrlKey) &&
-      event.shiftKey &&
-      (event.key.toLowerCase() === 'v' || event.code === 'KeyV');
+      isMod(event) && event.shiftKey && (event.key.toLowerCase() === 'v' || event.code === 'KeyV');
     if (event.defaultPrevented || this.#composingKey(event)) return;
     if (this.#keyHandler?.(event)) {
       event.preventDefault();
       return;
     }
-    const mod = isApple() ? event.metaKey : event.ctrlKey;
+    // Before the editor's own keys: a function may submit with one of them, such as Cmd+B.
+    const {onSubmit, submitShortcut} = this.options;
+    const submits =
+      typeof submitShortcut === 'function' ? submitShortcut : SUBMIT_SHORTCUTS[submitShortcut];
+    if (onSubmit && this.options.editable && submits(event)) {
+      event.preventDefault();
+      if (this.options.reportValidity()) onSubmit(this.#latest, {event});
+      return;
+    }
+    const mod = isMod(event);
     const key = event.key.toLowerCase();
     if (mod && !event.altKey && key === 'z') {
       event.preventDefault();
@@ -1023,19 +1039,7 @@ export class Editor<T extends ComposerChip> implements EditorBinding {
       this.#arrowBesideChip(event);
       return;
     }
-    if (mod && (key === 'b' || key === 'i' || key === 'u')) {
-      event.preventDefault();
-      return;
-    }
-    if (event.key === 'Enter') {
-      const {onSubmit, submitShortcut} = this.options;
-      // Alt is allowed with either shortcut; `onSubmit` reads `event.altKey`.
-      const submits =
-        !event.shiftKey && (submitShortcut === 'enter' ? !event.ctrlKey && !event.metaKey : mod);
-      if (!submits || !onSubmit || !this.options.editable) return;
-      event.preventDefault();
-      if (this.options.reportValidity()) onSubmit(this.#latest, {event});
-    }
+    if (mod && (key === 'b' || key === 'i' || key === 'u')) event.preventDefault();
   };
 
   /**
