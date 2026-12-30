@@ -80,6 +80,10 @@ export function guidelines(options: GuidelinesOptions): ExportPlugin {
           )
             .map((text) => text.trim())
             .join('\n\n'),
+          // Only Pi has a published trademark policy, so only guidelines that cover Pi link to it.
+          trademarkPolicy: covered.includes('pi')
+            ? ` Use of the Pi name and logo is also governed by the [Pi trademark policy](${piTrademarkPolicy}).`
+            : '',
           writeNames: `Write the ${names.length === 1 ? 'name' : 'names'} as ${list(names.map((name) => `**${name}**`))} in prose.`,
           kitFiles: list(
             context.plugins.flatMap((plugin) => (plugin.kitContents ? [plugin.kitContents] : [])),
@@ -117,6 +121,8 @@ export function guidelines(options: GuidelinesOptions): ExportPlugin {
     },
   };
 }
+
+const piTrademarkPolicy = 'https://earendil.com/posts/pi-trademark-policy/';
 
 const imageMarker = (key: string) => `<!-- image:${key} -->`;
 

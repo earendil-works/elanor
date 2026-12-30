@@ -1,6 +1,6 @@
 # {{title}} brand guidelines
 
-Logo and naming rules for {{names}}. For uses not covered here, email [brand@earendil.com](mailto:brand@earendil.com).
+Logo and naming rules for {{names}}. For uses not covered here, email [brand@earendil.com](mailto:brand@earendil.com).{{trademarkPolicy}}
 
 ## Third-party use
 

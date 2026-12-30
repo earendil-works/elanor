@@ -154,6 +154,9 @@ describe('built exports', () => {
     const pi = await readFile(resolve(dist, 'guidelines/pi/BRAND-GUIDELINES.md'), 'utf8');
     expect(pi).toMatch(/^# Pi brand guidelines\n/);
     expect(pi).toContain('Write the name as **Pi** in prose.');
+    expect(pi).toContain(
+      'Use of the Pi name and logo is also governed by the [Pi trademark policy](https://earendil.com/posts/pi-trademark-policy/).',
+    );
     expect(pi).not.toContain('Radius');
     expect(pi).not.toMatch(/\{\{\w+\}\}/);
     // The file list comes from the plugins that fill the kit folders.
