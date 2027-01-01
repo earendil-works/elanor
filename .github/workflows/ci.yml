@@ -24,8 +24,8 @@ jobs:
     container:
       # Update with the Playwright dependency in packages/react and packages/markdown.
       image: mcr.microsoft.com/playwright@sha256:dcf385f7a31aa1cbb0a7a0c97a539142bf70480b661f89f26a774ec1fe2edd1d # v1.65.1-resolute
-      # Give Chromium more shared memory without sharing the runner's IPC namespace.
-      options: --shm-size=1g
+      # Match the runner's checkout owner and keep Chromium's shared memory private.
+      options: --user 1001 --shm-size=1g
 
     steps:
       - name: Check out repository
@@ -34,10 +34,6 @@ jobs:
           persist-credentials: false
           # The docs date each page by the last commit that touched it.
           fetch-depth: 0
-
-      # The runner owns the mount. Checkout trusts it only for its own Git commands.
-      - name: Trust the checked-out workspace in the container
-        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
       - name: Install pnpm
         uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
