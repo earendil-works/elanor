@@ -30,8 +30,9 @@ export interface ChipRootProps extends useRender.ComponentProps<'span'> {
 /**
  * A single-line `span` no wider than its container. Use `render` for a list item, a link, or
  * a `button` with `type="button"` and an `onClick` handler. Buttons, links, and `role="button"`
- * show a stronger fill on hover and press. Renders `data-variant`, `data-density`, and
- * `data-semantic`. Selected chips in a composer also render `data-selected` with the information fill.
+ * show a stronger fill on hover and press. Renders `data-chip`, `data-variant`, `data-density`, and
+ * `data-semantic`. Selected chips in a composer also render `data-selected` with the information
+ * fill.
  */
 export function ChipRoot({
   ref,
@@ -48,6 +49,7 @@ export function ChipRoot({
     ref,
     props: {
       ...mergeProps<'span'>({className: styles.root}, props),
+      'data-chip': '',
       'data-variant': variant,
       'data-density': density,
       'data-semantic': semantic,
@@ -59,14 +61,18 @@ export function ChipRoot({
 export interface ChipIconProps extends useRender.ComponentProps<'span'> {}
 
 /**
- * A decorative 16px icon before the label. Use `Chip.Separator` between labels.
+ * A decorative 16px icon before the label. Use `Chip.Separator` between labels. Renders
+ * `data-chip-icon`.
  */
 export function ChipIcon({ref, render, ...props}: ChipIconProps) {
   return useRender({
     defaultTagName: 'span',
     render,
     ref,
-    props: mergeProps<'span'>({className: styles.icon, 'aria-hidden': true}, props),
+    props: {
+      ...mergeProps<'span'>({className: styles.icon, 'aria-hidden': true}, props),
+      'data-chip-icon': '',
+    },
   });
 }
 
@@ -75,17 +81,20 @@ export interface ChipLabelProps extends useRender.ComponentProps<'span'> {}
 /**
  * Single-line text. A leading label uses the secondary text color and keeps up to half the
  * chip's width. The last label truncates first. With `render={<q />}`, the ellipsis stays
- * inside the quotation marks.
+ * inside the quotation marks. Renders `data-chip-label`.
  */
 export function ChipLabel({ref, render, children, ...props}: ChipLabelProps) {
   return useRender({
     defaultTagName: 'span',
     render,
     ref,
-    props: mergeProps<'span'>(
-      {className: styles.label, children: <span className={styles.text}>{children}</span>},
-      props,
-    ),
+    props: {
+      ...mergeProps<'span'>(
+        {className: styles.label, children: <span className={styles.text}>{children}</span>},
+        props,
+      ),
+      'data-chip-label': '',
+    },
   });
 }
 
@@ -97,7 +106,7 @@ export interface ChipSeparatorProps extends useRender.ComponentProps<'span'> {
 /**
  * The arrow between a place's label and the item's name, as in "devbox › build.mjs". Points to
  * the name, mirrored in right-to-left text, and is hidden from assistive technology, which reads
- * the two labels in order.
+ * the two labels in order. Renders `data-chip-separator`.
  */
 export function ChipSeparator({
   ref,
@@ -109,7 +118,10 @@ export function ChipSeparator({
     defaultTagName: 'span',
     render,
     ref,
-    props: mergeProps<'span'>({className: styles.separator, 'aria-hidden': true, children}, props),
+    props: {
+      ...mergeProps<'span'>({className: styles.separator, 'aria-hidden': true, children}, props),
+      'data-chip-separator': '',
+    },
   });
 }
 
@@ -121,7 +133,8 @@ export interface ChipProgressProps extends Omit<
 /**
  * A 2px [Base UI Progress](https://base-ui.com/react/components/progress) bar along the bottom
  * of the chip. Renders a `span` with `role="progressbar"`. Give it an `aria-label`. Pass `value`
- * between `min` and `max` (0 and 100 by default), or `null` to pulse the bar.
+ * between `min` and `max` (0 and 100 by default), or `null` to pulse the bar. Renders
+ * `data-chip-progress`.
  */
 export function ChipProgress({ref, render = <span />, className, ...props}: ChipProgressProps) {
   return (
@@ -129,6 +142,7 @@ export function ChipProgress({ref, render = <span />, className, ...props}: Chip
       {...props}
       ref={ref}
       render={render}
+      data-chip-progress=""
       className={mergeClassName<BaseProgress.Root.State>(styles.progress, className)}
     >
       <BaseProgress.Track render={<span />} className={styles.track}>
@@ -145,7 +159,8 @@ export interface ChipRemoveProps extends Omit<IconButtonProps, 'density' | 'hier
 
 /**
  * An [Icon button](/components/icon-button/) that removes the chip. Give it an `aria-label` naming
- * the item, such as "Remove design.pdf", and remove the item in `onClick`.
+ * the item, such as "Remove design.pdf", and remove the item in `onClick`. Renders
+ * `data-chip-remove`.
  */
 export function ChipRemove({
   ref,
@@ -157,6 +172,7 @@ export function ChipRemove({
     <IconButton
       {...props}
       ref={ref}
+      data-chip-remove=""
       className={mergeClassName<ButtonState>(styles.remove, className)}
     >
       {children}

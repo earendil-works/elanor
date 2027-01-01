@@ -10,17 +10,33 @@ export interface KeyboardShortcutProps extends HTMLAttributes<HTMLElement> {
 
 /**
  * A key combination. Put `KeyboardKey`s inside, with the separator as text, such as
- * `<KeyboardKey>Ctrl</KeyboardKey>+<KeyboardKey>C</KeyboardKey>`.
+ * `<KeyboardKey>Ctrl</KeyboardKey>+<KeyboardKey>C</KeyboardKey>`. Renders `data-keyboard-shortcut`.
  */
 export function KeyboardShortcut({ref, className, ...props}: KeyboardShortcutProps) {
-  return <kbd {...props} ref={ref} className={classes(styles.shortcut, className)} />;
+  return (
+    <kbd
+      {...props}
+      ref={ref}
+      data-keyboard-shortcut=""
+      className={classes(styles.shortcut, className)}
+    />
+  );
 }
 
 export interface KeyboardKeyProps extends HTMLAttributes<HTMLElement> {
   readonly ref?: Ref<HTMLElement> | undefined;
 }
 
-/** A single key, on its own or inside a `KeyboardShortcut`. */
+/**
+ * A single key, on its own or inside a `KeyboardShortcut`. Renders `data-keyboard-shortcut-key`.
+ */
 export function KeyboardKey({ref, className, ...props}: KeyboardKeyProps) {
-  return <kbd {...props} ref={ref} className={classes(styles.key, className)} />;
+  return (
+    <kbd
+      {...props}
+      ref={ref}
+      data-keyboard-shortcut-key=""
+      className={classes(styles.key, className)}
+    />
+  );
 }

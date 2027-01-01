@@ -11,6 +11,7 @@ export type {FieldsetRootState, FieldsetLegendState} from '@base-ui/react/fields
 export type FieldsetRootProps = BaseFieldset.Root.Props;
 export type FieldsetLegendProps = BaseFieldset.Legend.Props;
 
+/** Renders `data-fieldset`. */
 export function FieldsetRoot({ref, className, ...props}: FieldsetRootProps) {
   const disabled = use(DisabledContext) || Boolean(props.disabled);
   return (
@@ -18,17 +19,20 @@ export function FieldsetRoot({ref, className, ...props}: FieldsetRootProps) {
       <BaseFieldset.Root
         {...props}
         ref={ref}
+        data-fieldset=""
         className={mergeClassName<BaseFieldset.Root.State>(styles.root, className)}
       />
     </DisabledContext>
   );
 }
 
+/** Renders `data-fieldset-legend`. */
 export function FieldsetLegend({ref, className, ...props}: FieldsetLegendProps) {
   return (
     <BaseFieldset.Legend
       {...props}
       ref={ref}
+      data-fieldset-legend=""
       className={mergeClassName<BaseFieldset.Legend.State>(styles.legend, className)}
     />
   );

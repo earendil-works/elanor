@@ -60,7 +60,10 @@ export interface SearchDialogTriggerProps extends Omit<BaseDialog.Trigger.Props,
   readonly shortcut?: ReactNode;
 }
 
-/** Opens the dialog. It looks like a search field, with its text as the placeholder. */
+/**
+ * Opens the dialog. It looks like a search field, with its text as the placeholder. Renders
+ * `data-search-dialog-trigger`.
+ */
 export function SearchDialogTrigger({
   ref,
   shortcut,
@@ -72,6 +75,7 @@ export function SearchDialogTrigger({
     <BaseDialog.Trigger
       {...props}
       ref={ref}
+      data-search-dialog-trigger=""
       className={mergeClassName<BaseDialog.Trigger.State>(styles.trigger, className)}
     >
       <span className={styles.icon} aria-hidden="true">
@@ -102,7 +106,8 @@ export interface SearchDialogPopupProps
 
 /**
  * Contains `Form`, `Results`, and `Footer`, in that order. Control the query here with
- * `value` and `onValueChange`. The dialog selects the first result as matches arrive.
+ * `value` and `onValueChange`. The dialog selects the first result as matches arrive. Renders
+ * `data-search-dialog-popup`.
  */
 export function SearchDialogPopup({
   ref,
@@ -120,6 +125,7 @@ export function SearchDialogPopup({
       <BaseDialog.Popup
         {...props}
         ref={ref}
+        data-search-dialog-popup=""
         className={mergeClassName<BaseDialog.Popup.State>(styles.popup, className)}
       >
         <BaseAutocomplete.Root
@@ -168,7 +174,8 @@ function openSelectedResultInNewTab(event: KeyboardEvent<HTMLInputElement>): voi
 
 /**
  * A combobox that takes focus when the dialog opens. Give it an accessible name.
- * Uses `type="text"` so Escape closes the dialog instead of clearing the query.
+ * Uses `type="text"` so Escape closes the dialog instead of clearing the query. Renders
+ * `data-search-dialog-input`.
  */
 export function SearchDialogInput({
   ref,
@@ -195,6 +202,7 @@ export function SearchDialogInput({
         }}
         ref={ref}
         type="text"
+        data-search-dialog-input=""
         className={mergeClassName<BaseAutocomplete.Input.State>(styles.input, className)}
       />
     </span>
@@ -221,12 +229,14 @@ export interface SearchDialogResultsProps extends Omit<ScrollAreaRootProps, 'chi
 
 /**
  * The area below the form, for `Message`s, the `List`, and a `Status`. It scrolls in a scroll
- * area, whose scrollbar overlays the results instead of narrowing them.
+ * area, whose scrollbar overlays the results instead of narrowing them. Renders
+ * `data-search-dialog-results`.
  */
 export function SearchDialogResults({className, children, ...props}: SearchDialogResultsProps) {
   return (
     <ScrollArea.Root
       {...props}
+      data-search-dialog-results=""
       className={mergeClassName<ScrollAreaRootState>(styles.results, className)}
     >
       <ScrollArea.Viewport className={styles.resultsViewport}>
@@ -256,9 +266,19 @@ export interface SearchDialogMessageProps extends HTMLAttributes<HTMLDivElement>
   readonly ref?: Ref<HTMLDivElement> | undefined;
 }
 
-/** What the results area shows instead of results, such as an `EmptyState`. */
+/**
+ * What the results area shows instead of results, such as an `EmptyState`. Renders
+ * `data-search-dialog-message`.
+ */
 export function SearchDialogMessage({ref, className, ...props}: SearchDialogMessageProps) {
-  return <div {...props} ref={ref} className={classes(styles.message, className)} />;
+  return (
+    <div
+      {...props}
+      ref={ref}
+      data-search-dialog-message=""
+      className={classes(styles.message, className)}
+    />
+  );
 }
 
 export interface SearchDialogListProps extends BaseAutocomplete.List.Props {
@@ -266,12 +286,16 @@ export interface SearchDialogListProps extends BaseAutocomplete.List.Props {
   readonly 'aria-label': string;
 }
 
-/** The results, a listbox the field controls. Put `Result`s inside. */
+/**
+ * The results, a listbox the field controls. Put `Result`s inside. Renders
+ * `data-search-dialog-list`.
+ */
 export function SearchDialogList({ref, className, ...props}: SearchDialogListProps) {
   return (
     <BaseAutocomplete.List
       {...props}
       ref={ref}
+      data-search-dialog-list=""
       className={mergeClassName<BaseAutocomplete.List.State>(styles.list, className)}
     />
   );
@@ -290,7 +314,7 @@ const renderResultLink: BaseAutocomplete.Item.Props['render'] = ({children, ...p
 /**
  * A link with `ResultContext`, `ResultTitle`, and `ResultExcerpt` inside. The selected link
  * gets the active fill. `value` defaults to `href`. Pass your router's link as `render`
- * to replace the default `a` element. It receives `href`.
+ * to replace the default `a` element. It receives `href`. Renders `data-search-dialog-result`.
  */
 export function SearchDialogResult({
   ref,
@@ -313,6 +337,7 @@ export function SearchDialogResult({
       ref={ref}
       value={value ?? href}
       render={render}
+      data-search-dialog-result=""
       className={mergeClassName<BaseAutocomplete.Item.State>(styles.result, className)}
     />
   );
@@ -322,50 +347,91 @@ export interface SearchDialogResultContextProps extends HTMLAttributes<HTMLSpanE
   readonly ref?: Ref<HTMLSpanElement> | undefined;
 }
 
-/** Where the result sits, such as its section. */
+/** Where the result sits, such as its section. Renders `data-search-dialog-result-context`. */
 export function SearchDialogResultContext({
   ref,
   className,
   ...props
 }: SearchDialogResultContextProps) {
-  return <span {...props} ref={ref} className={classes(styles.resultContext, className)} />;
+  return (
+    <span
+      {...props}
+      ref={ref}
+      data-search-dialog-result-context=""
+      className={classes(styles.resultContext, className)}
+    />
+  );
 }
 
 export interface SearchDialogResultTitleProps extends HTMLAttributes<HTMLSpanElement> {
   readonly ref?: Ref<HTMLSpanElement> | undefined;
 }
 
+/** Renders `data-search-dialog-result-title`. */
 export function SearchDialogResultTitle({ref, className, ...props}: SearchDialogResultTitleProps) {
-  return <span {...props} ref={ref} className={classes(styles.resultTitle, className)} />;
+  return (
+    <span
+      {...props}
+      ref={ref}
+      data-search-dialog-result-title=""
+      className={classes(styles.resultTitle, className)}
+    />
+  );
 }
 
 export interface SearchDialogResultExcerptProps extends HTMLAttributes<HTMLSpanElement> {
   readonly ref?: Ref<HTMLSpanElement> | undefined;
 }
 
-/** Up to two lines of the matching text. */
+/** Up to two lines of the matching text. Renders `data-search-dialog-result-excerpt`. */
 export function SearchDialogResultExcerpt({
   ref,
   className,
   ...props
 }: SearchDialogResultExcerptProps) {
-  return <span {...props} ref={ref} className={classes(styles.resultExcerpt, className)} />;
+  return (
+    <span
+      {...props}
+      ref={ref}
+      data-search-dialog-result-excerpt=""
+      className={classes(styles.resultExcerpt, className)}
+    />
+  );
 }
 
 export interface SearchDialogFooterProps extends HTMLAttributes<HTMLDivElement> {
   readonly ref?: Ref<HTMLDivElement> | undefined;
 }
 
-/** The bottom row, for `Hint`s. Shown on devices that hover, which usually have keyboards. */
+/**
+ * The bottom row, for `Hint`s. Shown on devices that hover, which usually have keyboards. Renders
+ * `data-search-dialog-footer`.
+ */
 export function SearchDialogFooter({ref, className, ...props}: SearchDialogFooterProps) {
-  return <div {...props} ref={ref} className={classes(styles.footer, className)} />;
+  return (
+    <div
+      {...props}
+      ref={ref}
+      data-search-dialog-footer=""
+      className={classes(styles.footer, className)}
+    />
+  );
 }
 
 export interface SearchDialogHintProps extends HTMLAttributes<HTMLSpanElement> {
   readonly ref?: Ref<HTMLSpanElement> | undefined;
 }
 
-/** A key hint, such as `KeyboardKey`s followed by what they do. */
+/**
+ * A key hint, such as `KeyboardKey`s followed by what they do. Renders `data-search-dialog-hint`.
+ */
 export function SearchDialogHint({ref, className, ...props}: SearchDialogHintProps) {
-  return <span {...props} ref={ref} className={classes(styles.hint, className)} />;
+  return (
+    <span
+      {...props}
+      ref={ref}
+      data-search-dialog-hint=""
+      className={classes(styles.hint, className)}
+    />
+  );
 }

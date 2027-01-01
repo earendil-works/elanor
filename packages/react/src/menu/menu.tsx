@@ -31,11 +31,13 @@ export type MenuGroupLabelProps = BaseMenu.GroupLabel.Props;
 
 export const MenuPositioner = BaseMenu.Positioner;
 
+/** Renders `data-menu-popup`. */
 export function MenuPopup({ref, className, ...props}: MenuPopupProps) {
   return (
     <BaseMenu.Popup
       {...props}
       ref={ref}
+      data-menu-popup=""
       className={mergeClassName<BaseMenu.Popup.State>(styles.popup, className)}
     />
   );
@@ -63,11 +65,13 @@ function MenuItemContent({children, icon, endAdornment}: MenuItemContentProps): 
 export interface MenuItemProps
   extends Omit<ComponentPropsWithRef<typeof BaseMenu.Item>, 'children'>, MenuItemContentProps {}
 
+/** Renders `data-menu-item`. */
 export function MenuItem({ref, children, icon, endAdornment, className, ...props}: MenuItemProps) {
   return (
     <BaseMenu.Item
       {...props}
       ref={ref}
+      data-menu-item=""
       className={mergeClassName<BaseMenu.Item.State>(styles.item, className)}
     >
       <MenuItemContent icon={icon} endAdornment={endAdornment}>
@@ -80,6 +84,7 @@ export function MenuItem({ref, children, icon, endAdornment, className, ...props
 export interface MenuLinkItemProps
   extends Omit<ComponentPropsWithRef<typeof BaseMenu.LinkItem>, 'children'>, MenuItemContentProps {}
 
+/** Renders `data-menu-item`. */
 export function MenuLinkItem({
   ref,
   children,
@@ -92,6 +97,7 @@ export function MenuLinkItem({
     <BaseMenu.LinkItem
       {...props}
       ref={ref}
+      data-menu-item=""
       className={mergeClassName<BaseMenu.LinkItem.State>(styles.item, className)}
     >
       <MenuItemContent icon={icon} endAdornment={endAdornment}>
@@ -101,21 +107,25 @@ export function MenuLinkItem({
   );
 }
 
+/** Renders `data-menu-group`. */
 export function MenuGroup({ref, className, ...props}: MenuGroupProps) {
   return (
     <BaseMenu.Group
       {...props}
       ref={ref}
+      data-menu-group=""
       className={mergeClassName<BaseMenu.Group.State>(styles.group, className)}
     />
   );
 }
 
+/** Renders `data-menu-group-label`. */
 export function MenuGroupLabel({ref, className, ...props}: MenuGroupLabelProps) {
   return (
     <BaseMenu.GroupLabel
       {...props}
       ref={ref}
+      data-menu-group-label=""
       className={mergeClassName<BaseMenu.GroupLabel.State>(styles.groupLabel, className)}
     />
   );
@@ -126,6 +136,7 @@ export interface MenuSeparatorProps extends Omit<SeparatorProps, 'orientation'> 
   readonly orientation?: 'horizontal';
 }
 
+/** Renders `data-menu-separator`. */
 export function MenuSeparator({ref, ...props}: MenuSeparatorProps) {
-  return <Separator {...props} ref={ref} orientation="horizontal" />;
+  return <Separator {...props} ref={ref} data-menu-separator="" orientation="horizontal" />;
 }

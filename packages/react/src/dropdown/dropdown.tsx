@@ -131,22 +131,27 @@ export function DropdownRoot<Value, Multiple extends boolean | undefined = false
   );
 }
 
+/** Renders `data-dropdown-label`. */
 export function DropdownLabel({ref, className, ...props}: DropdownLabelProps) {
   return (
     <BaseSelect.Label
       {...props}
       ref={ref}
+      data-dropdown-label=""
       className={mergeClassName<BaseSelect.Label.State>(triggerStyles.label, className)}
     />
   );
 }
 
-/** A label inside the trigger, before the value. Use it instead of `Label`. */
+/**
+ * A label inside the trigger, before the value. Use it instead of `Label`. Renders
+ * `data-dropdown-prefix`.
+ */
 export function DropdownPrefix({ref, className, onPointerDown, ...props}: DropdownPrefixProps) {
   return (
     // The trigger is named by `aria-labelledby`, so its content hides the prefix to read as the
     // value alone. The colon is drawn on this wrapper, outside the name.
-    <span className={triggerStyles.prefix} aria-hidden="true">
+    <span data-dropdown-prefix="" className={triggerStyles.prefix} aria-hidden="true">
       <BaseSelect.Label
         {...props}
         // Base UI's label cancels `pointerdown`, which stops the trigger from opening.
@@ -158,7 +163,10 @@ export function DropdownPrefix({ref, className, onPointerDown, ...props}: Dropdo
   );
 }
 
-/** The button that opens the list. Renders `data-density` and `data-variant`. */
+/**
+ * The button that opens the list. Renders `data-dropdown-trigger`, `data-density`, and
+ * `data-variant`.
+ */
 export function DropdownTrigger({
   ref,
   density = 'default',
@@ -172,6 +180,7 @@ export function DropdownTrigger({
     <BaseSelect.Trigger
       {...props}
       ref={mergedRef}
+      data-dropdown-trigger=""
       data-density={density}
       data-variant={variant}
       className={mergeClassName<BaseSelect.Trigger.State>(triggerStyles.trigger, className)}
@@ -179,11 +188,13 @@ export function DropdownTrigger({
   );
 }
 
+/** Renders `data-dropdown-icon`. */
 export function DropdownIcon({ref, className, children, ...props}: DropdownIconProps) {
   return (
     <BaseSelect.Icon
       {...props}
       ref={ref}
+      data-dropdown-icon=""
       className={mergeClassName<BaseSelect.Icon.State>(triggerStyles.icon, className)}
     >
       {children ?? defaultDownArrow}
@@ -209,11 +220,13 @@ export function DropdownPositioner({
   );
 }
 
+/** Renders `data-dropdown-popup`. */
 export function DropdownPopup({ref, className, ...props}: DropdownPopupProps) {
   return (
     <BaseSelect.Popup
       {...props}
       ref={ref}
+      data-dropdown-popup=""
       className={mergeClassName<BaseSelect.Popup.State>(
         classes(styles.popup, listStyles.capped),
         className,
@@ -222,7 +235,10 @@ export function DropdownPopup({ref, className, ...props}: DropdownPopupProps) {
   );
 }
 
-/** Shows while there's more to scroll up, and scrolls the list up while hovered. Not for touch. */
+/**
+ * Shows while there's more to scroll up, and scrolls the list up while hovered. Not for touch.
+ * Renders `data-dropdown-scroll-up-arrow`.
+ */
 export function DropdownScrollUpArrow({
   ref,
   className,
@@ -233,6 +249,7 @@ export function DropdownScrollUpArrow({
     <BaseSelect.ScrollUpArrow
       {...props}
       ref={ref}
+      data-dropdown-scroll-up-arrow=""
       className={mergeClassName<BaseSelect.ScrollUpArrow.State>(styles.scrollArrow, className)}
     >
       {children}
@@ -240,7 +257,10 @@ export function DropdownScrollUpArrow({
   );
 }
 
-/** Shows while there's more to scroll down, and scrolls the list down while hovered. Not for touch. */
+/**
+ * Shows while there's more to scroll down, and scrolls the list down while hovered. Not for touch.
+ * Renders `data-dropdown-scroll-down-arrow`.
+ */
 export function DropdownScrollDownArrow({
   ref,
   className,
@@ -251,6 +271,7 @@ export function DropdownScrollDownArrow({
     <BaseSelect.ScrollDownArrow
       {...props}
       ref={ref}
+      data-dropdown-scroll-down-arrow=""
       className={mergeClassName<BaseSelect.ScrollDownArrow.State>(styles.scrollArrow, className)}
     >
       {children}
@@ -258,11 +279,13 @@ export function DropdownScrollDownArrow({
   );
 }
 
+/** Renders `data-dropdown-list`. */
 export function DropdownList({ref, className, ...props}: DropdownListProps) {
   return (
     <BaseSelect.List
       {...props}
       ref={ref}
+      data-dropdown-list=""
       className={mergeClassName<BaseSelect.List.State>(
         classes(listStyles.list, styles.list),
         className,
@@ -271,17 +294,19 @@ export function DropdownList({ref, className, ...props}: DropdownListProps) {
   );
 }
 
+/** Renders `data-dropdown-item`. */
 export function DropdownItem({ref, className, ...props}: DropdownItemProps) {
   return (
     <BaseSelect.Item
       {...props}
       ref={ref}
+      data-dropdown-item=""
       className={mergeClassName<BaseSelect.Item.State>(listStyles.item, className)}
     />
   );
 }
 
-/** A check at the end of the selected item. */
+/** A check at the end of the selected item. Renders `data-dropdown-item-indicator`. */
 export function DropdownItemIndicator({
   ref,
   className,
@@ -293,6 +318,7 @@ export function DropdownItemIndicator({
       <BaseSelect.ItemIndicator
         {...props}
         ref={ref}
+        data-dropdown-item-indicator=""
         className={mergeClassName<BaseSelect.ItemIndicator.State>(
           listStyles.itemIndicator,
           className,
@@ -304,32 +330,38 @@ export function DropdownItemIndicator({
   );
 }
 
+/** Renders `data-dropdown-group`. */
 export function DropdownGroup({ref, className, ...props}: DropdownGroupProps) {
   return (
     <BaseSelect.Group
       {...props}
       ref={ref}
+      data-dropdown-group=""
       className={mergeClassName<BaseSelect.Group.State>(listStyles.group, className)}
     />
   );
 }
 
+/** Renders `data-dropdown-group-label`. */
 export function DropdownGroupLabel({ref, className, ...props}: DropdownGroupLabelProps) {
   return (
     <BaseSelect.GroupLabel
       {...props}
       ref={ref}
+      data-dropdown-group-label=""
       className={mergeClassName<BaseSelect.GroupLabel.State>(listStyles.groupLabel, className)}
     />
   );
 }
 
+/** Renders `data-dropdown-separator`. */
 export function DropdownSeparator({ref, className, ...props}: DropdownSeparatorProps) {
   return (
     <BaseSelect.Separator
       {...props}
       ref={ref}
       orientation="horizontal"
+      data-dropdown-separator=""
       className={mergeClassName<BaseSelect.Separator.State>(listStyles.separator, className)}
     />
   );

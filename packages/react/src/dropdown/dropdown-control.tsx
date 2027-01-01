@@ -150,6 +150,7 @@ export interface DropdownControlProps extends HTMLAttributes<HTMLDivElement> {
 
 /**
  * Joins the trigger and Clear in one fill. `data-has-value` is set while a value is selected.
+ * Renders `data-dropdown-control`.
  */
 export function DropdownControl({ref, className, ...props}: DropdownControlProps) {
   const {selectedCount} = useClearContext('Control');
@@ -158,6 +159,7 @@ export function DropdownControl({ref, className, ...props}: DropdownControlProps
       {...props}
       ref={ref}
       data-has-value={selectedCount > 0 ? '' : undefined}
+      data-dropdown-control=""
       className={classes(styles.control, className)}
     />
   );
@@ -174,7 +176,10 @@ export interface DropdownValueCountProps extends Omit<HTMLAttributes<HTMLSpanEle
   readonly label?: ((count: number) => string) | undefined;
 }
 
-/** A muted count of the selected values after the first, such as "+2". */
+/**
+ * A muted count of the selected values after the first, such as "+2". Renders
+ * `data-dropdown-value-count`.
+ */
 export function DropdownValueCount({
   ref,
   count: countProp,
@@ -187,7 +192,12 @@ export function DropdownValueCount({
   if (count < 1) return null;
 
   return (
-    <span {...props} ref={ref} className={classes(styles.valueCount, className)}>
+    <span
+      {...props}
+      ref={ref}
+      data-dropdown-value-count=""
+      className={classes(styles.valueCount, className)}
+    >
       <span className={styles.valueCountNumber} aria-hidden="true">
         +{count}
       </span>
@@ -203,7 +213,7 @@ export interface DropdownClearProps extends Omit<BaseButton.Props, 'aria-label'>
 
 /**
  * Restores `clearValue` and focuses the trigger. Renders only when the selection differs
- * from `clearValue`. Put it after `Trigger` inside `Control`.
+ * from `clearValue`. Put it after `Trigger` inside `Control`. Renders `data-dropdown-clear`.
  */
 export function DropdownClear({
   ref,
@@ -228,6 +238,7 @@ export function DropdownClear({
         onClick?.(event);
         context.clear(event);
       }}
+      data-dropdown-clear=""
       className={mergeClassName<BaseButton.State>(styles.clear, className)}
     >
       {children ?? <CloseIcon />}

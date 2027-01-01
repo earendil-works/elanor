@@ -23,6 +23,7 @@ export interface SearchProps extends Omit<BaseInput.Props, 'type'> {
   readonly density?: SearchDensity;
 }
 
+/** Renders `data-search` on the element around the input and its icon. */
 export function Search({
   ref,
   icon,
@@ -40,7 +41,7 @@ export function Search({
   }
 
   return (
-    <span data-density={density} className={classes(styles.root, rootClassName)}>
+    <span data-search="" data-density={density} className={classes(styles.root, rootClassName)}>
       <span className={styles.icon} aria-hidden="true">
         {icon ?? <SearchIcon />}
       </span>

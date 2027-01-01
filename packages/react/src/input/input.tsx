@@ -19,6 +19,7 @@ export interface InputProps extends Omit<BaseInput.Props, 'type'> {
   readonly type?: InputType;
 }
 
+/** Renders `data-input`. */
 export function Input({ref, className, type = 'text', ...props}: InputProps) {
   if (!inputTypes.includes(type)) {
     throw new TypeError(
@@ -31,6 +32,7 @@ export function Input({ref, className, type = 'text', ...props}: InputProps) {
       {...props}
       ref={ref}
       type={type}
+      data-input=""
       className={mergeClassName<BaseInput.State>(styles.control, className)}
     />
   );

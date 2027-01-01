@@ -15,21 +15,25 @@ export type {
 export type SwitchRootProps = ComponentPropsWithRef<typeof BaseSwitch.Root>;
 export type SwitchThumbProps = BaseSwitch.Thumb.Props;
 
+/** Renders `data-switch`. */
 export function SwitchRoot({ref, className, ...props}: SwitchRootProps) {
   return (
     <BaseSwitch.Root
       {...props}
       ref={ref}
+      data-switch=""
       className={mergeClassName<BaseSwitch.Root.State>(styles.root, className)}
     />
   );
 }
 
+/** Renders `data-switch-thumb`. */
 export function SwitchThumb({ref, className, ...props}: SwitchThumbProps) {
   return (
     <BaseSwitch.Thumb
       {...props}
       ref={ref}
+      data-switch-thumb=""
       className={mergeClassName<BaseSwitch.Thumb.State>(styles.thumb, className)}
     />
   );

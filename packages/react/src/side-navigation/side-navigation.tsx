@@ -35,6 +35,7 @@ export interface SideNavigationRootProps extends HTMLAttributes<HTMLElement> {
 
 const CompactContext = /* @__PURE__ */ createContext(false);
 
+/** Renders `data-side-navigation`. */
 export function SideNavigationRoot({
   ref,
   variant = 'default',
@@ -47,6 +48,7 @@ export function SideNavigationRoot({
         {...props}
         ref={ref}
         data-variant={variant}
+        data-side-navigation=""
         className={classes(styles.root, className)}
       />
     </CompactContext.Provider>
@@ -57,14 +59,23 @@ export interface SideNavigationGroupProps extends HTMLAttributes<HTMLDivElement>
   readonly ref?: Ref<HTMLDivElement> | undefined;
 }
 
+/** Renders `data-side-navigation-group`. */
 export function SideNavigationGroup({ref, className, ...props}: SideNavigationGroupProps) {
-  return <div {...props} ref={ref} className={classes(styles.group, className)} />;
+  return (
+    <div
+      {...props}
+      ref={ref}
+      data-side-navigation-group=""
+      className={classes(styles.group, className)}
+    />
+  );
 }
 
 export interface SideNavigationGroupLabelProps extends HTMLAttributes<HTMLDivElement> {
   readonly ref?: Ref<HTMLDivElement> | undefined;
 }
 
+/** Renders `data-side-navigation-group-label`. */
 export function SideNavigationGroupLabel({
   ref,
   className,
@@ -76,6 +87,7 @@ export function SideNavigationGroupLabel({
       {...props}
       ref={ref}
       data-compact={compact ? '' : undefined}
+      data-side-navigation-group-label=""
       className={classes(styles.groupLabel, className)}
     />
   );
@@ -85,8 +97,16 @@ export interface SideNavigationListProps extends HTMLAttributes<HTMLUListElement
   readonly ref?: Ref<HTMLUListElement> | undefined;
 }
 
+/** Renders `data-side-navigation-list`. */
 export function SideNavigationList({ref, className, ...props}: SideNavigationListProps) {
-  return <ul {...props} ref={ref} className={classes(styles.list, className)} />;
+  return (
+    <ul
+      {...props}
+      ref={ref}
+      data-side-navigation-list=""
+      className={classes(styles.list, className)}
+    />
+  );
 }
 
 export interface SideNavigationItemProps extends HTMLAttributes<HTMLLIElement> {
@@ -114,7 +134,7 @@ export interface SideNavigationLinkProps extends AnchorHTMLAttributes<HTMLAnchor
 
 /**
  * Limits the label to two lines by default. If the content handles its own truncation,
- * set `--side-navigation-label-clamp: none` on the link.
+ * set `--side-navigation-label-clamp: none` on the link. Renders `data-side-navigation-link`.
  */
 export function SideNavigationLink({
   ref,
@@ -150,6 +170,7 @@ export function SideNavigationLink({
         aria-current={active ? 'page' : props['aria-current']}
         data-active={current ? '' : undefined}
         data-compact={compact ? '' : undefined}
+        data-side-navigation-link=""
         className={classes(styles.link, className)}
       >
         {iconStart ? (
@@ -200,7 +221,10 @@ export function SideNavigationCollapsible({
 
 export type SideNavigationCollapsibleTriggerProps = BaseCollapsible.Trigger.Props;
 
-/** The section's title, a button styled like a link with a chevron at the end. */
+/**
+ * The section's title, a button styled like a link with a chevron at the end. Renders
+ * `data-side-navigation-collapsible-trigger`.
+ */
 export function SideNavigationCollapsibleTrigger({
   ref,
   children,
@@ -211,6 +235,7 @@ export function SideNavigationCollapsibleTrigger({
     <BaseCollapsible.Trigger
       {...props}
       ref={ref}
+      data-side-navigation-collapsible-trigger=""
       className={mergeClassName<BaseCollapsible.Trigger.State>(
         classes(styles.link, styles.trigger),
         className,
@@ -228,7 +253,8 @@ export type SideNavigationCollapsiblePanelProps = BaseCollapsible.Panel.Props;
 
 /**
  * The section's links. It grows and shrinks to its measured height. Closed panels stay in the
- * document by default (`keepMounted`), so their links are part of the page's HTML.
+ * document by default (`keepMounted`), so their links are part of the page's HTML. Renders
+ * `data-side-navigation-collapsible-panel`.
  */
 export function SideNavigationCollapsiblePanel({
   ref,
@@ -241,6 +267,7 @@ export function SideNavigationCollapsiblePanel({
       {...props}
       ref={ref}
       keepMounted={keepMounted}
+      data-side-navigation-collapsible-panel=""
       className={mergeClassName<BaseCollapsible.Panel.State>(styles.panel, className)}
     />
   );

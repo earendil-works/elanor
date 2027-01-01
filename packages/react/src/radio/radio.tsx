@@ -15,6 +15,7 @@ export type {
 
 export type RadioIndicatorProps = BaseRadio.Indicator.Props;
 
+/** Renders `data-radio`. */
 export function RadioRoot<Value>({
   ref,
   className,
@@ -24,16 +25,19 @@ export function RadioRoot<Value>({
     <BaseRadio.Root<Value>
       {...props}
       ref={ref}
+      data-radio=""
       className={mergeClassName<BaseRadio.Root.State>(styles.radio, className)}
     />
   );
 }
 
+/** Renders `data-radio-indicator`. */
 export function RadioIndicator({ref, className, ...props}: RadioIndicatorProps) {
   return (
     <BaseRadio.Indicator
       {...props}
       ref={ref}
+      data-radio-indicator=""
       className={mergeClassName<BaseRadio.Indicator.State>(styles.indicator, className)}
     />
   );

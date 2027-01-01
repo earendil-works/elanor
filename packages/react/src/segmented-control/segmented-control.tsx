@@ -24,6 +24,7 @@ export type SegmentedControlItemState = Toggle.State;
 export type SegmentedControlItemChangeEventDetails = Toggle.ChangeEventDetails;
 export type SegmentedControlItemChangeEventReason = Toggle.ChangeEventReason;
 
+/** Renders `data-segmented-control`. */
 export function SegmentedControl<Value extends string = string>({
   ref,
   density = 'default',
@@ -36,12 +37,14 @@ export function SegmentedControl<Value extends string = string>({
       orientation="horizontal"
       multiple={false}
       ref={ref}
+      data-segmented-control=""
       data-density={density}
       className={mergeClassName<BaseToggleGroup.State>(styles.root, className)}
     />
   );
 }
 
+/** Renders `data-segmented-control-item`. */
 export function SegmentedControlItem({
   ref,
   className,
@@ -53,6 +56,7 @@ export function SegmentedControlItem({
       {...props}
       ref={ref}
       type={type}
+      data-segmented-control-item=""
       className={mergeClassName<Toggle.State>(styles.item, className)}
     />
   );

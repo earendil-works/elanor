@@ -23,16 +23,19 @@ export type {
 export type CheckboxRootProps = ComponentPropsWithRef<typeof BaseCheckbox.Root>;
 export type CheckboxIndicatorProps = BaseCheckbox.Indicator.Props;
 
+/** Renders `data-checkbox`. */
 export function CheckboxRoot({ref, className, ...props}: CheckboxRootProps) {
   return (
     <BaseCheckbox.Root
       {...props}
       ref={ref}
+      data-checkbox=""
       className={mergeClassName<BaseCheckbox.Root.State>(styles.root, className)}
     />
   );
 }
 
+/** Renders `data-checkbox-indicator`. */
 export function CheckboxIndicator({
   ref,
   className,
@@ -45,6 +48,7 @@ export function CheckboxIndicator({
       {...props}
       keepMounted={keepMounted}
       ref={ref}
+      data-checkbox-indicator=""
       className={mergeClassName<BaseCheckbox.Indicator.State>(styles.indicator, className)}
     >
       {children ?? <CheckIcon className={styles.check} aria-hidden="true" />}

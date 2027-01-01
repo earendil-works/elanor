@@ -77,7 +77,10 @@ export interface ModalStaticPopupProps extends DialogHTMLAttributes<HTMLDialogEl
   readonly ref?: Ref<HTMLDialogElement> | undefined;
 }
 
-/** Native `dialog` with its own backdrop. Renders `data-backdrop-variant`. Name it with `StaticTitle`. */
+/**
+ * Native `dialog` with its own backdrop. Renders `data-modal-popup` and `data-backdrop-variant`.
+ * Name it with `StaticTitle`.
+ */
 export function ModalStaticPopup({
   'data-elanor': pageBehaviors,
   backdropVariant = 'default',
@@ -93,6 +96,7 @@ export function ModalStaticPopup({
       {...props}
       ref={ref}
       id={dialogId}
+      data-modal-popup=""
       data-elanor={pageBehaviors ? `modal ${pageBehaviors}` : 'modal'}
       data-backdrop-variant={backdropVariant}
       data-closed=""
@@ -105,10 +109,17 @@ export interface ModalStaticTitleProps extends HTMLAttributes<HTMLHeadingElement
   readonly ref?: Ref<HTMLHeadingElement> | undefined;
 }
 
+/** Renders `data-modal-title`. */
 export function ModalStaticTitle({ref, className, children, ...props}: ModalStaticTitleProps) {
   const {titleId} = useStaticModal('StaticTitle');
   return (
-    <h2 {...props} ref={ref} id={titleId} className={classes(styles.title, className)}>
+    <h2
+      {...props}
+      ref={ref}
+      id={titleId}
+      data-modal-title=""
+      className={classes(styles.title, className)}
+    >
       {children}
     </h2>
   );
@@ -118,10 +129,17 @@ export interface ModalStaticDescriptionProps extends HTMLAttributes<HTMLParagrap
   readonly ref?: Ref<HTMLParagraphElement> | undefined;
 }
 
+/** Renders `data-modal-description`. */
 export function ModalStaticDescription({ref, className, ...props}: ModalStaticDescriptionProps) {
   const {descriptionId} = useStaticModal('StaticDescription');
   return (
-    <p {...props} ref={ref} id={descriptionId} className={classes(styles.description, className)} />
+    <p
+      {...props}
+      ref={ref}
+      id={descriptionId}
+      data-modal-description=""
+      className={classes(styles.description, className)}
+    />
   );
 }
 

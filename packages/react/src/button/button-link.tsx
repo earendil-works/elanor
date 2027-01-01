@@ -18,7 +18,7 @@ export interface ButtonLinkProps
 /**
  * A link that looks like a Button, for navigation such as a call to action. Renders a plain `a`
  * without a button role, and passes its props and ref through, so a router can wrap it. Renders
- * `data-touch-press` while a finger is on it.
+ * `data-button`, and `data-touch-press` while a finger is on it.
  */
 export function ButtonLink({
   ref,
@@ -36,6 +36,7 @@ export function ButtonLink({
     <a
       {...mergeProps<'a'>({onPointerDown: touchPress.onPointerDown}, props)}
       ref={ref}
+      data-button=""
       data-density={density}
       data-icon-start={iconStart ? '' : undefined}
       data-icon-end={iconEnd ? '' : undefined}
