@@ -107,13 +107,14 @@ async function install() {
   if (sha256(archive) !== pin.archive) {
     fail(`${asset(version, platform)} has hash ${sha256(archive)}, expected ${pin.archive}`);
   }
-  const staging = mkdtempSync(join(tmpdir(), 'vale-'));
+  // In a CI container /tmp and the workspace are separate mounts. Rename on the same filesystem.
+  mkdirSync(directory, {recursive: true});
+  const staging = mkdtempSync(join(directory, 'vale-'));
   try {
     const extracted = extract(archive, staging);
     if (sha256(readFileSync(extracted)) !== pin.binary) {
       fail(`the binary in ${asset(version, platform)} doesn't match its pinned hash`);
     }
-    mkdirSync(directory, {recursive: true});
     renameSync(extracted, binary);
   } finally {
     rmSync(staging, {recursive: true, force: true});
