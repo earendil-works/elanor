@@ -66,6 +66,7 @@ export interface SearchDialogStaticTriggerProps extends Omit<
   readonly shortcut?: ReactNode;
 }
 
+/** Renders `data-search-dialog-trigger`. */
 export function SearchDialogStaticTrigger({
   ref,
   shortcut,
@@ -80,6 +81,7 @@ export function SearchDialogStaticTrigger({
       aria-haspopup="dialog"
       {...props}
       ref={ref}
+      data-search-dialog-trigger=""
       className={classes(styles.trigger, className)}
       {...{commandfor: dialogId, command: 'show-modal'}}
     >
@@ -106,7 +108,7 @@ export interface SearchDialogStaticPopupProps extends DialogHTMLAttributes<HTMLD
   readonly 'aria-label': string;
 }
 
-/** Renders `data-backdrop-variant`. */
+/** Renders `data-search-dialog-popup` and `data-backdrop-variant`. */
 export function SearchDialogStaticPopup({
   'data-elanor': pageBehaviors,
   backdropVariant = 'default',
@@ -123,6 +125,7 @@ export function SearchDialogStaticPopup({
       data-elanor={pageBehaviors ? `modal search-dialog ${pageBehaviors}` : 'modal search-dialog'}
       data-backdrop-variant={backdropVariant}
       data-closed=""
+      data-search-dialog-popup=""
       className={classes(styles.popup, className)}
     />
   );
@@ -135,6 +138,7 @@ export interface SearchDialogStaticInputProps extends Omit<
   readonly ref?: Ref<HTMLInputElement> | undefined;
 }
 
+/** Renders `data-search-dialog-input`. */
 export function SearchDialogStaticInput({ref, className, ...props}: SearchDialogStaticInputProps) {
   const {listId} = useStaticSearchDialog('StaticInput');
   return (
@@ -155,6 +159,7 @@ export function SearchDialogStaticInput({ref, className, ...props}: SearchDialog
         aria-autocomplete="list"
         aria-expanded={false}
         aria-controls={listId}
+        data-search-dialog-input=""
         className={classes(styles.input, className)}
       />
     </span>
@@ -179,14 +184,21 @@ export interface SearchDialogStaticResultsProps extends HTMLAttributes<HTMLDivEl
   readonly ref?: Ref<HTMLDivElement> | undefined;
 }
 
-/** The area below the form, for `StaticMessage`s, the `StaticList`, and a `StaticStatus`. */
+/**
+ * The area below the form, for `StaticMessage`s, the `StaticList`, and a `StaticStatus`. Renders
+ * `data-search-dialog-results`.
+ */
 export function SearchDialogStaticResults({
   className,
   children,
   ...props
 }: SearchDialogStaticResultsProps) {
   return (
-    <ScrollArea.StaticRoot {...props} className={classes(styles.results, className)}>
+    <ScrollArea.StaticRoot
+      {...props}
+      data-search-dialog-results=""
+      className={classes(styles.results, className)}
+    >
       <ScrollArea.StaticViewport className={styles.resultsViewport}>
         <ScrollArea.StaticContent className={styles.resultsContent}>
           {children}
@@ -231,6 +243,7 @@ export interface SearchDialogStaticMessageProps extends HTMLAttributes<HTMLDivEl
   readonly state: SearchDialogStaticMessageState;
 }
 
+/** Renders `data-search-dialog-message`. */
 export function SearchDialogStaticMessage({
   ref,
   state,
@@ -243,6 +256,7 @@ export function SearchDialogStaticMessage({
       ref={ref}
       hidden={state !== 'idle'}
       data-elanor-search-state={state}
+      data-search-dialog-message=""
       className={classes(styles.message, className)}
     />
   );
@@ -263,7 +277,10 @@ export interface SearchDialogStaticListProps extends HTMLAttributes<HTMLDivEleme
   readonly 'aria-label': string;
 }
 
-/** `createSearchDialog` adds up to ten results with context, title, and excerpt. */
+/**
+ * `createSearchDialog` adds up to ten results with context, title, and excerpt. Renders
+ * `data-search-dialog-list`, and the markers of `Result` and its parts on each result.
+ */
 export function SearchDialogStaticList({ref, className, ...props}: SearchDialogStaticListProps) {
   const {listId} = useStaticSearchDialog('StaticList');
   return (
@@ -273,14 +290,33 @@ export function SearchDialogStaticList({ref, className, ...props}: SearchDialogS
         ref={ref}
         id={listId}
         role="listbox"
+        data-search-dialog-list=""
         className={classes(styles.list, className)}
       />
       <template data-elanor-search-template="">
         {/* oxlint-disable-next-line jsx-a11y/anchor-is-valid, jsx-a11y/control-has-associated-label -- The behavior sets each result's href and text. */}
-        <a role="option" aria-selected={false} tabIndex={-1} className={styles.result}>
-          <span className={styles.resultContext} data-elanor-search-field="context" />
-          <span className={styles.resultTitle} data-elanor-search-field="title" />
-          <span className={styles.resultExcerpt} data-elanor-search-field="excerpt" />
+        <a
+          role="option"
+          aria-selected={false}
+          tabIndex={-1}
+          data-search-dialog-result=""
+          className={styles.result}
+        >
+          <span
+            data-search-dialog-result-context=""
+            className={styles.resultContext}
+            data-elanor-search-field="context"
+          />
+          <span
+            data-search-dialog-result-title=""
+            className={styles.resultTitle}
+            data-elanor-search-field="title"
+          />
+          <span
+            data-search-dialog-result-excerpt=""
+            className={styles.resultExcerpt}
+            data-elanor-search-field="excerpt"
+          />
         </a>
       </template>
     </>

@@ -8,11 +8,13 @@ export type {SeparatorState} from '@base-ui/react/separator';
 
 export interface SeparatorProps extends BaseSeparator.Props {}
 
+/** Renders `data-separator`. */
 export function Separator({ref, className, ...props}: SeparatorProps) {
   return (
     <BaseSeparator
       {...props}
       ref={ref}
+      data-separator=""
       className={mergeClassName<BaseSeparator.State>(styles.root, className)}
     />
   );

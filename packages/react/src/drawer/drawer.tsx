@@ -31,7 +31,7 @@ export interface DrawerBackdropProps extends BaseDrawer.Backdrop.Props {
 }
 export type DrawerBackdropState = BaseDrawer.Backdrop.State;
 
-/** Renders `data-variant`. */
+/** Renders `data-drawer-backdrop` and `data-variant`. */
 export function DrawerBackdrop({
   ref,
   variant = 'default',
@@ -43,6 +43,7 @@ export function DrawerBackdrop({
       {...props}
       ref={ref}
       data-variant={variant}
+      data-drawer-backdrop=""
       className={mergeClassName<BaseDrawer.Backdrop.State>(styles.backdrop, className)}
     />
   );
@@ -51,11 +52,13 @@ export function DrawerBackdrop({
 export type DrawerViewportProps = BaseDrawer.Viewport.Props;
 export type DrawerViewportState = BaseDrawer.Viewport.State;
 
+/** Renders `data-drawer-viewport`. */
 export function DrawerViewport({ref, className, ...props}: DrawerViewportProps) {
   return (
     <BaseDrawer.Viewport
       {...props}
       ref={ref}
+      data-drawer-viewport=""
       className={mergeClassName<BaseDrawer.Viewport.State>(styles.viewport, className)}
     />
   );
@@ -64,11 +67,13 @@ export function DrawerViewport({ref, className, ...props}: DrawerViewportProps) 
 export type DrawerPopupProps = BaseDrawer.Popup.Props;
 export type DrawerPopupState = BaseDrawer.Popup.State;
 
+/** Renders `data-drawer-popup`. */
 export function DrawerPopup({ref, className, ...props}: DrawerPopupProps) {
   return (
     <BaseDrawer.Popup
       {...props}
       ref={ref}
+      data-drawer-popup=""
       className={mergeClassName<BaseDrawer.Popup.State>(styles.popup, className)}
     />
   );
@@ -76,11 +81,13 @@ export function DrawerPopup({ref, className, ...props}: DrawerPopupProps) {
 
 export type DrawerTitleProps = BaseDrawer.Title.Props;
 
+/** Renders `data-drawer-title`. */
 export function DrawerTitle({ref, className, ...props}: DrawerTitleProps) {
   return (
     <BaseDrawer.Title
       {...props}
       ref={ref}
+      data-drawer-title=""
       className={mergeClassName<BaseDrawer.Title.State>(styles.title, className)}
     />
   );
@@ -88,11 +95,13 @@ export function DrawerTitle({ref, className, ...props}: DrawerTitleProps) {
 
 export type DrawerDescriptionProps = BaseDrawer.Description.Props;
 
+/** Renders `data-drawer-description`. */
 export function DrawerDescription({ref, className, ...props}: DrawerDescriptionProps) {
   return (
     <BaseDrawer.Description
       {...props}
       ref={ref}
+      data-drawer-description=""
       className={mergeClassName<BaseDrawer.Description.State>(styles.description, className)}
     />
   );

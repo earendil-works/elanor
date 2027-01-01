@@ -59,6 +59,7 @@ export function SideNavigationStaticCollapsible({
 
 export type SideNavigationStaticCollapsibleTriggerProps = CollapsibleStaticTriggerProps;
 
+/** Renders `data-side-navigation-collapsible-trigger`. */
 export function SideNavigationStaticCollapsibleTrigger({
   className,
   children,
@@ -67,6 +68,7 @@ export function SideNavigationStaticCollapsibleTrigger({
   return (
     <Collapsible.StaticTrigger
       {...props}
+      data-side-navigation-collapsible-trigger=""
       className={classes(styles.link, styles.trigger, className)}
     >
       <span className={styles.label}>{children}</span>
@@ -79,9 +81,16 @@ export function SideNavigationStaticCollapsibleTrigger({
 
 export type SideNavigationStaticCollapsiblePanelProps = CollapsibleStaticPanelProps;
 
+/** Renders `data-side-navigation-collapsible-panel`. */
 export function SideNavigationStaticCollapsiblePanel({
   className,
   ...props
 }: SideNavigationStaticCollapsiblePanelProps) {
-  return <Collapsible.StaticPanel {...props} className={classes(styles.panel, className)} />;
+  return (
+    <Collapsible.StaticPanel
+      {...props}
+      data-side-navigation-collapsible-panel=""
+      className={classes(styles.panel, className)}
+    />
+  );
 }

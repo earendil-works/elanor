@@ -21,7 +21,8 @@ export interface CardProps extends Omit<useRender.ComponentProps<'div'>, 'childr
 
 /**
  * A padded block for related content. Renders a `div` by default; render an `<a>` to make the whole
- * card a link, which gets hover and focus styles.
+ * card a link, which gets hover and focus styles. Renders `data-card`, with
+ * `data-card-label`, `data-card-value`, and `data-card-description` on its text.
  */
 export function Card({
   ref,
@@ -37,18 +38,31 @@ export function Card({
     defaultTagName: 'div',
     render,
     ref,
-    props: mergeProps<'div'>({className: classes(styles.root, padded && styles.padded)}, props, {
-      children: children ?? (
-        <>
-          <div className={styles.content}>
-            {label === undefined ? null : <div className={styles.label}>{label}</div>}
-            {value === undefined ? null : <div className={styles.value}>{value}</div>}
-          </div>
-          {description === undefined ? null : (
-            <div className={styles.description}>{description}</div>
-          )}
-        </>
-      ),
-    }),
+    props: {
+      ...mergeProps<'div'>({className: classes(styles.root, padded && styles.padded)}, props, {
+        children: children ?? (
+          <>
+            <div className={styles.content}>
+              {label === undefined ? null : (
+                <div data-card-label="" className={styles.label}>
+                  {label}
+                </div>
+              )}
+              {value === undefined ? null : (
+                <div data-card-value="" className={styles.value}>
+                  {value}
+                </div>
+              )}
+            </div>
+            {description === undefined ? null : (
+              <div data-card-description="" className={styles.description}>
+                {description}
+              </div>
+            )}
+          </>
+        ),
+      }),
+      'data-card': '',
+    },
   });
 }

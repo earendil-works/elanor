@@ -114,6 +114,7 @@ export interface PopoverStaticPopupProps extends HTMLAttributes<HTMLDivElement> 
   readonly ref?: Ref<HTMLDivElement> | undefined;
 }
 
+/** Renders `data-popover-popup`. */
 export function PopoverStaticPopup({ref, className, ...props}: PopoverStaticPopupProps) {
   const {titleId, descriptionId} = useStaticPopover('StaticPopup');
   return (
@@ -124,6 +125,7 @@ export function PopoverStaticPopup({ref, className, ...props}: PopoverStaticPopu
       aria-describedby={descriptionId}
       {...props}
       ref={ref}
+      data-popover-popup=""
       data-closed=""
       className={classes(styles.popup, className)}
     />
@@ -134,10 +136,17 @@ export interface PopoverStaticTitleProps extends HTMLAttributes<HTMLHeadingEleme
   readonly ref?: Ref<HTMLHeadingElement> | undefined;
 }
 
+/** Renders `data-popover-title`. */
 export function PopoverStaticTitle({ref, className, children, ...props}: PopoverStaticTitleProps) {
   const {titleId} = useStaticPopover('StaticTitle');
   return (
-    <h2 {...props} ref={ref} id={titleId} className={classes(styles.title, className)}>
+    <h2
+      {...props}
+      ref={ref}
+      id={titleId}
+      data-popover-title=""
+      className={classes(styles.title, className)}
+    >
       {children}
     </h2>
   );
@@ -147,6 +156,7 @@ export interface PopoverStaticDescriptionProps extends HTMLAttributes<HTMLParagr
   readonly ref?: Ref<HTMLParagraphElement> | undefined;
 }
 
+/** Renders `data-popover-description`. */
 export function PopoverStaticDescription({
   ref,
   className,
@@ -154,7 +164,13 @@ export function PopoverStaticDescription({
 }: PopoverStaticDescriptionProps) {
   const {descriptionId} = useStaticPopover('StaticDescription');
   return (
-    <p {...props} ref={ref} id={descriptionId} className={classes(styles.description, className)} />
+    <p
+      {...props}
+      ref={ref}
+      id={descriptionId}
+      data-popover-description=""
+      className={classes(styles.description, className)}
+    />
   );
 }
 

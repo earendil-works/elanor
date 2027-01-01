@@ -104,8 +104,8 @@ export interface NoticeRootProps extends BaseCollapsible.Root.Props {
 /**
  * A conversation event with optional actions. Renders a `div` without a role. Keep live notices
  * outside live regions to avoid duplicate announcements. `open` controls `Notice.Detail`,
- * not dismissal. Renders `data-semantic`, `data-active`, `data-live`, `data-closing`, and
- * `data-open` or `data-closed` for the detail.
+ * not dismissal. Renders `data-notice`, `data-semantic`, `data-active`, `data-live`,
+ * `data-closing`, and `data-open` or `data-closed` for the detail.
  */
 export function NoticeRoot({
   ref,
@@ -192,6 +192,7 @@ export function NoticeRoot({
         data-active={active ? '' : undefined}
         data-live={live && !hydrating ? '' : undefined}
         data-closing={closing ? '' : undefined}
+        data-notice=""
         className={mergeClassName<BaseCollapsible.Root.State>(styles.root, className)}
       >
         {children}
@@ -212,17 +213,21 @@ export interface NoticeIconProps extends useRender.ComponentProps<'span'> {}
 
 /**
  * Shows the icon for `semantic` and cross-fades when it changes. Pass a child to override it.
- * Renders a `span` hidden from screen readers. Describe the event in the title.
+ * Renders a `span` hidden from screen readers. Describe the event in the title. Renders
+ * `data-notice-icon`.
  */
 export function NoticeIcon({ref, render, children, ...props}: NoticeIconProps) {
   return useRender({
     defaultTagName: 'span',
     render,
     ref,
-    props: mergeProps<'span'>(
-      {className: styles.icon, 'aria-hidden': true, children: children ?? signs},
-      props,
-    ),
+    props: {
+      ...mergeProps<'span'>(
+        {className: styles.icon, 'aria-hidden': true, children: children ?? signs},
+        props,
+      ),
+      'data-notice-icon': '',
+    },
   });
 }
 
@@ -230,14 +235,14 @@ export interface NoticeTitleProps extends useRender.ComponentProps<'div'> {}
 
 /**
  * A short explanation of what happened. Wraps without truncating. Renders a `div`.
- * Use `Notice.Trigger` instead if you include `Notice.Detail`.
+ * Use `Notice.Trigger` instead if you include `Notice.Detail`. Renders `data-notice-title`.
  */
 export function NoticeTitle({ref, render, ...props}: NoticeTitleProps) {
   return useRender({
     defaultTagName: 'div',
     render,
     ref,
-    props: mergeProps<'div'>({className: styles.title}, props),
+    props: {...mergeProps<'div'>({className: styles.title}, props), 'data-notice-title': ''},
   });
 }
 
@@ -246,12 +251,14 @@ export interface NoticeTriggerProps extends BaseCollapsible.Trigger.Props {}
 /**
  * Replaces `Notice.Title` with a button that toggles `Notice.Detail`. The arrow follows the last
  * word and rotates on open. A `div` wraps the button. Props, `ref`, and `render` go to the button.
+ * Renders `data-notice-trigger`.
  */
 export function NoticeTrigger({className, children, ...props}: NoticeTriggerProps) {
   return (
     <div className={styles.title}>
       <BaseCollapsible.Trigger
         {...props}
+        data-notice-trigger=""
         className={mergeClassName<BaseCollapsible.Trigger.State>(styles.trigger, className)}
       >
         {children}
@@ -268,14 +275,15 @@ export interface NoticeActionsProps extends useRender.ComponentProps<'div'> {}
 
 /**
  * Groups one or two `Notice.Action` buttons. They move below the title if it would have less
- * than `semantic.dimension.size.minWidth.notice.title` available. Renders a `div`.
+ * than `semantic.dimension.size.minWidth.notice.title` available. Renders a `div` with
+ * `data-notice-actions`.
  */
 export function NoticeActions({ref, render, ...props}: NoticeActionsProps) {
   return useRender({
     defaultTagName: 'div',
     render,
     ref,
-    props: mergeProps<'div'>({className: styles.actions}, props),
+    props: {...mergeProps<'div'>({className: styles.actions}, props), 'data-notice-actions': ''},
   });
 }
 
@@ -283,7 +291,7 @@ export interface NoticeActionProps extends BaseButton.Props {}
 
 /**
  * Text button for an action such as retrying. Handle it in `onClick`. Renders a `button` with
- * `type="button"` and `data-touch-press` during a touch press.
+ * `type="button"` and `data-touch-press` during a touch press. Renders `data-notice-action`.
  */
 export function NoticeAction({ref, type = 'button', className, ...props}: NoticeActionProps) {
   const touchPress = useTouchPress({fill: 'root'});
@@ -293,6 +301,7 @@ export function NoticeAction({ref, type = 'button', className, ...props}: Notice
       ref={ref}
       type={type}
       data-touch-press={touchPress.touchPressed ? '' : undefined}
+      data-notice-action=""
       className={mergeClassName<BaseButton.State>(styles.action, className)}
     />
   );
@@ -306,7 +315,7 @@ export interface NoticeCountProps extends useRender.ComponentProps<'span'> {
 /**
  * Countdown text in tabular numbers instead of `Notice.Actions`. Update the text yourself.
  * A live notice announces the count when it appears and when `active` changes, not on every
- * tick. Renders a `span`.
+ * tick. Renders a `span` with `data-notice-count`.
  */
 export function NoticeCount({ref = null, render, ...props}: NoticeCountProps) {
   const {state, meta} = useNoticeContext('Notice.Count');
@@ -324,7 +333,7 @@ export function NoticeCount({ref = null, render, ...props}: NoticeCountProps) {
     defaultTagName: 'span',
     render,
     ref: [ref, count],
-    props: mergeProps<'span'>({className: styles.count}, props),
+    props: {...mergeProps<'span'>({className: styles.count}, props), 'data-notice-count': ''},
   });
 }
 
@@ -338,7 +347,7 @@ export interface NoticeProgressProps extends useRender.ComponentProps<'span'> {
 /**
  * Shades the elapsed fraction of the wait between `start` and `end`. Fades out when `active`.
  * Hidden if `end` is at or before `start`, with reduced motion, or in forced colors. Renders
- * a `span` hidden from screen readers.
+ * a `span` hidden from screen readers. Renders `data-notice-progress`.
  */
 export function NoticeProgress({ref = null, render, start, end, ...props}: NoticeProgressProps) {
   const shade = useRef<HTMLSpanElement>(null);
@@ -358,7 +367,10 @@ export function NoticeProgress({ref = null, render, start, end, ...props}: Notic
     defaultTagName: 'span',
     render,
     ref: [ref, shade],
-    props: mergeProps<'span'>({className: styles.progress, 'aria-hidden': true}, props),
+    props: {
+      ...mergeProps<'span'>({className: styles.progress, 'aria-hidden': true}, props),
+      'data-notice-progress': '',
+    },
   });
   return end > start ? element : null;
 }
@@ -368,7 +380,7 @@ export interface NoticeCloseProps extends BaseButton.Props {}
 /**
  * Hides the notice, then calls `Root`'s `onClose`. Remove the notice and restore focus there.
  * Renders a `button` with `type="button"` and `data-touch-press` during a touch press.
- * Set `aria-label` to replace the default name, "Close".
+ * Set `aria-label` to replace the default name, "Close". Renders `data-notice-close`.
  */
 export function NoticeClose({
   ref,
@@ -391,6 +403,7 @@ export function NoticeClose({
       type={type}
       aria-label={ariaLabel}
       data-touch-press={touchPress.touchPressed ? '' : undefined}
+      data-notice-close=""
       className={mergeClassName<BaseButton.State>(styles.close, className)}
     >
       {children ?? <CloseIcon />}
@@ -403,11 +416,13 @@ export interface NoticeDetailProps extends BaseCollapsible.Panel.Props {}
 /**
  * Extra information below the title. Use `Notice.Trigger` to toggle it. Put error codes in
  * `code`. Renders a `Collapsible.Panel` with a `div` inside. Unmounts when closed by default.
+ * Renders `data-notice-detail`.
  */
 export function NoticeDetail({className, children, ...props}: NoticeDetailProps) {
   return (
     <BaseCollapsible.Panel
       {...props}
+      data-notice-detail=""
       className={mergeClassName<BaseCollapsible.Panel.State>(styles.detail, className)}
     >
       <div className={styles.detailContent}>{children}</div>

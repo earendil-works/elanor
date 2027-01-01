@@ -37,6 +37,26 @@ If you use layers, put resets before `elanor` and your overrides after it:
 
 Scope unlayered rules such as `* { margin: 0 }` or `p { margin-block: 1em }`. Otherwise they override Elanor too.
 
+### Style one component
+
+To restyle one kind of component everywhere, such as in a theme, select its markers. A component's root renders `data-<component>` and its parts render `data-<component>-<part>`, such as `data-modal-title`. Each part's description names its marker. Combine markers with the variant and state attributes the part renders:
+
+```css
+[data-button] {
+  border-radius: 99px;
+}
+
+[data-button][data-hierarchy='primary']:hover {
+  opacity: 0.9;
+}
+
+[data-switch][data-checked] [data-switch-thumb] {
+  background: white;
+}
+```
+
+Don't select class names, which the build hashes. To change a value in every component that shares it, set the token instead, such as `--semantic-dimension-radius-small`.
+
 ## Portals
 
 Popups render at the end of `body` by default. Follow [Base UI's portal setup](https://base-ui.com/react/overview/quick-start):

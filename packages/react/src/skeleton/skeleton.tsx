@@ -17,7 +17,10 @@ export interface SkeletonProps extends useRender.ComponentProps<'span', Skeleton
 
 const placeholderProps = {'aria-hidden': true, inert: true};
 
-/** Covers content that is still loading with a placeholder of its size. Renders a `span` by default. */
+/**
+ * Covers content that is still loading with a placeholder of its size. Renders a `span` by default.
+ * Renders `data-skeleton`.
+ */
 export function Skeleton({ref, render, loading = true, children, ...props}: SkeletonProps) {
   const text = isText(children);
   return useRender({
@@ -25,14 +28,17 @@ export function Skeleton({ref, render, loading = true, children, ...props}: Skel
     render,
     ref,
     state: {loading, text},
-    props: mergeProps<'span'>(
-      {
-        className: styles.skeleton,
-        children: loading && text ? <span className={styles.fill}>{children}</span> : children,
-      },
-      loading ? placeholderProps : undefined,
-      props,
-    ),
+    props: {
+      ...mergeProps<'span'>(
+        {
+          className: styles.skeleton,
+          children: loading && text ? <span className={styles.fill}>{children}</span> : children,
+        },
+        loading ? placeholderProps : undefined,
+        props,
+      ),
+      'data-skeleton': '',
+    },
   });
 }
 

@@ -30,8 +30,8 @@ export interface ButtonProps extends BaseButton.Props {
 }
 
 /**
- * Triggers an action, such as saving a form or opening a dialog. Renders `data-touch-press` while a
- * finger is on it.
+ * Triggers an action, such as saving a form or opening a dialog. Renders `data-button`, and
+ * `data-touch-press` while a finger is on it.
  */
 export function Button({
   ref,
@@ -57,6 +57,7 @@ export function Button({
       disabled={disabled || pending}
       focusableWhenDisabled={focusableWhenDisabled || pending}
       aria-busy={pending || props['aria-busy']}
+      data-button=""
       data-density={density}
       data-icon-start={iconStart ? '' : undefined}
       data-icon-end={iconEnd ? '' : undefined}

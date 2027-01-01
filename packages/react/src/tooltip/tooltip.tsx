@@ -32,11 +32,13 @@ export function TooltipPositioner({
   return <BaseTooltip.Positioner {...props} ref={ref} sideOffset={sideOffset} />;
 }
 
+/** Renders `data-tooltip-popup`. */
 export function TooltipPopup({ref, className, ...props}: TooltipPopupProps) {
   return (
     <BaseTooltip.Popup
       {...props}
       ref={ref}
+      data-tooltip-popup=""
       className={mergeClassName<BaseTooltip.Popup.State>(styles.popup, className)}
     />
   );

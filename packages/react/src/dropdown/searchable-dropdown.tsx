@@ -154,17 +154,22 @@ export function SearchableDropdownRoot<
   );
 }
 
+/** Renders `data-dropdown-label`. */
 export function SearchableDropdownLabel({ref, className, ...props}: SearchableDropdownLabelProps) {
   return (
     <BaseCombobox.Label
       {...props}
       ref={ref}
+      data-dropdown-label=""
       className={mergeClassName<BaseCombobox.Label.State>(triggerStyles.label, className)}
     />
   );
 }
 
-/** A label inside the trigger, before the value. Use it instead of `Label`. */
+/**
+ * A label inside the trigger, before the value. Use it instead of `Label`. Renders
+ * `data-dropdown-prefix`.
+ */
 export function SearchableDropdownPrefix({
   ref,
   className,
@@ -173,7 +178,7 @@ export function SearchableDropdownPrefix({
 }: SearchableDropdownPrefixProps) {
   return (
     // As in Dropdown.Prefix: hidden from the value, with the colon outside the name.
-    <span className={triggerStyles.prefix} aria-hidden="true">
+    <span data-dropdown-prefix="" className={triggerStyles.prefix} aria-hidden="true">
       <BaseCombobox.Label
         {...props}
         // Base UI's label cancels `pointerdown`, which stops the trigger from opening.
@@ -185,7 +190,10 @@ export function SearchableDropdownPrefix({
   );
 }
 
-/** The button that opens the list. Renders `data-density` and `data-variant`. */
+/**
+ * The button that opens the list. Renders `data-dropdown-trigger`, `data-density`, and
+ * `data-variant`.
+ */
 export function SearchableDropdownTrigger({
   ref,
   density = 'default',
@@ -199,6 +207,7 @@ export function SearchableDropdownTrigger({
     <BaseCombobox.Trigger
       {...props}
       ref={mergedRef}
+      data-dropdown-trigger=""
       data-density={density}
       data-variant={variant}
       className={mergeClassName<BaseCombobox.Trigger.State>(triggerStyles.trigger, className)}
@@ -206,6 +215,7 @@ export function SearchableDropdownTrigger({
   );
 }
 
+/** Renders `data-dropdown-icon`. */
 export function SearchableDropdownIcon({
   ref,
   className,
@@ -216,6 +226,7 @@ export function SearchableDropdownIcon({
     <BaseCombobox.Icon
       {...props}
       ref={ref}
+      data-dropdown-icon=""
       className={mergeClassName<BaseCombobox.Icon.State>(triggerStyles.icon, className)}
     >
       {children ?? <KeyboardArrowDownIcon />}
@@ -273,7 +284,10 @@ function keepOpenedSize(popup: HTMLDivElement) {
   };
 }
 
-/** Keeps its largest size while open, so it doesn't shrink as the search narrows the list. */
+/**
+ * Keeps its largest size while open, so it doesn't shrink as the search narrows the list. Renders
+ * `data-dropdown-popup`.
+ */
 export function SearchableDropdownPopup({ref, className, ...props}: SearchableDropdownPopupProps) {
   // Stable, so an inline ref callback doesn't re-observe the popup and reset its kept size.
   const mergedRef = useMergedRef(useStableRef(ref), keepOpenedSize);
@@ -281,11 +295,13 @@ export function SearchableDropdownPopup({ref, className, ...props}: SearchableDr
     <BaseCombobox.Popup
       {...props}
       ref={mergedRef}
+      data-dropdown-popup=""
       className={mergeClassName<BaseCombobox.Popup.State>(styles.popup, className)}
     />
   );
 }
 
+/** Renders `data-dropdown-input-group`. */
 export function SearchableDropdownInputGroup({
   ref,
   className,
@@ -295,6 +311,7 @@ export function SearchableDropdownInputGroup({
     <BaseCombobox.InputGroup
       {...props}
       ref={ref}
+      data-dropdown-input-group=""
       className={mergeClassName<BaseCombobox.InputGroup.State>(styles.inputGroup, className)}
     />
   );
@@ -302,7 +319,8 @@ export function SearchableDropdownInputGroup({
 
 /**
  * Put the input directly inside `InputGroup` to align typed text with the items.
- * Give it a label or `aria-label`. The placeholder doesn't replace a label.
+ * Give it a label or `aria-label`. The placeholder doesn't replace a label. Renders
+ * `data-dropdown-input`.
  */
 export function SearchableDropdownInput({
   ref,
@@ -333,17 +351,20 @@ export function SearchableDropdownInput({
         ref={ref}
         type={type}
         placeholder={placeholder || ' '}
+        data-dropdown-input=""
         className={mergeClassName<BaseCombobox.Input.State>(styles.input, className)}
       />
     </>
   );
 }
 
+/** Renders `data-dropdown-list`. */
 export function SearchableDropdownList({ref, className, ...props}: SearchableDropdownListProps) {
   return (
     <BaseCombobox.List
       {...props}
       ref={ref}
+      data-dropdown-list=""
       className={mergeClassName<BaseCombobox.List.State>(
         classes(listStyles.list, listStyles.capped, styles.list),
         className,
@@ -352,17 +373,19 @@ export function SearchableDropdownList({ref, className, ...props}: SearchableDro
   );
 }
 
+/** Renders `data-dropdown-item`. */
 export function SearchableDropdownItem({ref, className, ...props}: SearchableDropdownItemProps) {
   return (
     <BaseCombobox.Item
       {...props}
       ref={ref}
+      data-dropdown-item=""
       className={mergeClassName<BaseCombobox.Item.State>(listStyles.item, className)}
     />
   );
 }
 
-/** A check at the end of the selected item. */
+/** A check at the end of the selected item. Renders `data-dropdown-item-indicator`. */
 export function SearchableDropdownItemIndicator({
   ref,
   className,
@@ -374,6 +397,7 @@ export function SearchableDropdownItemIndicator({
       <BaseCombobox.ItemIndicator
         {...props}
         ref={ref}
+        data-dropdown-item-indicator=""
         className={mergeClassName<BaseCombobox.ItemIndicator.State>(
           listStyles.itemIndicator,
           className,
@@ -385,16 +409,19 @@ export function SearchableDropdownItemIndicator({
   );
 }
 
+/** Renders `data-dropdown-group`. */
 export function SearchableDropdownGroup({ref, className, ...props}: SearchableDropdownGroupProps) {
   return (
     <BaseCombobox.Group
       {...props}
       ref={ref}
+      data-dropdown-group=""
       className={mergeClassName<BaseCombobox.Group.State>(listStyles.group, className)}
     />
   );
 }
 
+/** Renders `data-dropdown-group-label`. */
 export function SearchableDropdownGroupLabel({
   ref,
   className,
@@ -404,11 +431,13 @@ export function SearchableDropdownGroupLabel({
     <BaseCombobox.GroupLabel
       {...props}
       ref={ref}
+      data-dropdown-group-label=""
       className={mergeClassName<BaseCombobox.GroupLabel.State>(listStyles.groupLabel, className)}
     />
   );
 }
 
+/** Renders `data-dropdown-separator`. */
 export function SearchableDropdownSeparator({
   ref,
   className,
@@ -419,21 +448,25 @@ export function SearchableDropdownSeparator({
       {...props}
       ref={ref}
       orientation="horizontal"
+      data-dropdown-separator=""
       className={mergeClassName<BaseCombobox.Separator.State>(listStyles.separator, className)}
     />
   );
 }
 
+/** Renders `data-dropdown-empty`. */
 export function SearchableDropdownEmpty({ref, className, ...props}: SearchableDropdownEmptyProps) {
   return (
     <BaseCombobox.Empty
       {...props}
       ref={ref}
+      data-dropdown-empty=""
       className={mergeClassName<BaseCombobox.Empty.State>(styles.empty, className)}
     />
   );
 }
 
+/** Renders `data-dropdown-status`. */
 export function SearchableDropdownStatus({
   ref,
   className,
@@ -443,6 +476,7 @@ export function SearchableDropdownStatus({
     <BaseCombobox.Status
       {...props}
       ref={ref}
+      data-dropdown-status=""
       className={mergeClassName<BaseCombobox.Status.State>(styles.status, className)}
     />
   );

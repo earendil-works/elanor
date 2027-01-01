@@ -17,6 +17,7 @@ export interface TextAreaProps extends Omit<
   readonly monospace?: boolean;
 }
 
+/** Renders `data-text-area`. */
 export function TextArea({
   ref,
   className,
@@ -48,6 +49,7 @@ export function TextArea({
       // Compose the native element through Base UI's render API: textarea events
       // and its ref stay typed against the actual element, while Field owns value state.
       render={<textarea {...props} ref={ref} />}
+      data-text-area=""
       className={mergeClassName<BaseField.Control.State>(
         classes(styles.textarea, monospace && styles.monospace),
         className,
