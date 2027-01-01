@@ -240,6 +240,59 @@ test('keeps the caret after a character typed just before the prompt gets the fo
   await expect.poll(() => element.textContent).toBe('Cool');
 });
 
+test.each([
+  {where: 'in an empty prompt', value: [], end: 0, expected: [['See'], ['See '], ['See also']]},
+  {
+    where: 'over selected text before a chip',
+    value: ['Open ', readme],
+    end: 4,
+    expected: [
+      ['See ', readme],
+      ['See  ', readme],
+      ['See also ', readme],
+    ],
+  },
+])('keeps consecutive WebKit insertions $where', async ({value, end, expected}) => {
+  const changes: ComposerValue[] = [];
+  render(
+    <Composer.Root
+      toText={toText}
+      defaultValue={value}
+      onValueChange={(next) => changes.push(next)}
+    >
+      <Composer.Prompt aria-label="Message" />
+    </Composer.Root>,
+  );
+  const prompt = page.getByRole('textbox', {name: 'Message'});
+  await prompt.click();
+  const element = prompt.element();
+  const selection = document.getSelection();
+  if (!selection) throw new Error('Expected a selection in the prompt');
+  const node = element.firstChild ?? element;
+  selection.setBaseAndExtent(node, 0, node, end);
+
+  // WebKit can insert the next word before selectionchange. Only the space carries data.
+  for (const text of ['See', ' ', 'also']) {
+    const range = selection.getRangeAt(0);
+    const init = text === ' ' ? {inputType: 'insertText', data: text} : {inputType: '', data: null};
+    const before = new InputEvent('beforeinput', {
+      ...init,
+      bubbles: true,
+      cancelable: true,
+      targetRanges: [new StaticRange(range)],
+    });
+    if (!element.dispatchEvent(before)) continue;
+
+    // Synthetic beforeinput has no default action.
+    range.deleteContents();
+    const word = document.createTextNode(text);
+    range.insertNode(word);
+    selection.collapse(word, word.length);
+    element.dispatchEvent(new InputEvent('input', {...init, bubbles: true}));
+  }
+  await expect.poll(() => changes).toEqual(expected);
+});
+
 test('undoes typing a word at a time', async () => {
   const {container} = render(
     <Composer.Root toText={toText}>

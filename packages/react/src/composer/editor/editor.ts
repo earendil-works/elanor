@@ -319,6 +319,15 @@ function allowsChip<T>(policy: ChipPolicy<T>, chip: T): boolean {
   return policy(chip);
 }
 
+function canInsertWithoutData(event: InputEvent, element: HTMLElement): boolean {
+  if (event.data !== null || event.dataTransfer !== null) return false;
+  const [target, extra] = event.getTargetRanges();
+  if (!target || extra || target.startContainer !== target.endContainer) return false;
+  const node = target.startContainer;
+  if (node === element) return target.collapsed;
+  return node instanceof Text && node.parentNode === element;
+}
+
 /** Create one per `Composer.Root`. */
 export class Editor<T extends ComposerChip> implements EditorBinding {
   #options: EditorOptions<T>;
@@ -1364,6 +1373,8 @@ export class Editor<T extends ComposerChip> implements EditorBinding {
       // Composition is never cancelled: the input method owns it until it ends.
       if (type === 'insertCompositionText' || this.#composing) return;
       if (!range) return;
+      // For text with alternatives, WebKit gives `beforeinput` a range but no type or data.
+      if (type === '' && canInsertWithoutData(event, element)) return;
       if (type === 'insertText' || type === 'insertReplacementText') {
         const text = event.data ?? event.dataTransfer?.getData('text/plain') ?? '';
         const target = this.#targetOf(event)?.range ?? range;
