@@ -12,7 +12,7 @@
     min-inline-size: 0;
   }
 
-  .control:has(> .clear) > :not(.clear) {
+  .control > :not(.clear):has(~ .clear) {
     border-inline-end-color: transparent;
     border-start-end-radius: 0;
     border-end-end-radius: 0;
@@ -140,7 +140,7 @@
     }
 
     /* The divider replaces the trigger's end border; padding keeps the content in place. */
-    .control:has(> .clear) > :not(.clear) {
+    .control > :not(.clear):has(~ .clear) {
       padding-inline-end: var(--semantic-dimension-space-control-padding-inline-small);
       border-inline-end: 0;
     }
