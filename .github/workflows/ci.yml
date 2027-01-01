@@ -20,7 +20,12 @@ jobs:
   check:
     name: Validate workspace
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
+    container:
+      # Update with the Playwright dependency in packages/react and packages/markdown.
+      image: mcr.microsoft.com/playwright@sha256:dcf385f7a31aa1cbb0a7a0c97a539142bf70480b661f89f26a774ec1fe2edd1d # v1.65.1-resolute
+      # Match the runner's checkout owner and keep Chromium's shared memory private.
+      options: --user 1001 --shm-size=1g
 
     steps:
       - name: Check out repository
@@ -41,11 +46,6 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-
-      # React's and Markdown's browser tests run in Chromium, and Markdown's SVG check's in WebKit
-      # too: what they test needs a page's parser or layout.
-      - name: Install Chromium and WebKit for browser tests
-        run: pnpm --filter @earendil-works/elanor-react exec playwright install --with-deps chromium-headless-shell webkit
 
       - name: Cache Vale
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

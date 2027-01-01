@@ -1,9 +1,10 @@
 import {createRef} from 'react';
 import type {HydrationOptions} from 'react-dom/client';
 import {renderToString} from 'react-dom/server';
-import {describe, expect, onTestFinished, test, vi} from 'vitest';
+import {beforeAll, describe, expect, onTestFinished, test, vi} from 'vitest';
 import {page} from 'vitest/browser';
 
+import '../../fonts/niphra-mono.css';
 import {CodeSnippet} from '../src/code-snippet/code-snippet.tsx';
 import {HighlightedCode} from '../src/code-snippet/highlighted-code.tsx';
 import {CopyButton} from '../src/copy-button/copy-button.tsx';
@@ -22,6 +23,11 @@ function parts(container: Element) {
 }
 
 describe('CodeSnippet', () => {
+  // The same command wraps to different line counts in system fallback fonts.
+  beforeAll(async () => {
+    await document.fonts.load('1rem "Niphra Mono"');
+  });
+
   test.each([
     {fade: undefined, fades: 0, languageName: undefined, text: `${line}Copy`},
     {fade: false, fades: 0, languageName: '', text: `${line}Copy`},
